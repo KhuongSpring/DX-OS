@@ -23,7 +23,7 @@ Backend kiểm lần lượt trước khi lưu; client không ghi thẳng vào k
 | Bước | Kiểm | Kết quả khi vi phạm |
 |---|---|---|
 | 1 | Quét mã độc bằng ClamAV (`STORAGE_SCAN_HOST`, xem [Cài đặt và vận hành](OPERATIONS.md)) | Tệp nhiễm bị từ chối và không chạm kho |
-| 2 | Tên và loại tệp (`engine.files.allowed-extensions`); các byte đầu của tệp pdf, png, jpg, jpeg, gif, webp, zip và tệp office (doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp) phải khớp đuôi; tệp txt, csv, md không so | Từ chối; tệp có chữ ký RAR cũng bị từ chối vì ClamAV của dự án không mở được RAR |
+| 2 | Tên và loại tệp (`engine.files.allowed-extensions`); các byte đầu của tệp pdf, png, jpg, jpeg, gif, webp, zip và tệp office (doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp) phải khớp đuôi (pdf chỉ cần có `%PDF-` trong 1024 byte đầu); tệp txt, csv, md không so | Từ chối; tệp có chữ ký RAR cũng bị từ chối vì ClamAV của dự án không mở được RAR |
 | 3 | Dung lượng, tối đa `spring.servlet.multipart.max-file-size` (mặc định 10 MB) | `413` và `ERR_PAYLOAD_TOO_LARGE`; ứng dụng web kiểm dung lượng trước khi gửi |
 
 ### Khi tải tệp xuống

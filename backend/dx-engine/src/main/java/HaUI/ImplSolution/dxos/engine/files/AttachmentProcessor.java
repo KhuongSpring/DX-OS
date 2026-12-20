@@ -36,7 +36,8 @@ public class AttachmentProcessor implements FileProcessor {
   private static final byte[] OLE = {
     (byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1
   };
-  // A PDF may be preceded by a few bytes; the reader looks for its marker in the first 1024.
+  // A PDF may be preceded by a few bytes; readers look for its marker in the first 1024, so a
+  // marker anywhere in that window is accepted.
   private static final int PDF_WINDOW = 1024;
 
   // The signatures an extension accepts; a password-protected docx, xlsx or pptx is an OLE
