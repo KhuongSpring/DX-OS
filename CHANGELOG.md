@@ -7,6 +7,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+### Bảo mật
+
+- Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
+
 ## [2.4.0] - 2026-12-18
 
 Mô hình khai thêm được giá trị mặc định tự điền, khóa duy nhất ghép trường, tham chiếu nhiều hồ sơ, hồ sơ có dòng và điều kiện so hai trường; quản trị viên chạy thử bản nháp, ngừng dùng và gỡ một mô hình.
