@@ -311,6 +311,7 @@ const VI: Rule[] = [
   fixed("The file is empty", "Tệp rỗng"),
   fixed("The file has no name", "Tệp chưa có tên"),
   fixed("Files of this type are not accepted", "Không nhận loại tệp này"),
+  fixed("The content of the file does not match its type", "Nội dung tệp không khớp với loại tệp"),
   fixed("The file was rejected because the virus scan found malware in it", "Tệp bị từ chối vì quét virus phát hiện mã độc"),
   fixed("The virus scanner cannot be reached", "Chưa quét virus được nên tệp chưa được lưu; thử lại sau ít phút"),
   pattern("The virus scanner gave no verdict: (.*)", "Chưa quét virus được nên tệp chưa được lưu; thử lại sau ít phút ($1)"),

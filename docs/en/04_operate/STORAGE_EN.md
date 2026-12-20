@@ -23,7 +23,7 @@ The backend checks in order before saving; clients never write to the store dire
 | Step | Check | Result on a violation |
 |---|---|---|
 | 1 | Malware scan with ClamAV (`STORAGE_SCAN_HOST`, see [Install and operations](../../04_operate/OPERATIONS.md), Vietnamese) | An infected file is refused and never touches the store |
-| 2 | File name and type (`engine.files.allowed-extensions`) | Refused; a file with a RAR signature is also refused because the project's ClamAV cannot open RAR |
+| 2 | File name and type (`engine.files.allowed-extensions`); the opening bytes of a pdf, png, jpg, jpeg, gif, webp, zip or office file (doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp) must match its extension; txt, csv and md are not compared | Refused; a file with a RAR signature is also refused because the project's ClamAV cannot open RAR |
 | 3 | Size, at most `spring.servlet.multipart.max-file-size` (10 MB by default) | `413` and `ERR_PAYLOAD_TOO_LARGE`; the web app checks the size before sending |
 
 ### When a file is downloaded
