@@ -67,6 +67,24 @@ class PeopleControllerTest {
   }
 
   @Test
+  void searchReadsLaterPagesUntilTheHolderIsFound() {
+    when(user.clientRoles(CLIENT)).thenReturn(Set.of("STAFF"));
+    when(keycloak.clientRoleNames(CLIENT)).thenReturn(Optional.of(List.of("STAFF")));
+    when(keycloak.enabledUsersWithClientRole(CLIENT, "STAFF"))
+        .thenReturn(List.of(new Person("late", "Late")));
+    for (int first = 0; first < 700; first += PeopleController.SCAN_PAGE) {
+      List<Account> page =
+          first == 600 ? List.of(account("late", "Late")) : List.of(account("x" + first, "X"));
+      when(keycloak.searchAccounts("la", first, PeopleController.SCAN_PAGE))
+          .thenReturn(new Accounts(page, 650));
+    }
+
+    assertThat(controller.people("la", null, "leave").data())
+        .extracting(Person::id)
+        .containsExactly("late");
+  }
+
+  @Test
   void callerWithoutRoleInTheModelIsRefused() {
     when(user.clientRoles(CLIENT)).thenReturn(Set.of());
 

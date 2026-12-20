@@ -287,7 +287,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 
 | Đường dẫn | Việc | Quyền |
 |---|---|---|
-| `GET /api/v1/people` | Tìm người cho trường `user`, chỉ trả id và tên hiển thị | Người đăng nhập; tìm theo `q` cần vai của `model`, hoặc là ADMIN hay quản trị viên dự án |
+| `GET /api/v1/people` | Tìm người cho trường `user`, chỉ trả id và tên hiển thị | Người đăng nhập; `q` kèm `model` cần vai của mô hình hoặc ADMIN; `q` không kèm `model` cần ADMIN hoặc quản trị viên dự án |
 | `GET /api/v1/users`, `/users/options`, `/users/{id}` | Tìm và xem người dùng, vai theo từng mô hình và đơn vị; vai và đơn vị có thể gán | ADMIN |
 | `PUT`, `DELETE /api/v1/users/{id}/roles/{model}/{role}`, `/units/{unit}` | Gán và gỡ vai của một mô hình, và đơn vị | ADMIN |
 | `POST /api/v1/users`, `PUT /{id}/enabled`, `POST /{id}/password` | Tạo người dùng với mật khẩu tạm, khóa và mở, đặt lại mật khẩu | ADMIN |

@@ -31,7 +31,6 @@ public class PeopleController {
   static final int MAX_FOUND = 20;
   static final int MAX_IDS = 50;
   static final int SCAN_PAGE = 100;
-  static final int MAX_SCAN_PAGES = 5;
 
   private final KeycloakAdminClient keycloak;
   private final UserContext user;
@@ -93,8 +92,8 @@ public class PeopleController {
     return ApiResponse.success(holdersMatching(ModelClient.of(model), text));
   }
 
-  // The accounts that match the text and hold a role of the model, read from the first
-  // MAX_SCAN_PAGES pages of the matches.
+  // The accounts that match the text and hold a role of the model. The matches are read page by
+  // page until MAX_FOUND are kept, every holder is found or the matches run out.
   private List<Person> holdersMatching(String client, String text) {
     Set<String> holders = new HashSet<>();
     keycloak
@@ -106,15 +105,16 @@ public class PeopleController {
                     .enabledUsersWithClientRole(client, role)
                     .forEach(person -> holders.add(person.id())));
     List<Person> found = new ArrayList<>();
-    for (int page = 0; page < MAX_SCAN_PAGES && found.size() < MAX_FOUND; page++) {
-      KeycloakAdminClient.Accounts matches =
-          keycloak.searchAccounts(text, page * SCAN_PAGE, SCAN_PAGE);
+    for (long first = 0;
+        !holders.isEmpty() && found.size() < Math.min(MAX_FOUND, holders.size());
+        first += SCAN_PAGE) {
+      KeycloakAdminClient.Accounts matches = keycloak.searchAccounts(text, (int) first, SCAN_PAGE);
       for (Account account : matches.items()) {
         if (holders.contains(account.id()) && found.size() < MAX_FOUND) {
           found.add(person(account));
         }
       }
-      if ((page + 1L) * SCAN_PAGE >= matches.total()) {
+      if (first + SCAN_PAGE >= matches.total()) {
         break;
       }
     }

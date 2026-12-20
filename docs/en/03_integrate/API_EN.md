@@ -287,7 +287,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 
 | Path | What it does | Who |
 |---|---|---|
-| `GET /api/v1/people` | Find people for a `user` field, returning only the id and the display name | A signed-in person; `q` needs a role of `model`, or ADMIN or a project administrator |
+| `GET /api/v1/people` | Find people for a `user` field, returning only the id and the display name | A signed-in person; `q` with `model` needs a role of the model or ADMIN; `q` without `model` needs ADMIN or a project administrator |
 | `GET /api/v1/users`, `/users/options`, `/users/{id}` | Find and view users, their roles by model and their units; the roles and units that can be assigned | ADMIN |
 | `PUT`, `DELETE /api/v1/users/{id}/roles/{model}/{role}`, `/units/{unit}` | Assign and remove the role of a model, and a unit | ADMIN |
 | `POST /api/v1/users`, `PUT /{id}/enabled`, `POST /{id}/password` | Create a user with a temporary password, lock and unlock, reset a password | ADMIN |
