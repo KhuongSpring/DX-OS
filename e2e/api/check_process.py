@@ -8,7 +8,9 @@ Run after check_case.py on the same stack:
 import sys
 import time
 import base64
+import http.client
 import json
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 import check_api as rt
@@ -126,6 +128,132 @@ def ai_task_changes(admin):
              any(c["kind"] == "CHANGE_AI_TASKS" and c["level"] == "SAFE" for c in body["data"]["changes"]), str(status))
     status, body = kc.api(admin, "POST", f"/models/apply?base={version}&accept=SAFE", configured, YAML)
     rt.check("T8-14 applying a task advances the model version", status == 200 and body["data"]["version"] == version + 1, str(status))
+
+
+def open_stream(token):
+    """Opens the inbox stream the way a page does; returns the connection and the response."""
+    url = urllib.parse.urlparse(kc.BASE)
+    connection = http.client.HTTPConnection(url.hostname, url.port, timeout=15)
+    connection.request("GET", "/api/v1/inbox/stream", headers={"Authorization": f"Bearer {token}", "Accept": "text/event-stream"})
+    return connection, connection.getresponse()
+
+
+def next_frame(response):
+    """The next frame of a stream as text, or None when the server has closed it."""
+    lines = []
+    while True:
+        try:
+            line = response.readline()
+        except TimeoutError:
+            return "timeout"
+        if not line:
+            return None
+        text = line.decode().rstrip("\r\n")
+        if text and not text.startswith(":"):
+            lines.append(text)
+        elif not text and lines:
+            return "\n".join(lines)
+
+
+def reading_checks(admin, asker, agent):
+    # T8-12: the records the caller created, in any state, the most recently changed first.
+    first = create(asker, TICKETS, {"title": "Mine one 584"})
+    second = create(asker, TICKETS, {"title": "Mine two 584"})
+    act(agent, TICKETS, first, "start")
+    status, body = kc.api(asker, "GET", "/inbox/mine?size=100")
+    items = [item for item in (body.get("data") or {}).get("items", []) if item["model"] == "desk8" and item["entity"] == "ticket"]
+    ids = [item["id"] for item in items]
+    rt.check("T8-12 the owner's list holds what they created, whatever its state",
+             status == 200 and first in ids and second in ids
+             and {item["id"]: item["status"] for item in items}[first] == "in_progress"
+             and {item["id"]: item["status"] for item in items}[second] == "submitted", f"{status} {body}")
+    rt.check("T8-12 the record changed last comes first", ids.index(first) < ids.index(second), str(ids))
+    status, body = kc.api(agent, "GET", "/inbox/mine?size=100")
+    seen = [item["id"] for item in (body.get("data") or {}).get("items", []) if item["model"] == "desk8" and item["entity"] == "ticket"]
+    rt.check("T8-12 someone who did not create them does not see them", status == 200 and first not in seen and second not in seen, f"{status} {seen}")
+    status, body = kc.api(asker, "GET", "/inbox/mine?size=1")
+    page = body.get("data") or {}
+    rt.check("T8-12 a page holds the size asked for and the total counts them all",
+             status == 200 and len(page["items"]) == 1 and page["size"] == 1 and page["totalElements"] >= 2, f"{status} {page}")
+    status, body = kc.api(asker, "GET", "/inbox/mine?size=1000")
+    rt.check("T8-12 a size above the limit is cut to 100", status == 200 and body["data"]["size"] == 100, f"{status} {body.get('data')}")
+
+    # T8-13: the mean time in each state, from the history of the records the caller may read.
+    title = f"Time in status {int(time.time())}"
+    record = create(asker, TICKETS, {"title": title})
+    time.sleep(4)
+    act(agent, TICKETS, record, "start")
+    time.sleep(1)
+    act(agent, TICKETS, record, "resolve")
+    time.sleep(1)
+    act(asker, TICKETS, record, "reopen", "Chưa xong")
+    time.sleep(1)
+    act(agent, TICKETS, record, "resolve")
+    act(asker, TICKETS, record, "confirm")
+    status, body = kc.api(agent, "GET", f"{TICKETS}/stats?filter.title={urllib.parse.quote(title)}")
+    spent = (body.get("data") or {}).get("timeInStatus") or []
+    by_status = {row["status"]: row for row in spent}
+    rt.check("T8-13 every state the record stayed in has a row, and the final state has none",
+             status == 200 and set(by_status) == {"submitted", "in_progress", "resolved"}, f"{status} {spent}")
+    rt.check("T8-13 a state entered again counts as another visit",
+             by_status["submitted"]["visits"] == 1 and by_status["in_progress"]["visits"] == 2 and by_status["resolved"]["visits"] == 2, str(spent))
+    rt.check("T8-13 the mean and the longest stay are whole seconds and the longest is not below the mean",
+             all(isinstance(row["avgSeconds"], int) and isinstance(row["maxSeconds"], int) and row["maxSeconds"] >= row["avgSeconds"] for row in spent), str(spent))
+    rt.check("T8-13 the longest wait comes first, the rest follow by mean and then by name",
+             spent[0]["status"] == "submitted" and by_status["submitted"]["avgSeconds"] >= 3
+             and [(-row["avgSeconds"], row["status"]) for row in spent] == sorted((-row["avgSeconds"], row["status"]) for row in spent), str(spent))
+    open_title = f"Time in status open {int(time.time())}"
+    waiting = create(asker, TICKETS, {"title": open_title})
+    act(agent, TICKETS, waiting, "start")
+    time.sleep(3)
+    status, body = kc.api(agent, "GET", f"{TICKETS}/stats?filter.title={urllib.parse.quote(open_title)}")
+    open_rows = {row["status"]: row for row in (body.get("data") or {}).get("timeInStatus") or []}
+    rt.check("T8-13 a visit still open is counted up to the moment of the count",
+             status == 200 and open_rows.get("in_progress", {}).get("visits") == 1 and open_rows["in_progress"]["avgSeconds"] >= 3, str(open_rows))
+
+    # T8-15: the data of a model, read from the model.
+    status, body = kc.api(admin, "GET", "/models/desk8/data-catalog")
+    catalog = body.get("data") or {}
+    entities = {entity["name"]: entity for entity in catalog.get("entities", [])}
+    code, stored = rt.psql("select count(*) from m_desk8.ticket")
+    ticket = entities.get("ticket", {})
+    rt.check("T8-15 the catalog names the model, its entities and their roles",
+             status == 200 and catalog.get("model") == "desk8" and set(entities) == {"ticket", "leave"}
+             and ticket.get("access") == {"ASKER": "own", "AGENT": "all"}, f"{status} {catalog}")
+    rt.check("T8-15 an entity says its process, its handlers, its fields and how many rows it holds",
+             ticket.get("hasProcess") is True and ticket.get("family") == "work_item" and ticket.get("handlers") == ["AGENT"]
+             and str(ticket.get("rows")) == stored
+             and any(field["name"] == "title" and field["required"] and field["type"] == "text" for field in ticket.get("fields", [])), f"{ticket} {stored}")
+    rt.check("T8-15 the roles that reach the model are its origins",
+             {point["name"] for point in catalog.get("origins", []) if point["kind"] == "role"} >= {"ASKER", "AGENT"}, str(catalog.get("origins")))
+    status, body = kc.api(admin, "GET", "/models/no-such-model-584/data-catalog")
+    rt.check("T8-15 a model that is not applied gives 404", status == 404, f"{status} {body}")
+    status, body = kc.api(asker, "GET", "/models/desk8/data-catalog")
+    rt.check("T8-15 only an administrator reads it", status == 403, f"{status} {body}")
+
+    # T8-16: the stream that tells open pages their inbox changed.
+    status, body = kc.http("GET", f"{kc.BASE}/api/v1/inbox/stream")
+    rt.check("T8-16 the stream needs a signed-in user", status in (401, 403), str(status))
+    streams = []
+    try:
+        connection, response = open_stream(asker)
+        streams.append((connection, response))
+        rt.check("T8-16 a stream answers as an event stream and is not cached",
+                 response.status == 200 and "text/event-stream" in response.getheader("Content-Type", "")
+                 and "no-cache" in response.getheader("Cache-Control", ""), f"{response.status} {response.getheaders()}")
+        create(asker, TICKETS, {"title": "Wake the stream 584"})
+        frame = next_frame(response)
+        rt.check("T8-16 a change in any record sends one frame with no content", frame == "event:changed\ndata:{}", str(frame))
+        for _ in range(8):
+            streams.append(open_stream(asker))
+        closed = next_frame(streams[0][1])
+        rt.check("T8-16 a ninth stream of one person closes their oldest", closed is None, str(closed))
+        create(asker, TICKETS, {"title": "Wake the streams 584"})
+        rt.check("T8-16 the newer streams stay open and get the frame",
+                 all(next_frame(stream[1]) == "event:changed\ndata:{}" for stream in streams[1:3]), "")
+    finally:
+        for connection, _ in streams:
+            connection.close()
 
 
 def main():
@@ -305,6 +433,8 @@ def main():
     code, stored = rt.psql("select count(*) from m_desk8.ticket")
     rt.check("QL-10 an administrator is measured over every row, and gets counts only",
              status == 200 and str(quality["data"]["sampleSize"]) == stored and "items" not in quality["data"], f"{status} {quality.get('data')} {stored}")
+
+    reading_checks(admin, asker, agent)
 
     # T8-10: an update that names the version it read does not overwrite a newer one.
     mine = create(asker, TICKETS, {"title": "Version"})

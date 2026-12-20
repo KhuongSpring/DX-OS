@@ -13,7 +13,6 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 | Agent soạn mô hình ngoài bản cài tại máy | Chưa kiểm claude.ai trên web, Agent khác ngoài Claude Code và client MCP mã mở, và bản cài có địa chỉ công khai | chưa có |
 | Cảnh báo Scorecard và huy hiệu | Tab Security có 2 cảnh báo của Scorecard chưa duyệt (CodeReview, Vulnerabilities); huy hiệu OpenSSF Best Practices mức passing còn ba tiêu chí khuyến nghị chưa đạt (`test_most`, `warnings_strict`, `dynamic_analysis`) | chưa có |
 | Loại tệp tải lên | Kiểm theo đuôi tệp và chặn riêng chữ ký RAR, không đối chiếu chữ ký đầu tệp với đuôi, nên tệp HTML đặt tên `.pdf` được nhận với `content_type` `application/pdf`; không nguy hiểm vì tệp tải về luôn là `application/octet-stream` kèm `Content-Disposition: attachment`, và quét mã độc chạy trên nội dung | #583 |
-| Kiểm thử tự động chưa phủ một số ý | Bộ hẹn giờ của `dxos archive schedule`, trang Danh mục dữ liệu, giới hạn luồng thông báo, bảng theo trạng thái, danh sách hồ sơ đã gửi ở hộp việc (`GET /api/v1/inbox/mine`) và thẻ thời gian trung bình ở từng trạng thái của trang Thống kê chỉ kiểm tay, chưa có kiểm tự động trong CI | #584 |
 
 ## 2. Giới hạn chấp nhận
 
