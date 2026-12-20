@@ -149,7 +149,7 @@ python3 e2e/api/check_bootstrap.py
 | `check_recovery.py` | Lỗi sau bước quy trình thì hồ sơ và quy trình cùng quay về; áp dụng bị Keycloak làm gián đoạn rồi áp dụng lại |
 | `check_case.py` | Trạng thái và hành động, đơn vị, giao việc, hộp việc, lịch sử có giá trị cũ và mới, mã lý do của lỗi 403 và 409 |
 | `check_change.py` | Đổi mô hình khi đã có dữ liệu: mức rủi ro, đổi tên giữ dữ liệu, dòng vi phạm, số hồ sơ chờ thiếu trường mà một `require` mới đòi, quay về; tệp mở rộng từ mẫu bằng `extends` |
-| `check_process.py` | Các họ mẫu, hạn và quá hạn, hành động hoàn tất qua outbox, tệp đính kèm, thống kê, chống ghi đè |
+| `check_process.py` | Các họ mẫu, hạn và quá hạn, hành động hoàn tất qua outbox, tệp đính kèm, thống kê và thời gian ở từng trạng thái, danh sách hồ sơ đã gửi của hộp việc (`/inbox/mine`), danh mục dữ liệu, luồng báo thay đổi hộp việc (khung `changed`, tối đa 8 luồng mỗi người), chống ghi đè |
 | `check_codes.py` | Mã hồ sơ: mã đầu năm, đếm riêng theo loại hồ sơ, tạo đồng thời, từ chối ghi và sửa mã, tra theo mã, chuyển năm, đổi khuôn, hết số |
 | `check_booking.py` | Họ `reservation`, danh mục của bảng điều khiển, mọi mẫu áp dụng được |
 | `check_documents.py` | Mẫu in: PDF, tên tệp, trạng thái cho in, quyền đọc hồ sơ, audit, OpenAPI và metadata |
@@ -164,7 +164,7 @@ python3 e2e/api/check_bootstrap.py
 | `check_trial.py` | Chạy thử bản nháp và kịch bản kiểm: kịch bản đạt và hỏng đúng như viết, bản tạm không để lại dấu vết và không ghi vào lịch sử thật, mỗi vai chỉ có quyền của vai, giới hạn ba bản mở, tài khoản khác không dùng được |
 | `check_docs.py` | Mọi endpoint các tài liệu nêu có trong OpenAPI của backend đang chạy, đúng phương thức; `website/static/openapi.json` khớp OpenAPI đang phục vụ |
 | `check_conformance.py` | Rào chắn của lõi giữ với mọi mô hình đã áp dụng (hoặc các mô hình nêu tên): không ghi được `status`, không token thì 401, không đọc được dữ liệu mô hình khác |
-| `check_cli.py` | Lệnh `dxos`: `lint`, `conformance`, `plan`, `apply --accept`, `model upgrade`, `archive` (kể cả `--store`, `check`, `query`, `list`, `auto`), `project` và `--project` của `client add`, lịch sử ghi tài khoản của lệnh, bộ mô phỏng IT/OT gửi lại không thêm hồ sơ; cần Docker và tự áp dụng một mô hình riêng |
+| `check_cli.py` | Lệnh `dxos`: `lint`, `conformance`, `plan`, `apply --accept`, `model upgrade`, `archive` (kể cả `--store`, `check`, `query`, `list`, `auto`, `schedule install` và `uninstall` với `systemctl` giả), `project` và `--project` của `client add`, lịch sử ghi tài khoản của lệnh, bộ mô phỏng IT/OT gửi lại không thêm hồ sơ; cần Docker và tự áp dụng một mô hình riêng |
 | `check_browser.py` | Giao diện trình duyệt ngoài: `dxos client browser add`, `list`, `remove`, CORS, đăng nhập PKCE gọi được API, redirect không an toàn bị từ chối |
 | `check_events.py` | Webhook: thứ tự, chữ ký, thử lại, nội dung không lộ, nhắc hạn; chuỗi hash nhiều phiên bản, trường riêng tư ngoài hash, điểm neo và bên nhận so hash |
 | `check_bootstrap.py` | Tệp mô hình lúc khởi động: `applied`, `unchanged`, `skipped`, `failed` |
@@ -186,12 +186,13 @@ Mỗi kiểm in một dòng `PASS` hoặc `FAIL` kèm nhãn, cuối script in `N
 
 Bài Playwright của bảng điều khiển nằm ở `e2e/web/`; cách chạy, biến cấu hình và nơi có ảnh chụp ở [`e2e/README.md`](../../e2e/README.md).
 Bài `phone.spec.ts` chạy ở cỡ điện thoại 390 px và kiểm bảng điều khiển cùng hộp việc không rộng hơn màn hình.
+Bài `reporting.spec.ts` kiểm bảng theo trạng thái (cột, tổng số, mười thẻ mỗi cột, "Xem cả N hồ sơ", giữ chế độ bảng sau khi tải lại) và thẻ thời gian trung bình ở từng trạng thái của trang Thống kê.
 Bài `console-draft.spec.ts` kiểm bảng điều khiển hỏi trước khi bản đang soạn có thay đổi chưa áp dụng bị thay bằng một mẫu: Hủy giữ bản nháp, Thay thế mở mẫu.
 CI chạy bài này ở job `Test in a browser` của workflow `Platform`.
 
 ## 6. Kiểm tay trước khi phát hành
 
-Những mục dưới chưa có kiểm tự động.
+Những mục dưới chưa có kiểm tự động, hoặc chỉ có một phần; phần đã có kiểm tự động được nêu cạnh mục.
 Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết ở tài liệu của tính năng đó.
 
 ### Giao diện web
@@ -207,7 +208,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
    Hộp việc trống của người nộp có một nút "Tạo <tên loại hồ sơ>" cho mỗi loại hồ sơ có quy trình được ghi, bấm vào mở đúng biểu mẫu tạo; tài khoản chỉ đọc không thấy nút nào.
    Người đã gửi hồ sơ thấy hai tab "Đang chờ tôi" và "Tôi đã gửi" kèm số hồ sơ, và hộp việc mở ở "Tôi đã gửi" khi không có việc đang chờ; người chưa gửi gì không thấy hai tab.
    Bảng của hộp việc nêu người xử lý, lúc tạo và lúc cập nhật; tên dài cắt ở hai dòng; số "Quá hạn" đếm trên mọi hồ sơ đang chờ, không chỉ trang đang xem.
-   `GET /api/v1/inbox/stream` không token thì 401, có token thì 200 `text/event-stream` kèm `: ping` mỗi 20 giây và đóng sau 600 giây.
+   `GET /api/v1/inbox/stream` gửi `: ping` mỗi 20 giây và đóng sau 600 giây.
 6. **Hàng đợi sự kiện:** bốn danh sách Lỗi, Đã dừng, Chờ gửi, Đã gửi; thông điệp lỗi hiện lỗi gần nhất và nút Thử lại ngay.
 7. **Tệp đính kèm:** tải `.html` lên bị từ chối (400); tệp HTML đổi tên thành `.pdf` cũng bị từ chối (400); tải `.pdf` rồi mở link thì trình duyệt lưu thành tệp; gỡ tệp rồi mở link cũ thì 404.
 8. **Lịch đặt chỗ:** kéo một lượt để đổi giờ, kéo cạnh dưới để đổi giờ kết thúc; lượt trùng giờ quay về chỗ cũ kèm lỗi.
@@ -228,7 +229,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Nút mờ có chú thích "Chỉ thực hiện khi ..."; gọi API của hành động mờ trả 409 `ERR_INVALID_STATE` với `data.reason` là `CONDITION_NOT_MET`; đúng 5.000.000 thì `<=` đạt.
 14. **Hành động hàng loạt:** chọn nhiều hồ sơ chờ xử lý, trong đó có ít nhất một hồ sơ còn thiếu trường mà hành động đòi, thanh trên bảng hiện các hành động hợp lệ; hộp xác nhận nêu số hồ sơ, kèm dòng cảnh báo số hồ sơ còn thiếu trường mà hành động đòi (các hồ sơ đó bị từ chối), và bảng kết quả báo từng hồ sơ; hồ sơ đã bị người khác xử lý báo lý do, các hồ sơ còn lại vẫn xong.
     Hành động cần ghi chú bắt buộc nhập ghi chú; chọn hơn 50 hồ sơ thì nút mờ; vai không có quyền xử lý không có ô chọn.
-15. **Bảng theo trạng thái:** mỗi trạng thái là một cột có tổng số và tối đa 10 thẻ; thẻ mở đúng chi tiết, "Xem cả N hồ sơ" mở danh sách đã lọc; tải lại vẫn ở chế độ bảng; bảng không có bộ lọc, ô tìm, nút Cột hay Xuất CSV, và chuyển sang bảng thì bộ lọc của danh sách được xóa; ở 360 px các cột cuộn bên trong, trang không tràn ngang.
+15. **Bảng theo trạng thái:** chuyển sang bảng thì bộ lọc của danh sách được xóa; ở 360 px các cột cuộn bên trong, trang không tràn ngang.
 16. **Xuất CSV:** tệp `<loại hồ sơ>-<ngày>.csv` có BOM, một dòng tiêu đề và đúng số dòng của danh sách đã lọc; ô bắt đầu bằng `=` hoặc `@` được thêm dấu nháy; vai chỉ thấy hồ sơ của mình chỉ nhận các dòng đó; hồ sơ có bảng dòng chọn được "Kèm …", khi đó mỗi dòng con một hàng và tệp tên `<loại hồ sơ>-<loại dòng>-<ngày>.csv`.
     Khi cổng API trả 429 giữa lúc xuất (ví dụ hạ `limit-count` của route `api` xuống vài lượt mỗi phút), nút hiện "Hệ thống đang giới hạn tốc độ, đang chờ để xuất tiếp", chờ tối đa khoảng một phút rồi hỏi lại và xuất đủ; còn bị từ chối thì báo lỗi.
     Khi chỉ việc tra tên người bị từ chối, tệp vẫn được tạo, cột người ghi mã và thông báo cuối nêu "Một số tên người không tra được nên được ghi bằng mã."
@@ -238,7 +239,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
 19. **Thống kê:** mục "Thống kê" ở menu có ô chọn "Loại hồ sơ", và bấm một con số mở danh sách đã lọc tương ứng.
     Loại hồ sơ khai hạn có ô "Đúng hạn" với phần trăm và `n/N`; loại hồ sơ không khai hạn không có ô này.
     Báo cáo theo trường: "Nhóm theo" lựa chọn, đơn vị, trạng thái hoặc ngày theo tháng, "Tính" đếm hoặc tổng, trung bình, nhỏ nhất, lớn nhất của trường số; có dòng Tất cả, nhóm rỗng hiện "Chưa có giá trị" và "—".
-    Thời gian trung bình ở từng trạng thái: hồ sơ trả lại rồi nộp lại tính mỗi lượt riêng, trạng thái cuối không có dòng, dòng đầu là trạng thái có trung bình lớn nhất và mang nhãn "Chờ lâu nhất"; vai `unit` chỉ thấy số trên hồ sơ của đơn vị mình.
+    Thời gian trung bình ở từng trạng thái: vai `unit` chỉ thấy số trên hồ sơ của đơn vị mình.
     Vai `own` chỉ nhận số của hồ sơ mình; `report?groupBy=<trường số>` hoặc `metrics=sum(<trường chữ>)` trả 400, vai không có quyền đọc trả 403.
     Hồ sơ đóng sau hạn có dòng `overdue` trước dòng quyết định và tính là muộn (kể cả khi được trả lại rồi duyệt), hồ sơ rút lại sau hạn thì không; `closedOnTime` cộng `closedLate` bằng số hồ sơ đã quyết định và `GET /api/v1/history/verify` báo chuỗi nguyên vẹn.
     Tên hành động dành riêng (như `overdue`, `created`, `escalated`, xem [`MODEL.md`](../02_build/MODEL.md)) bị từ chối ở bước kiểm kèm dòng và cột.
@@ -295,7 +296,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Đổi mã thì mã cũ bị từ chối; "Đổi vai" giữ mã cũ lấy được token, token mới mang vai mới và token cũ giữ vai cũ đến khi hết hạn; xóa thì không lấy được token và hồ sơ đã tạo vẫn còn.
     Trang **Dự án**: tạo hai dự án, đưa một mô hình vào dự án A và đăng ký một ứng dụng vào dự án B gọi mô hình đó thì dòng ứng dụng có nhãn "Dùng chéo dự án"; bộ lọc dự án ở trang **Mô hình** và **Ứng dụng ngoài** chỉ hiện đúng nhóm, "Chưa phân loại" vẫn hiện những mô hình và ứng dụng chưa gán; xóa dự án còn mô hình hay ứng dụng thì bị từ chối.
 28. **OpenAPI của mô hình:** nhập được vào công cụ API hoặc trình sinh thư viện không lỗi; đổi một trường rồi áp dụng và quay về thì tài liệu đổi theo; người không có vai của mô hình nhận 404.
-29. **Danh mục dữ liệu** (ADMIN, mô hình có quy trình và tham chiếu): trang liệt kê vai và ứng dụng ngoài đi vào, nơi dữ liệu đi ra, liên kết giữa loại hồ sơ; mỗi loại hồ sơ có số bản ghi, quyền theo vai và danh sách trường.
+29. **Danh mục dữ liệu** (ADMIN, mô hình có quy trình và tham chiếu): trang liệt kê vai và ứng dụng ngoài đi vào, nơi dữ liệu đi ra, liên kết giữa loại hồ sơ; mỗi loại hồ sơ có số bản ghi, quyền theo vai và danh sách trường; dữ liệu của trang do API trả và đã có kiểm tự động.
     Đăng ký thêm một ứng dụng ngoài rồi tải lại thì nó hiện ở "Dữ liệu đi vào từ".
     Đầu trang có cảnh báo cho loại hồ sơ có vấn đề chất lượng, nút "Xem chất lượng" mở đúng mục; không có vấn đề thì báo chưa thấy vấn đề.
     Mỗi đích dữ liệu có một câu giải thích; "Lưu trữ dài hạn" chỉ hiện khi mô hình có quy trình.
@@ -349,6 +350,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     `dxos project add`, `list`, `remove`, `dxos model project`, `dxos client project` và `--project` của `client add` gán và gỡ dự án; dự án còn mô hình hoặc ứng dụng, hoặc không có, thì lệnh trả lỗi; `dxos project member add`, `list`, `remove` thêm, liệt kê và bớt thành viên theo tên đăng nhập, tên không có thì lệnh trả lỗi.
 44. **`dxos client browser add`:** tạo public client chỉ dùng Authorization Code với PKCE S256, có mapper audience và nhóm, lưu origin chính xác vào `CORS_ALLOWED_ORIGINS`; preflight từ origin đó được nhận, đăng nhập PKCE gọi được API; HTTP ngoài loopback và wildcard bị từ chối trước khi tạo client.
 45. **Lưu trữ theo lịch:** `dxos archive schedule install` rồi `systemctl --user start dxos-archive.service`: `deploy/archive.log` ghi lượt chạy, `dxos archive list` thấy lần chạy mới khi có hồ sơ đã đóng quá `ARCHIVE_AFTER_DAYS`, chạy lần nữa không ghi lại các hồ sơ đó.
+    Hai tệp unit, lệnh gọi `systemctl` và việc gỡ có kiểm tự động với `systemctl` giả; bộ hẹn giờ của systemd thật không chạy được trên máy CI nên phần này kiểm tay.
     `dxos archive check --store` khớp manifest; khóa S3 sai thì `list` và `auto` thoát mã 1 và không in khóa; `schedule uninstall` gỡ hai tệp đơn vị.
 46. **`dxos gitops`, nguồn mô hình** (stack có `dxos-cli`, kho git cục bộ có một tệp mô hình mới):
     - `report`: `sync` ghi `drift`, `status` thoát mã 2 và chưa có schema `m_<mô hình>`; `approve` bị từ chối.

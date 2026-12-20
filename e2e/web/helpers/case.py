@@ -3,6 +3,7 @@
 """Setup for the browser check of a decision on a record that changed.
 
 seed REASON: makes sure the onestop model runs, a student and an officer exist, and the student has filed one request with that reason; prints its id.
+fill COUNT: the same setup, then the student files COUNT requests, so the officer has more than a column of the board holds.
 edit ID REASON: the student changes the reason of that request, as a second person would while the officer has the page open.
 model: an administrator applies a new version of the onestop model, as would happen while the officer has the page open.
 """
@@ -33,6 +34,14 @@ def seed(reason):
     print(json.dumps({"id": created["data"]["id"]}))
 
 
+def fill(count):
+    seed("Board seed")
+    student = kc.token("stu1")
+    for number in range(int(count)):
+        status, created = kc.api(student, "POST", REQUEST, {"reason": f"Board card {number}", "kind": "Phúc khảo", "department": "DAO_TAO"})
+        assert status == 200 or status == 201, (status, created)
+
+
 def edit(record, reason):
     status, answer = kc.api(kc.token("stu1"), "PATCH", f"{REQUEST}/{record}", {"reason": reason})
     assert status == 200, (status, answer)
@@ -51,6 +60,8 @@ def model():
 if __name__ == "__main__":
     if sys.argv[1] == "seed":
         seed(sys.argv[2])
+    elif sys.argv[1] == "fill":
+        fill(sys.argv[2])
     elif sys.argv[1] == "edit":
         edit(sys.argv[2], sys.argv[3])
     else:
