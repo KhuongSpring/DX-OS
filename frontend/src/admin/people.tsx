@@ -94,7 +94,7 @@ export function PersonField({ source, label }: { source: string; label?: string 
 }
 
 // Choose a user by name; the record keeps the account id.
-export function PersonInput({ source, label, required }: { source: string; label: string; required?: boolean }) {
+export function PersonInput({ source, label, required, model }: { source: string; label: string; required?: boolean; model: string }) {
   const { field, fieldState } = useInput({ source });
   const id: string | null = field.value ? String(field.value) : null;
   const heldName = useName(id);
@@ -111,7 +111,7 @@ export function PersonInput({ source, label, required }: { source: string; label
     let live = true;
     setLoading(true);
     const timer = setTimeout(() => {
-      searchPeople(query)
+      searchPeople(query, model)
         .then((people) => live && setFound(people))
         .catch(() => live && setFound([]))
         .finally(() => live && setLoading(false));
@@ -121,7 +121,7 @@ export function PersonInput({ source, label, required }: { source: string; label
       clearTimeout(timer);
       setLoading(false);
     };
-  }, [text]);
+  }, [text, model]);
 
   const current: Person | null = useMemo(() => (id ? { id, name: heldName ?? id } : null), [id, heldName]);
   const options = useMemo(

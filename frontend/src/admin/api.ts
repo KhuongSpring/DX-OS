@@ -109,6 +109,7 @@ export const listApprovals = (model: string, entity: string, id: number | string
 export const listDesignation = (model: string, entity: string, id: number | string) =>
   request<Designation[]>(`${recordPath(model, entity, id)}/designation`);
 
-export const searchPeople = (text: string) => request<Person[]>(`/people?q=${encodeURIComponent(text)}`);
+export const searchPeople = (text: string, model?: string) =>
+  request<Person[]>(`/people?q=${encodeURIComponent(text)}${model ? `&model=${encodeURIComponent(model)}` : ""}`);
 
 export const peopleByIds = (ids: string[]) => request<Person[]>(`/people?ids=${ids.map(encodeURIComponent).join(",")}`);

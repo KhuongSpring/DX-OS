@@ -287,7 +287,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 
 | Path | What it does | Who |
 |---|---|---|
-| `GET /api/v1/people` | Find people for a `user` field, returning only the id and the display name | A signed-in person |
+| `GET /api/v1/people` | Find people for a `user` field, returning only the id and the display name | A signed-in person; `q` needs a role of `model`, or ADMIN or a project administrator |
 | `GET /api/v1/users`, `/users/options`, `/users/{id}` | Find and view users, their roles by model and their units; the roles and units that can be assigned | ADMIN |
 | `PUT`, `DELETE /api/v1/users/{id}/roles/{model}/{role}`, `/units/{unit}` | Assign and remove the role of a model, and a unit | ADMIN |
 | `POST /api/v1/users`, `PUT /{id}/enabled`, `POST /{id}/password` | Create a user with a temporary password, lock and unlock, reset a password | ADMIN |
@@ -301,6 +301,8 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 **Finding people (`people`)**
 
 - `q` finds up to 20 accounts by name, username or email; fewer than 2 characters returns an empty list.
+- `model` narrows `q` to the enabled accounts that hold a role of that model; the caller must hold a role of the model (or be ADMIN), otherwise 403.
+- `q` without `model` is for ADMIN and project administrators only.
 - `ids` is up to 50 comma-separated ids and returns the accounts that really exist.
 
 **Users**

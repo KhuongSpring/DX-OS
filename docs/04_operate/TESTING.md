@@ -65,6 +65,7 @@ Test không cần Docker:
 | Phần còn lại | Tìm không dấu và ký tự đại diện, chặn mẫu chuỗi chạy vô hạn, câu chữ gửi vào kênh chat, PDF của mẫu in, tài liệu OpenAPI, giới hạn tốc độ theo người dùng, cột của màn giám sát |
 | Bộ lọc yêu cầu (`RequestFiltersTest`) | Tài khoản bị giới hạn client, giới hạn tốc độ trả 429 kèm `Retry-After`, mật khẩu đọc số đo, mã yêu cầu và địa chỉ ghi vào nhật ký, giới hạn số dòng từ chối |
 | Client Keycloak (`KeycloakAdminClientTest`, `KeycloakApplicationRolesTest`) | Phân biệt bị từ chối với không liên lạc được; đổi vai của ứng dụng hỏng giữa chừng không để lại hai vai hay không vai nào; danh sách người đọc đủ mọi trang |
+| Tìm người (`PeopleControllerTest`) | Tìm theo `model` chỉ trả người giữ vai của mô hình, người không có vai bị từ chối, tìm không kèm `model` chỉ dành cho ADMIN |
 
 Test cần Docker (PostgreSQL thật bằng Testcontainers, áp dụng migration của `engine`):
 

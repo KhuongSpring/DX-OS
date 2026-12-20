@@ -136,6 +136,7 @@ const adminCalls: [() => Promise<unknown>, string, string][] = [
   [() => admin.removeFile("m", "e", 1, 9), "DELETE", "/data/m/e/1/files/9"],
   [() => admin.listEvents("m", "e", 1), "GET", "/data/m/e/1/events"],
   [() => admin.searchPeople("an b"), "GET", "/people?q=an%20b"],
+  [() => admin.searchPeople("an b", "leave"), "GET", "/people?q=an%20b&model=leave"],
   [() => admin.peopleByIds(["a", "b"]), "GET", "/people?ids=a,b"],
 ];
 

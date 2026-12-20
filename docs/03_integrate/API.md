@@ -287,7 +287,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 
 | Đường dẫn | Việc | Quyền |
 |---|---|---|
-| `GET /api/v1/people` | Tìm người cho trường `user`, chỉ trả id và tên hiển thị | Người đăng nhập |
+| `GET /api/v1/people` | Tìm người cho trường `user`, chỉ trả id và tên hiển thị | Người đăng nhập; tìm theo `q` cần vai của `model`, hoặc là ADMIN hay quản trị viên dự án |
 | `GET /api/v1/users`, `/users/options`, `/users/{id}` | Tìm và xem người dùng, vai theo từng mô hình và đơn vị; vai và đơn vị có thể gán | ADMIN |
 | `PUT`, `DELETE /api/v1/users/{id}/roles/{model}/{role}`, `/units/{unit}` | Gán và gỡ vai của một mô hình, và đơn vị | ADMIN |
 | `POST /api/v1/users`, `PUT /{id}/enabled`, `POST /{id}/password` | Tạo người dùng với mật khẩu tạm, khóa và mở, đặt lại mật khẩu | ADMIN |
@@ -301,6 +301,8 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 **Tìm người (`people`)**
 
 - `q` tìm tối đa 20 tài khoản theo tên, tên đăng nhập hoặc email; ít hơn 2 ký tự thì trả danh sách rỗng.
+- `model` thu hẹp `q` vào các tài khoản đang mở có một vai của mô hình đó; người gọi phải có vai của mô hình (hoặc là ADMIN), nếu không trả 403.
+- `q` không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
 - `ids` là tối đa 50 id cách nhau bởi dấu phẩy và trả những tài khoản có thật.
 
 **Người dùng**

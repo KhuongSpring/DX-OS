@@ -464,7 +464,7 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
       );
     }
     case "user":
-      return <PersonInput key={field.name} source={field.name} label={mark(field.label)} required={field.required} />;
+      return <PersonInput key={field.name} source={field.name} label={mark(field.label)} required={field.required} model={catalog.model} />;
     case "file":
       return null;
     default:
