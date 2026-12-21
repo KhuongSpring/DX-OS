@@ -87,6 +87,13 @@ class ModelLintTest {
     assertTrue(result.out().contains(file + ": warning: i: the actions"), result.out());
     assertTrue(result.out().contains("reject"), result.out());
     assertTrue(!run("", single.toString()).out().contains("warning"));
+    Path named =
+        Files.writeString(
+            dir.resolve("named.yaml"),
+            model
+                .replace("approve: {role: A}", "approve: {role: A, by_field: who}")
+                .replace("a: {type: text}", "a: {type: text}\n      who: {type: user}"));
+    assertTrue(run("", named.toString()).out().contains("warning"));
   }
 
   @Test

@@ -121,17 +121,21 @@ public final class ModelLint {
       if (process == null || process.handlers().size() < 2) {
         continue;
       }
-      List<ProcessFamily.Action> handled =
+      List<ProcessFamily.Action> byHandler =
           process.definition().actions().stream()
               .filter(action -> action.by() == ProcessFamily.Actor.HANDLER)
-              .filter(action -> action.approvals().isEmpty() && action.byField() == null)
               .toList();
+      boolean limited = byHandler.stream().anyMatch(action -> !action.roles().isEmpty());
       List<String> open =
-          handled.stream()
-              .filter(action -> action.roles().isEmpty())
+          byHandler.stream()
+              .filter(
+                  action ->
+                      action.roles().isEmpty()
+                          && action.approvals().isEmpty()
+                          && action.byField() == null)
               .map(ProcessFamily.Action::name)
               .toList();
-      if (!open.isEmpty() && open.size() < handled.size()) {
+      if (limited && !open.isEmpty()) {
         warnings.add(
             entity.name()
                 + (open.size() == 1 ? ": the action " : ": the actions ")

@@ -56,7 +56,7 @@ public class InboxController {
   @GetMapping
   @Operation(
       summary =
-          "The records the caller can act on now, overdue first and then the most recently changed",
+          "The records waiting for the caller, overdue first and then the most recently changed",
       description =
           "Records in a state the handler role of the caller can act on, within the"
               + " rows it reaches and held by nobody else, and the caller's own records waiting for"

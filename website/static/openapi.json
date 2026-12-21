@@ -5232,7 +5232,7 @@
             "description": "OK"
           }
         },
-        "summary": "The records the caller can act on now, overdue first and then the most recently changed",
+        "summary": "The records waiting for the caller, overdue first and then the most recently changed",
         "tags": [
           "Inbox"
         ]
