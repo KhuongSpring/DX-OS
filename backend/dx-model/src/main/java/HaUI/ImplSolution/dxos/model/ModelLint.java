@@ -21,7 +21,8 @@ import java.util.Optional;
 //   java -jar dxos-lint.jar [--name LABEL] FILE... | -
 //
 // Every problem is printed as FILE:LINE:COLUMN: MESSAGE (FILE: MESSAGE when it has no single
-// position). The exit code is 0 when every file is a valid model, 1 when a file has problems and 2
+// position). A file that is valid but easy to misread also gets FILE: warning: MESSAGE lines. The
+// exit code is 0 when every file is a valid model, 1 when a file has problems and 2
 // when the command or a file cannot be read.
 public final class ModelLint {
 
@@ -92,8 +93,9 @@ public final class ModelLint {
                   + template.get()
                   + ": the merge with the template is checked by a plan)");
         } else {
-          ModelParser.parse(content);
+          Model model = ModelParser.parse(content);
           out.println(name + ": ok");
+          warnings(model).forEach(warning -> out.println(name + ": warning: " + warning));
         }
       } catch (ModelException e) {
         e.problems().forEach(problem -> out.println(describe(name, problem)));
@@ -107,6 +109,40 @@ public final class ModelLint {
       out.println(NOT_CHECKED);
     }
     return exit;
+  }
+
+  // An entity with several handler roles where some actions are limited to a role and others are
+  // not: the others stay open to every handler role, which is easy to miss for the actions the
+  // process family brings, such as reject and return.
+  static List<String> warnings(Model model) {
+    List<String> warnings = new ArrayList<>();
+    for (Model.Entity entity : model.entities().values()) {
+      Model.Process process = entity.process();
+      if (process == null || process.handlers().size() < 2) {
+        continue;
+      }
+      List<ProcessFamily.Action> handled =
+          process.definition().actions().stream()
+              .filter(action -> action.by() == ProcessFamily.Actor.HANDLER)
+              .filter(action -> action.approvals().isEmpty() && action.byField() == null)
+              .toList();
+      List<String> open =
+          handled.stream()
+              .filter(action -> action.roles().isEmpty())
+              .map(ProcessFamily.Action::name)
+              .toList();
+      if (!open.isEmpty() && open.size() < handled.size()) {
+        warnings.add(
+            entity.name()
+                + (open.size() == 1 ? ": the action " : ": the actions ")
+                + String.join(", ", open)
+                + (open.size() == 1 ? " has no role" : " have no role")
+                + ", so every handler role ("
+                + String.join(", ", process.handlers())
+                + ") can take them");
+      }
+    }
+    return warnings;
   }
 
   static String describe(String file, ModelException.Problem problem) {

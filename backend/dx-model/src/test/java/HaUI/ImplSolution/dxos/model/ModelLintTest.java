@@ -70,6 +70,26 @@ class ModelLintTest {
   }
 
   @Test
+  void anActionWithoutARoleIsWarnedAboutWhenSeveralRolesHandle(@TempDir Path dir)
+      throws IOException {
+    String model =
+        "format: 1\nname: x\nroles:\n  - name: A\n  - name: B\nentities:\n  i:\n"
+            + "    fields:\n      a: {type: text}\n    access: {A: all, B: all}\n"
+            + "    process:\n      family: approval\n      handler: [A, B]\n"
+            + "      actions:\n        approve: {role: A}\n";
+    Path file = Files.writeString(dir.resolve("two.yaml"), model);
+    Path single =
+        Files.writeString(dir.resolve("one.yaml"), model.replace("handler: [A, B]", "handler: A"));
+
+    Result result = run("", file.toString());
+
+    assertEquals(ModelLint.OK, result.exit());
+    assertTrue(result.out().contains(file + ": warning: i: the actions"), result.out());
+    assertTrue(result.out().contains("reject"), result.out());
+    assertTrue(!run("", single.toString()).out().contains("warning"));
+  }
+
+  @Test
   void standardInputCanBeLabelled() {
     Result result = run(VALID, "--name", "pipeline.yaml", "-");
 

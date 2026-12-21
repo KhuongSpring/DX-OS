@@ -224,7 +224,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   "entities.process.actions.from": t("Trạng thái xuất phát: một trạng thái hoặc danh sách trạng thái."),
   "entities.process.actions.to": t("Trạng thái đích."),
   "entities.process.actions.by": t("handler: vai xử lý thực hiện. owner: người nộp hồ sơ thực hiện."),
-  "entities.process.actions.role": t("Giới hạn hành động cho một vai hoặc danh sách vai (chỉ với by: handler); không khai thì dùng các vai ở handler."),
+  "entities.process.actions.role": t("Giới hạn hành động cho một vai hoặc danh sách vai (chỉ với by: handler); không khai thì mọi vai ở handler đều làm được, kể cả hành động mặc định như từ chối và trả lại."),
   "entities.process.actions.needs_note": t("true nếu người thực hiện phải ghi lý do."),
   "entities.process.actions.when": t("Điều kiện để thực hiện hành động: một phép so sánh dạng trường toán_tử giá_trị, ví dụ amount > 5000000, hoặc nhiều phép nối bằng and, or, not và ngoặc, ví dụ amount > 5000000 and (kind == book or kind == pen). Toán tử: ==, !=, <, <=, >, >=; thứ tự chỉ cho trường number. Chỉ dùng cho hành động của người xử lý; mỗi trạng thái không cuối cần ít nhất một hành động ra không có điều kiện."),
   "entities.process.actions.by_field": t("Tên một trường kiểu user của hồ sơ: chỉ người ghi trong trường thực hiện hành động, và vẫn phải giữ vai trò của hành động. Trường trống, hoặc người đó không còn giữ vai trò, thì mọi người giữ vai trò thực hiện được. Chỉ dùng cho hành động của người xử lý; không đi cùng approvals."),

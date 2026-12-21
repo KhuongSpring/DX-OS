@@ -60,7 +60,9 @@ public class InboxController {
       description =
           "Records in a state the handler role of the caller can act on, within the"
               + " rows it reaches and held by nobody else, and the caller's own records waiting for"
-              + " them, on every applied model that is not retired. A record that was just created, resubmitted or reopened"
+              + " them, and the records escalated to a role of the caller until their deadline is"
+              + " renewed or they are decided, on every applied model that is not retired. A"
+              + " record that was just created, resubmitted or reopened"
               + " comes before one that has waited unchanged. page starts at 0 and size is at most "
               + MAX_SIZE
               + ". overdue counts every waiting record past its deadline, whatever the page.")
