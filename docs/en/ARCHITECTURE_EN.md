@@ -150,7 +150,7 @@ The status of a record changes only through the workflow.
   An ADMIN views messages by status and retries a message that has not been sent; a sent message is deleted after 30 days.
 - The completion actions of the `after:` block go through the outbox; for now there are `add_to_group` and `remove_from_group` of Keycloak.
 - An overdue record writes one history row for each deadline, and a `due_soon` row before the deadline by an interval `ENGINE_DUE_SOON_BEFORE`.
-  Each `escalate` level that falls due writes an `escalated` row and sends a webhook, and changes neither the status nor who holds the record.
+  Each `escalate` level that falls due writes an `escalated` row, sends a webhook and puts the record in the inbox of the receiving role, and changes neither the status nor who holds the record.
 - An action that declares `check: <target name>` asks that target before the status changes, inside the transaction that holds the record lock; when the target refuses, or does not answer according to `on_error`, the record stays as it is and a `check_denied` or `check_unavailable` row is written.
 - When the model has a webhook target (the key `webhook` or `DXOS_WEBHOOK_URL`), each history row also gets a `record.event` message in the outbox in the same transaction, sent with a signature and delivered in order within one record.
   Applying a model and changing accounts go through the topic `admin.event`; a receiver that missed messages pulls them again with `GET /api/v1/events`.

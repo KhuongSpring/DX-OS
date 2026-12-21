@@ -109,6 +109,7 @@ entities:
 | `2` | A file could not be read |
 
 - Each error prints one line `file:line:column: message`, or `file: message` when the error has no single position.
+- A valid file that is easy to misread gets extra `file: warning: message` lines and still exits `0`; for example an entity with several `handler` roles where some actions have a `role` and others do not, so every `handler` role can take those actions (except those with `approvals` or `by_field`).
 - On an install, the command runs in the installed backend image.
 - On a machine without DX-OS: download `dxos-lint.jar` from the Release page and run `java -jar dxos-lint.jar <file>...` with Java 21; set `DXOS_LINT_JAR` and `dxos lint` uses that file instead of the image.
 - An example CI workflow for a model repository is in [`examples/model-repo`](https://github.com/KhuongSpring/DX-OS/tree/main/examples/model-repo).
@@ -470,7 +471,7 @@ The `process` block of an entity declares how a record is handled.
 - Each level declares `after` (the time after the deadline) and `to` (a role or a list of roles, each of which must be able to read the record).
 - For a repeated reminder add `repeat: {every: 12h, times: 3}`; without `repeat` each level sends once.
 - For example: `escalate: [{after: 24h, to: MANAGER}, {after: 72h, to: [DIRECTOR], repeat: {every: 12h, times: 3}}]`.
-- Escalation only writes an `escalated` history row and sends a notification through the webhook of the model; it changes no status, no holder of the record and no one's permission.
+- Escalation writes an `escalated` history row, sends a notification through the webhook of the model and puts the record in the inbox of the receiving role until the record gets a new deadline or is decided; it changes no status, no holder of the record and no one's permission.
 - When the service is switched off and on again, only the latest notification that has fallen due is sent.
 - A record that enters a new deadline is counted from the start again.
 
@@ -490,7 +491,7 @@ The `process` block of an entity declares how a record is handled.
 | `label` | The button label; left empty, the interface shows the action code |
 | `from`, `to` | The state it leaves and the state it reaches; `from` is one state or a list |
 | `by` | `handler` (the default) or `owner` |
-| `role` | Limits an action of the handler to one role instead of the whole `handler`; this role does not have to be in `handler` |
+| `role` | Limits an action of the handler to one role instead of the whole `handler`; this role does not have to be in `handler`. An action without `role` and without `approvals`, including the actions of a process family such as reject and return, can be taken by every role in `handler` (with `by_field` only the person named in the field can) |
 | `needs_note` | `true` requires a reason |
 | `require` | A list of fields that must have a value before the action can be performed; the web greys the button out and names the missing fields |
 | `when` | A condition on the fields of the record (below) |

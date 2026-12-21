@@ -7,6 +7,11 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+### Tính năng
+
+- Hồ sơ đã leo thang nằm trong Hộp việc của vai nhận `escalate` đến khi có hạn mới hoặc được quyết định.
+- `dxos lint` cảnh báo khi một loại hồ sơ có nhiều vai `handler` mà chỉ một số hành động khai `role`, vì các hành động còn lại (như từ chối và trả lại) mọi vai `handler` đều làm được.
+
 ### Bảo mật
 
 - Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.

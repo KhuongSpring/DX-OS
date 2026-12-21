@@ -109,6 +109,7 @@ entities:
 | `2` | Không đọc được tệp |
 
 - Mỗi lỗi in một dòng `tệp:dòng:cột: nội dung`, hoặc `tệp: nội dung` khi lỗi không có một vị trí.
+- Tệp hợp lệ nhưng dễ hiểu nhầm có thêm dòng `tệp: warning: nội dung` và vẫn thoát `0`; ví dụ loại hồ sơ có nhiều vai `handler`, một số hành động khai `role` còn những hành động khác thì không, nên mọi vai `handler` làm được các hành động đó (trừ hành động có `approvals` hoặc `by_field`).
 - Trên bản cài, lệnh chạy trong image backend đã cài.
 - Trên máy không có DX-OS: tải `dxos-lint.jar` ở trang Release rồi chạy `java -jar dxos-lint.jar <tệp>...` với Java 21; đặt `DXOS_LINT_JAR` thì `dxos lint` dùng tệp này thay cho image.
 - Ví dụ workflow CI cho kho mô hình ở [`examples/model-repo`](../../examples/model-repo).
@@ -470,7 +471,7 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 - Mỗi mức khai `after` (thời gian sau hạn) và `to` (một vai hoặc danh sách vai, mỗi vai phải đọc được hồ sơ).
 - Muốn nhắc lại thì thêm `repeat: {every: 12h, times: 3}`; bỏ `repeat` thì mỗi mức gửi một lần.
 - Ví dụ: `escalate: [{after: 24h, to: MANAGER}, {after: 72h, to: [DIRECTOR], repeat: {every: 12h, times: 3}}]`.
-- Leo thang chỉ ghi dòng lịch sử `escalated` và gửi thông báo qua webhook của mô hình; không đổi trạng thái, người giữ hồ sơ hay quyền của ai.
+- Leo thang ghi dòng lịch sử `escalated`, gửi thông báo qua webhook của mô hình và đưa hồ sơ vào Hộp việc của vai nhận đến khi hồ sơ có hạn mới hoặc được quyết định; không đổi trạng thái, người giữ hồ sơ hay quyền của ai.
 - Dịch vụ tắt rồi chạy lại: chỉ gửi thông báo mới nhất đã đến hạn.
 - Hồ sơ vào hạn mới thì tính lại từ đầu.
 
@@ -490,7 +491,7 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 | `label` | Nhãn nút; để trống thì giao diện hiện mã hành động |
 | `from`, `to` | Trạng thái đi và đến; `from` là một trạng thái hoặc một danh sách |
 | `by` | `handler` (mặc định) hoặc `owner` |
-| `role` | Giới hạn hành động của người xử lý cho một vai riêng thay vì cả `handler`; vai này không cần có trong `handler` |
+| `role` | Giới hạn hành động của người xử lý cho một vai riêng thay vì cả `handler`; vai này không cần có trong `handler`. Hành động không khai `role` và không có `approvals`, kể cả hành động của họ mẫu như từ chối và trả lại, mọi vai trong `handler` đều làm được (có `by_field` thì chỉ người ghi trong trường làm được) |
 | `needs_note` | `true` bắt buộc có lý do |
 | `require` | Danh sách trường phải có giá trị trước khi hành động được thực hiện; web làm mờ nút và nêu trường còn thiếu |
 | `when` | Điều kiện trên các trường của hồ sơ (mục dưới) |

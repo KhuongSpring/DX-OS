@@ -150,7 +150,7 @@ Trạng thái của hồ sơ chỉ đổi qua quy trình.
   ADMIN xem thông điệp theo trạng thái và thử lại thông điệp chưa gửi; thông điệp đã gửi bị xóa sau 30 ngày.
 - Hành động hoàn tất của khối `after:` đi qua outbox; hiện có `add_to_group` và `remove_from_group` của Keycloak.
 - Hồ sơ quá hạn ghi một dòng lịch sử cho mỗi hạn, và dòng `due_soon` trước hạn một khoảng `ENGINE_DUE_SOON_BEFORE`.
-  Mỗi mức của `escalate` đến hạn ghi một dòng `escalated` và gửi webhook, không đổi trạng thái hay người giữ hồ sơ.
+  Mỗi mức của `escalate` đến hạn ghi một dòng `escalated`, gửi webhook và đưa hồ sơ vào Hộp việc của vai nhận, không đổi trạng thái hay người giữ hồ sơ.
 - Hành động khai `check: <tên đích>` hỏi đích đó trước khi trạng thái đổi, trong giao dịch giữ khóa hồ sơ; đích từ chối hoặc không trả lời theo `on_error` thì hồ sơ giữ nguyên và dòng `check_denied` hoặc `check_unavailable` được ghi.
 - Khi mô hình có đích webhook (khóa `webhook` hoặc `DXOS_WEBHOOK_URL`), mỗi dòng lịch sử có thêm một thông điệp `record.event` trong outbox cùng giao dịch, gửi kèm chữ ký và giao theo thứ tự trong một hồ sơ.
   Việc áp dụng mô hình và thay đổi tài khoản đi qua chủ đề `admin.event`; bên nhận lỡ tin kéo lại bằng `GET /api/v1/events`.
