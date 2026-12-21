@@ -186,6 +186,9 @@ const VI: Rule[] = [
   pattern("state (.+) has no action leaving it, so a record would stay there", "Trạng thái $1 không có hành động nào đi ra, hồ sơ sẽ kẹt ở đó"),
   pattern("state (.+) can never be reached from (.+)", "Không có đường đi từ trạng thái ban đầu $2 tới trạng thái $1"),
   pattern("(.+) is not a final state of the process", "$1 không phải trạng thái cuối của quy trình"),
+  pattern("editable_in names (.+), which is not a state of the process", "editable_in nêu $1, không phải trạng thái của quy trình"),
+  pattern("editable_in names (.+), a final state, where no record changes", "editable_in nêu $1, một trạng thái cuối nơi hồ sơ không đổi được nữa"),
+  fixed("editable_in needs at least one state", "editable_in cần ít nhất một trạng thái"),
   fixed("auto_close needs after, the time to wait", "auto_close cần after, thời gian chờ"),
   fixed("auto_close needs action, an action of the owner", "auto_close cần action, một hành động của người nộp"),
   fixed("auto_close needs an action here, as auto_close: {after: 7d, action: <action>}", "Quy trình này cần chỉ rõ hành động: auto_close: {after: 7d, action: <hành động>}"),
@@ -283,6 +286,7 @@ const VI: Rule[] = [
 
   // Records, rows and who may do what.
   fixed("The record is closed", "Hồ sơ đã đóng, không thay đổi được"),
+  fixed("The record can no longer be edited", "Hồ sơ đã qua bước cho sửa, người nộp không sửa được nữa"),
   fixed("A record with a process is kept; its owner withdraws it instead", "Hồ sơ có quy trình được giữ lại; người nộp rút lại thay vì xóa"),
   fixed("Other records still refer to this record", "Vẫn còn hồ sơ khác tham chiếu tới hồ sơ này"),
   pattern("(.+) has no process", "$1 không có quy trình"),

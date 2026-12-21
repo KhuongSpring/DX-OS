@@ -153,6 +153,7 @@ export interface ProcessView {
   initial: string;
   handlers: string[];
   allowSelfDecision: boolean;
+  editableIn?: string[];
   deadlineSeconds: number | null;
   escalations: EscalationLevel[];
   autoCloseSeconds: number | null;

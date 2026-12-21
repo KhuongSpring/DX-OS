@@ -38,6 +38,7 @@ const REASON_MESSAGES: Record<string, string> = {
   MODEL_RETIRED: t("Mô hình đã ngừng dùng, liên hệ quản trị viên để mở lại."),
   MODEL_VERSION_CHANGED: t("Mô hình vừa được đổi, hãy tải lại trang rồi thử lại"),
   RECORD_CLOSED: t("Hồ sơ đã đóng, không thay đổi được"),
+  RECORD_LOCKED: t("Hồ sơ đã qua bước cho sửa, người nộp không sửa được nữa"),
   SLOT_TAKEN: t("Tài nguyên đã có người đặt trong khung giờ này"),
   STATUS_BY_PROCESS_ONLY: t("Trạng thái chỉ đổi qua quy trình"),
   UNIT_OUT_OF_REACH: t("Đơn vị nằm ngoài phạm vi của bạn"),

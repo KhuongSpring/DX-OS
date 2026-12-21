@@ -132,7 +132,16 @@ export default function ProcessEditor({
   const initial = text(process.initial) || family?.initial || live.find((state) => !state.terminal)?.name || "";
   const stateName = (name: string) => states.find((state) => state.name === name)?.label || name;
 
-  const setProcess = (changes: Rec) => setEntity({ process: compact({ ...process, ...changes }) });
+  // A state that the process no longer has is dropped from editable_in, so a change of template or of states never leaves a name the parser refuses.
+  const setProcess = (changes: Rec) => {
+    const next: Rec = { ...process, ...changes };
+    if (next.editable_in !== undefined) {
+      const open = processRows(next, families.find((item) => item.name === text(next.family))).live.filter((state) => !state.terminal).map((state) => state.name);
+      const kept = asList(next.editable_in).filter((name) => open.includes(name));
+      next.editable_in = kept.length > 0 ? kept : undefined;
+    }
+    setEntity({ process: compact(next) });
+  };
   const handlers = asList(process.handler);
   const setHandlers = (names: string[]) => setProcess({ handler: names.length === 1 ? names[0] : names.length === 0 ? undefined : names });
 
@@ -164,6 +173,7 @@ export default function ProcessEditor({
       });
       changes.actions = Object.keys(next).length > 0 ? next : undefined;
       if (process.initial === from) changes.initial = to;
+      if (process.editable_in !== undefined) changes.editable_in = asList(process.editable_in).map((item) => (item === from ? to : item));
       onSelectState(to);
     } else onSelectAction(to);
     setProcess(changes);
@@ -259,6 +269,29 @@ export default function ProcessEditor({
                   onChange={(event) => setProcess({ initial: event.target.value })}
                 >
                   <MenuItem value="">{family ? t("(theo mẫu)") : t("(trạng thái đầu tiên)")}</MenuItem>
+                  {live
+                    .filter((state) => !state.terminal)
+                    .map((state) => (
+                      <MenuItem key={state.name} value={state.name}>
+                        {t(state.label || state.name)}
+                      </MenuItem>
+                    ))}
+                </TextField>
+                <TextField
+                  variant="outlined"
+                  select
+                  size="small"
+                  fullWidth
+                  label={t("Người nộp sửa ở")}
+                  helperText={t("Bỏ trống thì sửa được đến khi hồ sơ đóng")}
+                  value={asList(process.editable_in)}
+                  sx={DENSE}
+                  slotProps={{ select: { multiple: true, displayEmpty: true, renderValue: (selected) => ((selected as string[]).length ? (selected as string[]).join(", ") : t("(mọi trạng thái)")) }, inputLabel: { shrink: true } }}
+                  onChange={(event) => {
+                    const names = (typeof event.target.value === "string" ? event.target.value.split(",") : event.target.value).filter(Boolean);
+                    setProcess({ editable_in: names.length ? names : undefined });
+                  }}
+                >
                   {live
                     .filter((state) => !state.terminal)
                     .map((state) => (
