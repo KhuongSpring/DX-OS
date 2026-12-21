@@ -87,6 +87,7 @@ export const app: Record<string, string> = {
   "Hồ sơ đang được giao cho người khác": "The record is assigned to someone else",
   "Mô hình vừa được đổi, hãy tải lại trang rồi thử lại": "The model has just changed; reload the page and try again",
   "Hồ sơ đã đóng, không thay đổi được": "The record is closed and cannot be changed",
+  "Hồ sơ đã qua bước cho sửa, người nộp không sửa được nữa": "The record is past the steps where its submitter may edit it",
   "Tài nguyên đã có người đặt trong khung giờ này": "The resource is already booked for this time",
   "Trạng thái chỉ đổi qua quy trình": "The status is changed by the process only",
   "Đơn vị nằm ngoài phạm vi của bạn": "The unit is out of your reach",

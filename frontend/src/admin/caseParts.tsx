@@ -32,7 +32,7 @@ import { conditionMet, conditionText, missingFields } from "./condition";
 import { useNames } from "./people";
 import { MAX_UPLOAD_BYTES, assignRecord, fileLink, listApprovals, listDesignation, listEvents, listFiles, listHandlers, removeFile, takeAction, uploadFile } from "./api";
 import type { EscalationLevel } from "../console/api";
-import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, type Person, type ProcessAction, processOf, type RecordEvent } from "./types";
+import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, type Person, type ProcessAction, processOf, type RecordEvent } from "./types";
 import { t, ta } from "../shell/t";
 
 interface Props {
@@ -648,7 +648,7 @@ export function FilesPanel({ model, entity, parentClosed = false }: Props & { pa
   useEffect(load, [model, entity.name, id, version]);
 
   if (fileFields.length === 0 || id === undefined) return null;
-  const closed = isClosed(entity, record) || parentClosed;
+  const closed = isClosed(entity, record) || isEditLocked(entity, record) || parentClosed;
   const canAdd = entity.canWrite && !closed;
 
   const run = async (work: () => Promise<unknown>) => {

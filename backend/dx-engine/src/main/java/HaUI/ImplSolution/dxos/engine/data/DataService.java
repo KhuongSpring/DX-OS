@@ -30,6 +30,7 @@ import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Field;
+import HaUI.ImplSolution.dxos.model.Model.Process;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Action;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Actor;
@@ -503,7 +504,7 @@ public class DataService {
     requireExistingRecords(model, entity, values);
     requireReachableParent(model, entity, access, values);
     if (!entity.addsAfterClose()) {
-      requireOpenParent(model, entity, values);
+      requireOpenParent(model, entity, access, values);
     }
     requireCreatableUnit(entity, access, values);
     bookings.check(model, entity, values, null);
@@ -605,7 +606,7 @@ public class DataService {
       lockOwners(model, entity, left.isEmpty() ? null : left.get(0), values.get(entity.ownerVia()));
     }
     requireOpen(model, entity, access, id);
-    requireOpenParent(model, entity, values);
+    requireOpenParent(model, entity, access, values);
     Changed changed = changes(model, entity, access, id, values, baseVersion);
     Map<String, Object> changes = new LinkedHashMap<>(changed.values());
     Map<String, Object> before = new LinkedHashMap<>(changed.before());
@@ -1826,7 +1827,8 @@ public class DataService {
 
   // A record without a process that belongs to another one is frozen with it: the first record up
   // the owner_via chain that has a process decides. values holds the parent the record is put in.
-  private void requireOpenParent(Model model, Entity entity, Map<String, Object> values) {
+  private void requireOpenParent(
+      Model model, Entity entity, Access access, Map<String, Object> values) {
     Entity child = entity;
     Object parentId = child.ownerVia() == null ? null : values.get(child.ownerVia());
     while (child.process() == null && parentId != null) {
@@ -1847,7 +1849,7 @@ public class DataService {
         return;
       }
       if (parent.process() != null) {
-        requireNotTerminal(model, parent, rows.get(0));
+        requireNotTerminal(model, parent, rows.get(0), access);
         return;
       }
       parentId = parent.ownerVia() == null ? null : rows.get(0).get(parent.ownerVia());
@@ -1863,10 +1865,19 @@ public class DataService {
     return entity.ownerVia() == null ? "NULL" : ident(entity.ownerVia());
   }
 
-  private void requireNotTerminal(Model model, Entity entity, Map<String, Object> row) {
+  private void requireNotTerminal(
+      Model model, Entity entity, Map<String, Object> row, Access access) {
     String status = (String) row.get("status");
-    if (ruled(model, entity, row).process().definition().isTerminal(status)) {
+    Process process = ruled(model, entity, row).process();
+    if (process.definition().isTerminal(status)) {
       throw new InvalidStateException("The record is closed", "RECORD_CLOSED");
+    }
+    // A person who writes only their own records changes the record, and its lines, in the states
+    // its process lists for them; whoever reaches the rows another way is not held to the list.
+    if (!process.editableIn().isEmpty()
+        && !process.editableIn().contains(status)
+        && access.writes().stream().allMatch(scope -> scope == Scope.OWN)) {
+      throw new InvalidStateException("The record can no longer be edited", "RECORD_LOCKED");
     }
   }
 
@@ -1889,10 +1900,10 @@ public class DataService {
       throw notFound(entity, id);
     }
     if (entity.process() == null) {
-      requireOpenParent(model, entity, rows.get(0));
+      requireOpenParent(model, entity, access, rows.get(0));
       return null;
     }
-    requireNotTerminal(model, entity, rows.get(0));
+    requireNotTerminal(model, entity, rows.get(0), access);
     return (String) rows.get(0).get("status");
   }
 

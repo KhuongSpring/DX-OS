@@ -174,6 +174,7 @@ export const PARAM_HELP: Record<string, string> = {
   deadline: t("Thời gian một vai xử lý có để xử lý hồ sơ, quá hạn thì được đánh dấu"),
   calendar: t("Lịch làm việc: hạn xử lý chỉ đếm trong giờ làm và bỏ qua ngày nghỉ; bỏ trống thì đếm liên tục cả ngày đêm"),
   escalate: t("Quá hạn mà chưa ai xử lý thì báo thêm vai khác (khai trong tệp YAML)"),
+  editable_in: t("Các trạng thái người nộp được sửa hồ sơ và dòng của hồ sơ (khai trong tệp YAML)"),
   auto_close: t("Hồ sơ đã xử lý xong mà người nộp không xác nhận sau thời gian này thì hệ thống tự đóng"),
 };
 
@@ -263,6 +264,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   "calendars.days": t("Các ngày làm trong tuần: mon, tue, wed, thu, fri, sat, sun. Cần ít nhất một ngày."),
   "calendars.hours": t("Giờ làm trong một ngày làm: danh sách khoảng HH:MM-HH:MM, ví dụ ['08:00-12:00', '13:30-17:30'] để có nghỉ trưa. Các khoảng không chồng nhau."),
   "calendars.holidays": t("Ngày nghỉ cố định theo dạng YYYY-MM-DD, ví dụ 2026-12-25; ngày đó không tính giờ làm dù rơi vào ngày làm."),
+  "entities.process.editable_in": t("Các trạng thái người nộp được sửa hồ sơ và dòng của hồ sơ: một trạng thái hoặc danh sách, không phải trạng thái cuối. Ngoài đó người chỉ có quyền own của loại hồ sơ này bị từ chối; người có quyền all, unit hoặc assigned vẫn sửa được. Bỏ khóa này thì người nộp sửa được đến khi hồ sơ đóng."),
   "entities.process.escalate": t("Báo thêm vai khác khi hồ sơ quá hạn mà chưa ai xử lý: danh sách các cấp {after: 24h, to: MANAGER, repeat: {every: 12h, times: 3}}, tối đa 5 cấp. Cần có deadline."),
   "entities.process.escalate.after": t("Thời gian sau khi quá hạn thì cấp này báo lần đầu, ví dụ 24h."),
   "entities.process.escalate.to": t("Vai nhận báo: một vai hoặc danh sách vai, đã khai ở roles và có quyền all, read, unit hoặc assigned."),

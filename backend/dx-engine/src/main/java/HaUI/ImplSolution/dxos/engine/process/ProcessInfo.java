@@ -14,6 +14,7 @@ public record ProcessInfo(
     String family,
     List<String> handlers,
     boolean allowSelfDecision,
+    List<String> editableIn,
     Long deadlineSeconds,
     List<EscalationInfo> escalations,
     Booking booking,

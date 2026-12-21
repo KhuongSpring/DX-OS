@@ -71,7 +71,7 @@ import { conditionFields, conditionMet, conditionText } from "./condition";
 import { evaluateFormula } from "./formula";
 import { PersonField, PersonInput } from "./people";
 import { StatusChip } from "./StatusChip";
-import { isCalculated, isClosed, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
+import { isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -481,7 +481,7 @@ function codeOf(entity: EntityMeta, record: Record<string, unknown>): string | n
 
 function ShowActions({ model, entity, parentClosed }: { model: string; entity: EntityMeta; parentClosed: boolean }) {
   const record = useRecordContext();
-  const closed = isClosed(entity, record) || parentClosed;
+  const closed = isClosed(entity, record) || isEditLocked(entity, record) || parentClosed;
   return (
     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
       {entity.canWrite && !closed && <EditButton label={t("Sửa")} />}

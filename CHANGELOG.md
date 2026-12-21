@@ -7,6 +7,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+### Tính năng
+
+- Khóa `editable_in` của quy trình giới hạn các trạng thái người nộp được sửa hồ sơ và dòng của hồ sơ; ngoài đó ghi bị từ chối `409` (`RECORD_LOCKED`), còn người có quyền `all`, `unit` hoặc `assigned` vẫn sửa được.
+
 ### Bảo mật
 
 - Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.

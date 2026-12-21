@@ -267,6 +267,29 @@ export default function ProcessEditor({
                       </MenuItem>
                     ))}
                 </TextField>
+                <TextField
+                  variant="outlined"
+                  select
+                  size="small"
+                  fullWidth
+                  label={t("Người nộp sửa ở")}
+                  helperText={t("Bỏ trống thì sửa được đến khi hồ sơ đóng")}
+                  value={list(process.editable_in).map(text)}
+                  sx={DENSE}
+                  slotProps={{ select: { multiple: true, displayEmpty: true, renderValue: (selected) => ((selected as string[]).length ? (selected as string[]).join(", ") : t("(mọi trạng thái)")) }, inputLabel: { shrink: true } }}
+                  onChange={(event) => {
+                    const names = (typeof event.target.value === "string" ? event.target.value.split(",") : event.target.value).filter(Boolean);
+                    setProcess({ editable_in: names.length ? names : undefined });
+                  }}
+                >
+                  {live
+                    .filter((state) => !state.terminal)
+                    .map((state) => (
+                      <MenuItem key={state.name} value={state.name}>
+                        {t(state.label || state.name)}
+                      </MenuItem>
+                    ))}
+                </TextField>
                 <Wide>
                   <Tooltip title={PARAM_HELP.allow_self_decision}>
                     <FormControlLabel

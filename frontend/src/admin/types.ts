@@ -82,6 +82,8 @@ export interface ProcessInfo {
   family: string;
   handlers: string[];
   allowSelfDecision: boolean;
+  // The states in which a person who writes only their own records may edit; empty when no state is held back.
+  editableIn?: string[];
   deadlineSeconds: number | null;
   escalations: EscalationLevel[];
   booking: { resource: string; starts: string; ends: string; capacity: number } | null;
@@ -107,6 +109,8 @@ export interface EntityMeta {
   unitField: string | null;
   canRead: boolean;
   canWrite: boolean;
+  // Whether the person writes only the records they own, so editableIn holds them.
+  writesOwnOnly?: boolean;
   canHandle: boolean;
   canAssign: boolean;
   // The applied version of the model, sent with a decision so a changed model is refused.
@@ -243,6 +247,12 @@ export function processOf(entity: EntityMeta, record?: RuledRecord): ProcessInfo
 // Whether the state is final in the rules the record runs.
 export function isClosed(entity: EntityMeta, record?: RuledRecord): boolean {
   return processOf(entity, record)?.states.find((state) => state.name === record?.status)?.terminal ?? false;
+}
+
+// Whether the person who writes with this entity, only their own records, may not edit the record in its state.
+export function isEditLocked(entity: EntityMeta, record?: RuledRecord, writer: EntityMeta = entity): boolean {
+  const editable = processOf(entity, record)?.editableIn ?? [];
+  return !!writer.writesOwnOnly && editable.length > 0 && !editable.includes(record?.status as string);
 }
 
 // Every state records can be in: those of the latest rules, then those only an earlier version has.

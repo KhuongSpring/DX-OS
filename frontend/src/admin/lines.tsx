@@ -10,7 +10,7 @@ import AttachFileIcon from "@mui/icons-material/AttachFile";
 import { Link } from "react-router-dom";
 import { MAX_UPLOAD_BYTES } from "./api";
 import { body, type WriteRequest } from "./dataProvider";
-import { isClosed, resourceName, type EntityMeta, type ModelMeta } from "./types";
+import { isClosed, isEditLocked, resourceName, type EntityMeta, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
 type Row = Record<string, unknown>;
@@ -203,7 +203,7 @@ export function useParentClosed(model: ModelMeta, entity: EntityMeta, record: Ro
         const id = values[child.ownerVia];
         if (!parent || id === null || id === undefined) return false;
         values = (await dataProvider.getOne(resourceName(model.name, parent.name), { id: id as number })).data as Row;
-        if (parent.hasProcess) return isClosed(parent, values);
+        if (parent.hasProcess) return isClosed(parent, values) || isEditLocked(parent, values, entity);
         child = parent;
       }
       return false;
@@ -225,7 +225,7 @@ export function ChildPanels({ model, entity, columns }: { model: ModelMeta; enti
   const record = useRecordContext();
   const parentClosed = useParentClosed(model, entity, record);
   if (!record) return null;
-  const closed = isClosed(entity, record) || parentClosed !== false;
+  const closed = isClosed(entity, record) || isEditLocked(entity, record) || parentClosed !== false;
   // Lines of a record the person can change are added on its edit form.
   const editable = entity.canWrite && !closed;
   return (

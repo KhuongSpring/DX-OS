@@ -451,6 +451,7 @@ The `process` block of an entity declares how a record is handled.
 | Key | What it does |
 |---|---|
 | `handler` | The handling role, or a list of roles such as `[MANAGER, SELLER]`; whoever holds one of those roles can handle |
+| `editable_in` | The states (one or a list) in which the submitter may edit the record and its lines; details in the `editable_in` section below |
 | `family` | A workflow family to start from: `approval`, `work_item` or `reservation`; left empty, you declare the full `states` and `actions` yourself |
 | `deadline` | An optional handling deadline: a number with `m` (minutes), `h` (hours) or `d` (days), for example `72h`; add `calendar` to count by a [working calendar](#working-calendars) |
 | `escalate` | A list of at most 5 escalation levels counted from the moment a record passes its `deadline` (so the workflow must declare a `deadline`) |
@@ -464,6 +465,19 @@ The `process` block of an entity declares how a record is handled.
 - A record that has been decided cannot be edited.
 - A record that has been assigned can be handled only by the assignee.
 - The creator of a record cannot decide on it, unless `allow_self_decision: true` is declared.
+
+**`editable_in`**
+
+- Name one state or a list of states; none may be final.
+- Outside those states a write by the submitter to the record or its lines is refused `409` (`RECORD_LOCKED`).
+- It holds only a person whose write access to the record type is just `own`; a person with `all`, `unit` or `assigned` access can still edit.
+- Without this key the submitter can edit until the record closes.
+- The submitter can still withdraw the record.
+- Changing this key applies at once, even to open records.
+
+```yaml
+process: {family: approval, handler: ACCOUNTANT, editable_in: [returned]}
+```
 
 **`escalate`**
 
@@ -607,7 +621,7 @@ reject: {by_field: manager, needs_note: true}
 |---|---|
 | States, actions (`from`, `to`, `by`, `when`), `deadline`, `calendar`, `allow_self_decision`, completion action | Safe; open records keep the old rules |
 | Removing a field, role or unit that the old rules of open records still use | Refused, with the number of records |
-| Labels, `role`, `by_field`, `approvals`, `require`, `needs_note`, `check`, `handler`, `escalate`, `auto_close` | Safe; applies at once, even to open records |
+| Labels, `role`, `by_field`, `approvals`, `require`, `needs_note`, `check`, `handler`, `editable_in`, `escalate`, `auto_close` | Safe; applies at once, even to open records |
 | `booking`, or removing the whole workflow of an entity | Refused while records are open |
 | Adding `require` to an action | Safe, but a record waiting in the source state of the action that still lacks that field (empty or only spaces counts as lacking) is refused by the action until it is filled in; the plan names the action, the field and the number of such records in `impacts` |
 
