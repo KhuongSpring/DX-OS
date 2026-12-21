@@ -100,6 +100,7 @@ class WorkflowIntegrationTest {
           label: Phiếu
           fields:
             title: {type: text, label: Tiêu đề, required: true}
+            fix: {type: text, label: Cách xử lý, filled_by: OFFICER}
           access: {STUDENT: own, OFFICER: all}
           process: {family: work_item, handler: OFFICER, auto_close: 7d}
         memo:
@@ -625,5 +626,26 @@ class WorkflowIntegrationTest {
     student("stu");
     assertEquals("closed", tx(() -> data.get(model, ticket, id)).get("status"));
     assertEquals("resolved", tx(() -> data.get(model, ticket, recent)).get("status"));
+  }
+
+  @Test
+  void aFieldIsFilledOnlyByItsRolesWhileTheStoredValueCanBeSentBack() {
+    Map<String, Object> early = new LinkedHashMap<>(Map.of("title", "A", "fix", "reboot"));
+    assertEquals(
+        "FIELD_ROLE_ONLY",
+        assertThrows(
+                ActionNotAllowedException.class, () -> tx(() -> data.create(model, ticket, early)))
+            .getReason());
+    long id = id(tx(() -> data.create(model, ticket, new LinkedHashMap<>(Map.of("title", "A")))));
+    Map<String, Object> fix = new LinkedHashMap<>(Map.of("fix", "reboot"));
+    assertThrows(
+        ActionNotAllowedException.class, () -> tx(() -> data.update(model, ticket, id, fix)));
+
+    officer("north", "NORTH");
+    tx(() -> data.update(model, ticket, id, fix));
+
+    student("stu");
+    Map<String, Object> same = new LinkedHashMap<>(Map.of("title", "B", "fix", "reboot"));
+    assertEquals("B", tx(() -> data.update(model, ticket, id, same)).get("title"));
   }
 }

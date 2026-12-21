@@ -270,7 +270,13 @@
                 "valid_when": { "type": "string" },
                 "formula": { "type": "string", "maxLength": 200 },
                 "rollup": { "type": "string", "maxLength": 100 },
-                "copy": { "type": "string", "maxLength": 100 }
+                "copy": { "type": "string", "maxLength": 100 },
+                "filled_by": {
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                  ]
+                }
               }
             }
           },

@@ -201,6 +201,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   "entities.fields.label": t("Tên hiển thị của trường."),
   "entities.fields.required": t("true nếu bắt buộc nhập; trường file bắt buộc thì phải gửi tệp cùng lúc tạo hồ sơ. Thêm trường bắt buộc vào loại hồ sơ đã có dữ liệu thì cần default, trừ trường file."),
   "entities.fields.unique": t("true nếu giá trị không được trùng giữa các hồ sơ."),
+  "entities.fields.filled_by": t("Một vai hoặc danh sách vai được điền trường; vai khác chỉ đọc và biểu mẫu của họ không có ô nhập. Không đi cùng required hay required_when; muốn buộc điền ở bước xử lý thì dùng require của hành động."),
   "entities.fields.options": t("Danh sách lựa chọn của trường kiểu choice."),
   "entities.fields.to": t("Mã loại hồ sơ mà trường kiểu reference trỏ tới."),
   "entities.fields.renamed_from": t("Tên cũ của trường, khai khi đổi tên trường mà muốn giữ dữ liệu."),

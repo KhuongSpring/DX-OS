@@ -295,6 +295,7 @@ const VI: Rule[] = [
   fixed("The status is changed by the process only", "Trạng thái chỉ đổi qua quy trình"),
   fixed("This account may not use this client", "Tài khoản này không được dùng ứng dụng này"),
   pattern("Only the owner of the record can (.+)", "Chỉ người nộp hồ sơ mới được thực hiện thao tác $1"),
+  pattern("Only (.+) can fill (.+)", "Chỉ vai $1 mới được điền trường $2"),
   pattern("Only (.+) can do this", "Chỉ vai $1 mới được thực hiện thao tác này"),
   pattern("The record cannot take this action in state (.+)", "Hồ sơ không thực hiện được thao tác này ở trạng thái $1"),
   fixed("The record cannot take this action now", "Hồ sơ không thực hiện được thao tác này lúc này"),

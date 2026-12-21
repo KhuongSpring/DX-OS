@@ -28,6 +28,9 @@ export interface FieldMeta {
   rollup?: string | null;
   // A value the server copies once from a field of the record a reference names, as item.unit_price.
   copy?: string | null;
+  // The roles that fill the field, and whether the caller holds one; a form has no input for a field the caller cannot fill.
+  filledBy?: string[];
+  writable?: boolean;
 }
 
 // A field the server fills: a form shows it and never sends it.

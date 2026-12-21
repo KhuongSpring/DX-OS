@@ -9,6 +9,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Tính năng
 
+- Khóa `filled_by` của trường nêu các vai được điền trường đó; vai khác chỉ đọc, ghi bị từ chối `403` (`FIELD_ROLE_ONLY`) và biểu mẫu của họ không có ô nhập.
 - Hồ sơ đã leo thang nằm trong Hộp việc của vai nhận `escalate` đến khi có hạn mới hoặc được quyết định.
 - `dxos lint` cảnh báo khi một loại hồ sơ có nhiều vai `handler` mà chỉ một số hành động khai `role`, vì các hành động còn lại (như từ chối và trả lại) mọi vai `handler` đều làm được.
 

@@ -423,6 +423,23 @@ class ModelDiffTest {
   }
 
   @Test
+  void aFieldOpenedToMoreRolesNeedsAcceptWhileNarrowingItIsSafe() {
+    String both = model("      a: {type: text, filled_by: [A, B]}\n", "{A: all, B: all}", null);
+    String onlyA = model("      a: {type: text, filled_by: A}\n", "{A: all, B: all}", null);
+    String anyone = model(FIELDS, "{A: all, B: all}", null);
+
+    ModelDiff narrow = diff(both, onlyA);
+    assertEquals(Level.SAFE, change(narrow, "CHANGE_FILLED_BY").level());
+    assertTrue(narrow.questions.isEmpty());
+    assertEquals(Level.SAFE, change(diff(anyone, onlyA), "CHANGE_FILLED_BY").level());
+
+    assertEquals(Level.MIGRATION, change(diff(onlyA, both), "CHANGE_FILLED_BY").level());
+    ModelDiff open = diff(onlyA, anyone);
+    assertEquals(Level.MIGRATION, change(open, "DROP_FILLED_BY").level());
+    assertEquals(1, open.questions.size());
+  }
+
+  @Test
   void aRoleThatLosesAccessIsSafe() {
     ModelDiff revoke = diff(access("{A: all, B: read}"), access("{A: all}"));
     assertEquals(Level.SAFE, change(revoke, "REVOKE_ACCESS").level());

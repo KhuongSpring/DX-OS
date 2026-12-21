@@ -406,6 +406,7 @@ public final class ModelDiff {
               name,
               field.copy() == null ? null : field.copy().text()));
     }
+    compareFilledBy(entity, before, field);
     if (!Objects.equals(before.label(), field.label())) {
       changes.add(new Change(Level.SAFE, "CHANGE_LABEL", entity.name(), name, field.label()));
     }
@@ -440,6 +441,35 @@ public final class ModelDiff {
             ? java.time.LocalDate.parse(now).compareTo(java.time.LocalDate.parse(was))
             : new java.math.BigDecimal(now).compareTo(new java.math.BigDecimal(was));
     return lower ? order > 0 : order < 0;
+  }
+
+  // No roles means every role that writes the entity fills the field. Naming fewer roles takes the
+  // field from people, which is SAFE; opening it or naming a new role gives it to everyone who
+  // holds
+  // that role at once, so it needs accept.
+  private void compareFilledBy(Entity entity, Field before, Field field) {
+    if (Objects.equals(before.filledBy(), field.filledBy())) {
+      return;
+    }
+    boolean opens = field.filledBy().isEmpty();
+    boolean adds =
+        !opens && !before.filledBy().isEmpty() && !before.filledBy().containsAll(field.filledBy());
+    boolean gives = opens || adds;
+    changes.add(
+        new Change(
+            gives ? Level.MIGRATION : Level.SAFE,
+            opens ? "DROP_FILLED_BY" : "CHANGE_FILLED_BY",
+            entity.name(),
+            field.name(),
+            opens ? null : String.join(", ", field.filledBy())));
+    if (gives) {
+      questions.add(
+          "field "
+              + entity.name()
+              + "."
+              + field.name()
+              + " is filled by more roles; applying lets everyone who holds them fill it at once");
+    }
   }
 
   // One change per role whose level moved, named by what it does to the rows the role reaches. No

@@ -33,6 +33,7 @@ import { FIELD_TYPE_LABEL } from "./formGuide";
 import {
   Advanced,
   ConfirmRemove,
+  asList,
   DENSE,
   Empty,
   FormGrid,
@@ -62,10 +63,12 @@ export default function FieldsEditor({
   onSelect,
   setEntity,
   renameAcross,
+  roleNames,
 }: {
   entity: Rec;
   entities: Rec;
   fieldTypes: string[];
+  roleNames: string[];
   family: Family | undefined;
   selected: string;
   // Fields with a problem the builder found, marked on their rows.
@@ -206,6 +209,7 @@ export default function FieldsEditor({
             fieldKeys={fieldKeys}
             entities={entities}
             fieldTypes={fieldTypes}
+            roleNames={roleNames}
             uses={fieldUses(entity, current, family)}
             onChange={(changes) => setField(current, changes)}
             onRename={(to) => renameField(current, to)}
@@ -231,6 +235,7 @@ function FieldDetail({
   fieldKeys,
   entities,
   fieldTypes,
+  roleNames,
   uses,
   onChange,
   onRename,
@@ -241,6 +246,7 @@ function FieldDetail({
   fieldKeys: string[];
   entities: Rec;
   fieldTypes: string[];
+  roleNames: string[];
   uses: string[];
   onChange: (changes: Rec) => void;
   onRename: (to: string) => void;
@@ -323,7 +329,7 @@ function FieldDetail({
           </Box>
         </Wide>
       </FormGrid>
-      <Advanced key={name} open={["default", "renamed_from", "min", "max", "pattern", "required_when", "valid_when", "formula", "rollup", "copy"].some((key) => field[key] !== undefined)}>
+      <Advanced key={name} open={["default", "renamed_from", "min", "max", "pattern", "required_when", "valid_when", "formula", "rollup", "copy", "filled_by"].some((key) => field[key] !== undefined)}>
         <FormGrid>
           {type === "choice" && field.multiple === true ? (
             <Autocomplete
@@ -392,6 +398,31 @@ function FieldDetail({
               sx={DENSE}
               onChange={(event) => onChange({ pattern: event.target.value === "" ? undefined : event.target.value })}
             />
+          )}
+          {type !== "code" && field.formula === undefined && field.rollup === undefined && field.copy === undefined && (
+            <Wide>
+              <TextField
+                variant="outlined"
+                select
+                size="small"
+                fullWidth
+                label={t("Chỉ vai này điền")}
+                helperText={t("Vai khác chỉ đọc và biểu mẫu của họ không có ô nhập; bỏ trống thì mọi vai ghi được loại hồ sơ đều điền")}
+                value={asList(field.filled_by)}
+                sx={DENSE}
+                slotProps={{ select: { multiple: true, displayEmpty: true, renderValue: (selected) => ((selected as string[]).length ? (selected as string[]).join(", ") : t("(mọi vai)")) }, inputLabel: { shrink: true } }}
+                onChange={(event) => {
+                  const names = (typeof event.target.value === "string" ? event.target.value.split(",") : event.target.value).filter(Boolean);
+                  onChange({ filled_by: names.length ? names : undefined, ...(names.length ? { required: undefined, required_when: undefined } : {}) });
+                }}
+              >
+                {roleNames.map((role) => (
+                  <MenuItem key={role} value={role}>
+                    {role}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Wide>
           )}
           {type !== "boolean" && type !== "file" && (
             <Wide>

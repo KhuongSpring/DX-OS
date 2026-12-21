@@ -46,7 +46,8 @@ public record ModelFacts(
       String validWhen,
       String formula,
       String rollup,
-      String copy) {}
+      String copy,
+      List<String> filledBy) {}
 
   public static ModelFacts of(Model model) {
     return new ModelFacts(
@@ -92,6 +93,7 @@ public record ModelFacts(
         field.validWhen() == null ? null : field.validWhen().text(),
         field.formula() == null ? null : field.formula().text(),
         field.rollup() == null ? null : field.rollup().text(),
-        field.copy() == null ? null : field.copy().text());
+        field.copy() == null ? null : field.copy().text(),
+        field.filledBy());
   }
 }

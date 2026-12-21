@@ -28,6 +28,7 @@ const REASON_MESSAGES: Record<string, string> = {
   KEPT_BY_PROCESS: t("Hồ sơ có quy trình được giữ lại; người nộp rút lại thay vì xóa"),
   HANDLER_ONLY: t("Chỉ vai xử lý của quy trình mới được thực hiện thao tác này"),
   OWNER_ONLY: t("Chỉ người nộp hồ sơ mới được thực hiện thao tác này"),
+  FIELD_ROLE_ONLY: t("Trường này chỉ do vai được chỉ định điền"),
   FILE_ADDER_ONLY: t("Chỉ người đã thêm tệp mới gỡ được tệp"),
   STILL_REFERENCED: t("Vẫn còn hồ sơ khác tham chiếu tới hồ sơ này"),
   PARENT_OUT_OF_REACH: t("Hồ sơ cha nằm ngoài phạm vi của bạn"),

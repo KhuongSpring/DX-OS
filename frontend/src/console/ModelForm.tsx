@@ -541,6 +541,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
           entity={entity}
           entities={entities}
           fieldTypes={fieldTypes}
+          roleNames={roleNames}
           family={families.find((item) => item.name === text(rec(entity.process).family))}
           selected={field}
           flagged={here.flatMap((issue) => (issue.field ? [issue.field] : []))}
