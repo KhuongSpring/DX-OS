@@ -55,7 +55,7 @@ const REASON_MESSAGES: Record<string, string> = {
 
 // A reason whose message names a role, an action, a state or a condition; the translated message says
 // more than the reason, so it is used when the translator knows it.
-const REASONS_WITH_DETAIL = new Set(["HANDLER_ONLY", "OWNER_ONLY", "PARENT_OUT_OF_REACH", "WRONG_STATE", "CONDITION_NOT_MET"]);
+const REASONS_WITH_DETAIL = new Set(["HANDLER_ONLY", "OWNER_ONLY", "PARENT_OUT_OF_REACH", "WRONG_STATE", "CONDITION_NOT_MET", "FIELD_ROLE_ONLY"]);
 
 export function registerErrorMessages(messages: Record<string, string>) {
   Object.assign(ERROR_MESSAGES, messages);

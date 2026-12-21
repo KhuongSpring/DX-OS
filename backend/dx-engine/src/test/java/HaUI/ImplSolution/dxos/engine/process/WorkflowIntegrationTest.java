@@ -101,6 +101,7 @@ class WorkflowIntegrationTest {
           fields:
             title: {type: text, label: Tiêu đề, required: true}
             fix: {type: text, label: Cách xử lý, filled_by: OFFICER}
+            stamped: {type: date, label: Ngày ghi, default: today, filled_by: OFFICER}
           access: {STUDENT: own, OFFICER: all}
           process: {family: work_item, handler: OFFICER, auto_close: 7d}
         claim:
@@ -720,7 +721,11 @@ class WorkflowIntegrationTest {
         assertThrows(
                 ActionNotAllowedException.class, () -> tx(() -> data.create(model, ticket, early)))
             .getReason());
-    long id = id(tx(() -> data.create(model, ticket, new LinkedHashMap<>(Map.of("title", "A")))));
+    Map<String, Object> made =
+        tx(() -> data.create(model, ticket, new LinkedHashMap<>(Map.of("title", "A"))));
+    // The default the system sets is not a value the student filled.
+    assertNotNull(made.get("stamped"));
+    long id = id(made);
     Map<String, Object> fix = new LinkedHashMap<>(Map.of("fix", "reboot"));
     assertThrows(
         ActionNotAllowedException.class, () -> tx(() -> data.update(model, ticket, id, fix)));

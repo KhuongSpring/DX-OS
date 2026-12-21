@@ -518,13 +518,13 @@ public class DataService {
     Access access = access(model, entity);
     requireRead(access);
     requireWrite(access);
-    Map<String, Object> values = coerce(model, entity, body, true, files);
-    values.forEach(
+    body.forEach(
         (name, value) -> {
           if (value != null) {
             requireFillable(model, entity, name);
           }
         });
+    Map<String, Object> values = coerce(model, entity, body, true, files);
     requireExistingUsers(entity, values);
     requireExistingRecords(model, entity, values);
     requireReachableParent(model, entity, access, values);

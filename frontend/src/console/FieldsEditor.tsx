@@ -276,7 +276,7 @@ function FieldDetail({
       <FormGrid>
         <TextField variant="outlined" size="small" fullWidth label={t("Tên hiển thị")} value={text(field.label)} sx={DENSE} onChange={(event) => onChange({ label: event.target.value })} />
         <NameInput label={t("Định danh")} value={name} pattern={NAME} taken={fieldKeys} onCommit={onRename} help={t("Mã lâu dài: chữ thường, số, gạch dưới. Đổi mã khi đã có dữ liệu thì điền \"Tên cũ của trường\" để giữ dữ liệu")} />
-        <TextField variant="outlined" select required size="small" fullWidth label={t("Kiểu dữ liệu")} value={type} sx={DENSE} onChange={(event) => onChange({ type: event.target.value })}>
+        <TextField variant="outlined" select required size="small" fullWidth label={t("Kiểu dữ liệu")} value={type} sx={DENSE} onChange={(event) => onChange({ type: event.target.value, ...(event.target.value === "code" ? { filled_by: undefined } : {}) })}>
           {fieldTypes.map((item) => (
             <MenuItem key={item} value={item}>
               {FIELD_TYPE_LABEL[item] ?? item}
@@ -462,7 +462,7 @@ function FieldDetail({
                 value={text(field.rollup)}
                 helperText={t("Cộng hoặc đếm các hồ sơ thuộc hồ sơ này qua owner_via; ví dụ sum(dong_phieu.thanh_tien) hoặc count(dong_phieu); người dùng không nhập")}
                 sx={DENSE}
-                onChange={(event) => onChange({ rollup: event.target.value === "" ? undefined : event.target.value })}
+                onChange={(event) => onChange({ rollup: event.target.value === "" ? undefined : event.target.value, ...(event.target.value === "" ? {} : { filled_by: undefined }) })}
               />
             </Wide>
           )}
@@ -476,7 +476,7 @@ function FieldDetail({
                 value={text(field.copy)}
                 helperText={t("Chép một lần từ hồ sơ mà trường tham chiếu trỏ tới, rồi giữ nguyên dù nguồn đổi; ví dụ vat_tu.don_gia")}
                 sx={DENSE}
-                onChange={(event) => onChange({ copy: event.target.value === "" ? undefined : event.target.value })}
+                onChange={(event) => onChange({ copy: event.target.value === "" ? undefined : event.target.value, ...(event.target.value === "" ? {} : { filled_by: undefined }) })}
               />
             </Wide>
           )}
@@ -490,7 +490,7 @@ function FieldDetail({
                 value={text(field.formula)}
                 helperText={t("Máy chủ tự tính từ trường số hoặc ngày khác: + - * /, ngoặc, round(x, 2), và ngay_ket_thuc - ngay_bat_dau cho số ngày; người dùng không nhập")}
                 sx={DENSE}
-                onChange={(event) => onChange({ formula: event.target.value === "" ? undefined : event.target.value })}
+                onChange={(event) => onChange({ formula: event.target.value === "" ? undefined : event.target.value, ...(event.target.value === "" ? {} : { filled_by: undefined }) })}
               />
             </Wide>
           )}

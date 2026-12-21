@@ -635,6 +635,10 @@ public final class ModelParser {
       Field target = fields.get(ownerVia);
       if (target == null || target.type() != FieldType.REFERENCE || target.multiple()) {
         problem(ownerNode, "owner_via must name a reference field of " + name + " with one record");
+      } else if (!target.filledBy().isEmpty()) {
+        problem(
+            ownerNode,
+            "owner_via names " + ownerVia + ", which the record sets, so it has no filled_by");
       }
     }
     boolean addsAfterClose = readAfterClose(keys.get("after_close"), ownerNode, process);

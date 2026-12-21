@@ -156,8 +156,11 @@ public class AttachmentService {
   public void remove(Model model, Entity entity, long id, long fileId) {
     data.requireChangeable(model, entity, id);
     Map<String, Object> row = find(model, entity, id, fileId);
-    data.requireFillable(model, entity, (String) row.get("field"));
-    if (!user.currentUserId().equals(row.get("uploaded_by"))) {
+    String field = (String) row.get("field");
+    data.requireFillable(model, entity, field);
+    // The roles that fill a field answer for its files, whoever added them.
+    boolean ofRoles = !entity.fields().get(field).filledBy().isEmpty();
+    if (!ofRoles && !user.currentUserId().equals(row.get("uploaded_by"))) {
       throw new ActionNotAllowedException(
           "Only the user who added a file can remove it", "FILE_ADDER_ONLY");
     }

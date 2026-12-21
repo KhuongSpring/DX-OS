@@ -31,6 +31,10 @@ const newFlowId = (flows: Flow[]) => {
 export default function ScenarioSteps({ flows, context, roles, units, onChange }: Props) {
   const calls = context.entities.flatMap((entity) => [
     { id: `create${pascal(entity.name)}`, label: t("Tạo {what}", { what: entity.label }) },
+    // A field that only some roles fill is written by an edit of one of them.
+    ...(entity.fields.some((field) => field.filledBy?.length)
+      ? [{ id: `update${pascal(entity.name)}`, label: t("Sửa {what}", { what: entity.label }) }]
+      : []),
     ...(context.processes.find((process) => process.entity === entity.name)?.actions ?? []).map((action) => ({
       id: `action${pascal(entity.name)}${pascal(action.name)}`,
       label: context.entities.length > 1 ? `${action.label} (${entity.label})` : action.label,
@@ -134,7 +138,7 @@ export default function ScenarioSteps({ flows, context, roles, units, onChange }
                     </IconButton>
                   </Tooltip>
                 </Box>
-                {verb === "create" && entity && (
+                {(verb === "create" || verb === "update") && entity && (
                   <Box sx={{ display: "grid", gap: 1, pl: 3.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" } }}>
                     {inputFields(entity).map((field) => (
                       <FieldInput

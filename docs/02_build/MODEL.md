@@ -329,11 +329,12 @@ fields:
 
 - Mỗi vai phải khai trong `roles` và có quyền ghi loại hồ sơ.
 - Vai khác gửi giá trị khi tạo, hoặc đổi giá trị đang lưu khi sửa, bị từ chối `403` (`FIELD_ROLE_ONLY`); gửi lại đúng giá trị đang lưu không sao.
-- Áp cho cả dòng của hồ sơ và tệp của trường `file`.
+- Áp cho cả dòng của hồ sơ và tệp của trường `file`; mọi vai điền trường đó đều gỡ được tệp của nó, không chỉ người đã thêm.
 - Biểu mẫu tạo và sửa của vai khác không có ô nhập; trang chi tiết vẫn hiện giá trị.
 - Meta của loại hồ sơ nêu `filledBy` và `writable` cho từng trường.
 - Không đi cùng `required`, `required_when`, `formula`, `rollup`, `copy` hay trường `code`; muốn buộc điền ở bước xử lý thì dùng `require` của hành động.
 - Giá trị do hệ thống đặt (mặc định, công thức, hiệu ứng của quy trình) không bị chặn.
+- Khóa `owner_via` của dòng do hồ sơ cha đặt, nên trường đó không khai `filled_by`.
 - Áp dụng ngay cho cả hồ sơ đang mở; thêm vai hoặc bỏ khóa này cần xác nhận `MIGRATION`, thu hẹp thì không.
 
 ## Trường hệ thống điền
