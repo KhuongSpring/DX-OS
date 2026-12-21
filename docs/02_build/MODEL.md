@@ -470,6 +470,7 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 | Khóa | Làm gì |
 |---|---|
 | `handler` | Vai xử lý, hoặc danh sách vai như `[MANAGER, SELLER]`; ai giữ một trong các vai đó thì xử lý được |
+| `editable_in` | Trạng thái (một hoặc danh sách) mà người nộp được sửa hồ sơ và dòng của hồ sơ; chi tiết ở mục `editable_in` bên dưới |
 | `family` | Họ mẫu để bắt đầu: `approval`, `work_item` hoặc `reservation`; bỏ trống thì tự khai báo đủ `states` và `actions` |
 | `deadline` | Hạn xử lý tùy chọn: một số kèm `m` (phút), `h` (giờ) hoặc `d` (ngày), ví dụ `72h`; thêm `calendar` để đếm theo [lịch làm việc](#lịch-làm-việc) |
 | `escalate` | Danh sách tối đa 5 mức leo thang, tính từ lúc hồ sơ quá `deadline` (nên quy trình phải khai `deadline`) |
@@ -483,6 +484,20 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 - Hồ sơ đã được quyết định không sửa được.
 - Hồ sơ đã giao thì chỉ người được giao xử lý được.
 - Người tạo hồ sơ không tự quyết định được, trừ khi khai `allow_self_decision: true`.
+
+**`editable_in`**
+
+- Khai một trạng thái hoặc danh sách trạng thái; không dùng trạng thái cuối.
+- Ngoài các trạng thái đó, người nộp ghi vào hồ sơ hoặc dòng của hồ sơ bị từ chối `409` (`RECORD_LOCKED`).
+- Chỉ áp cho người mà quyền ghi trên loại hồ sơ chỉ là `own`; người có quyền `all`, `unit` hoặc `assigned` vẫn sửa được.
+- Không khai thì người nộp sửa được đến khi hồ sơ đóng.
+- Dòng tạo cùng lần tạo hồ sơ không bị khóa; dòng thêm sau đó theo khóa, kể cả dòng khai `after_close: add` khi hồ sơ chưa đóng.
+- Người nộp vẫn rút lại được hồ sơ.
+- Đổi khóa này áp dụng ngay cho cả hồ sơ đang mở.
+
+```yaml
+process: {family: approval, handler: ACCOUNTANT, editable_in: [returned]}
+```
 
 **`escalate`**
 
@@ -626,7 +641,7 @@ reject: {by_field: manager, needs_note: true}
 |---|---|
 | Trạng thái, hành động (`from`, `to`, `by`, `when`), `deadline`, `calendar`, `allow_self_decision`, hành động hoàn tất | An toàn; hồ sơ đang mở giữ luật cũ |
 | Bỏ trường, vai hay đơn vị mà luật cũ của hồ sơ đang mở còn dùng | Bị từ chối, kèm số hồ sơ |
-| Nhãn, `role`, `by_field`, `approvals`, `require`, `needs_note`, `check`, `handler`, `escalate`, `auto_close` | An toàn; áp dụng ngay cho cả hồ sơ đang mở |
+| Nhãn, `role`, `by_field`, `approvals`, `require`, `needs_note`, `check`, `handler`, `editable_in`, `escalate`, `auto_close` | An toàn; áp dụng ngay cho cả hồ sơ đang mở |
 | `booking`, hoặc bỏ cả quy trình của thực thể | Bị từ chối khi còn hồ sơ đang mở |
 | Thêm `require` cho một hành động | An toàn, nhưng hồ sơ đang chờ ở trạng thái nguồn mà còn thiếu trường đó (trống hoặc chỉ có khoảng trắng cũng là thiếu) bị hành động từ chối cho đến khi bổ sung; kế hoạch nêu hành động, trường và số hồ sơ như vậy ở `impacts` |
 

@@ -14,6 +14,7 @@ import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Actor;
+import HaUI.ImplSolution.dxos.model.Scope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
@@ -69,6 +70,8 @@ public class MetaController {
       String unitField,
       boolean canRead,
       boolean canWrite,
+      // Whether the caller writes only the records they own, as a person held to editableIn is.
+      boolean writesOwnOnly,
       boolean canHandle,
       boolean canAssign,
       Long modelVersion,
@@ -224,6 +227,7 @@ public class MetaController {
         unitField,
         access.read(),
         !retired && access.write(),
+        access.write() && access.writes().stream().allMatch(scope -> scope == Scope.OWN),
         !retired && data.canHandle(model, entity),
         !retired && data.canAssign(model, entity),
         modelVersion,
@@ -245,6 +249,7 @@ public class MetaController {
         entity.process().family(),
         entity.process().handlers(),
         entity.process().allowSelfDecision(),
+        entity.process().editableIn(),
         entity.process().deadline() == null ? null : entity.process().deadline().toSeconds(),
         ProcessInfo.EscalationInfo.of(entity.process().escalations()),
         entity.process().booking(),

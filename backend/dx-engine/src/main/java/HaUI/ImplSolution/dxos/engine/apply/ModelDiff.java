@@ -619,6 +619,15 @@ public final class ModelDiff {
               null,
               String.join(", ", after.handlers())));
     }
+    if (!before.editableIn().equals(after.editableIn())) {
+      changes.add(
+          new Change(
+              Level.SAFE,
+              "CHANGE_EDITABLE_IN",
+              entity.name(),
+              null,
+              after.editableIn().isEmpty() ? "none" : String.join(", ", after.editableIn())));
+    }
     compareFlow(entity, before, after);
     if (before.allowSelfDecision() != after.allowSelfDecision()) {
       changes.add(

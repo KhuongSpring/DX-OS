@@ -59,6 +59,7 @@ export const CHANGE_KIND: Record<string, string> = {
   ADD_PROCESS: t("Thêm quy trình"),
   DROP_PROCESS: t("Bỏ quy trình"),
   CHANGE_HANDLER: t("Đổi vai xử lý"),
+  CHANGE_EDITABLE_IN: t("Đổi các trạng thái người nộp được sửa hồ sơ"),
   CHANGE_FLOW: t("Đổi trạng thái hoặc hành động của quy trình"),
   CHANGE_ACTIONS: t("Đổi nhãn, vai hoặc trường bắt buộc của hành động"),
   CHANGE_SELF_DECISION: t("Đổi quyền tự quyết định"),

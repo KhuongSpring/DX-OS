@@ -138,6 +138,9 @@ export function processSteps(process: ProcessView, entity: EntityFacts): Sentenc
       });
     });
   }
+  if (process.editableIn?.length) {
+    steps.push({ key: "editableIn", text: t("Người nộp chỉ sửa được hồ sơ ở: {states}.", { states: process.editableIn.map((name) => `“${state(name)}”`).join(", ") }) });
+  }
   steps.push({ key: "selfDecision", text: process.allowSelfDecision ? t("Người tạo được tự xử lý hồ sơ của mình.") : t("Người tạo không được tự xử lý hồ sơ của mình.") });
   return steps;
 }

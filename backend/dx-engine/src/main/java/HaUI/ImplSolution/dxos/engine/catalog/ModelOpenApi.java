@@ -117,9 +117,9 @@ public class ModelOpenApi {
                             + " for a 403 or 409 data.reason, one of CANNOT_CREATE, KEPT_BY_PROCESS,"
                             + " NO_ROLE_FOR_ENTITY, NOT_ASSIGNER, PARENT_OUT_OF_REACH, READ_ONLY,"
                             + " SLOT_TAKEN, STATUS_BY_PROCESS_ONLY, STILL_REFERENCED, UNIT_OUT_OF_REACH,"
-                            + " WRONG_STATE, RECORD_CLOSED, OWNER_ONLY, HANDLER_ONLY, SELF_DECISION,"
-                            + " ASSIGNED_TO_OTHER, CONDITION_NOT_MET, FIELD_ROLE_ONLY, MODEL_VERSION_CHANGED or"
-                            + " IDEMPOTENCY_KEY_REUSED"))
+                            + " WRONG_STATE, RECORD_CLOSED, RECORD_LOCKED, OWNER_ONLY, HANDLER_ONLY,"
+                            + " SELF_DECISION, ASSIGNED_TO_OTHER, CONDITION_NOT_MET, FIELD_ROLE_ONLY,"
+                            + " MODEL_VERSION_CHANGED or IDEMPOTENCY_KEY_REUSED"))
             .addProperty("timestamp", new DateTimeSchema());
     components.addSchemas("ApiError", error);
     components.addSchemas(

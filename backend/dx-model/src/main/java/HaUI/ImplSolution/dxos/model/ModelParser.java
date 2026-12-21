@@ -2088,6 +2088,7 @@ public final class ModelParser {
         family,
         handlers,
         flag(keys.get("allow_self_decision"), "allow_self_decision"),
+        readEditableIn(keys.get("editable_in"), definition),
         deadline,
         keys.get("deadline") != null && scalar(keys.get("deadline")).endsWith("d"),
         readCalendarName(map, keys.get("calendar"), deadline),
@@ -2097,6 +2098,32 @@ public final class ModelParser {
         readAfter(keys.get("after"), definition, fields),
         readBooking(map, keys.get("booking"), family, fields),
         definition);
+  }
+
+  // The states in which the submitter may edit: one state or a list of states of the process that
+  // are not final.
+  private List<String> readEditableIn(Node node, ProcessFamily definition) {
+    if (node == null) {
+      return List.of();
+    }
+    List<Node> items = node instanceof SequenceNode sequence ? sequence.getValue() : List.of(node);
+    if (items.isEmpty()) {
+      problem(node, "editable_in needs at least one state");
+      return List.of();
+    }
+    List<String> states = new ArrayList<>();
+    for (Node item : items) {
+      String name = scalar(item);
+      boolean declared = definition.states().stream().anyMatch(state -> state.name().equals(name));
+      if (!declared) {
+        problem(item, "editable_in names " + name + ", which is not a state of the process");
+      } else if (definition.isTerminal(name)) {
+        problem(item, "editable_in names " + name + ", a final state, where no record changes");
+      } else if (!states.contains(name)) {
+        states.add(name);
+      }
+    }
+    return List.copyOf(states);
   }
 
   // One role or a list of roles, each declared in roles and able to read the records of the entity.

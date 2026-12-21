@@ -99,6 +99,11 @@ public class CatalogService {
     params.add(param("handler", true, "The role that handles the records"));
     params.add(
         param("allow_self_decision", false, "Whether the creator of a record may handle it"));
+    params.add(
+        param(
+            "editable_in",
+            false,
+            "The states in which the submitter may edit the record and its lines, as a list of states"));
     params.add(param("deadline", false, "How long a handler has, such as 72h, 90m or 3d"));
     params.add(
         param(

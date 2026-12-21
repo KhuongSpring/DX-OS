@@ -40,13 +40,14 @@ class ProcessAtOnceTest {
     Process then = process("{family: approval, handler: CLERK, deadline: 48h}");
     Process latest =
         process(
-            "{family: approval, handler: [CLERK, BOSS], deadline: 8h, actions: {approve: {label:"
-                + " Duyệt nhanh, role: BOSS}}}");
+            "{family: approval, handler: [CLERK, BOSS], editable_in: [returned], deadline: 8h,"
+                + " actions: {approve: {label: Duyệt nhanh, role: BOSS}}}");
 
     Process merged = then.withAtOnceFrom(latest);
 
     assertEquals(Duration.ofHours(48), merged.deadline());
     assertEquals(List.of("CLERK", "BOSS"), merged.handlers());
+    assertEquals(List.of("returned"), merged.editableIn());
     assertEquals("Duyệt nhanh", merged.definition().action("approve").orElseThrow().label());
     assertEquals(List.of("BOSS"), merged.definition().action("approve").orElseThrow().roles());
     assertEquals(then.definition().initial(), merged.definition().initial());

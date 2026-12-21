@@ -16,6 +16,7 @@ public final class ProcessSyntax {
           "states",
           "actions",
           "allow_self_decision",
+          "editable_in",
           "deadline",
           "calendar",
           "escalate",
