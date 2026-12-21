@@ -263,9 +263,9 @@ export function generateFlows(context: TrialContext, units: { name: string }[]):
         const id = nextStepId(steps);
         const state = context.processes.find((item) => item.entity === target.name)?.initial ?? null;
         steps.push({ id, role, operationId: `create${pascal(target.name)}`, values, on: null, code: 201, state });
-        later.forEach((written, filler) =>
-          steps.push({ id: nextStepId(steps), role: filler, operationId: `update${pascal(target.name)}`, values: written, on: id, code: 200, state }),
-        );
+        for (const [filler, written] of later) {
+          steps.push({ id: nextStepId(steps), role: filler, operationId: `update${pascal(target.name)}`, values: written, on: id, code: 200, state });
+        }
         return id;
       };
       create(entity, creator, 0);
