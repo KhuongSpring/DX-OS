@@ -603,12 +603,28 @@ public final class ModelParser {
                 "unique",
                 "ai"));
 
-    Map<String, Field> fields = readFields(map, keys.get("fields"), entityNames, name);
+    Map<String, Field> fields = readFields(map, keys.get("fields"), entityNames, name, roleNames);
     if (fields.values().stream().filter(field -> field.type() == FieldType.CODE).count() > 1) {
       problem(keys.get("fields"), "an entity has one code field at most");
     }
     Map<String, Scope> access = readAccess(map, keys.get("access"), roleNames);
     accessNodes.put(name, keys.get("access"));
+    fields.values().stream()
+        .filter(field -> !field.filledBy().isEmpty())
+        .forEach(
+            field ->
+                field.filledBy().stream()
+                    .filter(role -> access.get(role) == null || !access.get(role).canWrite())
+                    .forEach(
+                        role ->
+                            problem(
+                                keys.get("fields"),
+                                "role "
+                                    + role
+                                    + " fills "
+                                    + field.name()
+                                    + " but has no access to write "
+                                    + name)));
     reading = name;
     Process process = readProcess(keys.get("process"), roleNames, access, fields);
 
@@ -619,6 +635,10 @@ public final class ModelParser {
       Field target = fields.get(ownerVia);
       if (target == null || target.type() != FieldType.REFERENCE || target.multiple()) {
         problem(ownerNode, "owner_via must name a reference field of " + name + " with one record");
+      } else if (!target.filledBy().isEmpty()) {
+        problem(
+            ownerNode,
+            "owner_via names " + ownerVia + ", which the record sets, so it has no filled_by");
       }
     }
     boolean addsAfterClose = readAfterClose(keys.get("after_close"), ownerNode, process);
@@ -1029,7 +1049,7 @@ public final class ModelParser {
   }
 
   private Map<String, Field> readFields(
-      Node parent, Node node, Set<String> entityNames, String entity) {
+      Node parent, Node node, Set<String> entityNames, String entity, Set<String> roleNames) {
     Map<String, Field> fields = new LinkedHashMap<>();
     if (node == null) {
       problem(parent, "fields is required");
@@ -1059,7 +1079,7 @@ public final class ModelParser {
         problem(tuple.getValueNode(), "a field is a mapping with at least a type");
         continue;
       }
-      Field field = readField(name, spec, entityNames);
+      Field field = readField(name, spec, entityNames, roleNames);
       if (field != null) {
         fields.put(name, field);
         for (NodeTuple part : spec.getValue()) {
@@ -1101,6 +1121,12 @@ public final class ModelParser {
       if (copy != null) {
         derivedNodes.put(entity + "." + name, copies.get(name));
       }
+      if (required != null && !field.filledBy().isEmpty()) {
+        problem(
+            requiredWhen.get(name),
+            "required_when does not go with filled_by, the person who creates the record cannot"
+                + " fill the field");
+      }
       if (required != null || valid != null || formula != null || rollup != null || copy != null) {
         fields.put(name, field.withRules(required, valid, formula, rollup, copy));
       }
@@ -1108,7 +1134,8 @@ public final class ModelParser {
     return fields;
   }
 
-  private Field readField(String name, MappingNode spec, Set<String> entityNames) {
+  private Field readField(
+      String name, MappingNode spec, Set<String> entityNames, Set<String> roleNames) {
     Map<String, Node> keys =
         mapping(
             spec,
@@ -1131,6 +1158,7 @@ public final class ModelParser {
                 "rollup",
                 "copy",
                 "format",
+                "filled_by",
                 "from_my_units"));
     Node typeNode = keys.get("type");
     if (typeNode == null) {
@@ -1217,6 +1245,16 @@ public final class ModelParser {
     String pattern = readPattern(type, keys.get("pattern"));
     checkDefault(keys.get("default"), type, defaultValue, min, max, pattern);
     Node label = keys.get("label");
+    List<String> filledBy = readFilledBy(keys.get("filled_by"), roleNames);
+    if (!filledBy.isEmpty() && type == FieldType.CODE) {
+      problem(keys.get("filled_by"), "a code field is assigned by the system, so nobody fills it");
+    }
+    if (!filledBy.isEmpty() && required) {
+      problem(
+          keys.get("filled_by"),
+          "filled_by does not go with required, the person who creates the record cannot fill the"
+              + " field; make the action that needs the value require it");
+    }
     return new Field(
             name,
             type,
@@ -1233,7 +1271,41 @@ public final class ModelParser {
             pattern,
             null,
             format)
+        .withFilledBy(filledBy)
         .withFromMyUnits(fromMyUnits);
+  }
+
+  // The roles that fill a field: one role or a list, each declared in roles.
+  private List<String> readFilledBy(Node node, Set<String> roleNames) {
+    if (node == null) {
+      return List.of();
+    }
+    List<Node> items;
+    if (node instanceof SequenceNode sequence && !sequence.getValue().isEmpty()) {
+      items = sequence.getValue();
+    } else if (node instanceof ScalarNode) {
+      items = List.of(node);
+    } else {
+      problem(node, "filled_by is one role or a list of roles");
+      return List.of();
+    }
+    List<String> roles = new ArrayList<>();
+    for (Node item : items) {
+      String role = scalar(item);
+      if (!roleNames.contains(role)) {
+        problem(
+            item,
+            "role "
+                + role
+                + " in filled_by is not declared in roles, declared: "
+                + String.join(", ", roleNames));
+      } else if (roles.contains(role)) {
+        problem(item, "role " + role + " is listed twice");
+      } else {
+        roles.add(role);
+      }
+    }
+    return roles;
   }
 
   // A calculated field is filled by the system, so nothing that describes a value given by a person
@@ -1266,7 +1338,8 @@ public final class ModelParser {
             "pattern",
             "required_when",
             "valid_when",
-            "multiple")) {
+            "multiple",
+            "filled_by")) {
       if (keys.get(key) != null) {
         problem(keys.get(key), key + " does not apply to a calculated field");
       }

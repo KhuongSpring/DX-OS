@@ -28,6 +28,7 @@ const REASON_MESSAGES: Record<string, string> = {
   KEPT_BY_PROCESS: t("Hồ sơ có quy trình được giữ lại; người nộp rút lại thay vì xóa"),
   HANDLER_ONLY: t("Chỉ vai xử lý của quy trình mới được thực hiện thao tác này"),
   OWNER_ONLY: t("Chỉ người nộp hồ sơ mới được thực hiện thao tác này"),
+  FIELD_ROLE_ONLY: t("Trường này chỉ do vai được chỉ định điền"),
   FILE_ADDER_ONLY: t("Chỉ người đã thêm tệp mới gỡ được tệp"),
   STILL_REFERENCED: t("Vẫn còn hồ sơ khác tham chiếu tới hồ sơ này"),
   PARENT_OUT_OF_REACH: t("Hồ sơ cha nằm ngoài phạm vi của bạn"),
@@ -54,7 +55,7 @@ const REASON_MESSAGES: Record<string, string> = {
 
 // A reason whose message names a role, an action, a state or a condition; the translated message says
 // more than the reason, so it is used when the translator knows it.
-const REASONS_WITH_DETAIL = new Set(["HANDLER_ONLY", "OWNER_ONLY", "PARENT_OUT_OF_REACH", "WRONG_STATE", "CONDITION_NOT_MET"]);
+const REASONS_WITH_DETAIL = new Set(["HANDLER_ONLY", "OWNER_ONLY", "PARENT_OUT_OF_REACH", "WRONG_STATE", "CONDITION_NOT_MET", "FIELD_ROLE_ONLY"]);
 
 export function registerErrorMessages(messages: Record<string, string>) {
   Object.assign(ERROR_MESSAGES, messages);

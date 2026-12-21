@@ -185,7 +185,8 @@ public class DataController {
       summary = "Create a record",
       description =
           "400 lists the problem of each field. The status of an entity with a process"
-              + " cannot be sent (403); the process sets it. With an Idempotency-Key header a repeat of"
+              + " cannot be sent (403); the process sets it. A field that names the roles that fill"
+              + " it is refused to other roles (403, data.reason FIELD_ROLE_ONLY). With an Idempotency-Key header a repeat of"
               + " the request gets the first answer, marked by the header Idempotent-Replayed: true,"
               + " and creates nothing; the same key with another body is 409 with data.reason"
               + " IDEMPOTENCY_KEY_REUSED. A request that fails keeps no key, so it may be sent again."

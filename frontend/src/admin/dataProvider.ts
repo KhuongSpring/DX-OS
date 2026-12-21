@@ -45,7 +45,7 @@ export function body(meta: EntityMeta | undefined, data: Row) {
   Object.entries(data).forEach(([name, value]) => {
     const field = meta?.fields.find((field) => field.name === name);
     const declared = meta ? field !== undefined : !SYSTEM_FIELDS.includes(name) && name !== "webUrl";
-    if (declared && field?.type !== "file" && field?.type !== "code" && !isCalculated(field)) {
+    if (declared && field?.writable !== false && field?.type !== "file" && field?.type !== "code" && !isCalculated(field)) {
       payload[name] = toApiValue(meta, name, value);
     }
   });

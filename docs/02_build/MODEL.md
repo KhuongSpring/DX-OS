@@ -330,6 +330,25 @@ ends: {type: date, valid_when: "ends >= starts"}
 - Không đặt trên trường `boolean`, `file` hay `code`.
 - Thêm hoặc đổi `valid_when` khi còn hồ sơ vi phạm thì kế hoạch bị từ chối và nêu số dòng.
 
+## Trường chỉ một số vai điền
+
+`filled_by` nêu một vai hoặc danh sách vai được ghi một trường; vai khác chỉ đọc.
+
+```yaml
+fields:
+  paid_on: {type: date, label: Ngày chi, filled_by: CASHIER}
+```
+
+- Mỗi vai phải khai trong `roles` và có quyền ghi loại hồ sơ.
+- Vai khác gửi giá trị khi tạo, hoặc đổi giá trị đang lưu khi sửa, bị từ chối `403` (`FIELD_ROLE_ONLY`); gửi lại đúng giá trị đang lưu không sao.
+- Áp cho cả dòng của hồ sơ và tệp của trường `file`; mọi vai điền trường đó đều gỡ được tệp của nó, không chỉ người đã thêm.
+- Biểu mẫu tạo và sửa của vai khác không có ô nhập; trang chi tiết vẫn hiện giá trị.
+- Meta của loại hồ sơ nêu `filledBy` và `writable` cho từng trường.
+- Không đi cùng `required`, `required_when`, `formula`, `rollup`, `copy` hay trường `code`; muốn buộc điền ở bước xử lý thì dùng `require` của hành động.
+- Giá trị do hệ thống đặt (mặc định, công thức, hiệu ứng của quy trình) không bị chặn.
+- Khóa `owner_via` của dòng do hồ sơ cha đặt, nên trường đó không khai `filled_by`.
+- Áp dụng ngay cho cả hồ sơ đang mở; thêm vai hoặc bỏ khóa này cần xác nhận `MIGRATION`, thu hẹp thì không.
+
 ## Trường hệ thống điền
 
 Ba khóa làm một trường do máy chủ điền; nó chỉ đọc qua API, người nộp không gửi giá trị (gửi thì bị từ chối với `is calculated by the system`) và form chỉ hiện giá trị.

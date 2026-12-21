@@ -239,6 +239,9 @@ export function roleUses(entities: Rec, role: string): string[] {
     const entity = rec(entities[key]);
     const name = nameOf(entities, key);
     if (role in rec(entity.access)) uses.push(t("{entity}: quyền truy cập", { entity: name }));
+    Object.entries(rec(entity.fields)).forEach(([field, spec]) => {
+      if (asList(rec(spec).filled_by).includes(role)) uses.push(t("{entity}: điền trường {field}", { entity: name, field }));
+    });
     if (entity.process === undefined) return;
     const process = rec(entity.process);
     if (asList(process.handler).includes(role)) uses.push(t("{entity}: vai trò xử lý", { entity: name }));
@@ -257,6 +260,10 @@ export function renameRoleIn(entities: Rec, from: string, to: string): Rec {
     const item = { ...rec(raw) };
     const access = rec(item.access);
     if (from in access) item.access = Object.fromEntries(Object.entries(access).map(([name, scope]) => [name === from ? to : name, scope]));
+    const fields = rec(item.fields);
+    if (Object.values(fields).some((spec) => asList(rec(spec).filled_by).includes(from))) {
+      item.fields = Object.fromEntries(Object.entries(fields).map(([name, spec]) => [name, rec(spec).filled_by === undefined ? spec : { ...rec(spec), filled_by: swapIn(rec(spec).filled_by, from, to) }]));
+    }
     if (item.process !== undefined) {
       const process = { ...rec(item.process) };
       const handler = process.handler;

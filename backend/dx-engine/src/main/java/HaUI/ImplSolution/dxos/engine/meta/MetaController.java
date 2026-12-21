@@ -59,6 +59,8 @@ public class MetaController {
       String formula,
       String rollup,
       String copy,
+      List<String> filledBy,
+      boolean writable,
       boolean fromMyUnits) {}
 
   public record EntityMeta(
@@ -202,6 +204,8 @@ public class MetaController {
                         f.formula() == null ? null : f.formula().text(),
                         f.rollup() == null ? null : f.rollup().text(),
                         f.copy() == null ? null : f.copy().text(),
+                        f.filledBy(),
+                        data.canFill(model, f),
                         f.fromMyUnits()))
             .toList();
     ProcessInfo process = entity.process() == null ? null : processInfo(entity);

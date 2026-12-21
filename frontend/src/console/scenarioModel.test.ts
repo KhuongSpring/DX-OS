@@ -85,3 +85,34 @@ describe("a scenario recorded from a trial", () => {
     expect(fromArazzo(twice)?.map((item) => item.id)).toEqual(["recorded", "recorded-2"]);
   });
 });
+
+describe("a field only some roles fill", () => {
+  const claim = {
+    entities: [
+      {
+        name: "claim",
+        label: "Đề nghị chi",
+        fields: [field("title", "text"), field("paid_on", "date", { required: false, filledBy: ["CASHIER"] })],
+        access: { CLERK: "own", CASHIER: "all" },
+      },
+    ],
+    processes: [
+      {
+        entity: "claim",
+        initial: "submitted",
+        handlers: ["CASHIER"],
+        states: [{ name: "paid", terminal: true }],
+        actions: [{ name: "pay", from: ["submitted"], to: "paid", by: "HANDLER", roles: [], require: ["paid_on"] }],
+      },
+    ],
+  } as unknown as TrialContext;
+
+  it("is written by a role that fills it after the record is made, and the file keeps that step", () => {
+    const { flows } = generateFlows(claim, []);
+    const main = flows[0]?.steps ?? [];
+    expect(main.map((step) => `${step.role} ${step.operationId} ${step.code}`)).toEqual(["CLERK createClaim 201", "CASHIER updateClaim 200", "CASHIER actionClaimPay 200"]);
+    expect(main[0]?.values).not.toHaveProperty("paid_on");
+    expect(main[1]?.values).toHaveProperty("paid_on");
+    expect(fromArazzo(toArazzo(flows, claim))).toEqual(flows);
+  });
+});

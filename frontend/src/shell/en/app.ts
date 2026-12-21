@@ -78,6 +78,7 @@ export const app: Record<string, string> = {
   "Hồ sơ có quy trình được giữ lại; người nộp rút lại thay vì xóa": "A record with a process is kept; its owner withdraws it instead of deleting it",
   "Chỉ vai xử lý của quy trình mới được thực hiện thao tác này": "Only a handler role of the process can do this",
   "Chỉ người nộp hồ sơ mới được thực hiện thao tác này": "Only the owner of the record can do this",
+  "Trường này chỉ do vai được chỉ định điền": "Only the roles named for this field can fill it",
   "Chỉ người đã thêm tệp mới gỡ được tệp": "Only the person who added a file can remove it",
   "Vẫn còn hồ sơ khác tham chiếu tới hồ sơ này": "Other records still refer to this record",
   "Hồ sơ cha nằm ngoài phạm vi của bạn": "The parent record is out of your reach",

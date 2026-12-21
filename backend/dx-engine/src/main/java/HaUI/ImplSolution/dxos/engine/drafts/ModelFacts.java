@@ -47,6 +47,7 @@ public record ModelFacts(
       String formula,
       String rollup,
       String copy,
+      List<String> filledBy,
       boolean fromMyUnits) {}
 
   public static ModelFacts of(Model model) {
@@ -94,6 +95,7 @@ public record ModelFacts(
         field.formula() == null ? null : field.formula().text(),
         field.rollup() == null ? null : field.rollup().text(),
         field.copy() == null ? null : field.copy().text(),
+        field.filledBy(),
         field.fromMyUnits());
   }
 }

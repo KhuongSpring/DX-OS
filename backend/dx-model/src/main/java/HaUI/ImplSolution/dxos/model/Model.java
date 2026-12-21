@@ -195,6 +195,7 @@ public record Model(
       Formula formula,
       Rollup rollup,
       Copy copy,
+      List<String> filledBy,
       boolean fromMyUnits) {
 
     // A number the system adds up or counts from the records that belong to this one: function is
@@ -279,6 +280,7 @@ public record Model(
           null,
           null,
           null,
+          List.of(),
           false);
     }
 
@@ -310,6 +312,34 @@ public record Model(
           formula,
           rollup,
           copy,
+          filledBy,
+          fromMyUnits);
+    }
+
+    // The field with the roles that fill it: a person without one of them reads it but gives no
+    // value for it.
+    public Field withFilledBy(List<String> roles) {
+      return new Field(
+          name,
+          type,
+          label,
+          required,
+          unique,
+          options,
+          to,
+          renamedFrom,
+          defaultValue,
+          multiple,
+          min,
+          max,
+          pattern,
+          requiredWhen,
+          format,
+          validWhen,
+          formula,
+          rollup,
+          copy,
+          List.copyOf(roles),
           fromMyUnits);
     }
 
@@ -335,6 +365,7 @@ public record Model(
           formula,
           rollup,
           copy,
+          filledBy,
           value);
     }
 

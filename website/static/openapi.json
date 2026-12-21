@@ -1859,6 +1859,12 @@
           "defaultValue": {
             "type": "string"
           },
+          "filledBy": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "format": {
             "type": "string"
           },
@@ -1959,6 +1965,12 @@
           "copy": {
             "type": "string"
           },
+          "filledBy": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "format": {
             "type": "string"
           },
@@ -2026,6 +2038,9 @@
                 "$ref": "#/components/schemas/Group"
               }
             ]
+          },
+          "writable": {
+            "type": "boolean"
           }
         },
         "type": "object"
