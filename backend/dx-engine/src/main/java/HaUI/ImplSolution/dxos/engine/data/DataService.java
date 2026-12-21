@@ -178,6 +178,22 @@ public class DataService {
     return new Access(reads, writes);
   }
 
+  // Whether the caller holds a role that fills the field; a field no role is named for is filled by
+  // everyone who writes the entity.
+  public boolean canFill(Model model, Field field) {
+    return field.filledBy().isEmpty()
+        || !Collections.disjoint(user.clientRoles(ModelClient.of(model.name())), field.filledBy());
+  }
+
+  // Passes when the caller may give a value to the field.
+  public void requireFillable(Model model, Entity entity, String name) {
+    Field field = name == null ? null : entity.fields().get(name);
+    if (field != null && !canFill(model, field)) {
+      throw new ActionNotAllowedException(
+          "Only " + String.join(" or ", field.filledBy()) + " can fill " + name, "FIELD_ROLE_ONLY");
+    }
+  }
+
   public boolean canHandle(Model model, Entity entity) {
     return entity.process() != null
         && !Collections.disjoint(
@@ -502,6 +518,12 @@ public class DataService {
     Access access = access(model, entity);
     requireRead(access);
     requireWrite(access);
+    body.forEach(
+        (name, value) -> {
+          if (value != null) {
+            requireFillable(model, entity, name);
+          }
+        });
     Map<String, Object> values = coerce(model, entity, body, true, files);
     requireExistingUsers(entity, values);
     requireExistingRecords(model, entity, values);
@@ -619,6 +641,7 @@ public class DataService {
     requireOpen(model, entity, access, id);
     requireOpenParent(model, entity, access, values, false);
     Changed changed = changes(model, entity, access, id, values, baseVersion);
+    changed.values().keySet().forEach(name -> requireFillable(model, entity, name));
     Map<String, Object> changes = new LinkedHashMap<>(changed.values());
     Map<String, Object> before = new LinkedHashMap<>(changed.before());
     settleRecord(model, entity, id, values, changes, before);

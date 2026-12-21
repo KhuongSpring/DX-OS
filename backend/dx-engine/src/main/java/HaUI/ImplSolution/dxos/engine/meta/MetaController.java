@@ -57,7 +57,9 @@ public class MetaController {
       ProcessFamily.Condition validWhen,
       String formula,
       String rollup,
-      String copy) {}
+      String copy,
+      List<String> filledBy,
+      boolean writable) {}
 
   public record EntityMeta(
       String name,
@@ -199,7 +201,9 @@ public class MetaController {
                         f.validWhen(),
                         f.formula() == null ? null : f.formula().text(),
                         f.rollup() == null ? null : f.rollup().text(),
-                        f.copy() == null ? null : f.copy().text()))
+                        f.copy() == null ? null : f.copy().text(),
+                        f.filledBy(),
+                        data.canFill(model, f)))
             .toList();
     ProcessInfo process = entity.process() == null ? null : processInfo(entity);
     Integer current = entity.process() == null ? null : registry.processVersion(model, entity);

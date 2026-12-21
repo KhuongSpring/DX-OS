@@ -547,6 +547,8 @@ export interface FieldFacts {
   // What a field adds up or counts from the records that belong to this one, and where a field copies from.
   rollup: string | null;
   copy: string | null;
+  // The roles that fill the field; empty when every role that writes the entity does.
+  filledBy?: string[];
 }
 
 export interface EntityFacts {

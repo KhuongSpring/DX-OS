@@ -318,6 +318,25 @@ ends: {type: date, valid_when: "ends >= starts"}
 - It cannot be set on a `boolean`, `file` or `code` field.
 - Adding or changing `valid_when` while records break it makes the plan refused, with the number of rows.
 
+## Fields that only some roles fill
+
+`filled_by` names one role or a list of roles that may write a field; other roles only read it.
+
+```yaml
+fields:
+  paid_on: {type: date, label: Paid on, filled_by: CASHIER}
+```
+
+- Each role must be declared in `roles` and may write the record type.
+- Another role that sends a value on create, or changes the stored value on update, is refused `403` (`FIELD_ROLE_ONLY`); sending the stored value back is fine.
+- It covers the lines of a record and the files of a `file` field; every role that fills the field may remove its files, not only the one that added them.
+- The create and edit forms of other roles have no input for it; the record page still shows the value.
+- The meta of the record type carries `filledBy` and `writable` for each field.
+- It does not go with `required`, `required_when`, `formula`, `rollup`, `copy` or a `code` field; to ask for the value at the step that handles the record, use `require` of the action.
+- Values the system sets (a default, a formula, an effect of the process) are not held back.
+- The `owner_via` key of a line is set by its parent record, so that field has no `filled_by`.
+- It applies at once, even to open records; adding a role or dropping the key needs the `MIGRATION` confirmation, narrowing it does not.
+
 ## Fields the system fills
 
 Three keys make a field filled by the server; it is read-only through the API, the submitter sends no value (sending one is refused with `is calculated by the system`) and the form only shows it.

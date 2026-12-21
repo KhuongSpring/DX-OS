@@ -67,6 +67,7 @@ export function fieldText(field: FieldFacts): string {
     ...(field.formula ? [t("tự tính: {formula}", { formula: field.formula })] : []),
     ...(field.rollup ? [t("tự cộng: {rollup}", { rollup: field.rollup })] : []),
     ...(field.copy ? [t("chép từ {copy}", { copy: field.copy })] : []),
+    ...(field.filledBy?.length ? [t("chỉ vai {roles} điền", { roles: field.filledBy.join(", ") })] : []),
     ...(field.unique ? [t("không trùng")] : []),
     ...(field.options?.length ? [t("lựa chọn: {list}", { list: field.options.join(", ") })] : []),
     ...(field.defaultValue ? [t("mặc định {value}", { value: field.defaultValue })] : []),

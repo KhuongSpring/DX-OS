@@ -234,7 +234,7 @@ type FileMode = "all" | "none" | "line";
 function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "none") {
   // A code is made when the record is created and cannot be typed or changed. The record a line
   // belongs to is the one of the form.
-  const fields = entity.fields.filter((field) => field.type !== "code" && !(files === "line" && field.name === entity.ownerVia));
+  const fields = entity.fields.filter((field) => field.type !== "code" && field.writable !== false && !(files === "line" && field.name === entity.ownerVia));
   const input = (field: FieldMeta) =>
     field.type === "file" ? (
       files === "all" ? (
