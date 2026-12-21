@@ -225,14 +225,16 @@ export function ChildPanels({ model, entity, columns }: { model: ModelMeta; enti
   const record = useRecordContext();
   const parentClosed = useParentClosed(model, entity, record);
   if (!record) return null;
-  const closed = isClosed(entity, record) || isEditLocked(entity, record) || parentClosed !== false;
+  const closed = isClosed(entity, record) || parentClosed !== false;
   // Lines of a record the person can change are added on its edit form.
-  const editable = entity.canWrite && !closed;
+  const editable = entity.canWrite && !closed && !isEditLocked(entity, record);
   return (
     <>
       {childEntities(model, entity).map((child) => {
         const resource = resourceName(model.name, child.name);
-        const adds = child.canWrite && (child.hasProcess || (closed ? child.addsAfterClose : !editable));
+        // A line is held by the lock as its own writer is, whoever the writer of the record is.
+        const held = isEditLocked(entity, record, child);
+        const adds = child.canWrite && (child.hasProcess || (closed ? child.addsAfterClose : !held && !editable));
         const preset = encodeURIComponent(JSON.stringify({ [child.ownerVia as string]: record.id }));
         return (
           <Card key={child.name} sx={{ p: 2.5 }}>

@@ -576,8 +576,10 @@ function lineInputs(lines: EntityMeta[], catalog: Catalog) {
 }
 
 // The form of an existing record, shown once its lines are read.
-function EditForm({ entity, catalog, lines, loaded }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
+function EditForm({ entity, catalog, lines: allLines, loaded }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
   const record = useRecordContext();
+  // The lines that a person held by the lock cannot change stay off the form, so saving the record never carries one.
+  const lines = allLines.filter((child) => !isEditLocked(entity, record, child));
   const found = useLines(catalog.model, lines, record?.id);
   if (lines.length > 0 && !found) return null;
   loaded.current = found ?? {};

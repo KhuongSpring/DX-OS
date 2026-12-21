@@ -473,6 +473,7 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 - Ngoài các trạng thái đó, người nộp ghi vào hồ sơ hoặc dòng của hồ sơ bị từ chối `409` (`RECORD_LOCKED`).
 - Chỉ áp cho người mà quyền ghi trên loại hồ sơ chỉ là `own`; người có quyền `all`, `unit` hoặc `assigned` vẫn sửa được.
 - Không khai thì người nộp sửa được đến khi hồ sơ đóng.
+- Dòng tạo cùng lần tạo hồ sơ không bị khóa; dòng thêm sau đó theo khóa, kể cả dòng khai `after_close: add` khi hồ sơ chưa đóng.
 - Người nộp vẫn rút lại được hồ sơ.
 - Đổi khóa này áp dụng ngay cho cả hồ sơ đang mở.
 

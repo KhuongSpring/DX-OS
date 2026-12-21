@@ -108,6 +108,21 @@ class WorkflowIntegrationTest {
             title: {type: text, label: Tiêu đề, required: true}
           access: {STUDENT: own, OFFICER: all}
           process: {family: approval, handler: OFFICER, editable_in: [returned]}
+        claim_line:
+          label: Khoản chi
+          fields:
+            claim: {type: reference, label: Đề nghị, to: claim, required: true}
+            note: {type: text, label: Nội dung}
+          access: {STUDENT: own, OFFICER: all}
+          owner_via: claim
+        claim_extra:
+          label: Bổ sung
+          fields:
+            claim: {type: reference, label: Đề nghị, to: claim, required: true}
+            note: {type: text, label: Nội dung}
+          access: {STUDENT: own, OFFICER: all}
+          owner_via: claim
+          after_close: add
         memo:
           label: Tờ trình
           fields:
@@ -137,6 +152,8 @@ class WorkflowIntegrationTest {
   private static Model.Entity ticket;
   private static Model.Entity memo;
   private static Model.Entity claim;
+  private static Model.Entity claimLine;
+  private static Model.Entity claimExtra;
   private static DataService data;
   private static ModelRegistry registry;
   private static OverdueSweep overdue;
@@ -205,6 +222,8 @@ class WorkflowIntegrationTest {
     ticket = model.entities().get("ticket");
     memo = model.entities().get("memo");
     claim = model.entities().get("claim");
+    claimLine = model.entities().get("claim_line");
+    claimExtra = model.entities().get("claim_extra");
     jdbc.execute(
         "DO $$ BEGIN CREATE ROLE report_ro; EXCEPTION WHEN duplicate_object THEN NULL; END $$");
     jdbc.execute(DdlGenerator.createSchema(model));
@@ -453,6 +472,45 @@ class WorkflowIntegrationTest {
 
     student("stu");
     assertEquals("B", tx(() -> data.update(model, claim, id, edit)).get("title"));
+  }
+
+  @Test
+  void theLinesCreatedWithARecordAreFreeButLinesAddedLaterFollowTheLock() {
+    long id =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        claim,
+                        new LinkedHashMap<>(Map.of("title", "A")),
+                        Map.of(),
+                        created ->
+                            data.create(
+                                model,
+                                claimLine,
+                                new LinkedHashMap<>(Map.of("claim", created, "note", "first")),
+                                Map.of(),
+                                null))));
+
+    Map<String, Object> line = new LinkedHashMap<>(Map.of("claim", id, "note", "later"));
+    assertEquals(
+        "RECORD_LOCKED",
+        assertThrows(
+                InvalidStateException.class,
+                () -> tx(() -> data.create(model, claimLine, line, Map.of(), null)))
+            .getReason());
+    assertEquals(
+        "RECORD_LOCKED",
+        assertThrows(
+                InvalidStateException.class,
+                () -> tx(() -> data.create(model, claimExtra, line, Map.of(), null)))
+            .getReason());
+
+    officer("north", "NORTH");
+    act(claim, id, "reject", "No");
+    student("stu");
+    tx(() -> data.create(model, claimExtra, line, Map.of(), null));
   }
 
   @Test

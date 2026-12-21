@@ -473,6 +473,7 @@ The `process` block of an entity declares how a record is handled.
 - Outside those states a write by the submitter to the record or its lines is refused `409` (`RECORD_LOCKED`).
 - It holds only a person whose write access to the record type is just `own`; a person with `all`, `unit` or `assigned` access can still edit.
 - Without this key the submitter can edit until the record closes.
+- Lines created together with the record are not locked; lines added later follow the lock, including lines with `after_close: add` while the record is not closed.
 - The submitter can still withdraw the record.
 - Changing this key applies at once, even to open records.
 
