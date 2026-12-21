@@ -547,6 +547,8 @@ export interface FieldFacts {
   // What a field adds up or counts from the records that belong to this one, and where a field copies from.
   rollup: string | null;
   copy: string | null;
+  // The unit field takes only the units of the person who writes it.
+  fromMyUnits?: boolean;
 }
 
 export interface EntityFacts {

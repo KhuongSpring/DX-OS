@@ -1865,6 +1865,9 @@
           "formula": {
             "type": "string"
           },
+          "fromMyUnits": {
+            "type": "boolean"
+          },
           "label": {
             "type": "string"
           },
@@ -1961,6 +1964,9 @@
           },
           "formula": {
             "type": "string"
+          },
+          "fromMyUnits": {
+            "type": "boolean"
           },
           "label": {
             "type": "string"

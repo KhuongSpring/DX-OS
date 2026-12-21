@@ -194,7 +194,8 @@ public record Model(
       ProcessFamily.Condition validWhen,
       Formula formula,
       Rollup rollup,
-      Copy copy) {
+      Copy copy,
+      boolean fromMyUnits) {
 
     // A number the system adds up or counts from the records that belong to this one: function is
     // sum or count, entity the entity of those records, field the number they add up (null for
@@ -277,7 +278,8 @@ public record Model(
           null,
           null,
           null,
-          null);
+          null,
+          false);
     }
 
     // The field with the conditions and formula that name other fields, which are read once every
@@ -307,7 +309,33 @@ public record Model(
           validWhen,
           formula,
           rollup,
-          copy);
+          copy,
+          fromMyUnits);
+    }
+
+    // The field that takes only the units of the person who writes it.
+    public Field withFromMyUnits(boolean value) {
+      return new Field(
+          name,
+          type,
+          label,
+          required,
+          unique,
+          options,
+          to,
+          renamedFrom,
+          defaultValue,
+          multiple,
+          min,
+          max,
+          pattern,
+          requiredWhen,
+          format,
+          validWhen,
+          formula,
+          rollup,
+          copy,
+          value);
     }
 
     // A field without multiple, bounds, pattern, condition or format.

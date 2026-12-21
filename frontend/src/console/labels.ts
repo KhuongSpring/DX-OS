@@ -45,6 +45,8 @@ export const CHANGE_KIND: Record<string, string> = {
   DROP_ROLLUP: t("Bỏ cách tự cộng từ các dòng"),
   CHANGE_COPY: t("Đổi nguồn chép giá trị"),
   DROP_COPY: t("Bỏ nguồn chép giá trị"),
+  CHANGE_FROM_MY_UNITS: t("Trường đơn vị chỉ nhận đơn vị của người nộp"),
+  DROP_FROM_MY_UNITS: t("Trường đơn vị nhận mọi đơn vị trở lại"),
   CHANGE_UI: t("Đổi cách hiển thị của loại hồ sơ"),
   CHANGE_DOCUMENTS: t("Đổi tài liệu in"),
   GRANT_ACCESS: t("Cấp quyền truy cập cho vai"),

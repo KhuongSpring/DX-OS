@@ -406,6 +406,25 @@ public final class ModelDiff {
               name,
               field.copy() == null ? null : field.copy().text()));
     }
+    if (before.fromMyUnits() != field.fromMyUnits()) {
+      boolean opened = before.fromMyUnits();
+      changes.add(
+          new Change(
+              opened ? Level.MIGRATION : Level.SAFE,
+              opened ? "DROP_FROM_MY_UNITS" : "CHANGE_FROM_MY_UNITS",
+              entity.name(),
+              name,
+              null));
+      if (opened) {
+        questions.add(
+            "field "
+                + entity.name()
+                + "."
+                + name
+                + " takes any unit again; applying lets everyone who writes it pick a unit they"
+                + " do not belong to");
+      }
+    }
     if (!Objects.equals(before.label(), field.label())) {
       changes.add(new Change(Level.SAFE, "CHANGE_LABEL", entity.name(), name, field.label()));
     }

@@ -194,6 +194,18 @@ entities:
 - A unit is shared by the whole system: two models that declare the same unit name share one group and keep the label of the model that declared it first.
   The plan says "Share a unit another model already has" and "Keep the label the unit already has" instead of "Add a unit".
 - A unit only limits the rows a role sees and gives no access to a model: the user still needs a role of that model.
+- The key `from_my_units: true` on a `unit` field takes only the units the caller belongs to:
+
+```yaml
+fields:
+  dept: {type: unit, label: Department, required: true, from_my_units: true}
+```
+
+- A unit outside the groups of the caller is refused `403` (`UNIT_OUT_OF_REACH`), on create and when the stored value changes.
+- A caller who belongs to one unit of the model and sends no value gets that unit filled in when the record is created.
+- The form lists only the units of the caller and picks the unit when there is one.
+- A caller who may write all rows of the record type is not limited.
+- Adding the key applies at once; dropping it needs the `MIGRATION` confirmation.
 - A complete example is in [`onestop.yaml`](https://github.com/KhuongSpring/DX-OS/blob/main/backend/dx-engine/src/main/resources/templates/onestop.yaml).
 
 ## Readable record codes

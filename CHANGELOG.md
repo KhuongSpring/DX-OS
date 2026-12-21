@@ -9,6 +9,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Tính năng
 
+- Khóa `from_my_units` của trường `unit` chỉ nhận đơn vị người gọi thuộc về (`403` `UNIT_OUT_OF_REACH` khi ngoài nhóm), tự điền khi người gọi chỉ thuộc một đơn vị; biểu mẫu chỉ liệt kê các đơn vị đó.
 - Hồ sơ đã leo thang nằm trong Hộp việc của vai nhận `escalate` đến khi có hạn mới hoặc được quyết định.
 - `dxos lint` cảnh báo khi một loại hồ sơ có nhiều vai `handler` mà chỉ một số hành động khai `role`, vì các hành động còn lại (như từ chối và trả lại) mọi vai `handler` đều làm được.
 - Khóa `editable_in` của quy trình giới hạn các trạng thái người nộp được sửa hồ sơ và dòng của hồ sơ; ngoài đó ghi bị từ chối `409` (`RECORD_LOCKED`), còn người có quyền `all`, `unit` hoặc `assigned` vẫn sửa được.

@@ -1130,7 +1130,8 @@ public final class ModelParser {
                 "formula",
                 "rollup",
                 "copy",
-                "format"));
+                "format",
+                "from_my_units"));
     Node typeNode = keys.get("type");
     if (typeNode == null) {
       problem(spec, "field " + name + " has no type");
@@ -1181,6 +1182,11 @@ public final class ModelParser {
     boolean required = flag(keys.get("required"), "required");
     boolean unique = flag(keys.get("unique"), "unique") || type == FieldType.CODE;
     boolean multiple = flag(keys.get("multiple"), "multiple");
+    boolean fromMyUnits = flag(keys.get("from_my_units"), "from_my_units");
+    if (fromMyUnits && type != FieldType.UNIT) {
+      problem(keys.get("from_my_units"), "from_my_units only applies to a unit field");
+      fromMyUnits = false;
+    }
     if (multiple && type != FieldType.CHOICE && type != FieldType.REFERENCE) {
       problem(keys.get("multiple"), "multiple only applies to a choice or reference field");
       multiple = false;
@@ -1212,21 +1218,22 @@ public final class ModelParser {
     checkDefault(keys.get("default"), type, defaultValue, min, max, pattern);
     Node label = keys.get("label");
     return new Field(
-        name,
-        type,
-        label == null ? name : scalar(label),
-        required,
-        unique,
-        options,
-        to,
-        renamedFrom,
-        defaultValue,
-        multiple,
-        min,
-        max,
-        pattern,
-        null,
-        format);
+            name,
+            type,
+            label == null ? name : scalar(label),
+            required,
+            unique,
+            options,
+            to,
+            renamedFrom,
+            defaultValue,
+            multiple,
+            min,
+            max,
+            pattern,
+            null,
+            format)
+        .withFromMyUnits(fromMyUnits);
   }
 
   // A calculated field is filled by the system, so nothing that describes a value given by a person

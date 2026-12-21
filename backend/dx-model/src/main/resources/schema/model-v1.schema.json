@@ -262,6 +262,7 @@
                 "renamed_from": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                 "default": { "type": ["string", "number", "boolean", "array"], "items": { "type": "string" }, "minItems": 1 },
                 "multiple": { "type": "boolean" },
+                "from_my_units": { "type": "boolean" },
                 "format": { "type": "string", "minLength": 1, "maxLength": 120 },
                 "min": { "type": ["number", "string"] },
                 "max": { "type": ["number", "string"] },

@@ -28,6 +28,8 @@ export interface FieldMeta {
   rollup?: string | null;
   // A value the server copies once from a field of the record a reference names, as item.unit_price.
   copy?: string | null;
+  // The unit field lists only the units of the caller, which the server fills in when there is one.
+  fromMyUnits?: boolean;
 }
 
 // A field the server fills: a form shows it and never sends it.

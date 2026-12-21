@@ -39,7 +39,8 @@ public class MetaController {
   // them.
   // multiple, min, max, pattern and requiredWhen are null (multiple false) when the field does not
   // declare them; min and max are text, a number as written or a date as YYYY-MM-DD. format is the
-  // shape of the code of a code field.
+  // shape of the code of a code field. fromMyUnits marks a unit field that lists only the caller's
+  // units as options, unless the caller may write all rows.
   public record FieldMeta(
       String name,
       String label,
@@ -57,7 +58,8 @@ public class MetaController {
       ProcessFamily.Condition validWhen,
       String formula,
       String rollup,
-      String copy) {}
+      String copy,
+      boolean fromMyUnits) {}
 
   public record EntityMeta(
       String name,
@@ -188,7 +190,7 @@ public class MetaController {
                         f.type().key(),
                         f.required() && f.defaultValue() == null,
                         f.unique(),
-                        f.options(),
+                        data.unitChoices(model, entity, f),
                         f.to(),
                         f.multiple(),
                         f.min(),
@@ -199,7 +201,8 @@ public class MetaController {
                         f.validWhen(),
                         f.formula() == null ? null : f.formula().text(),
                         f.rollup() == null ? null : f.rollup().text(),
-                        f.copy() == null ? null : f.copy().text()))
+                        f.copy() == null ? null : f.copy().text(),
+                        f.fromMyUnits()))
             .toList();
     ProcessInfo process = entity.process() == null ? null : processInfo(entity);
     Integer current = entity.process() == null ? null : registry.processVersion(model, entity);

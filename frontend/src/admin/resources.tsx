@@ -423,7 +423,15 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
       return field.multiple ? (
         <SelectArrayInput key={field.name} source={field.name} label={mark(field.label)} choices={choices} validate={validate} helperText={helperText} />
       ) : (
-        <SelectInput key={field.name} source={field.name} label={mark(field.label)} choices={choices} validate={validate} helperText={helperText} />
+        <SelectInput
+          key={field.name}
+          source={field.name}
+          label={mark(field.label)}
+          choices={choices}
+          validate={validate}
+          helperText={helperText}
+          defaultValue={field.fromMyUnits && field.options.length === 1 ? field.options[0] : undefined}
+        />
       );
     }
     case "reference": {
