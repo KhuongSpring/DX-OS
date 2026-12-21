@@ -419,7 +419,8 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
       return <DateTimeViInput key={field.name} source={field.name} label={mark(field.label)} isRequired={field.required} />;
     case "choice":
     case "unit": {
-      const choices = field.options.map((option) => ({ id: option, name: catalog.units[option] ?? option }));
+      const given = field.writableUnits ?? field.options;
+      const choices = given.map((option) => ({ id: option, name: catalog.units[option] ?? option }));
       return field.multiple ? (
         <SelectArrayInput key={field.name} source={field.name} label={mark(field.label)} choices={choices} validate={validate} helperText={helperText} />
       ) : (
@@ -430,7 +431,7 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
           choices={choices}
           validate={validate}
           helperText={helperText}
-          defaultValue={field.fromMyUnits && field.options.length === 1 ? field.options[0] : undefined}
+          defaultValue={field.writableUnits?.length === 1 ? field.writableUnits[0] : undefined}
         />
       );
     }

@@ -748,6 +748,9 @@ class WorkflowIntegrationTest {
 
     officer("north", "NORTH");
     assertEquals("SOUTH", tx(() -> data.update(model, leave, id, move)).get("site"));
+    assertEquals(
+        "NORTH",
+        tx(() -> data.create(model, leave, new LinkedHashMap<>(Map.of("title", "C")))).get("site"));
   }
 
   @Test

@@ -31,8 +31,8 @@ export interface FieldMeta {
   // The roles that fill the field, and whether the caller holds one; a form has no input for a field the caller cannot fill.
   filledBy?: string[];
   writable?: boolean;
-  // The unit field lists only the units of the caller, which the server fills in when there is one.
-  fromMyUnits?: boolean;
+  // The units the caller may give for a unit field that takes only the units of its writer; null when any unit may be given.
+  writableUnits?: string[] | null;
 }
 
 // A field the server fills: a form shows it and never sends it.

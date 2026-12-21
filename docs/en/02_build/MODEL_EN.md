@@ -203,7 +203,9 @@ fields:
 
 - A unit outside the groups of the caller is refused `403` (`UNIT_OUT_OF_REACH`), on create and when the stored value changes.
 - A caller who belongs to one unit of the model and sends no value gets that unit filled in when the record is created.
-- The form lists only the units of the caller and picks the unit when there is one.
+- A caller who belongs to exactly one unit of the model gets that unit filled in even with the write scope `all`; `all` only lifts the limit on the chosen value.
+- The form lists only the units of the caller and picks the unit when there is one; the list filter still lists every unit.
+- The key does not go with `default`, because the default unit may not be one of the caller's.
 - A caller who may write all rows of the record type is not limited.
 - Adding the key applies at once; dropping it needs the `MIGRATION` confirmation.
 - A complete example is in [`onestop.yaml`](https://github.com/KhuongSpring/DX-OS/blob/main/backend/dx-engine/src/main/resources/templates/onestop.yaml).

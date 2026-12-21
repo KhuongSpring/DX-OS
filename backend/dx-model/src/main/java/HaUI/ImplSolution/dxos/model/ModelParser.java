@@ -1244,6 +1244,11 @@ public final class ModelParser {
     }
     String pattern = readPattern(type, keys.get("pattern"));
     checkDefault(keys.get("default"), type, defaultValue, min, max, pattern);
+    if (fromMyUnits && defaultValue != null) {
+      problem(
+          keys.get("default"),
+          "default does not go with from_my_units, the default unit may not be one of the caller's");
+    }
     Node label = keys.get("label");
     List<String> filledBy = readFilledBy(keys.get("filled_by"), roleNames);
     if (!filledBy.isEmpty() && type == FieldType.CODE) {

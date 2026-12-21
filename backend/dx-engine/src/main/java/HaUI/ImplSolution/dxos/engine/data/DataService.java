@@ -524,9 +524,8 @@ public class DataService {
             requireFillable(model, entity, name);
           }
         });
-    Map<String, Object> values =
-        coerce(model, entity, withMyUnit(entity, access, body), true, files);
-    requireMyUnits(entity, access, body);
+    Map<String, Object> values = coerce(model, entity, withMyUnit(entity, body), true, files);
+    requireMyUnits(entity, access, values);
     requireExistingUsers(entity, values);
     requireExistingRecords(model, entity, values);
     requireReachableParent(model, entity, access, values);
@@ -1829,18 +1828,18 @@ public class DataService {
     return field.fromMyUnits() && !reachesAll(access.writes());
   }
 
-  // The units a caller may give for a unit field: all of them, or the ones the caller belongs to.
-  public List<String> unitChoices(Model model, Entity entity, Field field) {
-    return field.fromMyUnits() && limitsUnits(field, access(model, entity))
+  // The units a caller may give for a limited unit field, or null when any unit may be given.
+  public List<String> writableUnits(Model model, Entity entity, Field field) {
+    return limitsUnits(field, access(model, entity))
         ? field.options().stream().filter(user.groups()::contains).toList()
-        : field.options();
+        : null;
   }
 
-  // A caller who belongs to one unit of a limited field and gives none is put in that unit.
-  private Map<String, Object> withMyUnit(Entity entity, Access access, Map<String, Object> body) {
+  // A caller who belongs to one unit of the field and leaves it out is put in that unit.
+  private Map<String, Object> withMyUnit(Entity entity, Map<String, Object> body) {
     Map<String, Object> given = body;
     for (Field field : entity.fields().values()) {
-      if (limitsUnits(field, access) && body.get(field.name()) == null) {
+      if (field.fromMyUnits() && !body.containsKey(field.name())) {
         List<String> mine = field.options().stream().filter(user.groups()::contains).toList();
         if (mine.size() == 1) {
           given = given == body ? new LinkedHashMap<>(body) : given;

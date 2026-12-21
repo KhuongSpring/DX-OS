@@ -39,8 +39,8 @@ public class MetaController {
   // them.
   // multiple, min, max, pattern and requiredWhen are null (multiple false) when the field does not
   // declare them; min and max are text, a number as written or a date as YYYY-MM-DD. format is the
-  // shape of the code of a code field. fromMyUnits marks a unit field that lists only the caller's
-  // units as options, unless the caller may write all rows.
+  // shape of the code of a code field. writableUnits is the units the caller may give for a unit
+  // field that takes only the units of its writer, and null when any unit may be given.
   public record FieldMeta(
       String name,
       String label,
@@ -61,7 +61,7 @@ public class MetaController {
       String copy,
       List<String> filledBy,
       boolean writable,
-      boolean fromMyUnits) {}
+      List<String> writableUnits) {}
 
   public record EntityMeta(
       String name,
@@ -192,7 +192,7 @@ public class MetaController {
                         f.type().key(),
                         f.required() && f.defaultValue() == null,
                         f.unique(),
-                        data.unitChoices(model, entity, f),
+                        f.options(),
                         f.to(),
                         f.multiple(),
                         f.min(),
@@ -206,7 +206,7 @@ public class MetaController {
                         f.copy() == null ? null : f.copy().text(),
                         f.filledBy(),
                         data.canFill(model, f),
-                        f.fromMyUnits()))
+                        data.writableUnits(model, entity, f)))
             .toList();
     ProcessInfo process = entity.process() == null ? null : processInfo(entity);
     Integer current = entity.process() == null ? null : registry.processVersion(model, entity);

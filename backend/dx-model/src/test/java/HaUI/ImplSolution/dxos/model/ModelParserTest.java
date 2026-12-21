@@ -66,6 +66,14 @@ class ModelParserTest {
         + rest;
   }
 
+  // A default unit may be one the caller does not belong to, so the limit would not hold.
+  @Test
+  void aUnitFieldLimitedToTheUnitsOfTheWriterTakesNoDefault() {
+    String fields = "      site: {type: unit, from_my_units: true, default: NORTH}\n";
+    String yaml = entity(fields, "").replace("entities:", "units:\n  - name: NORTH\nentities:");
+    problem(yaml, "default does not go with from_my_units");
+  }
+
   @Test
   void readsTheRolesEntitiesFieldsAndProcessOfAValidFile() {
     Model model = ModelParser.parse(MODEL);

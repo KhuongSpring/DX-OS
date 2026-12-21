@@ -203,7 +203,9 @@ fields:
 
 - Đơn vị ngoài nhóm của người gọi bị từ chối `403` (`UNIT_OUT_OF_REACH`), khi tạo hồ sơ hoặc khi đổi giá trị đang lưu.
 - Người gọi chỉ thuộc một đơn vị của mô hình mà không gửi giá trị thì máy chủ tự điền đơn vị đó khi tạo hồ sơ.
-- Biểu mẫu chỉ liệt kê đơn vị của người gọi và tự chọn khi chỉ có một.
+- Người gọi thuộc đúng một đơn vị của mô hình được tự điền đơn vị đó kể cả khi có quyền ghi `all`; quyền `all` chỉ miễn giới hạn giá trị được chọn.
+- Biểu mẫu chỉ liệt kê đơn vị của người gọi và tự chọn khi chỉ có một; bộ lọc danh sách vẫn liệt kê mọi đơn vị.
+- Khóa này không đi cùng `default`, vì đơn vị mặc định có thể nằm ngoài nhóm của người gọi.
 - Người có quyền ghi `all` trên loại hồ sơ không bị giới hạn.
 - Thêm khóa này áp dụng ngay; bỏ khóa cần xác nhận `MIGRATION`.
 - Ví dụ đầy đủ ở [`onestop.yaml`](../../backend/dx-engine/src/main/resources/templates/onestop.yaml).
