@@ -195,7 +195,8 @@ public record Model(
       Formula formula,
       Rollup rollup,
       Copy copy,
-      List<String> filledBy) {
+      List<String> filledBy,
+      boolean fromMyUnits) {
 
     // A number the system adds up or counts from the records that belong to this one: function is
     // sum or count, entity the entity of those records, field the number they add up (null for
@@ -279,7 +280,8 @@ public record Model(
           null,
           null,
           null,
-          List.of());
+          List.of(),
+          false);
     }
 
     // The field with the conditions and formula that name other fields, which are read once every
@@ -310,7 +312,8 @@ public record Model(
           formula,
           rollup,
           copy,
-          filledBy);
+          filledBy,
+          fromMyUnits);
     }
 
     // The field with the roles that fill it: a person without one of them reads it but gives no
@@ -336,7 +339,34 @@ public record Model(
           formula,
           rollup,
           copy,
-          List.copyOf(roles));
+          List.copyOf(roles),
+          fromMyUnits);
+    }
+
+    // The field that takes only the units of the person who writes it.
+    public Field withFromMyUnits(boolean value) {
+      return new Field(
+          name,
+          type,
+          label,
+          required,
+          unique,
+          options,
+          to,
+          renamedFrom,
+          defaultValue,
+          multiple,
+          min,
+          max,
+          pattern,
+          requiredWhen,
+          format,
+          validWhen,
+          formula,
+          rollup,
+          copy,
+          filledBy,
+          value);
     }
 
     // A field without multiple, bounds, pattern, condition or format.

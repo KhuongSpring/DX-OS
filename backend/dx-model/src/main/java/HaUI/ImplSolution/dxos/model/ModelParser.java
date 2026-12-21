@@ -1158,7 +1158,8 @@ public final class ModelParser {
                 "rollup",
                 "copy",
                 "format",
-                "filled_by"));
+                "filled_by",
+                "from_my_units"));
     Node typeNode = keys.get("type");
     if (typeNode == null) {
       problem(spec, "field " + name + " has no type");
@@ -1209,6 +1210,11 @@ public final class ModelParser {
     boolean required = flag(keys.get("required"), "required");
     boolean unique = flag(keys.get("unique"), "unique") || type == FieldType.CODE;
     boolean multiple = flag(keys.get("multiple"), "multiple");
+    boolean fromMyUnits = flag(keys.get("from_my_units"), "from_my_units");
+    if (fromMyUnits && type != FieldType.UNIT) {
+      problem(keys.get("from_my_units"), "from_my_units only applies to a unit field");
+      fromMyUnits = false;
+    }
     if (multiple && type != FieldType.CHOICE && type != FieldType.REFERENCE) {
       problem(keys.get("multiple"), "multiple only applies to a choice or reference field");
       multiple = false;
@@ -1238,6 +1244,11 @@ public final class ModelParser {
     }
     String pattern = readPattern(type, keys.get("pattern"));
     checkDefault(keys.get("default"), type, defaultValue, min, max, pattern);
+    if (fromMyUnits && defaultValue != null) {
+      problem(
+          keys.get("default"),
+          "default does not go with from_my_units, the default unit may not be one of the caller's");
+    }
     Node label = keys.get("label");
     List<String> filledBy = readFilledBy(keys.get("filled_by"), roleNames);
     if (!filledBy.isEmpty() && type == FieldType.CODE) {
@@ -1265,7 +1276,8 @@ public final class ModelParser {
             pattern,
             null,
             format)
-        .withFilledBy(filledBy);
+        .withFilledBy(filledBy)
+        .withFromMyUnits(fromMyUnits);
   }
 
   // The roles that fill a field: one role or a list, each declared in roles.

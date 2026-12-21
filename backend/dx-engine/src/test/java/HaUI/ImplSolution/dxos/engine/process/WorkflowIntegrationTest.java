@@ -125,6 +125,12 @@ class WorkflowIntegrationTest {
           access: {STUDENT: own, OFFICER: all}
           owner_via: claim
           after_close: add
+        leave:
+          label: Nghỉ
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            site: {type: unit, label: Đơn vị, required: true, from_my_units: true}
+          access: {STUDENT: own, OFFICER: all}
         memo:
           label: Tờ trình
           fields:
@@ -156,6 +162,7 @@ class WorkflowIntegrationTest {
   private static Model.Entity claim;
   private static Model.Entity claimLine;
   private static Model.Entity claimExtra;
+  private static Model.Entity leave;
   private static DataService data;
   private static ModelRegistry registry;
   private static OverdueSweep overdue;
@@ -226,6 +233,7 @@ class WorkflowIntegrationTest {
     claim = model.entities().get("claim");
     claimLine = model.entities().get("claim_line");
     claimExtra = model.entities().get("claim_extra");
+    leave = model.entities().get("leave");
     jdbc.execute(
         "DO $$ BEGIN CREATE ROLE report_ro; EXCEPTION WHEN duplicate_object THEN NULL; END $$");
     jdbc.execute(DdlGenerator.createSchema(model));
@@ -711,6 +719,38 @@ class WorkflowIntegrationTest {
     student("stu");
     assertEquals("closed", tx(() -> data.get(model, ticket, id)).get("status"));
     assertEquals("resolved", tx(() -> data.get(model, ticket, recent)).get("status"));
+  }
+
+  @Test
+  void aUnitFieldTakesOnlyTheUnitsOfTheCallerAndFillsTheOnlyOne() {
+    signIn("stu", Set.of("STUDENT"), Set.of("NORTH"));
+    Map<String, Object> away = new LinkedHashMap<>(Map.of("title", "A", "site", "SOUTH"));
+    assertEquals(
+        "UNIT_OUT_OF_REACH",
+        assertThrows(
+                ActionNotAllowedException.class, () -> tx(() -> data.create(model, leave, away)))
+            .getReason());
+    Map<String, Object> made =
+        tx(() -> data.create(model, leave, new LinkedHashMap<>(Map.of("title", "A"))));
+    assertEquals("NORTH", made.get("site"));
+    long id = id(made);
+    Map<String, Object> move = new LinkedHashMap<>(Map.of("site", "SOUTH"));
+    assertThrows(
+        ActionNotAllowedException.class, () -> tx(() -> data.update(model, leave, id, move)));
+
+    signIn("stu2", Set.of("STUDENT"), Set.of("NORTH", "SOUTH"));
+    assertEquals(
+        "SOUTH",
+        tx(() ->
+                data.create(
+                    model, leave, new LinkedHashMap<>(Map.of("title", "B", "site", "SOUTH"))))
+            .get("site"));
+
+    officer("north", "NORTH");
+    assertEquals("SOUTH", tx(() -> data.update(model, leave, id, move)).get("site"));
+    assertEquals(
+        "NORTH",
+        tx(() -> data.create(model, leave, new LinkedHashMap<>(Map.of("title", "C")))).get("site"));
   }
 
   @Test

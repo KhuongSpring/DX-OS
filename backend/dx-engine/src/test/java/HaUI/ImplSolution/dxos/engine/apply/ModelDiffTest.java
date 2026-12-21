@@ -591,4 +591,18 @@ class ModelDiffTest {
     assertEquals(Level.SAFE, change(dropped, "DROP_UNIQUE_KEY").level());
     assertTrue(dropped.checks.isEmpty());
   }
+
+  @Test
+  void aUnitFieldOpenedToEveryUnitNeedsAcceptWhileLimitingItIsSafe() {
+    String free = rich("{A: all}");
+    String limited = free.replace("dept: {type: unit}", "dept: {type: unit, from_my_units: true}");
+
+    ModelDiff limiting = diff(free, limited);
+    assertEquals(Level.SAFE, change(limiting, "CHANGE_FROM_MY_UNITS").level());
+    assertTrue(limiting.questions.isEmpty());
+
+    ModelDiff opening = diff(limited, free);
+    assertEquals(Level.MIGRATION, change(opening, "DROP_FROM_MY_UNITS").level());
+    assertEquals(1, opening.questions.size());
+  }
 }

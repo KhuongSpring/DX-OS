@@ -1871,6 +1871,9 @@
           "formula": {
             "type": "string"
           },
+          "fromMyUnits": {
+            "type": "boolean"
+          },
           "label": {
             "type": "string"
           },
@@ -2035,6 +2038,12 @@
           },
           "writable": {
             "type": "boolean"
+          },
+          "writableUnits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"

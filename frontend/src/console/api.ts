@@ -549,6 +549,8 @@ export interface FieldFacts {
   copy: string | null;
   // The roles that fill the field; empty when every role that writes the entity does.
   filledBy?: string[];
+  // The unit field takes only the units of the person who writes it.
+  fromMyUnits?: boolean;
 }
 
 export interface EntityFacts {

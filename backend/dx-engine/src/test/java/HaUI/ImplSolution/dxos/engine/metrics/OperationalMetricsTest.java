@@ -13,6 +13,7 @@ import HaUI.ImplSolution.dxos.model.ModelParser;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
+import java.lang.ref.Reference;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -95,7 +96,8 @@ class OperationalMetricsTest {
     when(registry.all()).thenReturn(List.of(model));
     PrometheusMeterRegistry meters = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
 
-    new OperationalMetrics(jdbc, registry, meters).refresh();
+    OperationalMetrics metrics = new OperationalMetrics(jdbc, registry, meters);
+    metrics.refresh();
 
     String text = meters.scrape();
     String initial = model.entity("ticket").orElseThrow().process().definition().initial();
@@ -108,6 +110,8 @@ class OperationalMetricsTest {
         .contains("dxos_outbox_retrying 1.0")
         .contains("dxos_model_applies_total{result=\"done\"} 2.0")
         .contains("dxos_model_applies_total{result=\"failed\"} 1.0");
+    // The gauges hold the instance weakly, so it must stay reachable until the scrape is read.
+    Reference.reachabilityFence(metrics);
     assertThat(
             model.entity("ticket").orElseThrow().process().definition().states().stream()
                 .filter(state -> !state.name().equals(initial))

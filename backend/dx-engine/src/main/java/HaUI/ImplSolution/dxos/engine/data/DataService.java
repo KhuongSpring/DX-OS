@@ -524,7 +524,8 @@ public class DataService {
             requireFillable(model, entity, name);
           }
         });
-    Map<String, Object> values = coerce(model, entity, body, true, files);
+    Map<String, Object> values = coerce(model, entity, withMyUnit(entity, body), true, files);
+    requireMyUnits(entity, access, values);
     requireExistingUsers(entity, values);
     requireExistingRecords(model, entity, values);
     requireReachableParent(model, entity, access, values);
@@ -648,6 +649,7 @@ public class DataService {
     if (changes.isEmpty()) {
       return get(model, entity, id);
     }
+    requireMyUnits(entity, access, changes);
     requireMovableUnit(model, entity, access, id, changes);
     requireExistingUsers(entity, changes);
     requireExistingRecords(model, entity, changes);
@@ -1818,6 +1820,43 @@ public class DataService {
             String.class);
     if (creators.isEmpty() || !user.currentUserId().equals(creators.get(0))) {
       requireOwnUnit(entity, values);
+    }
+  }
+
+  // Whether the caller may only give the units they belong to for the field.
+  private static boolean limitsUnits(Field field, Access access) {
+    return field.fromMyUnits() && !reachesAll(access.writes());
+  }
+
+  // The units a caller may give for a limited unit field, or null when any unit may be given.
+  public List<String> writableUnits(Model model, Entity entity, Field field) {
+    return limitsUnits(field, access(model, entity))
+        ? field.options().stream().filter(user.groups()::contains).toList()
+        : null;
+  }
+
+  // A caller who belongs to one unit of the field and leaves it out is put in that unit.
+  private Map<String, Object> withMyUnit(Entity entity, Map<String, Object> body) {
+    Map<String, Object> given = body;
+    for (Field field : entity.fields().values()) {
+      if (field.fromMyUnits() && !body.containsKey(field.name())) {
+        List<String> mine = field.options().stream().filter(user.groups()::contains).toList();
+        if (mine.size() == 1) {
+          given = given == body ? new LinkedHashMap<>(body) : given;
+          given.put(field.name(), mine.get(0));
+        }
+      }
+    }
+    return given;
+  }
+
+  // The values the caller gives for a limited unit field must be units the caller belongs to.
+  private void requireMyUnits(Entity entity, Access access, Map<String, Object> given) {
+    for (Field field : entity.fields().values()) {
+      Object unit = given.get(field.name());
+      if (limitsUnits(field, access) && unit != null && !user.groups().contains(unit)) {
+        throw new ActionNotAllowedException("The unit is out of your reach", "UNIT_OUT_OF_REACH");
+      }
     }
   }
 

@@ -276,7 +276,7 @@ function FieldDetail({
       <FormGrid>
         <TextField variant="outlined" size="small" fullWidth label={t("Tên hiển thị")} value={text(field.label)} sx={DENSE} onChange={(event) => onChange({ label: event.target.value })} />
         <NameInput label={t("Định danh")} value={name} pattern={NAME} taken={fieldKeys} onCommit={onRename} help={t("Mã lâu dài: chữ thường, số, gạch dưới. Đổi mã khi đã có dữ liệu thì điền \"Tên cũ của trường\" để giữ dữ liệu")} />
-        <TextField variant="outlined" select required size="small" fullWidth label={t("Kiểu dữ liệu")} value={type} sx={DENSE} onChange={(event) => onChange({ type: event.target.value, ...(event.target.value === "code" ? { filled_by: undefined } : {}) })}>
+        <TextField variant="outlined" select required size="small" fullWidth label={t("Kiểu dữ liệu")} value={type} sx={DENSE} onChange={(event) => onChange({ type: event.target.value, ...(event.target.value === "code" ? { filled_by: undefined } : {}), ...(event.target.value === "unit" ? {} : { from_my_units: undefined }) })}>
           {fieldTypes.map((item) => (
             <MenuItem key={item} value={item}>
               {FIELD_TYPE_LABEL[item] ?? item}
@@ -317,6 +317,14 @@ function FieldDetail({
                 <FormControlLabel
                   control={<Checkbox size="small" checked={field.unique === true} onChange={(event) => onChange({ unique: event.target.checked })} />}
                   label={<Typography variant="body2">{t("Không trùng")}</Typography>}
+                />
+              </Tooltip>
+            )}
+            {type === "unit" && (
+              <Tooltip title={t("Người nộp chỉ chọn được đơn vị họ thuộc về; chỉ thuộc một đơn vị thì tự điền")}>
+                <FormControlLabel
+                  control={<Checkbox size="small" checked={field.from_my_units === true} onChange={(event) => onChange({ from_my_units: event.target.checked ? true : undefined })} />}
+                  label={<Typography variant="body2">{t("Chỉ đơn vị của người nộp")}</Typography>}
                 />
               </Tooltip>
             )}

@@ -194,6 +194,20 @@ entities:
 - Đơn vị dùng chung cho cả hệ thống: hai mô hình khai cùng tên đơn vị thì dùng chung một nhóm và giữ nhãn của mô hình khai trước.
   Kế hoạch ghi "Dùng chung đơn vị" và "Giữ nhãn đơn vị đã có" thay cho "Thêm đơn vị".
 - Đơn vị chỉ giới hạn dòng mà một vai thấy, không cấp quyền vào mô hình: người dùng vẫn cần vai của chính mô hình đó.
+- Khóa `from_my_units: true` ở trường `unit` chỉ nhận đơn vị mà người gọi thuộc về:
+
+```yaml
+fields:
+  dept: {type: unit, label: Bộ môn, required: true, from_my_units: true}
+```
+
+- Đơn vị ngoài nhóm của người gọi bị từ chối `403` (`UNIT_OUT_OF_REACH`), khi tạo hồ sơ hoặc khi đổi giá trị đang lưu.
+- Người gọi chỉ thuộc một đơn vị của mô hình mà không gửi giá trị thì máy chủ tự điền đơn vị đó khi tạo hồ sơ.
+- Người gọi thuộc đúng một đơn vị của mô hình được tự điền đơn vị đó kể cả khi có quyền ghi `all`; quyền `all` chỉ miễn giới hạn giá trị được chọn.
+- Biểu mẫu chỉ liệt kê đơn vị của người gọi và tự chọn khi chỉ có một; bộ lọc danh sách vẫn liệt kê mọi đơn vị.
+- Khóa này không đi cùng `default`, vì đơn vị mặc định có thể nằm ngoài nhóm của người gọi.
+- Người có quyền ghi `all` trên loại hồ sơ không bị giới hạn.
+- Thêm khóa này áp dụng ngay; bỏ khóa cần xác nhận `MIGRATION`.
 - Ví dụ đầy đủ ở [`onestop.yaml`](../../backend/dx-engine/src/main/resources/templates/onestop.yaml).
 
 ## Mã hồ sơ đọc được
