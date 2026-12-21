@@ -26,6 +26,7 @@ import HaUI.ImplSolution.dxos.engine.process.ProcessRules;
 import HaUI.ImplSolution.dxos.engine.process.ProcessService;
 import HaUI.ImplSolution.dxos.engine.registry.ModelClient;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
+import HaUI.ImplSolution.dxos.model.Escalation;
 import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
@@ -1547,6 +1548,31 @@ public class DataService {
           action.approvals().isEmpty() ? " AND (assignee IS NULL OR assignee = :me)" : "";
       any.add(
           "(status IN (:" + key + ")" + assigned + notMine + " AND " + who + " AND " + reach + ")");
+    }
+    // A record escalated to a role the caller holds waits for the caller too, whoever else may act
+    // on it, until its deadline is renewed or it is decided.
+    Set<String> mine = user.clientRoles(ModelClient.of(model.name()));
+    List<Escalation> levels = entity.process().escalations();
+    for (int level = 1; level <= levels.size(); level++) {
+      if (!Collections.disjoint(mine, levels.get(level - 1).to())) {
+        String table = Sql.table(model, entity);
+        any.add(
+            "("
+                + table
+                + ".handle_by IS NOT NULL AND EXISTS (SELECT 1 FROM engine.record_event e WHERE e.model = "
+                + Sql.literal(model.name())
+                + " AND e.entity = "
+                + Sql.literal(entity.name())
+                + " AND e.record_id = "
+                + table
+                + ".id AND e.action = 'escalated' AND e.at >= "
+                + table
+                + ".handle_by AND e.detail LIKE '"
+                + level
+                + ":%') AND "
+                + reach
+                + ")");
+      }
     }
     return any.isEmpty() ? null : "(" + String.join(" OR ", any) + ")";
   }

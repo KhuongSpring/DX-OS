@@ -95,7 +95,7 @@ class WorkflowIntegrationTest {
             department: {type: unit, label: Đơn vị, required: true}
             note: {type: text, label: Ghi chú}
           access: {STUDENT: own, OFFICER: unit, SUPERVISOR: read}
-          process: {family: approval, handler: OFFICER, deadline: 48h}
+          process: {family: approval, handler: OFFICER, deadline: 48h, escalate: [{after: 1h, to: SUPERVISOR}]}
         ticket:
           label: Phiếu
           fields:
@@ -376,11 +376,7 @@ class WorkflowIntegrationTest {
 
   @Test
   void aRecordKeepsTheDeadlineOfTheRulesItWasCreatedUnder() {
-    Model changed =
-        ModelParser.parse(
-            YAML.replace(
-                "process: {family: approval, handler: OFFICER, deadline: 48h}",
-                "process: {family: approval, handler: OFFICER, deadline: 8h}"));
+    Model changed = ModelParser.parse(YAML.replace("deadline: 48h,", "deadline: 8h,"));
     Model.Entity newer = changed.entities().get("request");
     long older = submit("NORTH");
 
@@ -457,6 +453,27 @@ class WorkflowIntegrationTest {
 
     student("stu");
     assertEquals("B", tx(() -> data.update(model, claim, id, edit)).get("title"));
+  }
+
+  @Test
+  void aRecordEscalatedToARoleWaitsInItsInboxUntilItIsDecided() {
+    long id = submit("NORTH");
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(0L, tx(() -> data.countWaiting(model, request)));
+
+    jdbc.update("UPDATE " + table(request) + " SET handle_by = now() - interval '2 hours'");
+    jdbc.update(
+        "INSERT INTO engine.record_event (model, entity, record_id, action, actor, actor_name, "
+            + "from_status, to_status, detail) VALUES ('desk', 'request', ?, 'escalated', "
+            + "'system', 'System', 'submitted', 'submitted', '1:0')",
+        id);
+    assertEquals(1L, tx(() -> data.countWaiting(model, request)));
+    assertEquals(1, tx(() -> data.waiting(model, request, 10)).size());
+
+    officer("north", "NORTH");
+    act(request, id, "approve", null);
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(0L, tx(() -> data.countWaiting(model, request)));
   }
 
   @Test

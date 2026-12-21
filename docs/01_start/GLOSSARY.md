@@ -57,7 +57,7 @@ Mỗi từ được giải thích trong một hoặc hai dòng, kèm tài liệu
 | Hộp việc | Danh sách việc đang chờ của một người; tự làm mới khi hồ sơ đổi | [`TESTING.md`](../04_operate/TESTING.md#giao-diện-web) |
 | Hạn xử lý | Thời gian một hồ sơ được xử lý (`deadline`); quá hạn thì ghi vào lịch sử và nhắc | [`MODEL.md`](../02_build/MODEL.md#quy-trình) |
 | Lịch làm việc | Ngày làm, giờ làm và ngày nghỉ khai ở `calendars`; quy trình chọn một lịch bằng `calendar` để hạn xử lý chỉ đếm trong giờ làm | [`MODEL.md`](../02_build/MODEL.md#lịch-làm-việc) |
-| Leo thang | Các mức báo tiếp cho vai khác khi hồ sơ quá hạn lâu; chỉ thông báo, không đổi trạng thái hay người giữ hồ sơ | [`MODEL.md`](../02_build/MODEL.md#quy-trình) |
+| Leo thang | Các mức báo tiếp cho vai khác khi hồ sơ quá hạn lâu; chỉ báo qua webhook và Hộp việc của vai nhận, không đổi trạng thái hay người giữ hồ sơ | [`MODEL.md`](../02_build/MODEL.md#quy-trình) |
 | Hành động hoàn tất | Thao tác chạy sau khi hồ sơ đến một trạng thái cuối, như thêm người vào nhóm Keycloak; chạy sau giao dịch và thử lại nếu lỗi | [`MODEL.md`](../02_build/MODEL.md#hành-động-hoàn-tất) |
 | `check` | Khóa của một hành động cho một dịch vụ riêng quyết định trước khi trạng thái đổi; bị từ chối thì trả 403 | [`MODEL.md`](../02_build/MODEL.md#tự-khai-báo-hoặc-mở-rộng-quy-trình) |
 | Rút lại | Người nộp lấy lại hồ sơ ở các trạng thái khai trong `withdraw` | [`MODEL.md`](../02_build/MODEL.md#quy-trình) |

@@ -53,6 +53,9 @@ cd ../frontend && npm install && npm run dev
 2. Sửa nhỏ, mỗi thay đổi một mục đích.
    Tính năng mới đi kèm kiểm tự động: một test backend ở `backend/*/src/test`, một test Vitest ở `frontend/src` khi là logic thuần của web, hoặc một mục kiểm trong script `e2e/api/check_*.py` khi tính năng chỉ chạy trên stack thật.
    Sửa lỗi thì thêm kiểm bắt đúng lỗi đó khi làm được.
+   Chỉ viết ca kiểm mà kết quả sai gây hại: lỗi làm hỏng hệ thống hoặc mất dữ liệu, sai quyền hoặc sai logic nghiệp vụ, lỗi từng xảy ra.
+   Không viết test chỉ để kiểm hình thức (đầu vào thông thường, câu chữ báo lỗi, định dạng, ca tầm thường); vẫn viết khi quy tắc đầu vào hoặc câu báo lỗi quyết định hành vi hoặc là lỗi đã xảy ra.
+   Mỗi test một hành vi, tệp ngắn.
 3. Chạy các lệnh kiểm ở bảng dưới trước khi gửi.
 4. Gửi pull request vào `Khuong/main` và điền danh sách kiểm trong mẫu, kèm `Closes #<số issue>` khi pull request đủ đóng issue.
    Một check đỏ vì lỗi mạng hoặc hạn mức của dịch vụ mà job tải về (Maven Central, GitHub API) thì CI tự chạy lại, không cần chạy tay.

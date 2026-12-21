@@ -254,6 +254,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 **The inbox (`inbox`)**
 
 - Overdue records first, then the most recently changed (`updatedAt`) first, so a record just created, submitted again or reopened sits at the top.
+- A record escalated to a role of the caller stays in their inbox until it gets a new deadline or is decided.
 - Records of a retired model are left out.
 - Paged by `page` and `size`.
 - `overdue` counts every waiting record past its deadline, not only those of the page.
