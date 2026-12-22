@@ -26,6 +26,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Biểu mẫu không còn chặn hồ sơ mà API nhận khi `required_when` đọc trường chép, giá trị mặc định hay ô của dòng.
 - Kế hoạch áp dụng từ chối luật `required_when`, `valid_when` đọc một công thức hay tổng được tính trong cùng lượt khi đã có hồ sơ, vì hồ sơ vi phạm sẽ lọt qua.
 - Trình soạn mô hình không còn biến khối bảng dòng của mẫu in thành ô văn bản rỗng, và đổi tên trường hay loại hồ sơ thì khối đổi theo.
+- In hồ sơ có chuỗi rất dài không dấu cách không còn mất hàng phút.
 
 ### Bảo mật
 

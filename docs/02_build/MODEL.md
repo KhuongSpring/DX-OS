@@ -828,6 +828,7 @@ documents:
 - Dòng in theo thứ tự ghi; người in phải đọc được hồ sơ con.
 - `total` kể các cột `number` đứng sau cột đầu; dòng `Cộng` cuối bảng cộng các dòng đã in.
 - Các cột rộng bằng nhau, cột có từ dài như số tiền được nới ra.
+- Các từ dài không vừa trang thì chỉ cột chứa chúng bị thu lại và ngắt từ.
 - Bảng in tối đa 2000 dòng; nhiều hơn thì các dòng sau không in và không có dòng `Cộng`.
 
 ```yaml

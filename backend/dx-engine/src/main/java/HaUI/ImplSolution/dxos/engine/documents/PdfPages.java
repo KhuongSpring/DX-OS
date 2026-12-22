@@ -32,8 +32,6 @@ final class PdfPages implements AutoCloseable {
   private static final float WIDTH = SIZE.getWidth() - 2 * MARGIN;
   private static final float LABEL_WIDTH = WIDTH * 0.35f;
   private static final float SIGNATURE_SPACE = 64;
-  // The most a column is widened for one long word; a longer one is split anyway.
-  private static final float MAX_WORD = 120;
 
   private static volatile byte[] regularBytes;
   private static volatile byte[] boldBytes;
@@ -161,8 +159,10 @@ final class PdfPages implements AutoCloseable {
     gap(6);
   }
 
-  // Every column gets the width of its longest word; the ones that need less than an even share of
-  // what is left share it.
+  // Equal columns, except that one with a longer word such as an amount takes the width it needs.
+  // When the words do not all fit on the page, the columns that need little keep it and only the
+  // long
+  // ones are squeezed, so every column stays wide enough to write in.
   private float[] columns(List<String> headings, List<List<String>> rows, List<String> total) {
     float[] need = new float[headings.size()];
     widen(need, headings, bold);
@@ -172,24 +172,19 @@ final class PdfPages implements AutoCloseable {
     for (float width : need) {
       sum += width;
     }
+    boolean fits = sum <= WIDTH;
     float[] columns = new float[need.length];
-    if (sum > WIDTH) {
-      for (int i = 0; i < need.length; i++) {
-        columns[i] = WIDTH * need[i] / sum;
-      }
-      return columns;
-    }
     float left = WIDTH;
     int open = need.length;
-    for (boolean widened = true; widened && open > 0; ) {
-      widened = false;
+    for (boolean settled = true; settled && open > 0; ) {
+      settled = false;
       float share = left / open;
       for (int i = 0; i < need.length; i++) {
-        if (columns[i] == 0 && need[i] > share) {
+        if (columns[i] == 0 && (fits ? need[i] > share : need[i] <= share)) {
           columns[i] = need[i];
           left -= need[i];
           open--;
-          widened = true;
+          settled = true;
         }
       }
     }
@@ -204,7 +199,7 @@ final class PdfPages implements AutoCloseable {
   private void widen(float[] need, List<String> texts, PDType0Font font) {
     for (int i = 0; i < texts.size(); i++) {
       for (String word : clean(texts.get(i), font).split("\\s+")) {
-        need[i] = Math.max(need[i], Math.min(width(word, font, BODY) + 9, MAX_WORD));
+        need[i] = Math.max(need[i], width(word, font, BODY) + 9);
       }
     }
   }
@@ -372,10 +367,12 @@ final class PdfPages implements AutoCloseable {
         line = new StringBuilder();
       }
       String rest = word;
-      while (width(rest, font, size) > width) {
-        int cut = rest.length();
-        while (cut > 1 && width(rest.substring(0, cut), font, size) > width) {
-          cut--;
+      // One character is left as it is, however narrow the room, so the loop always ends.
+      while (rest.length() > 1 && width(rest, font, size) > width) {
+        // Grown from the start of the word, so a very long one costs no more per line.
+        int cut = 1;
+        while (cut < rest.length() && width(rest.substring(0, cut + 1), font, size) <= width) {
+          cut++;
         }
         lines.add(rest.substring(0, cut));
         rest = rest.substring(cut);

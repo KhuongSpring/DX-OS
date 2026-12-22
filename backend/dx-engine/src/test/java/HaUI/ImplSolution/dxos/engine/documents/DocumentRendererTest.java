@@ -3,6 +3,7 @@
 package HaUI.ImplSolution.dxos.engine.documents;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -17,6 +18,9 @@ import HaUI.ImplSolution.dxos.model.ModelParser;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.apache.pdfbox.Loader;
@@ -181,5 +185,46 @@ class DocumentRendererTest {
             lines -> new DocumentRenderer.Table(columns, List.of(row), List.of()));
 
     assertTrue(text(pdf).contains("101.750.000"), text(pdf));
+  }
+
+  // Long words in most columns leave little for the short ones: the page still has to come out, and
+  // the amount beside them keeps its digits together.
+  @Test
+  void aTableFullOfLongWordsStillPrintsItsShortColumns() throws IOException {
+    List<String> columns = List.of("i", "b", "c", "d", "e", "f", "g", "h");
+    List<String> row = new ArrayList<>(List.of("i"));
+    row.addAll(Collections.nCopies(4, "W".repeat(30)));
+    row.addAll(List.of("x", "y", "101.750.000"));
+
+    byte[] pdf = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> table(columns, row));
+
+    assertTrue(text(pdf).contains("101.750.000"), text(pdf));
+  }
+
+  // A column is only squeezed when the page is full, so a long total keeps its digits together.
+  @Test
+  void aLongAmountIsNotSplitWhileThePageHasRoom() throws IOException {
+    String amount = "1.234.567.890.123.456.789.012.345";
+
+    String printed =
+        text(table(List.of("a", "b", "c", "d", "amount"), List.of("x", "1", "2", "3", amount)));
+
+    assertTrue(printed.contains(amount), printed);
+  }
+
+  // A pasted token or address is one word: printing it must not take minutes.
+  @Test
+  void aVeryLongWordStillPrintsPromptly() {
+    Document document = document(List.of(new Document.Text("a".repeat(8000))), null);
+
+    assertTimeoutPreemptively(Duration.ofSeconds(20), () -> render(document));
+  }
+
+  private static byte[] table(List<String> columns, List<String> row) {
+    return DocumentRenderer.render(
+        document(List.of(new Document.Lines("line", columns, List.of())), null),
+        name -> "",
+        name -> name,
+        lines -> new DocumentRenderer.Table(columns, List.of(row), List.of()));
   }
 }

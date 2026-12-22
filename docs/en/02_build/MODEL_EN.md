@@ -828,6 +828,7 @@ documents:
 - Lines print in the order they were written; the person printing must be able to read the child entity.
 - `total` names `number` columns after the first one; a last row `Cộng` adds up the printed lines.
 - Columns share the width equally, and a column with a long word such as an amount is widened.
+- When the long words do not fit on the page, only the columns holding them are squeezed and their words split.
 - A table prints at most 2000 lines; beyond that the later lines are left out and there is no `Cộng` row.
 
 ```yaml
