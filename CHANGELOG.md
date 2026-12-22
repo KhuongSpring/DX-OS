@@ -9,6 +9,9 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Tính năng
 
+- Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai và người đó nhận được hồ sơ, trừ khi một bước xử lý sau đó cần người khác; lịch sử có thêm dòng giao việc.
+  Danh sách của quy trình `work_item` mặc định hiện cột người xử lý.
+  **Đổi hành vi khi nâng cấp:** hồ sơ đã nhận thì người xử lý khác phải được giao lại mới làm tiếp được.
 - `required_when` đặt được trên trường `file`: điều kiện đúng thì tạo, sửa và gỡ tệp cuối cùng bị từ chối khi trường không có tệp, và biểu mẫu web đánh dấu bắt buộc.
 - Báo cáo (`report`) và trang Thống kê nhóm được theo người: trường `user`, người tạo, người được giao và người quyết định, kèm tên hiển thị.
 - Hạn xử lý khác nhau giữa các hồ sơ: `deadline` nhận dạng theo một trường lựa chọn, `due_at` lấy hạn của một trạng thái từ một trường ngày giờ, và hạn được tính lại khi trường đó đổi.
@@ -23,6 +26,9 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Sửa lỗi
 
+- Mở hồ sơ từ danh sách hay Hộp việc không còn gọi hai lần lịch sử, người xử lý và tệp.
+- Gõ tìm trong danh sách không còn mất con trỏ khỏi ô tìm.
+- Lỗi tệp mô hình nói rõ phải đặt trong dấu nháy khi một chuỗi có dấu phẩy nằm trong `{ }`.
 - Hồ sơ ghi kèm dòng được cộng tổng một lần sau dòng cuối và xét `required_when`, `valid_when` trên tổng đó; lỗi nêu tên trường của hồ sơ cha.
 - Biểu mẫu nhập dòng hiện tổng tạm theo các dòng đang nhập, và lỗi của `required_when`, `valid_when` hiện bằng tiếng Việt.
 - Biểu mẫu không còn chặn hồ sơ mà API nhận khi `required_when` đọc trường chép, giá trị mặc định hay ô của dòng.

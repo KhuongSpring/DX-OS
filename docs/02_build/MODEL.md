@@ -440,7 +440,7 @@ ui:
 **Mặc định**
 
 - Không khai `list.sort`: danh sách mở theo `-id`.
-- Loại hồ sơ có quy trình: mở theo `-updated_at` và hiện cột `updated_at`.
+- Loại hồ sơ có quy trình: mở theo `-updated_at` và hiện cột `updated_at`; họ `work_item` hiện thêm cột `assignee`.
 - Cột người dùng chọn bằng nút Cột được giữ trong trình duyệt và đè lên cột mặc định của `ui`.
 
 **Giới hạn**
@@ -519,6 +519,7 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 - Hồ sơ có quy trình không xóa được.
 - Hồ sơ đã được quyết định không sửa được.
 - Hồ sơ đã giao thì chỉ người được giao xử lý được.
+- Hành động `start` của họ `work_item` giao hồ sơ chưa ai nhận cho người bấm, khi người đó nhận được hồ sơ và làm được mọi bước xử lý còn lại; còn một bước khai `by_field` thì hồ sơ vẫn để trống người nhận.
 - Người tạo hồ sơ không tự quyết định được, trừ khi khai `allow_self_decision: true`.
 
 **`editable_in`**

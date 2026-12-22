@@ -5,6 +5,7 @@ package HaUI.ImplSolution.dxos.model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -385,6 +386,33 @@ public record ProcessFamily(String name, String initial, List<State> states, Lis
 
   public static Optional<String> defaultAutoCloseAction(String familyName) {
     return Optional.ofNullable(AUTO_CLOSE_ACTION.get(familyName));
+  }
+
+  // The action of a family that makes its taker the holder of a record nobody holds.
+  private static final Map<String, String> TAKING_ACTION = Map.of("work_item", "start");
+
+  public boolean takes(Action action) {
+    return action.by() == Actor.HANDLER
+        && action.approvals().isEmpty()
+        && action.name().equals(TAKING_ACTION.get(name));
+  }
+
+  // The handler actions a record can still meet from a state on, those its holder has to take.
+  public List<Action> handlerActionsFrom(String state) {
+    Set<String> reached = new java.util.HashSet<>(Set.of(state));
+    boolean grew = true;
+    while (grew) {
+      grew = false;
+      for (Action action : actions) {
+        if (!Collections.disjoint(action.from(), reached)) {
+          grew |= reached.add(action.to());
+        }
+      }
+    }
+    return actions.stream()
+        .filter(action -> action.by() == Actor.HANDLER && action.approvals().isEmpty())
+        .filter(action -> !Collections.disjoint(action.from(), reached))
+        .toList();
   }
 
   public static Optional<ProcessFamily> find(String name) {

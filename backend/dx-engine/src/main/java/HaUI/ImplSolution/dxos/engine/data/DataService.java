@@ -1023,10 +1023,52 @@ public class DataService {
     } else {
       process.act(model, entity, id, action, me);
     }
+    Person holder =
+        entity.process().definition().takes(action)
+            ? holderOf(model, entity, action, record, id, me, roles)
+            : null;
+    if (holder != null) {
+      jdbc.update(
+          "UPDATE " + table(model, entity) + " SET assignee = :me WHERE id = :id",
+          new MapSqlParameterSource("me", me).addValue("id", id));
+      process.assign(model, entity, id, action.to(), me);
+    }
     Map<String, Object> changed = get(model, entity, id);
-    events.record(
-        model, entity, id, actionName, status, (String) changed.get("status"), note, null);
+    String after = (String) changed.get("status");
+    events.record(model, entity, id, actionName, status, after, note, null);
+    if (holder != null) {
+      events.record(model, entity, id, "assigned", after, after, null, holder.name());
+    }
     return changed;
+  }
+
+  // Only the holder of a record handles it, so the caller becomes one when nobody is, none of the
+  // steps still to come is for a person named in the record, every one is open to the caller's
+  // roles, and the caller is someone the record can be given to.
+  private Person holderOf(
+      Model model,
+      Entity entity,
+      Action taken,
+      Map<String, Object> record,
+      long id,
+      String me,
+      Set<String> roles) {
+    if (record.get("assignee") != null) {
+      return null;
+    }
+    boolean open =
+        entity.process().definition().handlerActionsFrom(taken.to()).stream()
+            .allMatch(
+                next ->
+                    next.byField() == null
+                        && !Collections.disjoint(roles, entity.process().rolesFor(next)));
+    if (!open) {
+      return null;
+    }
+    return handlers(model, entity, row(model, entity, id)).stream()
+        .filter(person -> person.id().equals(me))
+        .findFirst()
+        .orElse(null);
   }
 
   // An action that names a user field is taken by the person in it. When the field is empty, or the

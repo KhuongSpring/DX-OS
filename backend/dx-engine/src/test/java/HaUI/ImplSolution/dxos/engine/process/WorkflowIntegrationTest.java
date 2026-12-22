@@ -111,10 +111,12 @@ class WorkflowIntegrationTest {
             title: {type: text, label: Tiêu đề, required: true}
             level: {type: choice, label: Mức, options: [high, low], default: high}
             fix_by: {type: datetime, label: Hẹn sửa}
-          access: {STUDENT: own, OFFICER: all}
+          access: {STUDENT: own, OFFICER: all, SUPERVISOR: read}
           process:
             family: work_item
             handler: OFFICER
+            actions:
+              reject: {role: SUPERVISOR}
             deadline: {by: level, values: {high: 4h, low: 3d}, otherwise: 1d}
             due_at: {in_progress: fix_by}
         claim:
@@ -322,7 +324,10 @@ class WorkflowIntegrationTest {
     KeycloakAdminClient keycloak = mock(KeycloakAdminClient.class);
     when(keycloak.userExists(anyString())).thenReturn(true);
     when(keycloak.enabledUsersWithClientRole(anyString(), anyString()))
-        .thenReturn(List.of(new KeycloakAdminClient.Person("boss", "Boss")));
+        .thenReturn(
+            List.of(
+                new KeycloakAdminClient.Person("boss", "Boss"),
+                new KeycloakAdminClient.Person("first", "First")));
     data =
         new DataService(
             new NamedParameterJdbcTemplate(source),
@@ -796,6 +801,23 @@ class WorkflowIntegrationTest {
 
     student("stu");
     assertEquals("closed", act(ticket, id, "confirm", null).get("status"));
+  }
+
+  @Test
+  void takingAWorkItemMakesTheCallerItsHolderUnlessALaterStepNeedsSomeoneElse() {
+    long id = openTicket();
+    officer("first", "NORTH");
+    assertEquals("first", act(ticket, id, "start", null).get("assignee"));
+    assertEquals("assigned", actions(ticket, id).getLast());
+    officer("second", "NORTH");
+    assertEquals("ASSIGNED_TO_OTHER", refusal(ticket, id, "resolve", null));
+
+    // Only a supervisor rejects an incident, so the officer who takes one must not hold it.
+    student("stu");
+    long open =
+        id(tx(() -> data.create(model, incident, new LinkedHashMap<>(Map.of("title", "A")))));
+    officer("first", "NORTH");
+    assertNull(act(incident, open, "start", null).get("assignee"));
   }
 
   @Test

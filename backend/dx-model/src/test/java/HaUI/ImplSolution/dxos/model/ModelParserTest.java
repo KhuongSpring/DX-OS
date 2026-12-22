@@ -389,4 +389,23 @@ class ModelParserTest {
     }
     assertEquals("123", ModelParser.parse("label: '123'\n" + MODEL).label());
   }
+
+  @Test
+  void aTextCutAtACommaInsideBracesSaysToQuoteIt() {
+    String cut =
+        """
+        format: 1
+        name: cut
+        roles: [{name: A}]
+        entities:
+          item:
+            fields:
+              title: {type: text, label: Họ, tên}
+            access: {A: all}
+        """;
+    assertTrue(problems(cut).toString().contains("must be quoted"));
+    // A misspelt key with a value is only unknown.
+    String misspelt = cut.replace("label: Họ, tên", "lable: Họ");
+    assertFalse(problems(misspelt).toString().contains("must be quoted"));
+  }
 }

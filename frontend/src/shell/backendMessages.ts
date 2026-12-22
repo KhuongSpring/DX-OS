@@ -237,6 +237,7 @@ const VI: Rule[] = [
   fixed("repeat needs times, how many notices a level sends", "repeat cần times, số lần báo của cấp"),
   pattern("times is a whole number from 1 to (\\d+)", "times là số nguyên từ 1 đến $1"),
   pattern("(.+) must be true or false", "$1 phải là true hoặc false"),
+  pattern("unknown key (.+), allowed: (.+); a text with a comma inside \\{ \\} must be quoted", "Khóa $1 không có, được dùng: $2. Chuỗi có dấu phẩy nằm trong { } phải đặt trong dấu nháy"),
   pattern("unknown key (.+), allowed: (.+)", "Khóa $1 không có, được dùng: $2"),
 
   // Applying and changing a model.

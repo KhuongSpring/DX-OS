@@ -302,6 +302,32 @@ export default function AdminApp() {
     return map;
   }, [models]);
   const dataProvider = useMemo(() => createDataProvider((resource) => byResource[resource]), [byResource]);
+  // Built only when the models are read again. A component made during a render is a new one, so
+  // each change of address would mount the page again and read it twice.
+  const dashboard = useMemo(() => () => <InboxPage models={models ?? []} />, [models]);
+  const resources = useMemo(
+    () =>
+      (models ?? []).flatMap((model) =>
+        model.entities.map((entity) => {
+          const views = screens(model, entity, modelTitles(models ?? [])(model.name));
+          return (
+            <Resource
+              key={resourceName(model.name, entity.name)}
+              name={resourceName(model.name, entity.name)}
+              options={{ label: entity.label }}
+              icon={() => entityIcon(entity)}
+              list={views.list}
+              show={views.show}
+              create={entity.canWrite ? views.create : undefined}
+              edit={entity.canWrite ? views.edit : undefined}
+              recordRepresentation="id"
+            />
+          );
+        }),
+      ),
+    [models],
+  );
+
   if (error) return <p className="section-subtitle">{error}</p>;
   if (!models) return <div className="login-screen" />;
 
@@ -310,7 +336,7 @@ export default function AdminApp() {
       <Admin
         dataProvider={dataProvider}
         authProvider={authProvider}
-        dashboard={() => <InboxPage models={models} />}
+        dashboard={dashboard}
         layout={AppLayout}
         theme={lightTheme}
         darkTheme={darkTheme}
@@ -353,24 +379,7 @@ export default function AdminApp() {
             }
           />
         </CustomRoutes>
-        {models.flatMap((model) =>
-          model.entities.map((entity) => {
-            const views = screens(model, entity, modelTitles(models)(model.name));
-            return (
-              <Resource
-                key={resourceName(model.name, entity.name)}
-                name={resourceName(model.name, entity.name)}
-                options={{ label: entity.label }}
-                icon={() => entityIcon(entity)}
-                list={views.list}
-                show={views.show}
-                create={entity.canWrite ? views.create : undefined}
-                edit={entity.canWrite ? views.edit : undefined}
-                recordRepresentation="id"
-              />
-            );
-          }),
-        )}
+        {resources}
       </Admin>
     </MenuModels.Provider>
   );
