@@ -12,28 +12,82 @@ export const MAX_DOCUMENTS = 10;
 const MAX_BLOCKS = 60;
 const MAX_SIGNATURES = 4;
 const MAX_TEXT = 2000;
+const MAX_COLUMNS = 8;
 
-type Kind = "heading" | "text" | "fields" | "signatures";
-const KINDS: Kind[] = ["heading", "text", "fields", "signatures"];
+type Kind = "heading" | "text" | "fields" | "lines" | "signatures";
+const KINDS: Kind[] = ["heading", "text", "fields", "lines", "signatures"];
 
 const KIND_LABEL: Record<Kind, string> = {
   heading: t("Tiêu đề"),
   text: t("Văn bản"),
   fields: t("Bảng trường"),
+  lines: t("Bảng dòng"),
   signatures: t("Dòng ký"),
 };
 
 // A block of the body has exactly one key, and that key is its kind.
 const kindOf = (block: Rec): Kind => KINDS.find((kind) => kind in block) ?? "text";
-const emptyBlock = (kind: Kind): Rec => ({ [kind]: kind === "fields" || kind === "signatures" ? [] : "" });
+const emptyBlock = (kind: Kind, lineEntity = ""): Rec => ({
+  [kind]: kind === "fields" || kind === "signatures" ? [] : kind === "lines" ? { entity: lineEntity, fields: [] } : "",
+});
+
+// A child entity whose records are lines of the edited one.
+export type LineEntity = { key: string; label: string; fields: Rec };
+
+// The table of lines: the child entity, its columns and the number columns the last row adds up.
+function LinesBlock({ value, options, onChange }: { value: Rec; options: LineEntity[]; onChange: (lines: Rec) => void }) {
+  const entity = text(value.entity);
+  const fields = rec(options.find((option) => option.key === entity)?.fields);
+  const columns = texts(value.fields);
+  const total = texts(value.total);
+  const label = (key: string) => text(rec(fields[key]).label) || key;
+  // The first column holds the word that names the total row.
+  const summable = columns.slice(1).filter((key) => text(rec(fields[key]).type) === "number");
+  const write = (next: string[], sums: string[]) => {
+    const kept = sums.filter((key) => next.indexOf(key) > 0);
+    onChange({ entity, fields: next, ...(kept.length > 0 ? { total: kept } : {}) });
+  };
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <TextField variant="outlined" select size="small" fullWidth label={t("Hồ sơ của các dòng")} value={entity} sx={DENSE} onChange={(event) => onChange({ entity: event.target.value, fields: [] })}>
+        {options.map((option) => (
+          <MenuItem key={option.key} value={option.key}>
+            {option.label}
+          </MenuItem>
+        ))}
+      </TextField>
+      <Autocomplete
+        multiple
+        size="small"
+        options={Object.keys(fields)}
+        value={columns}
+        getOptionLabel={label}
+        getOptionDisabled={() => columns.length >= MAX_COLUMNS}
+        onChange={(_, selected) => write(selected, total)}
+        renderInput={(params) => <TextField {...params} label={t("Cột của bảng")} error={columns.length === 0} helperText={columns.length === 0 ? t("Chọn ít nhất một cột") : undefined} />}
+      />
+      <Autocomplete
+        multiple
+        size="small"
+        options={summable}
+        value={total}
+        getOptionLabel={label}
+        onChange={(_, selected) => write(columns, selected)}
+        renderInput={(params) => <TextField {...params} label={t("Cột cộng tổng")} helperText={t("Cột số, không phải cột đầu; bỏ trống thì không có dòng Cộng")} />}
+      />
+    </Box>
+  );
+}
 
 // The mẫu in of an entity: each one a name, the states it prints in, a title and a body of blocks.
 export default function DocumentsEditor({
   entity,
   states,
+  lineEntities,
   setEntity,
 }: {
   entity: Rec;
+  lineEntities: LineEntity[];
   // The states of the process, which a document can be limited to.
   states: { name: string; label: string }[];
   setEntity: (changes: Rec) => void;
@@ -46,6 +100,8 @@ export default function DocumentsEditor({
   // What a placeholder or a table of fields can name: a field, or a column every record has.
   const columns = ["id", "created_at", "updated_at", ...(hasProcess ? ["status", "decided_at"] : [])];
   const available = [...fieldKeys, ...columns];
+  const kinds = lineEntities.length > 0 ? KINDS : KINDS.filter((kind) => kind !== "lines");
+  const newBlock = (kind: Kind) => emptyBlock(kind, lineEntities[0]?.key);
 
   const write = (next: Rec) => setEntity({ documents: Object.keys(next).length > 0 ? next : undefined });
   const setDocument = (name: string, changes: Rec) => {
@@ -66,7 +122,7 @@ export default function DocumentsEditor({
       <GuideBox section="documents" />
       <Group
         title={t("Mẫu in")}
-        hint={t("Chỗ trống dùng được: {names}. Viết {{tên}} trong tên tệp, tiêu đề, văn bản và dòng ký để thay bằng giá trị của hồ sơ.", { names: available.join(", ") })}
+        hint={t("Chỗ trống dùng được: {names}. Viết {{tên}} trong tên tệp, tiêu đề, văn bản và dòng ký để thay bằng giá trị của hồ sơ; trường số viết {{tên|words}} để đọc thành chữ.", { names: available.join(", ") })}
         action={
           <Button size="small" startIcon={<AddIcon />} disabled={names.length >= MAX_DOCUMENTS} onClick={add}>
             {t("Thêm mẫu in")}
@@ -143,9 +199,9 @@ export default function DocumentsEditor({
                         label={t("Loại khối")}
                         value={kind}
                         sx={DENSE}
-                        onChange={(event) => setBlock(index, emptyBlock(event.target.value as Kind))}
+                        onChange={(event) => setBlock(index, newBlock(event.target.value as Kind))}
                       >
-                        {KINDS.map((item) => (
+                        {(kind === "lines" ? KINDS : kinds).map((item) => (
                           <MenuItem key={item} value={item}>
                             {KIND_LABEL[item]}
                           </MenuItem>
@@ -166,6 +222,8 @@ export default function DocumentsEditor({
                           slotProps={{ htmlInput: { maxLength: MAX_TEXT } }}
                           onChange={(event) => setBlock(index, { [kind]: event.target.value })}
                         />
+                      ) : kind === "lines" ? (
+                        <LinesBlock value={rec(block.lines)} options={lineEntities} onChange={(lines) => setBlock(index, { lines })} />
                       ) : kind === "fields" ? (
                         <Autocomplete
                           multiple
@@ -220,8 +278,8 @@ export default function DocumentsEditor({
                 );
               })}
               <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", mt: 0.5 }}>
-                {KINDS.map((kind) => (
-                  <Button key={kind} size="small" startIcon={<AddIcon />} disabled={body.length >= MAX_BLOCKS} onClick={() => setBody([...body, emptyBlock(kind)])}>
+                {kinds.map((kind) => (
+                  <Button key={kind} size="small" startIcon={<AddIcon />} disabled={body.length >= MAX_BLOCKS} onClick={() => setBody([...body, newBlock(kind)])}>
                     {KIND_LABEL[kind]}
                   </Button>
                 ))}

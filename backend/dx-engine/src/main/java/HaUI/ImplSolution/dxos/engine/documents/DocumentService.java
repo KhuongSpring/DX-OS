@@ -48,6 +48,9 @@ public class DocumentService {
   private static final DateTimeFormatter DATE_TIME =
       DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+  private static final String WORDS = "|words";
+  private static final String TOTAL = "Cộng";
+
   // A printed document has a page limit, so it never needs more lines than this.
   private static final int MAX_LINE_PAGES = 10;
 
@@ -70,7 +73,7 @@ public class DocumentService {
               Map<String, Object> shown = new LinkedHashMap<>();
               shown.put("name", document.name());
               shown.put("label", document.label());
-              shown.put("file", fileName(document, valueOf(model, entity, record)));
+              shown.put("file", fileName(document, model, entity, record));
               shown.put("available", available(document, record));
               return shown;
             })
@@ -100,7 +103,7 @@ public class DocumentService {
             "RECORD",
             model.name() + "/" + entity.name() + "/" + id,
             Map.of("document", name)));
-    return new Printed(fileName(document, value), content);
+    return new Printed(fileName(document, model, entity, record), content);
   }
 
   // The lines the caller may read, in the order they were written.
@@ -110,11 +113,15 @@ public class DocumentService {
         new LinkedHashMap<>(
             Map.of("filter." + child.ownerVia(), String.valueOf(id), "sort", "id", "size", "200"));
     List<List<String>> rows = new ArrayList<>();
+    Map<String, BigDecimal> sums = new LinkedHashMap<>();
+    lines.total().forEach(field -> sums.put(field, BigDecimal.ZERO));
     int pages = 1;
+    boolean cut = false;
     for (int page = 0; page < pages; page++) {
       params.put("page", String.valueOf(page));
       var found = data.list(model, child, params);
       pages = Math.min(found.totalPages(), MAX_LINE_PAGES);
+      cut = found.totalPages() > MAX_LINE_PAGES;
       for (Map<String, Object> line : found.items()) {
         var value = valueOf(model, child, line);
         rows.add(
@@ -122,10 +129,23 @@ public class DocumentService {
                 .map(value)
                 .map(text -> text.isBlank() ? DocumentRenderer.EMPTY : text)
                 .toList());
+        sums.replaceAll(
+            (field, sum) -> line.get(field) instanceof BigDecimal number ? sum.add(number) : sum);
       }
     }
+    // The total adds up the rows printed above it; a table cut short gets none, since a paper would
+    // read it as the total of every line.
+    List<String> total =
+        sums.isEmpty() || rows.isEmpty() || cut
+            ? List.of()
+            : lines.fields().stream()
+                .map(field -> sums.containsKey(field) ? Numbers.grouped(sums.get(field)) : "")
+                .collect(Collectors.toList());
+    if (!total.isEmpty()) {
+      total.set(0, TOTAL);
+    }
     return new DocumentRenderer.Table(
-        lines.fields().stream().map(field -> labelOf(child, field)).toList(), rows);
+        lines.fields().stream().map(field -> labelOf(child, field)).toList(), rows, total);
   }
 
   private static boolean available(Document document, Map<String, Object> record) {
@@ -136,10 +156,18 @@ public class DocumentService {
     return entity.field(key).map(Field::label).orElse(COLUMN_LABELS.getOrDefault(key, key));
   }
 
-  // The name of the download: letters without accents, digits and . - _ only, ending in .pdf.
-  private static String fileName(
-      Document document, java.util.function.Function<String, String> value) {
-    String base = DocumentRenderer.fill(document.file(), value);
+  // The name of the download: letters without accents, digits and . - _ only, ending in .pdf. A
+  // number is written there as it is stored.
+  private String fileName(
+      Document document, Model model, Entity entity, Map<String, Object> record) {
+    var value = valueOf(model, entity, record);
+    String base =
+        DocumentRenderer.fill(
+            document.file(),
+            key ->
+                record.get(key) instanceof BigDecimal number
+                    ? number.stripTrailingZeros().toPlainString()
+                    : value.apply(key));
     String plain =
         Normalizer.normalize(base, Normalizer.Form.NFD)
             .replaceAll("\\p{M}", "")
@@ -156,6 +184,10 @@ public class DocumentService {
   private java.util.function.Function<String, String> valueOf(
       Model model, Entity entity, Map<String, Object> record) {
     return key -> {
+      if (key.endsWith(WORDS)) {
+        Object number = record.get(key.substring(0, key.length() - WORDS.length()));
+        return number instanceof BigDecimal amount ? Numbers.words(amount) : "";
+      }
       Object raw = record.get(key);
       if (raw == null) {
         return "";
@@ -200,7 +232,7 @@ public class DocumentService {
       return flag ? "Có" : "Không";
     }
     if (raw instanceof BigDecimal number) {
-      return number.stripTrailingZeros().toPlainString();
+      return Numbers.grouped(number);
     }
     if (raw instanceof List<?> items) {
       return items.stream().map(String::valueOf).collect(Collectors.joining(", "));

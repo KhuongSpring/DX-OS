@@ -43,14 +43,13 @@ import {
   NameInput,
   ROLE,
   rec,
-  renameKey,
   text,
   texts,
   uniqueName,
   list,
   type Rec,
 } from "./formParts";
-import { entityUses, renameFieldAcross, renameRoleIn, roleUses } from "./modelRefs";
+import { entityUses, renameEntityIn, renameFieldAcross, renameRoleIn, roleUses } from "./modelRefs";
 import { localIssues, navKey, targetOfKey, type Issue, type NavTarget } from "./navModel";
 import ModelNav, { ENTITY_PART_LABEL, PROCESS_PART_LABEL } from "./ModelNav";
 import ProcessEditor from "./ProcessEditor";
@@ -269,17 +268,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
   const open = (key: string) => go({ kind: "entity", entity: key, part: "general" });
 
   const renameEntity = (to: string) => {
-    const renamed: Rec = {};
-    Object.entries(renameKey(entities, entityKey, to)).forEach(([key, raw]) => {
-      const item = rec(raw);
-      const fields: Rec = {};
-      Object.entries(rec(item.fields)).forEach(([name, spec]) => {
-        const f = rec(spec);
-        fields[name] = f.to === entityKey ? { ...f, to } : f;
-      });
-      renamed[key] = { ...item, fields };
-    });
-    set({ entities: renamed });
+    set({ entities: renameEntityIn(entities, entityKey, to) });
     if (target.kind === "entity") onNav({ ...target, entity: to });
   };
 
@@ -540,6 +529,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
         <FieldsEditor
           entity={entity}
           entities={entities}
+          entityKey={entityKey}
           fieldTypes={fieldTypes}
           roleNames={roleNames}
           family={families.find((item) => item.name === text(rec(entity.process).family))}
@@ -558,7 +548,13 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
     if (target.part === "documents") {
       const family = families.find((item) => item.name === text(rec(entity.process).family));
       const states = entity.process === undefined ? [] : processRows(rec(entity.process), family).live;
-      return <DocumentsEditor key={entityKey} entity={entity} states={states} setEntity={(changes) => setEntity(entityKey, changes)} />;
+      // The entities whose records are lines of this one: no process, and owner_via leads here.
+      const lineEntities = entityKeys.flatMap((key) => {
+        const child = rec(entities[key]);
+        const leads = rec(rec(child.fields)[text(child.owner_via)]).to === entityKey && child.process === undefined;
+        return leads ? [{ key, label: text(child.label) || key, fields: rec(child.fields) }] : [];
+      });
+      return <DocumentsEditor key={entityKey} entity={entity} states={states} lineEntities={lineEntities} setEntity={(changes) => setEntity(entityKey, changes)} />;
     }
     if (target.part === "ai") return <AiTaskFields key={entityKey} value={entity.ai} fields={fields} onChange={(ai) => setEntity(entityKey, { ai })} />;
     return (

@@ -122,12 +122,14 @@ export const GUIDE: Record<Section, Guide> = {
     summary: t("Mẫu in biến một hồ sơ thành một tệp PDF."),
     accepts: [
       t("Mỗi loại hồ sơ có tối đa 10 mẫu; tên mẫu gồm chữ thường, số và dấu gạch dưới, bắt đầu bằng chữ."),
-      t("Nội dung là danh sách khối: tiêu đề, văn bản, bảng trường hoặc dòng ký; tối đa 60 khối, mỗi văn bản tối đa 2000 ký tự."),
+      t("Nội dung là danh sách khối: tiêu đề, văn bản, bảng trường, bảng dòng hoặc dòng ký; tối đa 60 khối, mỗi văn bản tối đa 2000 ký tự."),
+      t("Số in có dấu phân cách như 1.500.000; chỗ trống {{tên|words}} của trường số đọc số thành chữ tiếng Việt, đơn vị do mẫu tự viết."),
       t("Chỗ trống {{tên}} lấy giá trị của một trường, hoặc id, created_at, updated_at; loại hồ sơ có quy trình thêm status và decided_at."),
     ],
     extends: [
       t("Chọn các trạng thái mà hồ sơ phải đang ở thì mới in được; bỏ trống thì in ở mọi trạng thái."),
       t("Dòng ký có từ một đến bốn tiêu đề đặt cạnh nhau trên một khoảng trống để ký."),
+      t("Bảng dòng in các hồ sơ con không có quy trình trỏ về bằng owner_via, tối đa tám cột; chọn cột số để có dòng Cộng."),
     ],
     creates: [t("Thêm mẫu cho bất cứ giấy tờ nào nghiệp vụ cần, như giấy xác nhận hay biên bản; mẫu chỉ đọc hồ sơ đang in, không có điều kiện hay vòng lặp.")],
   },
@@ -263,6 +265,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   "entities.documents.body.lines": t("Bảng các dòng của hồ sơ: hồ sơ con không có quy trình trỏ về loại này bằng owner_via."),
   "entities.documents.body.lines.entity": t("Mã loại hồ sơ con."),
   "entities.documents.body.lines.fields": t("Các trường của hồ sơ con làm cột, từ một đến tám."),
+  "entities.documents.body.lines.total": t("Các cột số được cộng ở dòng Cộng cuối bảng; không tính cột đầu."),
   "entities.documents.body.signatures": t("Từ một đến bốn tiêu đề ký, đặt cạnh nhau trên một khoảng trống để ký."),
   calendars: t("Lịch làm việc, mỗi lịch một tên viết thường (chữ, số, gạch dưới). Quy trình gắn lịch bằng calendar."),
   "calendars.days": t("Các ngày làm trong tuần: mon, tue, wed, thu, fri, sat, sun. Cần ít nhất một ngày."),

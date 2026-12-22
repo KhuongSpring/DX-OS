@@ -101,7 +101,8 @@ public final class ModelParser {
   // The entity being read.
   private String reading;
 
-  private record PrintedLines(String owner, Document.Lines lines, Node entity, Node fields) {}
+  private record PrintedLines(
+      String owner, Document.Lines lines, Node entity, Node fields, Node total) {}
 
   private ModelParser() {}
 
@@ -830,6 +831,10 @@ public final class ModelParser {
     }
     Set<String> known = new LinkedHashSet<>(fields.keySet());
     known.addAll(process == null ? List.of("id", "created_at", "updated_at") : PROCESS_COLUMNS);
+    // A number can also be written as words, {{name|words}}.
+    fields.values().stream()
+        .filter(field -> field.type() == FieldType.NUMBER)
+        .forEach(field -> known.add(field.name() + "|words"));
     if (map.getValue().size() > Document.MAX_PER_ENTITY) {
       problem(node, "an entity has at most " + Document.MAX_PER_ENTITY + " documents");
     }
@@ -962,7 +967,7 @@ public final class ModelParser {
       problem(node, "lines is a mapping with entity and fields");
       return Optional.empty();
     }
-    Map<String, Node> keys = mapping(map, Set.of("entity", "fields"));
+    Map<String, Node> keys = mapping(map, Set.of("entity", "fields", "total"));
     Node entity = keys.get("entity");
     Node fields = keys.get("fields");
     if (entity == null
@@ -973,8 +978,17 @@ public final class ModelParser {
       return Optional.empty();
     }
     List<String> names = list.getValue().stream().map(ModelParser::scalar).distinct().toList();
-    Document.Lines lines = new Document.Lines(scalar(entity), names);
-    printedLines.add(new PrintedLines(reading, lines, entity, fields));
+    List<String> total = new ArrayList<>();
+    Node totalNode = keys.get("total");
+    if (totalNode != null) {
+      if (totalNode instanceof SequenceNode columns && !columns.getValue().isEmpty()) {
+        columns.getValue().stream().map(ModelParser::scalar).distinct().forEach(total::add);
+      } else {
+        problem(totalNode, "total is a list of columns to add up");
+      }
+    }
+    Document.Lines lines = new Document.Lines(scalar(entity), names, total);
+    printedLines.add(new PrintedLines(reading, lines, entity, fields, totalNode));
     return Optional.of(lines);
   }
 
@@ -995,6 +1009,17 @@ public final class ModelParser {
               "lines names " + field + ", which is not a field of " + child.name());
         }
       }
+      for (String column : printed.lines().total()) {
+        Field field = child.fields().get(column);
+        // The first column holds the word that names the row.
+        if (printed.lines().fields().indexOf(column) < 1
+            || field == null
+            || field.type() != FieldType.NUMBER) {
+          problem(
+              printed.total(),
+              "total names " + column + ", which is not a number column after the first one");
+        }
+      }
     }
   }
 
@@ -1008,7 +1033,7 @@ public final class ModelParser {
     List<String> names = new ArrayList<>();
     for (Node item : list.getValue()) {
       String field = scalar(item);
-      if (!known.contains(field)) {
+      if (!known.contains(field) || field.endsWith("|words")) {
         problem(item, key + " names " + field + ", which is not a field of this entity");
       } else if (!names.contains(field)) {
         names.add(field);
@@ -1036,12 +1061,18 @@ public final class ModelParser {
     }
     var placeholder = Document.PLACEHOLDER.matcher(text);
     while (placeholder.find()) {
-      if (!known.contains(placeholder.group(1))) {
+      String named = placeholder.group(1);
+      String field = named.replace("|words", "");
+      if (!known.contains(named) && !field.equals(named) && known.contains(field)) {
         problem(
             node,
             "placeholder {{"
-                + placeholder.group(1)
-                + "}} is not a field of this entity or one of its columns");
+                + named
+                + "}} writes a number as words, and this is not a number field");
+      } else if (!known.contains(named)) {
+        problem(
+            node,
+            "placeholder {{" + named + "}} is not a field of this entity or one of its columns");
       }
     }
     String rest = Document.PLACEHOLDER.matcher(text).replaceAll("");

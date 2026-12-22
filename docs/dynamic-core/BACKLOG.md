@@ -12,7 +12,6 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 | Nâng Spring Boot lên dòng mới | Spring Boot 4.1 được hỗ trợ nguồn mở đến 2027-07-31, còn Dependabot chỉ mở bản vá, nên trước hạn đó nâng làm tay: đọc ghi chú phát hành rồi chạy các kiểm của `docs/04_operate/TESTING.md` | chưa có |
 | Agent soạn mô hình ngoài bản cài tại máy | Chưa kiểm claude.ai trên web, Agent khác ngoài Claude Code và client MCP mã mở, và bản cài có địa chỉ công khai | chưa có |
 | Cảnh báo Scorecard và huy hiệu | Tab Security có 2 cảnh báo của Scorecard chưa duyệt (CodeReview, Vulnerabilities); huy hiệu OpenSSF Best Practices mức passing còn ba tiêu chí khuyến nghị chưa đạt (`test_most`, `warnings_strict`, `dynamic_analysis`) | chưa có |
-| Tài liệu in tiền | Số in không dấu phân cách, bảng dòng không có dòng tổng và không có số tiền bằng chữ | #596 |
 | Tên mô hình hiển thị | Mô hình không có nhãn nên menu, trang thống kê và dòng phụ ghi định danh (`Hr requests`); gợi ý ô tính in công thức thô (`sum(claim_line.amount)`) | #597 |
 | Chi tiết nhỏ khi dùng | `lint` báo `unknown key <câu mô tả>` khi mô tả có dấu phẩy trong `{...}`; trang hồ sơ gọi hai lần `events`, `handlers` và `files`; hành động `start` của họ `work_item` không ghi người nhận nên danh sách không cho biết ai đang xử lý | #598 |
 | Người duyệt tự nộp vẫn sửa được hồ sơ đã duyệt | `editable_in` chỉ khóa người có quyền ghi `own`, nên trưởng bộ môn, trưởng khoa hay kế toán tự nộp vẫn sửa được số tiền sau khi cấp khác duyệt | #607 |
