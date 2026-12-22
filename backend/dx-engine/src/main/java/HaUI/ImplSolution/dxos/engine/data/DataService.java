@@ -610,10 +610,10 @@ public class DataService {
         }
       }
     }
-    // Added up with every line in; a record with none starts at 0, not empty.
+    // Added up and judged with every line in, also when it joins a record that is closed.
     boolean addsUp = addsUp(entity);
     if (addsUp) {
-      refreshCalculated(model, entity, id);
+      refreshCalculated(model, entity, id, true);
     }
     if (entity.process() != null) {
       process.start(model, entity, id, user.currentUserId());
@@ -630,14 +630,37 @@ public class DataService {
   }
 
   // Writes a record together with its lines, so that it is judged once, on the totals of all of
-  // them.
-  public void writeWithLines(Model model, Entity entity, long id, Runnable write) {
+  // them. held names the lines it changes or removes: they are locked before the record, as a
+  // change of one line alone locks them, and in one order, so two writes do not wait on each other.
+  public void writeWithLines(
+      Model model, Entity entity, long id, Map<Entity, List<Long>> held, Runnable write) {
+    held.entrySet().stream()
+        .filter(lines -> !lines.getValue().isEmpty())
+        .sorted(Comparator.comparing(lines -> lines.getKey().name()))
+        .forEach(lines -> lockLines(model, lines.getKey(), id, lines.getValue()));
     if (!addsUp(entity)) {
       write.run();
       return;
     }
     gather(entity, id, write);
     refreshCalculated(model, entity, id);
+  }
+
+  private void lockLines(Model model, Entity child, long owner, List<Long> ids) {
+    Access access = access(model, child);
+    requireRead(access);
+    requireWrite(access);
+    MapSqlParameterSource values = new MapSqlParameterSource("owner", owner).addValue("ids", ids);
+    String scope = scope(model, child, access.writes(), values);
+    jdbc.queryForList(
+        "SELECT id FROM "
+            + table(model, child)
+            + " WHERE id IN (:ids) AND "
+            + ident(child.ownerVia())
+            + " = :owner AND "
+            + scope
+            + " ORDER BY id FOR UPDATE",
+        values);
   }
 
   private void gather(Entity entity, long id, Runnable write) {
@@ -785,12 +808,24 @@ public class DataService {
   // Passes when the caller reads the record and it is still at the version of the body.
   @Transactional
   public void requireVersion(Model model, Entity entity, long id, Map<String, Object> body) {
+    Access access = access(model, entity);
+    requireRead(access);
+    MapSqlParameterSource values = new MapSqlParameterSource("id", id);
+    String scope = scope(model, entity, access.reads(), values);
     // Locked, as a change of the record locks it: two saves of lines only would otherwise each hold
     // it shared, for lines it does not add up, and wait on each other to add it up.
-    jdbc.queryForList(
-        "SELECT id FROM " + table(model, entity) + " WHERE id = :id FOR NO KEY UPDATE",
-        new MapSqlParameterSource("id", id));
-    RecordPreconditions.check(entity.name(), baseVersion(body), get(model, entity, id));
+    List<Map<String, Object>> rows =
+        jdbc.queryForList(
+            "SELECT version FROM "
+                + table(model, entity)
+                + " WHERE id = :id AND "
+                + scope
+                + " FOR NO KEY UPDATE",
+            values);
+    if (rows.isEmpty()) {
+      throw notFound(entity, id);
+    }
+    RecordPreconditions.check(entity.name(), baseVersion(body), rows.get(0));
   }
 
   // The names a trial gives to the file fields of an entity.
@@ -2433,6 +2468,11 @@ public class DataService {
             record.put(field.name(), copied);
           }
         }
+        if (field.rollup() != null) {
+          // No line yet; a line written with the record may copy this.
+          values.put(field.name(), java.math.BigDecimal.ZERO);
+          record.put(field.name(), java.math.BigDecimal.ZERO);
+        }
       }
       RecordFormulas.calculate(entity, record)
           .forEach(
@@ -2733,6 +2773,11 @@ public class DataService {
   // The row is locked while it adds up, so two lines saved at once add up one after the other and
   // the second sees the first. The lock lets other lines refer to the row and be saved meanwhile.
   private void refreshCalculated(Model model, Entity entity, long id) {
+    refreshCalculated(model, entity, id, false);
+  }
+
+  // A record being created has no number to keep yet, so it adds up even under a closed owner.
+  private void refreshCalculated(Model model, Entity entity, long id, boolean created) {
     List<Map<String, Object>> rows =
         jdbc.queryForList(
             "SELECT "
@@ -2741,7 +2786,7 @@ public class DataService {
                 + table(model, entity)
                 + " WHERE id = :id FOR NO KEY UPDATE",
             new MapSqlParameterSource("id", id));
-    if (rows.isEmpty() || closed(model, entity, rows.get(0))) {
+    if (rows.isEmpty() || !created && closed(model, entity, rows.get(0))) {
       return;
     }
     Map<String, Object> held = rows.get(0);

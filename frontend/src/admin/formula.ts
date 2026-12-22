@@ -98,14 +98,20 @@ export function withCalculated(all: Record<string, unknown>, fields: FieldMeta[]
   return now;
 }
 
-// The names a formula reads, with the word round among them.
-export const formulaNames = (formula: string | null | undefined): string[] => formula?.match(/[a-z_][a-z0-9_]*/g) ?? [];
+// The names a formula reads; a name before a bracket is the function round.
+const formulaNames = (formula: string | null | undefined): string[] => formula?.match(/\b[a-z_][a-z0-9_]*\b(?!\s*\()/g) ?? [];
 
-// The fields the server adds up from the lines, and the formulas that read them.
-export function addedUp(fields: FieldMeta[]): Set<string> {
-  const names = new Set(fields.filter((field) => field.rollup).map((field) => field.name));
+// The fields that start holds for and the formulas that read them. A formula reads only formulas before it.
+function reachedFrom(fields: FieldMeta[], start: (field: FieldMeta) => boolean): Set<string> {
+  const names = new Set(fields.filter(start).map((field) => field.name));
   fields.forEach((field) => {
     if (formulaNames(field.formula).some((name) => names.has(name))) names.add(field.name);
   });
   return names;
 }
+
+// The fields the server adds up from the lines, and the formulas that read them.
+export const addedUp = (fields: FieldMeta[]) => reachedFrom(fields, (field) => Boolean(field.rollup));
+
+// The fields the server copies on save, which a form does not know before, and the formulas that read them.
+export const copied = (fields: FieldMeta[]) => reachedFrom(fields, (field) => Boolean(field.copy));

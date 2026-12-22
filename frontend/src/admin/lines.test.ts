@@ -75,6 +75,12 @@ describe("lineTotals", () => {
     expect(lineTotals(fields, [priced], { ...record, _lines_item: typed }, { item: [shown] }, record)).toMatchObject({ total: 145, items: 4, rated: 7 });
   });
 
+  it("tells the function round from a field of that name", () => {
+    const rounded = { name: "item", fields: [{ name: "qty", type: "number" }, { name: "round", type: "number", formula: "round(qty, 0)" }] } as unknown as EntityMeta;
+    const total = [{ name: "total", type: "number", rollup: "sum(item.round)" }] as unknown as EntityMeta["fields"];
+    expect(lineTotals(total, [rounded], { _lines_item: [{ qty: 2.6 }] }, {}, undefined)).toMatchObject({ total: 3 });
+  });
+
   it("starts a new record at zero", () => {
     expect(lineTotals(fields, [priced], {}, {}, undefined)).toMatchObject({ total: 0, items: 0 });
   });

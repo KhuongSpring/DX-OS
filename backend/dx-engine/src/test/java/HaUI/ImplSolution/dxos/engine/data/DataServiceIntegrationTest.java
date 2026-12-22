@@ -143,6 +143,7 @@ class DataServiceIntegrationTest {
             bill: {type: reference, to: bill, required: true}
             tariff: {type: reference, to: tariff}
             rate: {type: number, copy: "tariff.rate"}
+            total_then: {type: number, copy: "bill.total"}
             amount: {type: number}
           access: {STAFF: all}
         bill_note:
@@ -874,33 +875,67 @@ class DataServiceIntegrationTest {
   }
 
   @Test
-  void savingLinesThatAreNotAddedUpDoesNotDeadlockWithAnotherSave() throws Exception {
-    Model.Entity bill = model.entities().get("bill");
-    long id = ((Number) make("bill").get("id")).longValue();
-    String row = "SELECT id FROM \"" + model.schema() + "\".bill WHERE id = ? FOR ";
-    Map<String, Object> note =
-        body("_lines", Map.of("bill_note", Map.of("create", List.of(body("note", "x")))));
+  void aLineCreatedWithItsRecordCopiesTheTotalTheRecordStartsWith() {
+    long id = ((Number) bill(body(), 80).get("id")).longValue();
+    assertEquals(
+        java.math.BigDecimal.ZERO,
+        jdbc.queryForObject(
+                "SELECT total_then FROM \"" + model.schema() + "\".bill_line WHERE bill = ?",
+                java.math.BigDecimal.class,
+                id)
+            .stripTrailingZeros());
+  }
 
-    CompletableFuture<Void> second =
+  @Test
+  void savingLinesThatAreNotAddedUpDoesNotDeadlockWithAnotherSave() throws Exception {
+    long id = ((Number) make("bill").get("id")).longValue();
+    Map<String, Object> lines = Map.of("bill_note", Map.of("create", List.of(body("note", "x"))));
+    // Another writer holds the record shared, as a line it does not add up does.
+    saveDuring(id, lines, lock("bill", "SHARE", id), lock("bill", "NO KEY UPDATE", id));
+  }
+
+  @Test
+  void savingARecordWithItsLinesDoesNotDeadlockWithAChangeOfOneLine() throws Exception {
+    long id = ((Number) make("bill").get("id")).longValue();
+    long line = ((Number) make("bill_line", "bill", id, "amount", 1).get("id")).longValue();
+    Map<String, Object> lines =
+        Map.of("bill_line", Map.of("update", List.of(body("id", line, "amount", 2))));
+    // A change of the line alone holds the line first and then the record.
+    saveDuring(id, lines, lock("bill_line", "UPDATE", line), lock("bill", "NO KEY UPDATE", id));
+  }
+
+  private static Runnable lock(String table, String strength, long id) {
+    return () ->
+        jdbc.queryForList(
+            "SELECT id FROM \"" + model.schema() + "\"." + table + " WHERE id = ? FOR " + strength,
+            Long.class,
+            id);
+  }
+
+  // Saves lines of a bill while another transaction holds its first lock and then takes the next.
+  private static void saveDuring(long id, Map<String, Object> lines, Runnable first, Runnable next)
+      throws Exception {
+    Model.Entity bill = model.entities().get("bill");
+    CompletableFuture<Void> save =
         tx.execute(
             status -> {
-              // Another writer holds the record shared, as a line it does not add up does.
-              jdbc.queryForList(row + "SHARE", Long.class, id);
+              first.run();
               CompletableFuture<Void> saving =
                   CompletableFuture.runAsync(
                       () ->
                           tx.executeWithoutResult(
-                              other -> writer.update(model, bill, id, note, Map.of())));
+                              other ->
+                                  writer.update(model, bill, id, body("_lines", lines), Map.of())));
               Awaitility.await()
                   .until(
                       () ->
                           jdbc.queryForObject(
                                   "SELECT count(*) FROM pg_locks WHERE NOT granted", Long.class)
                               > 0);
-              jdbc.queryForList(row + "NO KEY UPDATE", Long.class, id);
+              next.run();
               return saving;
             });
-    second.get(10, TimeUnit.SECONDS);
+    save.get(10, TimeUnit.SECONDS);
   }
 
   private static Map<String, Object> bill(Map<String, Object> fields, int... amounts) {

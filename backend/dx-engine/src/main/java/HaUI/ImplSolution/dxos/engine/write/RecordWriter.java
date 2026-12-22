@@ -93,7 +93,9 @@ public class RecordWriter {
     if (lines.isEmpty()) {
       write.run();
     } else {
-      data.writeWithLines(model, entity, id, write);
+      Map<Entity, List<Long>> held = new LinkedHashMap<>();
+      lines.values().forEach(change -> held.put(change.entity(), change.held()));
+      data.writeWithLines(model, entity, id, held, write);
     }
     requireAllTaken(left);
     return data.get(model, entity, id);
@@ -123,7 +125,17 @@ public class RecordWriter {
       Entity entity,
       List<Map<String, Object>> create,
       List<Map<String, Object>> update,
-      List<Long> delete) {}
+      List<Long> delete) {
+
+    // The lines that exist already.
+    List<Long> held() {
+      List<Long> ids = new ArrayList<>(delete);
+      for (int i = 0; i < update.size(); i++) {
+        ids.add(id(update.get(i).get("id"), LINES + "." + entity.name() + ".update." + i + ".id"));
+      }
+      return ids;
+    }
+  }
 
   private void write(
       Model model, long parent, Lines lines, Map<String, List<MultipartFile>> files) {

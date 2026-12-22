@@ -10,7 +10,7 @@ import AttachFileIcon from "@mui/icons-material/AttachFile";
 import { Link } from "react-router-dom";
 import { MAX_UPLOAD_BYTES } from "./api";
 import { body, type WriteRequest } from "./dataProvider";
-import { formulaNames, withCalculated } from "./formula";
+import { copied, withCalculated } from "./formula";
 import { isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
@@ -131,12 +131,6 @@ export function useLines(model: string, lines: EntityMeta[], id: unknown) {
   return loaded;
 }
 
-// A copied value is not known to the form before the save, nor is a formula that reads one.
-function readsCopy(name: string, fields: FieldMeta[]): boolean {
-  const field = fields.find((candidate) => candidate.name === name);
-  return Boolean(field?.copy) || formulaNames(field?.formula).some((other) => readsCopy(other, fields));
-}
-
 // The values of a form with each total as the lines typed would leave it: what the record holds, moved by
 // the lines added, changed and removed, so a line the form does not show still counts.
 export function lineTotals(fields: FieldMeta[], lines: EntityMeta[], values: Row, before: Record<string, Row[]>, record: Row | undefined): Row {
@@ -147,7 +141,7 @@ export function lineTotals(fields: FieldMeta[], lines: EntityMeta[], values: Row
     const child = lines.find((candidate) => candidate.name === name);
     const typed = child ? (values[lineSource(child.name)] as Row[] | undefined) : undefined;
     // A list that was not read, or a total the form cannot work out, keeps what the record holds.
-    if (!child || (saved && !typed) || (column && readsCopy(column, child.fields))) continue;
+    if (!child || (saved && !typed) || (column && copied(child.fields).has(column))) continue;
     const add = (rows: Row[]) => rows.reduce((total, row) => total + (column ? Number(withCalculated(row ?? {}, child.fields)[column]) || 0 : 1), 0);
     const held = saved ? Number(record?.[field.name]) || 0 : 0;
     now[field.name] = Math.round((held + add(typed ?? []) - add(before[child.name] ?? [])) * 1e6) / 1e6;
