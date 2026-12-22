@@ -44,6 +44,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
@@ -3295,17 +3296,28 @@ public final class ModelParser {
     for (NodeTuple tuple : node.getValue()) {
       String key = scalar(tuple.getKeyNode());
       if (!allowed.contains(key)) {
-        problem(
-            tuple.getKeyNode(),
-            "unknown key "
-                + key
-                + ", allowed: "
-                + String.join(", ", allowed.stream().sorted().toList()));
+        problem(tuple.getKeyNode(), unknownKey(node, tuple, key, allowed));
         continue;
       }
       keys.put(key, tuple.getValueNode());
     }
     return keys;
+  }
+
+  // Inside { } a comma ends a value, so the rest of an unquoted text reads as a key of its own,
+  // one without a value or with spaces in it.
+  static String unknownKey(MappingNode node, NodeTuple tuple, String key, Set<String> allowed) {
+    String message =
+        "unknown key "
+            + key
+            + ", allowed: "
+            + String.join(", ", allowed.stream().sorted().toList());
+    boolean leftOfText =
+        node.getFlowStyle() == DumperOptions.FlowStyle.FLOW
+            && key != null
+            && (key.contains(" ")
+                || tuple.getValueNode() instanceof ScalarNode value && value.getValue().isEmpty());
+    return leftOfText ? message + "; a text with a comma inside { } must be quoted" : message;
   }
 
   private static String scalar(Node node) {

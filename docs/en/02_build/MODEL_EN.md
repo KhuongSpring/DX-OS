@@ -440,7 +440,7 @@ ui:
 **Defaults**
 
 - No `list.sort`: the list opens by `-id`.
-- An entity with a workflow: opens by `-updated_at` and shows the column `updated_at`.
+- An entity with a workflow: opens by `-updated_at` and shows the column `updated_at`; the `work_item` family also shows the column `assignee`.
 - Columns that the user chooses with the Columns button stay in the browser and override the default columns of `ui`.
 
 **Limits**
@@ -519,6 +519,7 @@ The `process` block of an entity declares how a record is handled.
 - A record with a workflow cannot be deleted.
 - A record that has been decided cannot be edited.
 - A record that has been assigned can be handled only by the assignee.
+- The `start` action of the `work_item` family assigns a record nobody holds to the person who takes it, when that person can take every handling step still to come.
 - The creator of a record cannot decide on it, unless `allow_self_decision: true` is declared.
 
 **`editable_in`**

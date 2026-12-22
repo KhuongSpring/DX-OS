@@ -400,12 +400,7 @@ public final class ScenarioParser {
       } else if (STANDARD_ONLY.contains(key)) {
         problem(tuple.getKeyNode(), key + " of Arazzo is not supported by the scenario runner");
       } else {
-        problem(
-            tuple.getKeyNode(),
-            "unknown key "
-                + key
-                + ", allowed: "
-                + String.join(", ", allowed.stream().sorted().toList()));
+        problem(tuple.getKeyNode(), ModelParser.unknownKey(node, tuple, key, allowed));
       }
     }
     return keys;

@@ -55,7 +55,7 @@ import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import EventIcon from "@mui/icons-material/Event";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import { Labeled, useNotify } from "react-admin";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { BulkBar } from "./BulkActions";
 import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel } from "./caseParts";
 import CodeField from "./CodeField";
@@ -763,13 +763,15 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
 
   // The model file may choose the columns and the sort a list opens with; what a person picks later with
   // the Columns button is kept in the browser and wins over it.
-  // Without a choice, a record with a process opens by the latest change, so a record just resubmitted comes first.
+  // Without a choice, a record with a process opens by the latest change, so a record just resubmitted comes first,
+  // and a work item also names its holder.
   const listUi = entity.ui?.list;
   const shown = listUi?.columns ?? null;
   const known = [...entity.fields.filter((field) => field.type !== "file").map((field) => field.name), ...(entity.hasProcess ? ["status"] : [])];
+  const usual = entity.process?.family === "work_item" ? ["assignee", "updated_at"] : entity.hasProcess ? ["updated_at"] : [];
   const omit = [
     ...known.filter((name) => shown !== null && !shown.includes(name)),
-    ...EXTRA_COLUMNS.filter((name) => !(shown ?? (entity.hasProcess ? ["updated_at"] : [])).includes(name)),
+    ...EXTRA_COLUMNS.filter((name) => !(shown ?? usual).includes(name)),
   ];
   const defaultSort = listUi?.sort
     ? { field: listUi.sort.replace(/^-/, ""), order: listUi.sort.startsWith("-") ? ("DESC" as const) : ("ASC" as const) }
@@ -865,15 +867,19 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const back = `/${resourceName(model.name, entity.name)}`;
   const shownAt = (id: unknown) => `${back}/${encodeURIComponent(String(id))}/show`;
 
-  const EntityShow = () => (
-    <Box sx={{ pt: 1 }}>
-      <BackLink to={back} />
-      {retiredNote}
-      <Show actions={false} component="div">
-        <ShowBody meta={model} entity={entity} catalog={catalog} />
-      </Show>
-    </Box>
-  );
+  // Keyed by the record, so one reached from another of the same kind starts its panels afresh.
+  const EntityShow = () => {
+    const { id } = useParams();
+    return (
+      <Box sx={{ pt: 1 }}>
+        <BackLink to={back} />
+        {retiredNote}
+        <Show key={id} actions={false} component="div">
+          <ShowBody meta={model} entity={entity} catalog={catalog} />
+        </Show>
+      </Box>
+    );
+  };
 
   // A saved form leaves the history, so the way back from the record does not open the form again.
   const lines = lineEntities(model, entity);
@@ -905,6 +911,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   };
 
   const EntityEdit = () => {
+    const { id } = useParams();
     const leave = useLeave();
     const notify = useNotify();
     // The lines the form was opened with, to tell which ones were changed or removed.
@@ -913,6 +920,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
       <Box sx={FORM_PAGE}>
         <PageHeader title={t("Sửa {what}", { what: entity.label })} back={back} />
         <Edit
+          key={id}
           mutationMode="pessimistic"
           actions={false}
           transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, data, loaded.current)}
