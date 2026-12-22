@@ -207,7 +207,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 - `limit` là số nhóm, mặc định 50 và tối đa 200.
 - Mỗi nhóm có `key` (null cho các dòng không có giá trị) và một giá trị cho mỗi phép tính, xếp theo `key`.
 - Nhóm theo người thì `key` là id tài khoản, `name` là tên hiển thị và nhóm nhiều dòng nhất đứng trước.
-  `name` là null khi không tài khoản nào có id đó hoặc Keycloak không trả lời.
+  `name` là null khi không tài khoản nào có id đó, Keycloak không trả lời, hoặc việc tra tên của một báo cáo đã quá 5 giây.
 - `assignee` chỉ có giá trị khi hồ sơ được giao hoặc có người nhận.
   `decided_by` là người đưa hồ sơ tới trạng thái cuối, kể cả người nộp rút lại, và là `system` khi hệ thống tự đóng.
 - `totals` là cùng các phép tính trên mọi dòng; `truncated` là true khi còn nhóm chưa trả.

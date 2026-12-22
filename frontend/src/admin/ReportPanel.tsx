@@ -105,7 +105,8 @@ export default function ReportPanel({ model, entity }: { model: ModelMeta; entit
             </TableHead>
             <TableBody>
               {report.groups.map((group) => (
-                <TableRow key={String(group.key)}>
+                // As JSON, so no value and the text "null" stay two rows.
+                <TableRow key={JSON.stringify(group.key)}>
                   <TableCell>{keyLabel(group)}</TableCell>
                   <TableCell align="right">{show(group.count)}</TableCell>
                   {figure !== "count" && <TableCell align="right">{show(group[figure])}</TableCell>}

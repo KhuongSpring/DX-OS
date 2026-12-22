@@ -207,7 +207,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 - `limit` is the number of groups, 50 by default and 200 at most.
 - Each group has `key` (null for rows with no value) and one value for each computation, ordered by `key`.
 - When the groups are people, `key` is the account id, `name` is the display name and the groups with the most rows come first.
-  `name` is null when no account has that id or Keycloak does not answer.
+  `name` is null when no account has that id, Keycloak does not answer, or the name lookups of one report took over 5 seconds.
 - `assignee` has a value only when the record was assigned or someone took it.
   `decided_by` is who brought the record to a final state, a submitter who withdrew it included, and `system` when the system closed it.
 - `totals` is the same computations over every row; `truncated` is true when groups remain that were not returned.

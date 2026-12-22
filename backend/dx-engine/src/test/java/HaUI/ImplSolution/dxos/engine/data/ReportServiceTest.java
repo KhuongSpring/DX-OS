@@ -14,6 +14,7 @@ import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.ModelParser;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -255,6 +256,16 @@ class ReportServiceTest {
     assertThat(groups(report)).extracting(g -> g.get("name")).containsExactly("Yên", null, "An");
     assertThat(groups(report).get(0)).containsEntry("sum(qty)", new BigDecimal("9"));
 
+    // Keycloak that answers slowly gets a budget for the whole report, not only for each call.
+    when(keycloak.findAccount("z-most"))
+        .thenAnswer(
+            call -> {
+              Thread.sleep(600);
+              return account("z-most", "Yên");
+            });
+    service.addNames(report, Duration.ofMillis(500));
+    assertThat(groups(report)).extracting(g -> g.get("name")).containsExactly("Yên", null, null);
+
     // The figures stand without Keycloak.
     when(keycloak.findAccount("z-most")).thenThrow(new KeycloakAdminException("down"));
     service.addNames(report);
@@ -263,6 +274,22 @@ class ReportServiceTest {
 
   private static Optional<KeycloakAdminClient.Account> account(String id, String name) {
     return Optional.of(new KeycloakAdminClient.Account(id, id, name, null, true));
+  }
+
+  @Test
+  void theLimitCutsTheFewestEvenWhenTheEmptyGroupIsTheLargest() {
+    jdbc.getJdbcOperations()
+        .execute(
+            "INSERT INTO "
+                + ticketTable
+                + " (created_by, process_version, kind, status, assignee) VALUES"
+                + " ('u', 1, 'a', 'submitted', NULL), ('u', 1, 'a', 'submitted', NULL),"
+                + " ('u', 1, 'a', 'submitted', 'x')");
+
+    Map<String, Object> report =
+        run(ticket, ticketTable, "TRUE", "groupBy", "assignee", "limit", "1");
+
+    assertThat(groups(report)).extracting(g -> g.get("key")).containsExactly((Object) null);
   }
 
   @Test

@@ -11,6 +11,7 @@ import HaUI.ImplSolution.dxos.engine.data.ReportQuery.Metric;
 import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,6 +34,7 @@ public class ReportService {
 
   private static final Logger log = LoggerFactory.getLogger(ReportService.class);
   private static final int TIMEOUT_MS = 10_000;
+  private static final Duration NAMES_BUDGET = Duration.ofSeconds(5);
 
   private final DataService data;
   private final NamedParameterJdbcTemplate jdbc;
@@ -69,22 +71,33 @@ public class ReportService {
   }
 
   // Puts the display name next to each key; null for an id no account holds. The figures do not
-  // depend on the names, so the rest stay null when Keycloak does not answer.
-  @SuppressWarnings("unchecked")
+  // depend on the names, so the rest stay null when Keycloak does not answer, or when the lookups
+  // together pass the budget: one call has its own timeout, but a report may need two hundred.
   void addNames(Map<String, Object> body) {
+    addNames(body, NAMES_BUDGET);
+  }
+
+  @SuppressWarnings("unchecked")
+  void addNames(Map<String, Object> body, Duration budget) {
+    long deadline = System.nanoTime() + budget.toNanos();
     boolean answers = true;
     for (Map<String, Object> group : (List<Map<String, Object>>) body.get("groups")) {
       String name = null;
       if (answers && group.get("key") != null) {
-        try {
-          name =
-              keycloak
-                  .findAccount(String.valueOf(group.get("key")))
-                  .map(KeycloakAdminClient.Account::name)
-                  .orElse(null);
-        } catch (KeycloakAdminException e) {
-          log.warn("The report goes without names: {}", e.getMessage());
+        if (System.nanoTime() - deadline >= 0) {
+          log.warn("The report goes without the rest of its names: they took over {}", budget);
           answers = false;
+        } else {
+          try {
+            name =
+                keycloak
+                    .findAccount(String.valueOf(group.get("key")))
+                    .map(KeycloakAdminClient.Account::name)
+                    .orElse(null);
+          } catch (KeycloakAdminException e) {
+            log.warn("The report goes without names: {}", e.getMessage());
+            answers = false;
+          }
         }
       }
       group.put("name", name);
@@ -133,7 +146,7 @@ public class ReportService {
   // records come first and the limit cuts the fewest.
   private static String order(Group group) {
     String key = key(group);
-    return group.people() ? key + " IS NULL, count(*) DESC, " + key : "1 NULLS LAST";
+    return group.people() ? "count(*) DESC, " + key : "1 NULLS LAST";
   }
 
   // The value a group is named by: the stored value, or the month as YYYY-MM (in UTC for a moment).
