@@ -24,7 +24,7 @@ Mức hoàn thiện của từng tính năng và bài kiểm của nó ở [`web
 | Điều kiện phát hành của bộ phân loại | `python3 tools/classifier/evaluate.py --task <task> --input tools/classifier/eval/acceptance/<task>.csv --check`; `python3 -m unittest discover -s tools/classifier/tests` | `Test the assistant` của `Assistant` |
 | Kiểu của web | `cd frontend && npx tsc --noEmit` | Workflow `Frontend` |
 | Phân tích tĩnh của web | `cd frontend && npm run lint` | Workflow `Frontend` |
-| Test đơn vị của web (Vitest, 270 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), điều kiện, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
+| Test đơn vị của web (Vitest, 273 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
 | Độ phủ | `python3 .github/scripts/check_coverage.py backend` sau `./mvnw verify`; `cd frontend && npm run coverage` | `Backend` (bảng ở tóm tắt của lượt chạy) và `Frontend` |
 | Giấy phép và header | `python3 .github/scripts/check_licenses.py`; `python3 .github/scripts/check_license_inventory.py check` (thêm `--maven` cho gói Maven, cần JDK 21); `pipx run --spec reuse==6.3.0 reuse lint` | `Check licenses` của `Compliance`; Maven ở `Scan backend SBOM` của `Dependencies` |
 | Văn bản giấy phép trong gói đi vào sản phẩm | `python3 .github/scripts/check_license_texts.py` (cần mạng) | `Check licenses` của `Compliance` |
@@ -72,7 +72,7 @@ Test cần Docker (PostgreSQL thật bằng Testcontainers, áp dụng migration
 | Test | Kiểm gì |
 |---|---|
 | `HistoryChainIntegrationTest` | Chuỗi băm của lịch sử: dòng bị sửa, bị xóa hay chen vào đều bị chỉ đúng chỗ; ghi chú không nằm trong chuỗi; không phụ thuộc múi giờ của phiên |
-| `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử |
+| `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử, điều kiện trên tổng của hồ sơ ghi kèm dòng |
 | `ModelRegistryIntegrationTest` | Kho mô hình đọc phiên bản mới nhất, loại mô hình hỏng kèm lý do, giữ mô hình đang áp dụng |
 | `WorkflowIntegrationTest` | Hồ sơ đi qua quy trình trên Flowable thật: ai làm được hành động nào ở trạng thái nào, quyền theo dòng và đơn vị, phân công, hạn xử lý (kể cả hạn theo trường lựa chọn và trường ngày giờ), nhắc sắp đến hạn và quá hạn, tự đóng |
 | `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đang mở, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động; công cụ lược đồ và Keycloak là bản thế |
@@ -497,6 +497,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
         days: {type: number, formula: "ends - starts"}
         total: {type: number, rollup: "sum(claim_line.amount)"}
         parts: {type: number, rollup: "count(claim_line)"}
+        note: {type: text, required_when: "total > 100"}
     claim_line:
       owner_via: claim
       fields:
@@ -508,6 +509,8 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
 
     - Tạo `claim` có `ends` trước `starts`: `400`, lỗi ở `ends` (`must satisfy ends >= starts`); sửa `ends` thành bốn ngày sau `starts` thì được và `days` là 4.
     - Tạo `claim` kèm `_lines` có hai dòng `amount` 10 và 5: `total` là 15, `parts` là 2; thêm một dòng có `amount` 1 thì `total` là 16, `parts` là 3.
+    - Tạo `claim` kèm hai dòng `amount` 60 và 60 mà không có `note`: `400`, lỗi ở `note`.
+      Form tạo `claim` cộng `total` theo các dòng đang nhập và đánh dấu `note` bắt buộc khi tổng vượt 100.
     - Gửi `total` khi tạo `claim`: `400`, lỗi `is calculated by the system`.
     - Một dòng chọn `item` có `unit_price` 7: `price` của dòng là 7; đổi `unit_price` của `item` thành 9 thì `price` của dòng vẫn là 7.
     - Form tạo `claim` có bảng nhập dòng; trang `claim` liệt kê dòng, mục lịch sử có `lines_changed` nêu dòng thêm, đổi và xóa.

@@ -17,6 +17,11 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - `dxos lint` cảnh báo khi một loại hồ sơ có nhiều vai `handler` mà chỉ một số hành động khai `role`, vì các hành động còn lại (như từ chối và trả lại) mọi vai `handler` đều làm được.
 - Khóa `editable_in` của quy trình giới hạn các trạng thái người nộp được sửa hồ sơ và dòng của hồ sơ; ngoài đó ghi bị từ chối `409` (`RECORD_LOCKED`), còn người có quyền `all`, `unit` hoặc `assigned` vẫn sửa được.
 
+### Sửa lỗi
+
+- Hồ sơ ghi kèm dòng được cộng tổng một lần sau dòng cuối và xét `required_when`, `valid_when` trên tổng đó; lỗi nêu tên trường của hồ sơ cha.
+- Biểu mẫu nhập dòng hiện tổng tạm theo các dòng đang nhập, và lỗi của `required_when`, `valid_when` hiện bằng tiếng Việt.
+
 ### Bảo mật
 
 - Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.

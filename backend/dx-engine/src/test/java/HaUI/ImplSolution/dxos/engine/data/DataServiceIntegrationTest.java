@@ -46,6 +46,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.awaitility.Awaitility;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -131,6 +134,8 @@ class DataServiceIntegrationTest {
             ends: {type: date, valid_when: "ends >= starts"}
             days: {type: number, formula: "ends - starts"}
             total: {type: number, rollup: "sum(bill_line.amount)"}
+            reason: {type: text, required_when: "total > 100"}
+            deposit: {type: number, valid_when: "deposit <= total"}
           access: {STAFF: all}
         bill_line:
           owner_via: bill
@@ -138,7 +143,14 @@ class DataServiceIntegrationTest {
             bill: {type: reference, to: bill, required: true}
             tariff: {type: reference, to: tariff}
             rate: {type: number, copy: "tariff.rate"}
+            total_then: {type: number, copy: "bill.total"}
             amount: {type: number}
+          access: {STAFF: all}
+        bill_note:
+          owner_via: bill
+          fields:
+            bill: {type: reference, to: bill, required: true}
+            note: {type: text}
           access: {STAFF: all}
       """;
 
@@ -825,6 +837,125 @@ class DataServiceIntegrationTest {
         0,
         new java.math.BigDecimal("7")
             .compareTo((java.math.BigDecimal) read("bill_line", line).get("rate")));
+  }
+
+  @Test
+  void aRecordWrittenWithItsLinesIsJudgedOnTheTotalOfAllOfThem() {
+    Model.Entity bill = model.entities().get("bill");
+    // Neither line needs a reason alone; the two together do, and the problem is the record's.
+    assertEquals("is required when total > 100", errors(() -> bill(body(), 60, 60)).get("reason"));
+    // A deposit within the total holds, although the record is stored before its lines.
+    long id = ((Number) bill(body("deposit", 30), 80, 10).get("id")).longValue();
+    List<Long> lines =
+        jdbc.queryForList(
+            "SELECT id FROM \"" + model.schema() + "\".bill_line WHERE bill = ? ORDER BY id",
+            Long.class,
+            id);
+
+    // Money moved between lines passes 100 halfway and ends at 90.
+    change(
+        bill,
+        id,
+        body(),
+        Map.of(
+            "update",
+            List.of(
+                body("id", lines.get(1).intValue(), "amount", 70),
+                body("id", lines.get(0).intValue(), "amount", 20))));
+    Map<String, Object> more = Map.of("create", List.of(body("amount", 40)));
+    assertEquals(
+        "is required when total > 100", errors(() -> change(bill, id, body(), more)).get("reason"));
+    change(bill, id, body("reason", "big"), more);
+    // A line and the reason it needed go in one save.
+    change(bill, id, body("reason", null), Map.of("delete", List.of(lines.get(1).intValue())));
+
+    Map<String, Object> left = read("bill", id);
+    assertEquals(
+        0, new java.math.BigDecimal("60").compareTo((java.math.BigDecimal) left.get("total")));
+  }
+
+  @Test
+  void aLineCreatedWithItsRecordCopiesTheTotalTheRecordStartsWith() {
+    long id = ((Number) bill(body(), 80).get("id")).longValue();
+    assertEquals(
+        java.math.BigDecimal.ZERO,
+        jdbc.queryForObject(
+                "SELECT total_then FROM \"" + model.schema() + "\".bill_line WHERE bill = ?",
+                java.math.BigDecimal.class,
+                id)
+            .stripTrailingZeros());
+  }
+
+  @Test
+  void savingLinesThatAreNotAddedUpDoesNotDeadlockWithAnotherSave() throws Exception {
+    long id = ((Number) make("bill").get("id")).longValue();
+    Map<String, Object> lines = Map.of("bill_note", Map.of("create", List.of(body("note", "x"))));
+    // Another writer holds the record shared, as a line it does not add up does.
+    saveDuring(id, lines, lock("bill", "SHARE", id), lock("bill", "NO KEY UPDATE", id));
+  }
+
+  @Test
+  void savingARecordWithItsLinesDoesNotDeadlockWithAChangeOfOneLine() throws Exception {
+    long id = ((Number) make("bill").get("id")).longValue();
+    long line = ((Number) make("bill_line", "bill", id, "amount", 1).get("id")).longValue();
+    Map<String, Object> lines =
+        Map.of("bill_line", Map.of("update", List.of(body("id", line, "amount", 2))));
+    // A change of the line alone holds the line first and then the record.
+    saveDuring(id, lines, lock("bill_line", "UPDATE", line), lock("bill", "NO KEY UPDATE", id));
+  }
+
+  private static Runnable lock(String table, String strength, long id) {
+    return () ->
+        jdbc.queryForList(
+            "SELECT id FROM \"" + model.schema() + "\"." + table + " WHERE id = ? FOR " + strength,
+            Long.class,
+            id);
+  }
+
+  // Saves lines of a bill while another transaction holds its first lock and then takes the next.
+  private static void saveDuring(long id, Map<String, Object> lines, Runnable first, Runnable next)
+      throws Exception {
+    Model.Entity bill = model.entities().get("bill");
+    CompletableFuture<Void> save =
+        tx.execute(
+            status -> {
+              first.run();
+              CompletableFuture<Void> saving =
+                  CompletableFuture.runAsync(
+                      () ->
+                          tx.executeWithoutResult(
+                              other ->
+                                  writer.update(model, bill, id, body("_lines", lines), Map.of())));
+              Awaitility.await()
+                  .until(
+                      () ->
+                          jdbc.queryForObject(
+                                  "SELECT count(*) FROM pg_locks WHERE NOT granted", Long.class)
+                              > 0);
+              next.run();
+              return saving;
+            });
+    save.get(10, TimeUnit.SECONDS);
+  }
+
+  private static Map<String, Object> bill(Map<String, Object> fields, int... amounts) {
+    fields.put(
+        "_lines",
+        Map.of(
+            "bill_line",
+            Map.of(
+                "create",
+                java.util.Arrays.stream(amounts)
+                    .mapToObj(amount -> body("amount", amount))
+                    .toList())));
+    return tx.execute(
+        status -> writer.create(model, model.entities().get("bill"), fields, Map.of()));
+  }
+
+  private static void change(
+      Model.Entity entity, long id, Map<String, Object> fields, Map<String, Object> lines) {
+    fields.put("_lines", Map.of("bill_line", lines));
+    tx.executeWithoutResult(status -> writer.update(model, entity, id, fields, Map.of()));
   }
 
   private static long count(String table) {
