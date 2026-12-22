@@ -9,6 +9,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Tính năng
 
+- `required_when` đặt được trên trường `file`: điều kiện đúng thì tạo, sửa và gỡ tệp cuối cùng bị từ chối khi trường không có tệp, và biểu mẫu web đánh dấu bắt buộc.
 - Báo cáo (`report`) và trang Thống kê nhóm được theo người: trường `user`, người tạo, người được giao và người quyết định, kèm tên hiển thị.
 - Hạn xử lý khác nhau giữa các hồ sơ: `deadline` nhận dạng theo một trường lựa chọn, `due_at` lấy hạn của một trạng thái từ một trường ngày giờ, và hạn được tính lại khi trường đó đổi.
 - Khóa `filled_by` của trường nêu các vai được điền trường đó; vai khác chỉ đọc, ghi bị từ chối `403` (`FIELD_ROLE_ONLY`) và biểu mẫu của họ không có ô nhập.
@@ -21,6 +22,8 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 - Hồ sơ ghi kèm dòng được cộng tổng một lần sau dòng cuối và xét `required_when`, `valid_when` trên tổng đó; lỗi nêu tên trường của hồ sơ cha.
 - Biểu mẫu nhập dòng hiện tổng tạm theo các dòng đang nhập, và lỗi của `required_when`, `valid_when` hiện bằng tiếng Việt.
+- Biểu mẫu không còn chặn hồ sơ mà API nhận khi `required_when` đọc trường chép, giá trị mặc định hay ô của dòng.
+- Kế hoạch áp dụng từ chối luật `required_when`, `valid_when` đọc một công thức hay tổng được tính trong cùng lượt khi đã có hồ sơ, vì hồ sơ vi phạm sẽ lọt qua.
 
 ### Bảo mật
 

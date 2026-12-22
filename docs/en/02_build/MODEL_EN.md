@@ -289,6 +289,7 @@ signup:
 **Changing a constraint on a table that has data**
 
 - Tightening or adding a constraint on a table that has violating rows: the plan is refused and names the number of violating rows.
+- Adding or changing a `required_when` or `valid_when` that reads a formula or total the same change works out, on a table that has rows: the plan is refused; apply the calculation first, then the rule.
 - Loosening or removing a constraint: the plan is at level `SAFE`.
 - Adding a key of several fields when two rows already hold the same values: the plan is refused (`UNIQUE_KEY`) with the number of rows.
 
@@ -313,8 +314,19 @@ note: {type: text, required_when: "kind == Phần mềm"}
 - The API checks on create and on edit, on the record after the new values are merged; an empty field reports `is required when kind == Phần mềm`.
 - It is checked only in the API; the database has no such constraint.
 - It does not go with `required`.
-- It cannot be set on a `boolean` or `file` field.
+- It cannot be set on a `boolean` field.
 - A field cannot be compared with itself, even inside a condition that joins several comparisons.
+
+**On a `file` field**
+
+While the condition holds, the field keeps at least one file:
+
+- A new record sends the file with it ([below](#writing-a-record-with-its-lines-and-files)).
+- An edit that makes the condition hold needs the file attached before, or sent in the same edit.
+  A line that exists and is edited through its record (`_lines.update`) cannot take a file with it: attach it first, or edit the line itself.
+- The last file cannot be removed.
+- On the web, the edit form shows a file input while the record lacks one; a line that exists takes its file on its own page.
+- For a condition that reads a copied field, or uses `not` on an empty input, the form shows no `*` and the API checks on save.
 
 ## Cross-field checks
 
@@ -848,8 +860,9 @@ documents:
 A field with `type: file`.
 
 - `required: true` means a file is sent when the record is created ([below](#writing-a-record-with-its-lines-and-files)), and the last file of the field cannot be removed.
+- `required_when` asks for a file by condition ([Conditional required](#conditional-required)).
 - The `require` of an action can name a file field: a file must be attached first.
-- `dxos import` and the MQTT bridge send no files, so they cannot create an entity with a required file field.
+- `dxos import` and the MQTT bridge send no files, so they cannot create a record a file is asked of, by `required` or by `required_when`.
 - Upload with `POST /api/v1/data/{model}/{entity}/{id}/files`; the permission follows the permission of the record.
 - The accepted file types are set with `engine.files.allowed-extensions`; files always download as attachments.
 - A RAR file is always refused, even if the extension is changed or the list of file types is empty, because the ClamAV of the project cannot open RAR.

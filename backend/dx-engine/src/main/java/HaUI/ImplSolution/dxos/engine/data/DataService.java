@@ -695,6 +695,13 @@ public class DataService {
 
   @Transactional
   public Map<String, Object> update(Model model, Entity entity, long id, Map<String, Object> body) {
+    return update(model, entity, id, body, Map.of());
+  }
+
+  // files names the file fields that receive a file in the same request, so they count as filled.
+  @Transactional
+  public Map<String, Object> update(
+      Model model, Entity entity, long id, Map<String, Object> body, Map<String, String> files) {
     Access access = access(model, entity);
     requireRead(access);
     requireWrite(access);
@@ -724,7 +731,7 @@ public class DataService {
     changed.values().keySet().forEach(name -> requireFillable(model, entity, name));
     Map<String, Object> changes = new LinkedHashMap<>(changed.values());
     Map<String, Object> before = new LinkedHashMap<>(changed.before());
-    settleRecord(model, entity, id, values, changes, before);
+    settleRecord(model, entity, id, values, files, changes, before);
     if (changes.isEmpty()) {
       return get(model, entity, id);
     }
@@ -826,6 +833,21 @@ public class DataService {
       throw notFound(entity, id);
     }
     RecordPreconditions.check(entity.name(), baseVersion(body), rows.get(0));
+  }
+
+  // The record, as it is stored, has to keep a value in the field.
+  public boolean needsValue(Model model, Entity entity, long id, Field field) {
+    Condition condition = field.requiredWhen();
+    return field.required()
+        || condition != null
+            && condition.test(
+                jdbc.queryForMap(
+                    "SELECT "
+                        + columns(entity)
+                        + " FROM "
+                        + table(model, entity)
+                        + " WHERE id = :id",
+                    new MapSqlParameterSource("id", id)));
   }
 
   // The names a trial gives to the file fields of an entity.
@@ -2892,6 +2914,7 @@ public class DataService {
       Entity entity,
       long id,
       Map<String, Object> values,
+      Map<String, String> files,
       Map<String, Object> changes,
       Map<String, Object> before) {
     boolean conditional =
@@ -2934,6 +2957,7 @@ public class DataService {
                 before.put(name, held.get(name));
               }
             });
+    record.putAll(files);
     Map<String, String> errors = conditionalErrors(entity, record);
     // A record written with its lines is judged once they are all in.
     if (!errors.isEmpty() && !(entity.name() + "#" + id).equals(gathering.get())) {

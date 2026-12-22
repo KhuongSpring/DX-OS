@@ -66,9 +66,9 @@ import KanbanBoard from "./KanbanBoard";
 import PrintButton from "./PrintButton";
 import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
-import { ChildPanels, childEntities, LineFileInput, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useParentClosed, useTotals } from "./lines";
-import { conditionFields, conditionMet, conditionText } from "./condition";
-import { addedUp, withCalculated } from "./formula";
+import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useParentClosed, useTotals } from "./lines";
+import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
+import { addedUp, copied, withCalculated } from "./formula";
 import { PersonField, PersonInput } from "./people";
 import { StatusChip } from "./StatusChip";
 import { hasDeadline, isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
@@ -211,18 +211,28 @@ function outputField(field: FieldMeta, catalog: Catalog) {
 const EXTRA_COLUMNS = ["assignee", "created_at", "updated_at"];
 
 // A file chosen on the form is sent with the record.
-function fileInput(field: FieldMeta, hint: string | undefined) {
+function fileInput(field: FieldMeta, fields: FieldMeta[], hint: string | undefined, required = field.required) {
   return (
     <FileInput
       key={field.name}
       source={field.name}
-      label={field.label}
+      label={required && !field.required ? `${field.label} *` : field.label}
       maxSize={MAX_UPLOAD_BYTES}
-      validate={field.required ? required() : undefined}
-      helperText={hint}
+      validate={rules(field, fields)}
+      helperText={[hint, limitHint(field, fields)].filter(Boolean).join(" · ") || undefined}
     >
       <FileField source="src" title="title" />
     </FileInput>
+  );
+}
+
+// An existing record without a file that has a condition keeps its input: the condition may read a copy or a
+// total the form cannot work out, so the answer of the API needs a place to show.
+function MissingFileInput({ field, fields, hint }: { field: FieldMeta; fields: FieldMeta[]; hint?: string }) {
+  const record = useRecordContext();
+  if (record?.[field.name]) return null;
+  return (
+    <RequiredWhenInput field={field} fields={fields} build={(required) => fileInput(field, fields, hint, required)} />
   );
 }
 
@@ -237,21 +247,38 @@ function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "non
   const fields = entity.fields.filter((field) => field.type !== "code" && field.writable !== false && !(files === "line" && field.name === entity.ownerVia));
   const input = (field: FieldMeta) =>
     field.type === "file" ? (
-      files === "all" ? (
-        fileInput(field, entity.ui?.hints?.[field.name])
-      ) : files === "line" ? (
-        <FormDataConsumer key={field.name}>
-          {({ scopedFormData }) =>
-            scopedFormData?.id ? null : (
+      files === "line" ? (
+        <RequiredWhenInput
+          key={field.name}
+          field={field}
+          fields={entity.fields}
+          // row is the line itself; without it the values are those of the record the lines belong to.
+          build={(needed, row) =>
+            row?.id ? (
+              field.requiredWhen && !row[field.name] ? <LineFileMissing source={field.name} label={field.label} needed={needed} /> : null
+            ) : (
               <LineFileInput
                 source={field.name}
-                label={field.label}
+                label={needed && !field.required ? `${field.label} *` : field.label}
                 hint={entity.ui?.hints?.[field.name]}
                 validate={field.required ? required() : undefined}
               />
             )
           }
-        </FormDataConsumer>
+        />
+      ) : field.requiredWhen ? (
+        files === "all" ? (
+          <RequiredWhenInput
+            key={field.name}
+            field={field}
+            fields={entity.fields}
+            build={(needed) => fileInput(field, entity.fields, entity.ui?.hints?.[field.name], needed)}
+          />
+        ) : (
+          <MissingFileInput key={field.name} field={field} fields={entity.fields} hint={entity.ui?.hints?.[field.name]} />
+        )
+      ) : files === "all" ? (
+        fileInput(field, entity.fields, entity.ui?.hints?.[field.name])
       ) : null
     ) : isCalculated(field) ? (
       <CalculatedInput key={field.name} field={field} fields={entity.fields} hint={entity.ui?.hints?.[field.name]} />
@@ -291,18 +318,26 @@ function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "non
   return sections;
 }
 
+// A validator is handed the values of the whole form; an input of a line is judged on those of its line.
+function rowOf(given: Record<string, unknown>, source = ""): Record<string, unknown> {
+  return source
+    .split(".")
+    .slice(0, -1)
+    .reduce<Record<string, unknown>>((values, key) => (values?.[key] ?? {}) as Record<string, unknown>, given);
+}
+
 // The rules the API checks, so a form reports a problem before it sends the record.
 function rules(field: FieldMeta, fields: FieldMeta[]) {
   const checks: Validator[] = [];
   if (field.required) checks.push(required());
-  // A condition on a total of the lines is left to the API, which holds every line.
-  const totals = addedUp(fields);
-  const known = (condition: ProcessCondition) => !conditionFields(condition).some((name) => totals.has(name));
+  // A condition on a total of the lines or on a copy is left to the API, which holds every line and copies.
+  const unseen = new Set([...addedUp(fields), ...copied(fields)]);
+  const known = (condition: ProcessCondition) => !conditionFields(condition).some((name) => unseen.has(name));
   const when = field.requiredWhen;
-  if (when && known(when)) {
-    checks.push((value: unknown, given: Record<string, unknown>) => {
-      const all = withCalculated(given, fields);
-      return conditionMet(when, all) && (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0))
+  if (when) {
+    checks.push((value: unknown, given: Record<string, unknown>, props?: { finalSource?: string }) => {
+      const all = withCalculated(rowOf(given, props?.finalSource), fields);
+      return surelyMet(when, all, unseen) && (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0))
         ? t("Bắt buộc nhập khi {condition}", { condition: conditionText(when, fields) })
         : undefined;
     });
@@ -311,8 +346,8 @@ function rules(field: FieldMeta, fields: FieldMeta[]) {
   if (valid && known(valid)) {
     // A record in which a field the condition reads is empty is not judged, as the server does.
     const read = conditionFields(valid);
-    checks.push((value: unknown, given: Record<string, unknown>) => {
-      const all = withCalculated(given, fields);
+    checks.push((value: unknown, given: Record<string, unknown>, props?: { finalSource?: string }) => {
+      const all = withCalculated(rowOf(given, props?.finalSource), fields);
       return isEmptyValue(value) || read.some((name) => isEmptyValue(all[name])) || conditionMet(valid, all)
         ? undefined
         : t("Phải thỏa: {condition}", { condition: conditionText(valid, fields) });
@@ -392,11 +427,24 @@ function CalculatedInput({ field, fields, hint }: { field: FieldMeta; fields: Fi
 }
 
 // A field whose requirement depends on another one is marked required while its condition holds.
-function RequiredWhenInput({ field, fields, build }: { field: FieldMeta; fields: FieldMeta[]; build: (required: boolean) => JSX.Element | null }) {
+function RequiredWhenInput({
+  field,
+  fields,
+  build,
+}: {
+  field: FieldMeta;
+  fields: FieldMeta[];
+  // row is the line the input is on, undefined outside the lines.
+  build: (required: boolean, row: Record<string, unknown> | undefined) => JSX.Element | null;
+}) {
   const totals = useTotals(fields);
   return (
     <FormDataConsumer>
-      {({ formData, scopedFormData }) => build(field.requiredWhen != null && conditionMet(field.requiredWhen, withCalculated(scopedFormData ?? totals(formData), fields)))}
+      {({ formData, scopedFormData }) => {
+        const values = scopedFormData ?? totals(formData);
+        const held = field.requiredWhen != null && surelyMet(field.requiredWhen, withCalculated(values, fields), copied(fields));
+        return build(field.required || held, scopedFormData);
+      }}
     </FormDataConsumer>
   );
 }

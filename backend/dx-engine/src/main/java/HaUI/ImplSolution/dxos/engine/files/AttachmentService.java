@@ -179,8 +179,11 @@ public class AttachmentService {
             .stream()
             .findFirst()
             .orElse(null);
-    if (latest == null) {
-      requireNotNeeded(entity, (String) row.get("field"));
+    if (latest == null
+        && entity.field(field).map(f -> data.needsValue(model, entity, id, f)).orElse(false)) {
+      throw new InvalidStateException(
+          "The field " + field + " is required: add another file before removing this one",
+          "FILE_REQUIRED");
     }
     jdbc.update(
         "UPDATE "
@@ -216,14 +219,6 @@ public class AttachmentService {
   }
 
   // The last file of a field that is required stays; another one is added before it is removed.
-  private static void requireNotNeeded(Entity entity, String name) {
-    if (entity.field(name).map(Field::required).orElse(false)) {
-      throw new InvalidStateException(
-          "The field " + name + " is required: add another file before removing this one",
-          "FILE_REQUIRED");
-    }
-  }
-
   // The name a file field holds now.
   private String current(Model model, Entity entity, long id, String field) {
     // The column is the one the model declares, found by the name the request gave.

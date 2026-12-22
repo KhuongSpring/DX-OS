@@ -76,7 +76,10 @@ public class FileController {
   @DeleteMapping("/{fileId}")
   @Operation(
       summary = "Remove a file from a record",
-      description = "Only the user who added the file, while the record is not in a final state.")
+      description =
+          "Only the user who added the file; for a field with filled_by, the holders of those roles"
+              + " and nobody else. Not while the record is in a final state. The last file of a field"
+              + " that is required, or whose required_when holds, stays (409 FILE_REQUIRED).")
   public ApiResponse<Void> remove(
       @PathVariable String model,
       @PathVariable String entity,

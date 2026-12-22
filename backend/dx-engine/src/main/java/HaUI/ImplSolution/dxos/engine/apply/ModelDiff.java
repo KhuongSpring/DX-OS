@@ -261,6 +261,10 @@ public final class ModelDiff {
     if (field.requiredWhen() != null) {
       checks.add(new RowCheck(entity.name(), field.name(), null, Rule.REQUIRED_WHEN, List.of()));
     }
+    // An empty field breaks no valid_when, but a calculated one is filled by the change.
+    if (field.validWhen() != null && (field.formula() != null || field.rollup() != null)) {
+      checks.add(new RowCheck(entity.name(), field.name(), null, Rule.VALID_WHEN, List.of()));
+    }
   }
 
   private void changeField(Entity entity, Field before, Field field) {

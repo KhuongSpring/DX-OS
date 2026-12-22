@@ -209,6 +209,7 @@ export const app: Record<string, string> = {
   "Rút lại": "Withdraw",
   "Gửi": "Send",
   "Người xử lý": "Handler",
+  "{label} *: tải tệp ở trang của dòng trước khi lưu": "{label} *: upload the file on the page of the line before saving",
   "Người tạo": "Creator",
   "Người được giao": "Assignee",
   "Người quyết định": "Decided by",

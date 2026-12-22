@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { conditionMet, conditionSource, conditionText, missingFields } from "./condition";
+import { conditionMet, conditionSource, conditionText, missingFields, surelyMet } from "./condition";
 import type { FieldMeta, ProcessAction, ProcessCondition } from "./types";
 
 const amount: ProcessCondition = { field: "amount", op: ">", value: 5000000 };
@@ -82,5 +82,16 @@ describe("missingFields", () => {
   it("finds nothing for an action that requires nothing or is unknown", () => {
     expect(missingFields({ name: "approve" } as ProcessAction, fields, {})).toEqual([]);
     expect(missingFields(undefined, fields, {})).toEqual([]);
+  });
+});
+
+describe("surelyMet", () => {
+  // A form that asks for what the API does not would keep a valid record from being sent.
+  const low: ProcessCondition = { op: "not", conditions: [{ field: "level", op: ">", value: 3 }] };
+
+  it("leaves to the API a value the server may fill", () => {
+    expect(surelyMet(low, {}, new Set())).toBe(false);
+    expect(surelyMet(low, { level: 1 }, new Set(["level"]))).toBe(false);
+    expect(surelyMet(low, { level: 1 }, new Set())).toBe(true);
   });
 });

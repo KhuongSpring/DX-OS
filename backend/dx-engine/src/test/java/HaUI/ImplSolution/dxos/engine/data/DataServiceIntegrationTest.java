@@ -124,6 +124,19 @@ class DataServiceIntegrationTest {
             purchase: {type: reference, to: purchase, required: true}
             item: {type: text, required: true}
           access: {STAFF: all}
+        receipt:
+          fields:
+            kind: {type: choice, options: [cash, bank]}
+            proof: {type: file, required_when: "kind == bank"}
+            total: {type: number, rollup: "sum(receipt_line.amount)"}
+            invoice: {type: file, required_when: "total > 100"}
+          access: {STAFF: all}
+        receipt_line:
+          owner_via: receipt
+          fields:
+            receipt: {type: reference, to: receipt, required: true}
+            amount: {type: number}
+          access: {STAFF: all}
         tariff:
           fields:
             rate: {type: number}
@@ -163,6 +176,7 @@ class DataServiceIntegrationTest {
   private static HistoryChain chain;
   private static DataService data;
   private static RecordWriter writer;
+  private static AttachmentService attachments;
   private static TransactionTemplate tx;
   private static final TestUser USER = new TestUser();
 
@@ -268,18 +282,17 @@ class DataServiceIntegrationTest {
             transactions);
     FileStore files = mock(FileStore.class);
     when(files.store(any(), any(), any(), any())).thenAnswer(call -> UUID.randomUUID().toString());
-    writer =
-        new RecordWriter(
+    attachments =
+        new AttachmentService(
+            jdbc,
             data,
-            new AttachmentService(
-                jdbc,
-                data,
-                files,
-                mock(ObjectStorage.class),
-                events,
-                USER,
-                mock(AttachmentCleaner.class),
-                20));
+            files,
+            mock(ObjectStorage.class),
+            events,
+            USER,
+            mock(AttachmentCleaner.class),
+            20);
+    writer = new RecordWriter(data, attachments);
     // Outside Spring the annotations of a transaction do nothing, so the tests open one.
     tx = new TransactionTemplate(transactions);
   }
@@ -782,6 +795,39 @@ class DataServiceIntegrationTest {
     String detail = history.get(1).get("detail").toString();
     assertTrue(detail.contains("\"added\"") && detail.contains("\"removed\""), detail);
     assertTrue(detail.contains("[\"A\",\"A2\"]"), detail);
+  }
+
+  @Test
+  void aFileRequiredByAConditionIsAskedForAtEveryWriteAndKeptWhileItHolds() {
+    Model.Entity receipt = model.entities().get("receipt");
+    List<MultipartFile> pdf = List.of(new MockMultipartFile("f", "f.pdf", null, new byte[] {1}));
+    assertEquals(
+        "is required when kind == bank",
+        errors(() -> make("receipt", "kind", "bank")).get("proof"));
+
+    long id = ((Number) make("receipt", "kind", "cash").get("id")).longValue();
+    Map<String, Object> bank = body("kind", "bank");
+    assertEquals(
+        "is required when kind == bank",
+        errors(() -> tx.execute(status -> writer.update(model, receipt, id, bank, Map.of())))
+            .get("proof"));
+    tx.execute(status -> writer.update(model, receipt, id, bank, Map.of("proof", pdf)));
+
+    long file = ((Number) attachments.list(model, receipt, id).get(0).get("id")).longValue();
+    Runnable remove =
+        () -> tx.executeWithoutResult(status -> attachments.remove(model, receipt, id, file));
+    assertEquals(
+        "FILE_REQUIRED", assertThrows(InvalidStateException.class, remove::run).getReason());
+    data.update(model, receipt, id, body("kind", "cash"));
+    remove.run();
+
+    // A total of the lines asks for the file once the lines take it over the limit, and the refused
+    // line leaves nothing behind.
+    assertEquals(
+        "is required when total > 100",
+        errors(() -> tx.execute(status -> make("receipt_line", "receipt", id, "amount", 150)))
+            .get("invoice"));
+    assertEquals(0, ((Number) read("receipt", id).get("total")).intValue());
   }
 
   private static Map<String, Object> line(String item) {

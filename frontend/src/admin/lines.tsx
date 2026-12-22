@@ -81,6 +81,18 @@ export function LineFileInput({ source, label, hint, validate }: { source: strin
   );
 }
 
+// A line that exists takes files on its own page only, so the form says so and shows what the API answers.
+export function LineFileMissing({ source, label, needed }: { source: string; label: string; needed: boolean }) {
+  const { fieldState } = useInput({ source });
+  const problem = fieldState.error?.message;
+  if (!needed && !problem) return null;
+  return (
+    <FormHelperText error sx={{ mb: 2 }}>
+      {[problem, t("{label} *: tải tệp ở trang của dòng trước khi lưu", { label })].filter(Boolean).join(" · ")}
+    </FormHelperText>
+  );
+}
+
 export function LineInputs({ child, inputs }: { child: EntityMeta; inputs: ReactNode }) {
   return (
     <Box sx={{ width: "100%", mt: 1 }}>
