@@ -199,12 +199,17 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 
 - Nhận cùng bộ lọc `filter.*` và `q` như danh sách.
 - `groupBy` là một trong:
-  - trường lựa chọn, đơn vị hoặc đúng/sai (không phải trường nhiều giá trị);
-  - `status`, với thực thể có quy trình;
+  - trường lựa chọn, đơn vị, đúng/sai hoặc người (không phải trường nhiều giá trị);
+  - `created_by`, người tạo hồ sơ;
+  - `status`, `assignee` và `decided_by`, với thực thể có quy trình;
   - trường ngày hoặc `created_at` theo tháng, dạng `trường:month` (tháng tính theo UTC).
 - `metrics` là danh sách ngăn bởi dấu phẩy, tối đa 6: `count` (mặc định), `sum(trường)`, `avg(trường)`, `min(trường)`, `max(trường)` trên trường số.
 - `limit` là số nhóm, mặc định 50 và tối đa 200.
 - Mỗi nhóm có `key` (null cho các dòng không có giá trị) và một giá trị cho mỗi phép tính, xếp theo `key`.
+- Nhóm theo người thì `key` là id tài khoản, `name` là tên hiển thị và nhóm nhiều dòng nhất đứng trước.
+  `name` là null khi không tài khoản nào có id đó, Keycloak không trả lời, hoặc việc tra tên của một báo cáo đã quá 5 giây.
+- `assignee` chỉ có giá trị khi hồ sơ được giao hoặc có người nhận.
+  `decided_by` là người đưa hồ sơ tới trạng thái cuối, kể cả người nộp rút lại, và là `system` khi hệ thống tự đóng.
 - `totals` là cùng các phép tính trên mọi dòng; `truncated` là true khi còn nhóm chưa trả.
 - `sum`, `avg`, `min`, `max` bỏ qua giá trị rỗng và là null khi nhóm không có giá trị nào; `count` đếm dòng; `avg` làm tròn bốn chữ số thập phân.
 - Không có `groupBy` thì chỉ có `totals`.

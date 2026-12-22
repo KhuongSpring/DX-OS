@@ -212,7 +212,7 @@ public class ModelOpenApi {
                             + " mean, minimum or maximum per group and over all. A role sees"
                             + " figures of the rows its access reaches only. A sum, mean or bound"
                             + " ignores empty values and is null for a group that has none. The"
-                            + " months are in UTC.")
+                            + " months are in UTC. A group of people has the display name in name.")
                     .parameters(reportParameters(entity))
                     .responses(
                         responses("ResponseObject", "200", "The groups", "400", "401", "403"))));
@@ -778,14 +778,16 @@ public class ModelOpenApi {
             groupable.add(field.name());
           }
         }
+        case "user" -> groupable.add(field.name());
         case "date", "datetime" -> groupable.add(field.name() + ":month");
         case "number" -> numbers.add(field.name());
         default -> {}
       }
     }
     if (entity.hasProcess()) {
-      groupable.add("status");
+      groupable.addAll(List.of("status", "assignee", "decided_by"));
     }
+    groupable.add("created_by");
     groupable.add("created_at:month");
     parameters.add(
         new QueryParameter()
