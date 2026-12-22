@@ -324,7 +324,10 @@ class WorkflowIntegrationTest {
     KeycloakAdminClient keycloak = mock(KeycloakAdminClient.class);
     when(keycloak.userExists(anyString())).thenReturn(true);
     when(keycloak.enabledUsersWithClientRole(anyString(), anyString()))
-        .thenReturn(List.of(new KeycloakAdminClient.Person("boss", "Boss")));
+        .thenReturn(
+            List.of(
+                new KeycloakAdminClient.Person("boss", "Boss"),
+                new KeycloakAdminClient.Person("first", "First")));
     data =
         new DataService(
             new NamedParameterJdbcTemplate(source),
@@ -805,6 +808,7 @@ class WorkflowIntegrationTest {
     long id = openTicket();
     officer("first", "NORTH");
     assertEquals("first", act(ticket, id, "start", null).get("assignee"));
+    assertEquals("assigned", actions(ticket, id).getLast());
     officer("second", "NORTH");
     assertEquals("ASSIGNED_TO_OTHER", refusal(ticket, id, "resolve", null));
 

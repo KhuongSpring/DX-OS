@@ -9,7 +9,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Tính năng
 
-- Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai, trừ khi một bước xử lý sau đó cần người khác.
+- Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai và người đó nhận được hồ sơ, trừ khi một bước xử lý sau đó cần người khác; lịch sử có thêm dòng giao việc.
   Danh sách của quy trình `work_item` mặc định hiện cột người xử lý.
   **Đổi hành vi khi nâng cấp:** hồ sơ đã nhận thì người xử lý khác phải được giao lại mới làm tiếp được.
 - `required_when` đặt được trên trường `file`: điều kiện đúng thì tạo, sửa và gỡ tệp cuối cùng bị từ chối khi trường không có tệp, và biểu mẫu web đánh dấu bắt buộc.

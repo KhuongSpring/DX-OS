@@ -519,7 +519,7 @@ The `process` block of an entity declares how a record is handled.
 - A record with a workflow cannot be deleted.
 - A record that has been decided cannot be edited.
 - A record that has been assigned can be handled only by the assignee.
-- The `start` action of the `work_item` family assigns a record nobody holds to the person who takes it, when that person can take every handling step still to come.
+- The `start` action of the `work_item` family assigns a record nobody holds to the person who takes it, when that person can be given the record and can take every handling step still to come; a step with `by_field` leaves the record unassigned.
 - The creator of a record cannot decide on it, unless `allow_self_decision: true` is declared.
 
 **`editable_in`**

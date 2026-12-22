@@ -994,15 +994,6 @@ public class DataService {
         judged.add(Action.fieldOf(party));
       }
     }
-    List<Action> held =
-        entity.process().definition().takes(action)
-            ? entity.process().definition().handlerActionsFrom(action.to())
-            : List.of();
-    for (Action next : held) {
-      if (next.byField() != null && !judged.contains(next.byField())) {
-        judged.add(next.byField());
-      }
-    }
     Map<String, Object> record = lock(model, entity, access(model, entity), id, judged);
     RecordPreconditions.check(entity.name(), version, record);
     String me = user.currentUserId();
@@ -1032,30 +1023,52 @@ public class DataService {
     } else {
       process.act(model, entity, id, action, me);
     }
-    if (entity.process().definition().takes(action) && canHold(entity, held, record, me, roles)) {
+    Person holder =
+        entity.process().definition().takes(action)
+            ? holderOf(model, entity, action, record, id, me, roles)
+            : null;
+    if (holder != null) {
       jdbc.update(
           "UPDATE " + table(model, entity) + " SET assignee = :me WHERE id = :id",
           new MapSqlParameterSource("me", me).addValue("id", id));
       process.assign(model, entity, id, action.to(), me);
     }
     Map<String, Object> changed = get(model, entity, id);
-    events.record(
-        model, entity, id, actionName, status, (String) changed.get("status"), note, null);
+    String after = (String) changed.get("status");
+    events.record(model, entity, id, actionName, status, after, note, null);
+    if (holder != null) {
+      events.record(model, entity, id, "assigned", after, after, null, holder.name());
+    }
     return changed;
   }
 
-  // Only the holder of a record handles it, so the caller becomes one when nobody is and every
-  // step still to come is open to them.
-  private static boolean canHold(
-      Entity entity, List<Action> held, Map<String, Object> record, String me, Set<String> roles) {
-    return record.get("assignee") == null
-        && held.stream()
+  // Only the holder of a record handles it, so the caller becomes one when nobody is, none of the
+  // steps still to come is for a person named in the record, every one is open to the caller's
+  // roles, and the caller is someone the record can be given to.
+  private Person holderOf(
+      Model model,
+      Entity entity,
+      Action taken,
+      Map<String, Object> record,
+      long id,
+      String me,
+      Set<String> roles) {
+    if (record.get("assignee") != null) {
+      return null;
+    }
+    boolean open =
+        entity.process().definition().handlerActionsFrom(taken.to()).stream()
             .allMatch(
                 next ->
-                    !Collections.disjoint(roles, entity.process().rolesFor(next))
-                        && (next.byField() == null
-                            || record.get(next.byField()) == null
-                            || me.equals(record.get(next.byField()).toString())));
+                    next.byField() == null
+                        && !Collections.disjoint(roles, entity.process().rolesFor(next)));
+    if (!open) {
+      return null;
+    }
+    return handlers(model, entity, row(model, entity, id)).stream()
+        .filter(person -> person.id().equals(me))
+        .findFirst()
+        .orElse(null);
   }
 
   // An action that names a user field is taken by the person in it. When the field is empty, or the
