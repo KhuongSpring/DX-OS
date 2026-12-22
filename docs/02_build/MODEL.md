@@ -313,8 +313,17 @@ note: {type: text, required_when: "kind == Phần mềm"}
 - API kiểm khi tạo và khi sửa, trên hồ sơ sau khi gộp giá trị mới; trường còn trống báo `is required when kind == Phần mềm`.
 - Chỉ kiểm ở API; cơ sở dữ liệu không có ràng buộc này.
 - Không đi cùng `required`.
-- Không đặt trên trường `boolean` hay `file`.
+- Không đặt trên trường `boolean`.
 - Không so sánh trường với chính nó, kể cả trong một điều kiện nối nhiều phép.
+
+**Trên trường `file`**
+
+Điều kiện đúng thì trường phải giữ ít nhất một tệp:
+
+- Tạo hồ sơ thì gửi tệp cùng lúc ([mục dưới](#ghi-hồ-sơ-cùng-dòng-và-tệp)).
+- Sửa cho điều kiện thành đúng thì đã đính tệp trước, hoặc gửi tệp trong cùng lượt sửa.
+- Không gỡ được tệp cuối cùng.
+- Trên web, form sửa hiện ô tệp khi hồ sơ còn thiếu; dòng đã có thì tải tệp ở trang của dòng.
 
 ## Kiểm chéo giữa các trường
 
@@ -848,8 +857,9 @@ documents:
 Trường `type: file`.
 
 - `required: true` buộc gửi tệp cùng lúc tạo hồ sơ ([mục dưới](#ghi-hồ-sơ-cùng-dòng-và-tệp)), và không gỡ được tệp cuối cùng của trường.
+- `required_when` đòi tệp theo điều kiện ([Bắt buộc có điều kiện](#bắt-buộc-có-điều-kiện)).
 - `require` của hành động nêu được trường tệp: phải đã đính tệp mới thực hiện được.
-- `dxos import` và cầu nối MQTT không gửi tệp, nên không tạo được loại hồ sơ có trường tệp bắt buộc.
+- `dxos import` và cầu nối MQTT không gửi tệp, nên không tạo được hồ sơ đang bị đòi tệp, dù bởi `required` hay `required_when`.
 - Tải lên bằng `POST /api/v1/data/{model}/{entity}/{id}/files`, quyền theo quyền của bản ghi.
 - Loại tệp nhận được đặt bằng `engine.files.allowed-extensions`; tệp luôn tải về dạng đính kèm.
 - Tệp RAR luôn bị từ chối, kể cả khi đổi đuôi hay khi danh sách loại tệp để trống, vì ClamAV của dự án không mở được RAR.

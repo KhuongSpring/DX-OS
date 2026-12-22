@@ -1688,8 +1688,8 @@ public final class ModelParser {
       problem(node, "required_when and required cannot both be set");
       return null;
     }
-    if (field.type() == FieldType.FILE || field.type() == FieldType.BOOLEAN) {
-      problem(node, "required_when does not apply to a " + field.type().key() + " field");
+    if (field.type() == FieldType.BOOLEAN) {
+      problem(node, "required_when does not apply to a boolean field");
       return null;
     }
     Condition condition = readCondition(node, fields, "required_when");

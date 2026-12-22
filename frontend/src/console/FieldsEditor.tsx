@@ -432,7 +432,7 @@ function FieldDetail({
               </TextField>
             </Wide>
           )}
-          {type !== "boolean" && type !== "file" && (
+          {type !== "boolean" && (
             <Wide>
               <TextField
                 variant="outlined"

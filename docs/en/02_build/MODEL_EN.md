@@ -313,8 +313,17 @@ note: {type: text, required_when: "kind == Phần mềm"}
 - The API checks on create and on edit, on the record after the new values are merged; an empty field reports `is required when kind == Phần mềm`.
 - It is checked only in the API; the database has no such constraint.
 - It does not go with `required`.
-- It cannot be set on a `boolean` or `file` field.
+- It cannot be set on a `boolean` field.
 - A field cannot be compared with itself, even inside a condition that joins several comparisons.
+
+**On a `file` field**
+
+While the condition holds, the field keeps at least one file:
+
+- A new record sends the file with it ([below](#writing-a-record-with-its-lines-and-files)).
+- An edit that makes the condition hold needs the file attached before, or sent in the same edit.
+- The last file cannot be removed.
+- On the web, the edit form shows a file input while the record lacks one; a line that exists takes its file on its own page.
 
 ## Cross-field checks
 
@@ -848,8 +857,9 @@ documents:
 A field with `type: file`.
 
 - `required: true` means a file is sent when the record is created ([below](#writing-a-record-with-its-lines-and-files)), and the last file of the field cannot be removed.
+- `required_when` asks for a file by condition ([Conditional required](#conditional-required)).
 - The `require` of an action can name a file field: a file must be attached first.
-- `dxos import` and the MQTT bridge send no files, so they cannot create an entity with a required file field.
+- `dxos import` and the MQTT bridge send no files, so they cannot create a record a file is asked of, by `required` or by `required_when`.
 - Upload with `POST /api/v1/data/{model}/{entity}/{id}/files`; the permission follows the permission of the record.
 - The accepted file types are set with `engine.files.allowed-extensions`; files always download as attachments.
 - A RAR file is always refused, even if the extension is changed or the list of file types is empty, because the ClamAV of the project cannot open RAR.

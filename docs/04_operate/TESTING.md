@@ -211,6 +211,8 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
    `GET /api/v1/inbox/stream` gửi `: ping` mỗi 20 giây và đóng sau 600 giây.
 6. **Hàng đợi sự kiện:** bốn danh sách Lỗi, Đã dừng, Chờ gửi, Đã gửi; thông điệp lỗi hiện lỗi gần nhất và nút Thử lại ngay.
 7. **Tệp đính kèm:** tải `.html` lên bị từ chối (400); tệp HTML đổi tên thành `.pdf` cũng bị từ chối (400); tải `.pdf` rồi mở link thì trình duyệt lưu thành tệp; gỡ tệp rồi mở link cũ thì 404.
+    Trường tệp có `required_when`: chọn giá trị làm điều kiện đúng thì form đánh dấu `*`, lưu thiếu tệp báo "Bắt buộc nhập khi ..." ở ô tệp, form sửa hiện ô tệp khi hồ sơ còn thiếu, và gỡ tệp cuối cùng bị từ chối.
+    Điều kiện đọc tổng của dòng và trường tệp của dòng cũng đòi tệp; dòng đã có thì form nhắc tải tệp ở trang của dòng.
 8. **Lịch đặt chỗ:** kéo một lượt để đổi giờ, kéo cạnh dưới để đổi giờ kết thúc; lượt trùng giờ quay về chỗ cũ kèm lỗi.
 9. **Lịch sử và ghi đè:** chi tiết hồ sơ hiện `Nhãn: cũ → mới` của từng trường; sửa hồ sơ đã bị người khác đổi thì báo "Bản ghi vừa được người khác thay đổi".
 10. **Tài khoản của tôi:** mở Account Console của Keycloak ở tab mới, đã đăng nhập.

@@ -76,7 +76,7 @@ public class RecordWriter {
     Runnable write =
         () -> {
           if (changesRecord || lines.isEmpty() && own.isEmpty()) {
-            data.update(model, entity, id, fields);
+            data.update(model, entity, id, fields, names(own));
           } else {
             data.requireVersion(model, entity, id, fields);
           }
