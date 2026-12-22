@@ -348,6 +348,8 @@ const VI: Rule[] = [
   fixed("must not be negative", "Không được là số âm"),
   pattern("must be at most (\\d+) characters", "Tối đa $1 ký tự"),
   pattern("is required before (.+)", "Bắt buộc nhập trước khi thực hiện $1"),
+  pattern("is required when (.+)", "Bắt buộc nhập khi $1"),
+  pattern("must satisfy (.+)", "Phải thỏa: $1"),
   fixed("is required", "Bắt buộc nhập"),
 
   // Outgoing messages and the accounts service.

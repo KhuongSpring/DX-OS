@@ -66,12 +66,12 @@ import KanbanBoard from "./KanbanBoard";
 import PrintButton from "./PrintButton";
 import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
-import { ChildPanels, childEntities, LineFileInput, LineInputs, lineEntities, lineSource, prepareWrite, useLines, useParentClosed } from "./lines";
+import { ChildPanels, childEntities, LineFileInput, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useParentClosed, useTotals } from "./lines";
 import { conditionFields, conditionMet, conditionText } from "./condition";
-import { evaluateFormula } from "./formula";
+import { addedUp, withCalculated } from "./formula";
 import { PersonField, PersonInput } from "./people";
 import { StatusChip } from "./StatusChip";
-import { isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
+import { isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -259,6 +259,7 @@ function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "non
       <RequiredWhenInput
         key={field.name}
         field={field}
+        fields={entity.fields}
         build={(required) => inputField(field, catalog, entity.fields, entity.ui?.hints?.[field.name], required)}
       />
     ) : (
@@ -290,21 +291,15 @@ function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "non
   return sections;
 }
 
-// The record with its formulas worked out in declaration order, as the server judges it.
-function withCalculated(all: Record<string, unknown>, fields: FieldMeta[]): Record<string, unknown> {
-  const now = { ...all };
-  fields.forEach((field) => {
-    if (field.formula) now[field.name] = evaluateFormula(field.formula, now, fields);
-  });
-  return now;
-}
-
 // The rules the API checks, so a form reports a problem before it sends the record.
 function rules(field: FieldMeta, fields: FieldMeta[]) {
   const checks: Validator[] = [];
   if (field.required) checks.push(required());
+  // A condition on a total of the lines is left to the API, which holds every line.
+  const totals = addedUp(fields);
+  const known = (condition: ProcessCondition) => !conditionFields(condition).some((name) => totals.has(name));
   const when = field.requiredWhen;
-  if (when) {
+  if (when && known(when)) {
     checks.push((value: unknown, given: Record<string, unknown>) => {
       const all = withCalculated(given, fields);
       return conditionMet(when, all) && (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0))
@@ -313,7 +308,7 @@ function rules(field: FieldMeta, fields: FieldMeta[]) {
     });
   }
   const valid = field.validWhen;
-  if (valid) {
+  if (valid && known(valid)) {
     // A record in which a field the condition reads is empty is not judged, as the server does.
     const read = conditionFields(valid);
     checks.push((value: unknown, given: Record<string, unknown>) => {
@@ -358,11 +353,12 @@ const isEmptyValue = (value: unknown) => value === undefined || value === null |
 
 // A calculated field is shown while the form is filled and is never sent: the server works the value out.
 function CalculatedInput({ field, fields, hint }: { field: FieldMeta; fields: FieldMeta[]; hint?: string }) {
+  const totals = useTotals(fields);
   return (
     <FormDataConsumer>
       {({ formData, scopedFormData }) => {
-        const record = scopedFormData ?? formData;
-        // A formula is shown as it is worked out while the form is filled; a rollup or a copy is the number the record holds.
+        const record = scopedFormData ?? totals(formData);
+        // A formula and a total of the lines are shown as they are worked out while the form is filled; a copy is what the record holds.
         const value = field.formula ? (withCalculated(record ?? {}, fields)[field.name] ?? null) : (record?.[field.name] ?? null);
         const how = field.formula
           ? t("Tự tính: {formula}", { formula: field.formula })
@@ -396,10 +392,11 @@ function CalculatedInput({ field, fields, hint }: { field: FieldMeta; fields: Fi
 }
 
 // A field whose requirement depends on another one is marked required while its condition holds.
-function RequiredWhenInput({ field, build }: { field: FieldMeta; build: (required: boolean) => JSX.Element | null }) {
+function RequiredWhenInput({ field, fields, build }: { field: FieldMeta; fields: FieldMeta[]; build: (required: boolean) => JSX.Element | null }) {
+  const totals = useTotals(fields);
   return (
     <FormDataConsumer>
-      {({ formData, scopedFormData }) => build(field.requiredWhen != null && conditionMet(field.requiredWhen, scopedFormData ?? formData))}
+      {({ formData, scopedFormData }) => build(field.requiredWhen != null && conditionMet(field.requiredWhen, withCalculated(scopedFormData ?? totals(formData), fields)))}
     </FormDataConsumer>
   );
 }
@@ -593,14 +590,16 @@ function EditForm({ entity, catalog, lines: allLines, loaded }: { entity: Entity
   if (lines.length > 0 && !found) return null;
   loaded.current = found ?? {};
   return (
-    <SimpleForm
-      sx={FORM_SX}
-      toolbar={entity.hasProcess ? SAVE_ONLY : undefined}
-      defaultValues={Object.fromEntries(Object.entries(loaded.current).map(([name, rows]) => [lineSource(name), rows]))}
-    >
-      {formInputs(entity, catalog)}
-      {lineInputs(lines, catalog)}
-    </SimpleForm>
+    <LineValues value={{ lines, before: loaded.current }}>
+      <SimpleForm
+        sx={FORM_SX}
+        toolbar={entity.hasProcess ? SAVE_ONLY : undefined}
+        defaultValues={Object.fromEntries(Object.entries(loaded.current).map(([name, rows]) => [lineSource(name), rows]))}
+      >
+        {formInputs(entity, catalog)}
+        {lineInputs(lines, catalog)}
+      </SimpleForm>
+    </LineValues>
   );
 }
 
@@ -850,10 +849,12 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
             },
           }}
         >
-          <SimpleForm sx={FORM_SX}>
-            {formInputs(entity, catalog, "all")}
-            {lineInputs(lines, catalog)}
-          </SimpleForm>
+          <LineValues value={{ lines, before: {} }}>
+            <SimpleForm sx={FORM_SX}>
+              {formInputs(entity, catalog, "all")}
+              {lineInputs(lines, catalog)}
+            </SimpleForm>
+          </LineValues>
         </Create>
       </Box>
     );

@@ -88,3 +88,24 @@ export function evaluateFormula(text: string, record: Record<string, unknown>, f
     return null;
   }
 }
+
+// The record with its formulas worked out in declaration order, as the server judges it.
+export function withCalculated(all: Record<string, unknown>, fields: FieldMeta[]): Record<string, unknown> {
+  const now = { ...all };
+  fields.forEach((field) => {
+    if (field.formula) now[field.name] = evaluateFormula(field.formula, now, fields);
+  });
+  return now;
+}
+
+// The names a formula reads, with the word round among them.
+export const formulaNames = (formula: string | null | undefined): string[] => formula?.match(/[a-z_][a-z0-9_]*/g) ?? [];
+
+// The fields the server adds up from the lines, and the formulas that read them.
+export function addedUp(fields: FieldMeta[]): Set<string> {
+  const names = new Set(fields.filter((field) => field.rollup).map((field) => field.name));
+  fields.forEach((field) => {
+    if (formulaNames(field.formula).some((name) => names.has(name))) names.add(field.name);
+  });
+  return names;
+}

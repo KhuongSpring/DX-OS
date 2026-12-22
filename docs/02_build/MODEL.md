@@ -841,6 +841,9 @@ API tạo và sửa nhận dòng ở `_lines`:
 ```
 
 - Tất cả ghi trong một giao dịch: một dòng sai thì không ghi gì, lỗi nêu vị trí như `_lines.request_line.create.1.item`.
+- Tổng `rollup` của hồ sơ cha được cộng một lần sau dòng cuối.
+- `required_when` và `valid_when` đọc tổng, kể cả qua `formula`, được xét trên tổng đó, và lỗi nêu tên trường của hồ sơ cha.
+- Biểu mẫu tạo và sửa hiện tổng tạm theo các dòng đang nhập; tổng cộng từ trường `copy` chỉ cập nhật sau khi lưu.
 - Quy trình bắt đầu sau khi đã ghi đủ dòng và tệp.
 - Mỗi dòng theo quyền, ràng buộc và luật khóa của loại hồ sơ con.
 - `update` và `delete` chỉ dùng khi sửa; dòng không nêu thì giữ nguyên.

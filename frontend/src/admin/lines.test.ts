@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it, vi } from "vitest";
-import { inMenu, prepareWrite } from "./lines";
+import { inMenu, lineTotals, prepareWrite } from "./lines";
 import type { EntityMeta, ModelMeta } from "./types";
 
 // The request layer and the translator read the browser address when they load; prepareWrite uses neither.
@@ -53,5 +53,29 @@ describe("inMenu", () => {
     expect(inMenu(model, line)).toBe(false);
     expect(inMenu(model, { ...line, hasProcess: true })).toBe(true);
     expect(inMenu({ entities: [line] } as ModelMeta, line)).toBe(true);
+  });
+});
+
+describe("lineTotals", () => {
+  const fields = [
+    { name: "total", type: "number", rollup: "sum(item.amount)" },
+    { name: "items", type: "number", rollup: "count(item)" },
+    { name: "rated", type: "number", rollup: "sum(item.rate)" },
+  ] as unknown as EntityMeta["fields"];
+  const priced = {
+    name: "item",
+    fields: [{ name: "qty", type: "number" }, { name: "price", type: "number" }, { name: "amount", type: "number", formula: "qty * price" }, { name: "rate", type: "number", copy: "thing.rate" }],
+  } as unknown as EntityMeta;
+
+  it("moves what the record holds by the lines changed, and leaves a copied total alone", () => {
+    // The record holds 100 over 3 lines; the form shows only one of them.
+    const record = { id: 9, total: 100, items: 3, rated: 7 };
+    const shown = { id: 1, qty: 1, price: 40, amount: 40 };
+    const typed = [{ ...shown, qty: 2 }, { qty: 1, price: 5 }];
+    expect(lineTotals(fields, [priced], { ...record, _lines_item: typed }, { item: [shown] }, record)).toMatchObject({ total: 145, items: 4, rated: 7 });
+  });
+
+  it("starts a new record at zero", () => {
+    expect(lineTotals(fields, [priced], {}, {}, undefined)).toMatchObject({ total: 0, items: 0 });
   });
 });

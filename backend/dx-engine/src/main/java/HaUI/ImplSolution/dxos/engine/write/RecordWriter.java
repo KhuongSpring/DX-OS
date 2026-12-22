@@ -73,19 +73,28 @@ public class RecordWriter {
     Map<String, List<MultipartFile>> left = new LinkedHashMap<>(files);
     Map<String, List<MultipartFile>> own = take(entity, "", left);
     boolean changesRecord = fields.keySet().stream().anyMatch(name -> !"version".equals(name));
-    if (changesRecord || lines.isEmpty() && own.isEmpty()) {
-      data.update(model, entity, id, fields);
-    } else {
-      data.requireVersion(model, entity, id, fields);
-    }
-    data.oneEntry(
+    Runnable write =
         () -> {
-          own.forEach(
-              (field, uploads) ->
-                  uploads.forEach(upload -> attachments.add(model, entity, id, field, upload)));
-          lines.forEach((name, change) -> write(model, id, change, left));
-          return null;
-        });
+          if (changesRecord || lines.isEmpty() && own.isEmpty()) {
+            data.update(model, entity, id, fields);
+          } else {
+            data.requireVersion(model, entity, id, fields);
+          }
+          data.oneEntry(
+              () -> {
+                own.forEach(
+                    (field, uploads) ->
+                        uploads.forEach(
+                            upload -> attachments.add(model, entity, id, field, upload)));
+                lines.forEach((name, change) -> write(model, id, change, left));
+                return null;
+              });
+        };
+    if (lines.isEmpty()) {
+      write.run();
+    } else {
+      data.writeWithLines(model, entity, id, write);
+    }
     requireAllTaken(left);
     return data.get(model, entity, id);
   }
