@@ -821,10 +821,13 @@ class DataServiceIntegrationTest {
     data.update(model, receipt, id, body("kind", "cash"));
     remove.run();
 
-    // A total of the lines asks for the file once the lines take it over the limit.
+    // A total of the lines asks for the file once the lines take it over the limit, and the refused
+    // line leaves nothing behind.
     assertEquals(
         "is required when total > 100",
-        errors(() -> make("receipt_line", "receipt", id, "amount", 150)).get("invoice"));
+        errors(() -> tx.execute(status -> make("receipt_line", "receipt", id, "amount", 150)))
+            .get("invoice"));
+    assertEquals(0, ((Number) read("receipt", id).get("total")).intValue());
   }
 
   private static Map<String, Object> line(String item) {

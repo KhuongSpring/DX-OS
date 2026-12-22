@@ -335,6 +335,25 @@ class ApplyIntegrationTest {
   }
 
   @Test
+  void aRuleOnAValueTheSameChangeWorksOutWaitsForASecondApply() {
+    applyFirst();
+    order(null);
+    String total =
+        FIRST.replace(
+            "label: Ghi chú}", "label: Ghi chú}\n      size: {type: number, formula: \"1 + 1\"}");
+    String both = total.replace("label: Ghi chú}", "label: Ghi chú, required_when: \"size > 1\"}");
+
+    ApplyService.Plan plan = service.plan(both);
+
+    // Judged now the rows hold no size, so they would pass and break the rule once it is filled.
+    assertEquals("rejected", plan.action());
+    assertTrue(plan.rejections().get(0).contains("order.note"));
+    assertThrows(
+        InvalidStateException.class, () -> service.apply(both, ADMIN, 1, ModelDiff.Level.LOSS));
+    assertEquals("change", service.plan(total).action());
+  }
+
+  @Test
   void aRuleThatExistingRowsBreakStopsTheApply() {
     applyFirst();
     order(null);

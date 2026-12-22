@@ -344,6 +344,7 @@ public class ApplyService {
     rejections.addAll(processRuleChangesWithOpenRecords(diff, openRecords));
     rejections.addAll(oldRuleRejections(model, running, diff));
     rejections.addAll(dropDependencyRejections(model, diff));
+    rejections.addAll(unjudgedRules(model, running, diff));
     List<Violation> violations = List.of();
     List<String> statements = List.of();
     if (rejections.isEmpty()) {
@@ -552,6 +553,7 @@ public class ApplyService {
     List<String> processRejections = new ArrayList<>();
     processRejections.addAll(processRuleChangesWithOpenRecords(diff, openRecords(running, diff)));
     processRejections.addAll(oldRuleRejections(model, running, diff));
+    processRejections.addAll(unjudgedRules(model, running, diff));
     if (!processRejections.isEmpty()) {
       throw new InvalidStateException(String.join("; ", processRejections));
     }
@@ -1714,6 +1716,87 @@ public class ApplyService {
     ordered.add(name);
   }
 
+  // The change works the field out for the records that exist.
+  private static boolean worksOut(Model model, ModelDiff.Change change) {
+    return "CHANGE_FORMULA".equals(change.kind())
+        || "CHANGE_ROLLUP".equals(change.kind())
+        || "ADD_FIELD".equals(change.kind()) && addsCalculated(model, change);
+  }
+
+  // Rows are judged before the change runs, so a rule that reads a value the change only works out
+  // afterwards cannot be judged: it is applied after the calculation.
+  private List<String> unjudgedRules(Model model, Running running, ModelDiff diff) {
+    List<String> rejections = new ArrayList<>();
+    if (running == null) {
+      return rejections;
+    }
+    Set<String> anew = workedOutAnew(model, diff);
+    for (ModelDiff.RowCheck check : diff.checks) {
+      Model.Field field = model.entities().get(check.entity()).fields().get(check.field());
+      List<String> read = new ArrayList<>();
+      if (check.rule() == ModelDiff.Rule.REQUIRED_WHEN) {
+        read.addAll(field.requiredWhen().fields());
+      } else if (check.rule() == ModelDiff.Rule.VALID_WHEN) {
+        read.addAll(field.validWhen().fields());
+        read.add(check.field());
+      }
+      List<String> late =
+          read.stream()
+              .distinct()
+              .filter(name -> anew.contains(check.entity() + "." + name))
+              .toList();
+      if (!late.isEmpty() && holdsRows(running.model(), check.entity())) {
+        rejections.add(
+            "The rule on "
+                + check.entity()
+                + "."
+                + check.field()
+                + " reads "
+                + String.join(", ", late)
+                + ", which this change works out for the records that exist: apply the calculation"
+                + " first and the rule after it");
+      }
+    }
+    return rejections;
+  }
+
+  // The fields, as entity.field, whose value the change works out: those added or changed, and the
+  // formulas and totals that read one of them.
+  private static Set<String> workedOutAnew(Model model, ModelDiff diff) {
+    Set<String> anew = new java.util.LinkedHashSet<>();
+    diff.changes.stream()
+        .filter(change -> worksOut(model, change))
+        .forEach(change -> anew.add(change.entity() + "." + change.field()));
+    boolean grew = !anew.isEmpty();
+    while (grew) {
+      grew = false;
+      for (Entity entity : model.entities().values()) {
+        for (Model.Field field : entity.fields().values()) {
+          boolean reads =
+              field.formula() != null
+                      && field.formula().fields().stream()
+                          .anyMatch(name -> anew.contains(entity.name() + "." + name))
+                  || field.rollup() != null
+                      && anew.contains(field.rollup().entity() + "." + field.rollup().field());
+          if (reads && anew.add(entity.name() + "." + field.name())) {
+            grew = true;
+          }
+        }
+      }
+    }
+    return anew;
+  }
+
+  private boolean holdsRows(Model running, String entity) {
+    return running.entities().containsKey(entity)
+        && Boolean.TRUE.equals(
+            jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM "
+                    + Sql.table(running, running.entities().get(entity))
+                    + ")",
+                Boolean.class));
+  }
+
   private static boolean addsCalculated(Model model, ModelDiff.Change change) {
     Entity entity = model.entities().get(change.entity());
     Model.Field field = entity == null ? null : entity.fields().get(change.field());
@@ -1913,11 +1996,7 @@ public class ApplyService {
             });
     // A calculated field added or changed gives the records that are not closed their value.
     diff.changes.stream()
-        .filter(
-            change ->
-                "CHANGE_FORMULA".equals(change.kind())
-                    || "CHANGE_ROLLUP".equals(change.kind())
-                    || "ADD_FIELD".equals(change.kind()) && addsCalculated(model, change))
+        .filter(change -> worksOut(model, change))
         .map(ModelDiff.Change::entity)
         .collect(
             java.util.stream.Collectors.collectingAndThen(

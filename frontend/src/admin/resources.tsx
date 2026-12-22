@@ -67,8 +67,8 @@ import PrintButton from "./PrintButton";
 import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useParentClosed, useTotals } from "./lines";
-import { conditionFields, conditionMet, conditionText } from "./condition";
-import { addedUp, withCalculated } from "./formula";
+import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
+import { addedUp, copied, withCalculated } from "./formula";
 import { PersonField, PersonInput } from "./people";
 import { StatusChip } from "./StatusChip";
 import { hasDeadline, isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
@@ -318,18 +318,26 @@ function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "non
   return sections;
 }
 
+// A validator is handed the values of the whole form; an input of a line is judged on those of its line.
+function rowOf(given: Record<string, unknown>, source = ""): Record<string, unknown> {
+  return source
+    .split(".")
+    .slice(0, -1)
+    .reduce<Record<string, unknown>>((values, key) => (values?.[key] ?? {}) as Record<string, unknown>, given);
+}
+
 // The rules the API checks, so a form reports a problem before it sends the record.
 function rules(field: FieldMeta, fields: FieldMeta[]) {
   const checks: Validator[] = [];
   if (field.required) checks.push(required());
-  // A condition on a total of the lines is left to the API, which holds every line.
-  const totals = addedUp(fields);
-  const known = (condition: ProcessCondition) => !conditionFields(condition).some((name) => totals.has(name));
+  // A condition on a total of the lines or on a copy is left to the API, which holds every line and copies.
+  const unseen = new Set([...addedUp(fields), ...copied(fields)]);
+  const known = (condition: ProcessCondition) => !conditionFields(condition).some((name) => unseen.has(name));
   const when = field.requiredWhen;
-  if (when && known(when)) {
-    checks.push((value: unknown, given: Record<string, unknown>) => {
-      const all = withCalculated(given, fields);
-      return conditionMet(when, all) && (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0))
+  if (when) {
+    checks.push((value: unknown, given: Record<string, unknown>, props?: { finalSource?: string }) => {
+      const all = withCalculated(rowOf(given, props?.finalSource), fields);
+      return surelyMet(when, all, unseen) && (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0))
         ? t("Bắt buộc nhập khi {condition}", { condition: conditionText(when, fields) })
         : undefined;
     });
@@ -338,8 +346,8 @@ function rules(field: FieldMeta, fields: FieldMeta[]) {
   if (valid && known(valid)) {
     // A record in which a field the condition reads is empty is not judged, as the server does.
     const read = conditionFields(valid);
-    checks.push((value: unknown, given: Record<string, unknown>) => {
-      const all = withCalculated(given, fields);
+    checks.push((value: unknown, given: Record<string, unknown>, props?: { finalSource?: string }) => {
+      const all = withCalculated(rowOf(given, props?.finalSource), fields);
       return isEmptyValue(value) || read.some((name) => isEmptyValue(all[name])) || conditionMet(valid, all)
         ? undefined
         : t("Phải thỏa: {condition}", { condition: conditionText(valid, fields) });
@@ -434,7 +442,7 @@ function RequiredWhenInput({
     <FormDataConsumer>
       {({ formData, scopedFormData }) => {
         const values = scopedFormData ?? totals(formData);
-        const held = field.requiredWhen != null && conditionMet(field.requiredWhen, withCalculated(values, fields));
+        const held = field.requiredWhen != null && surelyMet(field.requiredWhen, withCalculated(values, fields), copied(fields));
         return build(field.required || held, scopedFormData);
       }}
     </FormDataConsumer>
