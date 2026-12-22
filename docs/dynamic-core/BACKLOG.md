@@ -12,7 +12,6 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 | Nâng Spring Boot lên dòng mới | Spring Boot 4.1 được hỗ trợ nguồn mở đến 2027-07-31, còn Dependabot chỉ mở bản vá, nên trước hạn đó nâng làm tay: đọc ghi chú phát hành rồi chạy các kiểm của `docs/04_operate/TESTING.md` | chưa có |
 | Agent soạn mô hình ngoài bản cài tại máy | Chưa kiểm claude.ai trên web, Agent khác ngoài Claude Code và client MCP mã mở, và bản cài có địa chỉ công khai | chưa có |
 | Cảnh báo Scorecard và huy hiệu | Tab Security có 2 cảnh báo của Scorecard chưa duyệt (CodeReview, Vulnerabilities); huy hiệu OpenSSF Best Practices mức passing còn ba tiêu chí khuyến nghị chưa đạt (`test_most`, `warnings_strict`, `dynamic_analysis`) | chưa có |
-| Lỗi của trường cha báo ở dòng con | `required_when` đọc tổng từ dòng thì lỗi trả về `_lines.<dòng>.create.0.<trường>`, biểu mẫu chỉ báo chung và không tô trường; ô tổng trống đến khi lưu nên điều kiện theo tổng không báo trước | #593 |
 | Báo cáo không nhóm theo trường người | `groupBy` chỉ nhận lựa chọn, đơn vị, boolean và ngày, nên không có tổng ngày nghỉ theo người nộp, số sự cố theo người báo hay người xử lý | #594 |
 | Tệp bắt buộc theo điều kiện | `required_when` không đặt được trên trường `file`; giấy khám chỉ khi nghỉ ốm không khai được, `require` của hành động đòi cho mọi loại | #595 |
 | Tài liệu in tiền | Số in không dấu phân cách, bảng dòng không có dòng tổng và không có số tiền bằng chữ | #596 |

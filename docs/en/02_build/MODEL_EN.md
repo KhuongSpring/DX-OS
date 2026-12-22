@@ -877,6 +877,9 @@ Create and change requests take lines in `_lines`:
 ```
 
 - Everything is written in one transaction: one bad line and nothing is written, and the problem names its place, such as `_lines.request_line.create.1.item`.
+- The parent record adds up its `rollup` totals once, after the last line.
+- `required_when` and `valid_when` that read a total, directly or through a `formula`, are judged on it, and the problem names the field of the parent.
+- The create and edit forms preview the totals as lines are typed; a total over a `copy` field changes only after the save.
 - The process starts after the lines and files are written.
 - Each line follows the access, rules and locking of its entity.
 - `update` and `delete` apply to a change only; a line not named stays as it is.

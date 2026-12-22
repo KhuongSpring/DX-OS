@@ -73,19 +73,30 @@ public class RecordWriter {
     Map<String, List<MultipartFile>> left = new LinkedHashMap<>(files);
     Map<String, List<MultipartFile>> own = take(entity, "", left);
     boolean changesRecord = fields.keySet().stream().anyMatch(name -> !"version".equals(name));
-    if (changesRecord || lines.isEmpty() && own.isEmpty()) {
-      data.update(model, entity, id, fields);
-    } else {
-      data.requireVersion(model, entity, id, fields);
-    }
-    data.oneEntry(
+    Runnable write =
         () -> {
-          own.forEach(
-              (field, uploads) ->
-                  uploads.forEach(upload -> attachments.add(model, entity, id, field, upload)));
-          lines.forEach((name, change) -> write(model, id, change, left));
-          return null;
-        });
+          if (changesRecord || lines.isEmpty() && own.isEmpty()) {
+            data.update(model, entity, id, fields);
+          } else {
+            data.requireVersion(model, entity, id, fields);
+          }
+          data.oneEntry(
+              () -> {
+                own.forEach(
+                    (field, uploads) ->
+                        uploads.forEach(
+                            upload -> attachments.add(model, entity, id, field, upload)));
+                lines.forEach((name, change) -> write(model, id, change, left));
+                return null;
+              });
+        };
+    if (lines.isEmpty()) {
+      write.run();
+    } else {
+      Map<Entity, List<Long>> held = new LinkedHashMap<>();
+      lines.values().forEach(change -> held.put(change.entity(), change.held()));
+      data.writeWithLines(model, entity, id, held, write);
+    }
     requireAllTaken(left);
     return data.get(model, entity, id);
   }
@@ -114,7 +125,17 @@ public class RecordWriter {
       Entity entity,
       List<Map<String, Object>> create,
       List<Map<String, Object>> update,
-      List<Long> delete) {}
+      List<Long> delete) {
+
+    // The lines that exist already.
+    List<Long> held() {
+      List<Long> ids = new ArrayList<>(delete);
+      for (int i = 0; i < update.size(); i++) {
+        ids.add(id(update.get(i).get("id"), LINES + "." + entity.name() + ".update." + i + ".id"));
+      }
+      return ids;
+    }
+  }
 
   private void write(
       Model model, long parent, Lines lines, Map<String, List<MultipartFile>> files) {

@@ -119,6 +119,9 @@ public class DataService {
   private final ProcessRules rules;
   // The record whose lines are being created with it, as entity#id.
   private final ThreadLocal<String> creating = new ThreadLocal<>();
+  // The record written together with its lines. It adds them up once, after the last one, and its
+  // conditions are judged on those totals.
+  private final ThreadLocal<String> gathering = new ThreadLocal<>();
   private final BookingGuard bookings;
   private final EventLog events;
   private final KeycloakAdminClient keycloak;
@@ -594,16 +597,11 @@ public class DataService {
     if (entity.ownerVia() != null) {
       refreshOwners(model, entity, row.get(entity.ownerVia()));
     }
-    // A new record that adds up its lines starts at 0, not empty, whether or not lines follow.
-    boolean addsUp = entity.fields().values().stream().anyMatch(field -> field.rollup() != null);
-    if (addsUp) {
-      refreshCalculated(model, entity, id);
-    }
     if (withRecord != null) {
       String outer = creating.get();
       creating.set(entity.name() + "#" + id);
       try {
-        withRecord.accept(id);
+        gather(entity, id, () -> withRecord.accept(id));
       } finally {
         if (outer == null) {
           creating.remove();
@@ -611,6 +609,11 @@ public class DataService {
           creating.set(outer);
         }
       }
+    }
+    // Added up and judged with every line in, also when it joins a record that is closed.
+    boolean addsUp = addsUp(entity);
+    if (addsUp) {
+      refreshCalculated(model, entity, id, true);
     }
     if (entity.process() != null) {
       process.start(model, entity, id, user.currentUserId());
@@ -624,6 +627,70 @@ public class DataService {
     events.record(model, entity, id, "created", null, (String) row.get("status"), null, null);
     lineEvent(model, entity, "added", row, null);
     return presentRecord(model, entity, row);
+  }
+
+  // Writes a record together with its lines, so that it is judged once, on the totals of all of
+  // them. held names the lines it changes or removes: they are locked before the record, as a
+  // change of one line alone locks them, and in one order, so two writes do not wait on each other.
+  public void writeWithLines(
+      Model model, Entity entity, long id, Map<Entity, List<Long>> held, Runnable write) {
+    held.entrySet().stream()
+        .filter(lines -> !lines.getValue().isEmpty())
+        .sorted(Comparator.comparing(lines -> lines.getKey().name()))
+        .forEach(lines -> lockLines(model, lines.getKey(), id, lines.getValue()));
+    if (!addsUp(entity)) {
+      write.run();
+      return;
+    }
+    gather(entity, id, write);
+    refreshCalculated(model, entity, id);
+  }
+
+  private void lockLines(Model model, Entity child, long owner, List<Long> ids) {
+    Access access = access(model, child);
+    requireRead(access);
+    requireWrite(access);
+    MapSqlParameterSource values = new MapSqlParameterSource("owner", owner).addValue("ids", ids);
+    String scope = scope(model, child, access.writes(), values);
+    jdbc.queryForList(
+        "SELECT id FROM "
+            + table(model, child)
+            + " WHERE id IN (:ids) AND "
+            + ident(child.ownerVia())
+            + " = :owner AND "
+            + scope
+            + " ORDER BY id FOR UPDATE",
+        values);
+  }
+
+  private void gather(Entity entity, long id, Runnable write) {
+    String outer = gathering.get();
+    gathering.set(entity.name() + "#" + id);
+    try {
+      write.run();
+    } finally {
+      if (outer == null) {
+        gathering.remove();
+      } else {
+        gathering.set(outer);
+      }
+    }
+  }
+
+  private static boolean addsUp(Entity entity) {
+    return entity.fields().values().stream().anyMatch(field -> field.rollup() != null);
+  }
+
+  // The fields added up from the lines, and the formulas that read them.
+  private static Set<String> fromLines(Entity entity) {
+    Set<String> names = new HashSet<>();
+    entity.fields().values().stream()
+        .filter(field -> field.rollup() != null)
+        .forEach(field -> names.add(field.name()));
+    RecordFormulas.calculated(entity).stream()
+        .filter(field -> !Collections.disjoint(field.formula().fields(), names))
+        .forEach(field -> names.add(field.name()));
+    return names;
   }
 
   @Transactional
@@ -741,7 +808,24 @@ public class DataService {
   // Passes when the caller reads the record and it is still at the version of the body.
   @Transactional
   public void requireVersion(Model model, Entity entity, long id, Map<String, Object> body) {
-    RecordPreconditions.check(entity.name(), baseVersion(body), get(model, entity, id));
+    Access access = access(model, entity);
+    requireRead(access);
+    MapSqlParameterSource values = new MapSqlParameterSource("id", id);
+    String scope = scope(model, entity, access.reads(), values);
+    // Locked, as a change of the record locks it: two saves of lines only would otherwise each hold
+    // it shared, for lines it does not add up, and wait on each other to add it up.
+    List<Map<String, Object>> rows =
+        jdbc.queryForList(
+            "SELECT version FROM "
+                + table(model, entity)
+                + " WHERE id = :id AND "
+                + scope
+                + " FOR NO KEY UPDATE",
+            values);
+    if (rows.isEmpty()) {
+      throw notFound(entity, id);
+    }
+    RecordPreconditions.check(entity.name(), baseVersion(body), rows.get(0));
   }
 
   // The names a trial gives to the file fields of an entity.
@@ -2384,6 +2468,11 @@ public class DataService {
             record.put(field.name(), copied);
           }
         }
+        if (field.rollup() != null) {
+          // No line yet; a line written with the record may copy this.
+          values.put(field.name(), java.math.BigDecimal.ZERO);
+          record.put(field.name(), java.math.BigDecimal.ZERO);
+        }
       }
       RecordFormulas.calculate(entity, record)
           .forEach(
@@ -2392,7 +2481,8 @@ public class DataService {
                   values.put(name, value);
                 }
               });
-      conditionalErrors(entity, record).forEach(errors::putIfAbsent);
+      // The totals are not known before the lines are written, so what reads them waits.
+      conditionalErrors(entity, record, fromLines(entity)).forEach(errors::putIfAbsent);
     }
     if (!errors.isEmpty()) {
       throw new ModelValidationException(errors);
@@ -2595,17 +2685,27 @@ public class DataService {
   // value, and the fields whose value breaks the condition they must meet; the record maps each
   // field to its value, null for none.
   private static Map<String, String> conditionalErrors(Entity entity, Map<String, Object> record) {
+    return conditionalErrors(entity, record, Set.of());
+  }
+
+  // A condition that reads a field in unknown is not judged.
+  private static Map<String, String> conditionalErrors(
+      Entity entity, Map<String, Object> record, Set<String> unknown) {
     Map<String, String> errors = new LinkedHashMap<>();
     for (Field field : entity.fields().values()) {
       Object value = record.get(field.name());
       boolean missing = isBlank(value);
       Condition condition = field.requiredWhen();
-      if (condition != null && missing && condition.test(record)) {
+      if (condition != null
+          && missing
+          && Collections.disjoint(condition.fields(), unknown)
+          && condition.test(record)) {
         errors.put(field.name(), "is required when " + condition.text());
       }
       Condition valid = field.validWhen();
       if (valid != null
           && !missing
+          && Collections.disjoint(valid.fields(), unknown)
           && valid.fields().stream().noneMatch(name -> isBlank(record.get(name)))
           && !valid.test(record)) {
         errors.put(field.name(), "must satisfy " + valid.text());
@@ -2663,7 +2763,8 @@ public class DataService {
       return;
     }
     for (Object ownerId : new java.util.LinkedHashSet<>(java.util.Arrays.asList(ownerIds))) {
-      if (ownerId != null) {
+      if (ownerId != null
+          && !(owner.name() + "#" + ((Number) ownerId).longValue()).equals(gathering.get())) {
         refreshCalculated(model, owner, ((Number) ownerId).longValue());
       }
     }
@@ -2672,6 +2773,11 @@ public class DataService {
   // The row is locked while it adds up, so two lines saved at once add up one after the other and
   // the second sees the first. The lock lets other lines refer to the row and be saved meanwhile.
   private void refreshCalculated(Model model, Entity entity, long id) {
+    refreshCalculated(model, entity, id, false);
+  }
+
+  // A record being created has no number to keep yet, so it adds up even under a closed owner.
+  private void refreshCalculated(Model model, Entity entity, long id, boolean created) {
     List<Map<String, Object>> rows =
         jdbc.queryForList(
             "SELECT "
@@ -2680,7 +2786,7 @@ public class DataService {
                 + table(model, entity)
                 + " WHERE id = :id FOR NO KEY UPDATE",
             new MapSqlParameterSource("id", id));
-    if (rows.isEmpty() || closed(model, entity, rows.get(0))) {
+    if (rows.isEmpty() || !created && closed(model, entity, rows.get(0))) {
       return;
     }
     Map<String, Object> held = rows.get(0);
@@ -2829,7 +2935,8 @@ public class DataService {
               }
             });
     Map<String, String> errors = conditionalErrors(entity, record);
-    if (!errors.isEmpty()) {
+    // A record written with its lines is judged once they are all in.
+    if (!errors.isEmpty() && !(entity.name() + "#" + id).equals(gathering.get())) {
       throw new ModelValidationException(errors);
     }
   }
