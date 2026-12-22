@@ -39,7 +39,7 @@ import {
   type UserPage,
 } from "./api";
 import { formatDateTime } from "../shell/format";
-import { modelTitle } from "../admin/types";
+import { modelTitles } from "../admin/types";
 import { t } from "../shell/t";
 import { unitNotice } from "./unitNotice";
 
@@ -47,7 +47,7 @@ const SIZE = 20;
 const HISTORY_SIZE = 20;
 
 const message = (error: unknown) => (error instanceof Error ? error.message : t("Không xử lý được"));
-const titleOf = (name: string, options: UserOptions) => modelTitle(name, options.models.find((m) => m.model === name)?.label);
+const titleOf = (name: string, options: UserOptions) => modelTitles(options.models.map((m) => ({ name: m.model, label: m.label })))(name);
 // What an audit record says was done, in words; an action that is not known shows its code.
 function describe(item: UserHistoryItem, options: UserOptions): string {
   const meta = item.metadata ?? {};
@@ -263,7 +263,7 @@ function UserDialog({
             {options.models.map((m) => (
               <Box key={m.model} sx={{ mt: 1.5 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                  {modelTitle(m.model, m.label)}
+                  {titleOf(m.model, options)}
                 </Typography>
                 <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
                   {m.roles.map((r) => {

@@ -4,6 +4,9 @@ import { json, queryString, request, requestFile } from "../shell/api";
 import type { AttachmentItem, Designation, EntityMeta, InboxItem, ModelMeta, Page, Person, PrintableDocument, RecordEvent, Waiting } from "./types";
 
 export const listModels = () => request<ModelMeta[]>("/meta/models");
+// Sent after the console changes what runs, so the menu and the screens read the models again.
+export const MODELS_CHANGED = "dxos:models-changed";
+export const modelsChanged = () => window.dispatchEvent(new Event(MODELS_CHANGED));
 // Every applied model, whether or not the caller holds a role of it; for administrators.
 export const countAppliedModels = () => request<unknown[]>("/models").then((models) => models.length);
 

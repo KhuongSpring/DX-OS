@@ -15,7 +15,8 @@ export function howCalculated(field: FieldMeta, fields: FieldMeta[], entities: R
   }
   if (field.rollup) {
     const [, operation, name, column] = field.rollup.match(/^(sum|count)\((\w+)(?:\.(\w+))?\)$/) ?? [];
-    const child = entities[name ?? ""];
+    // An entity may bear the name of a property every object has, so only the catalog itself is read.
+    const child: EntityMeta | undefined = Object.getOwnPropertyDescriptor(entities, name ?? "")?.value;
     if (!child) return operation === "count" ? t("Tự đếm số dòng") : t("Tự cộng từ các dòng");
     if (operation === "count") return t("Tự đếm số dòng {child}", { child: child.label });
     return t("Tự cộng {column} từ các dòng {child}", { column: labelOf(child.fields, column ?? "") ?? "", child: child.label });

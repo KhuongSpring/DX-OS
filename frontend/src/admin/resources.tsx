@@ -71,7 +71,7 @@ import { conditionFields, conditionMet, conditionText, surelyMet } from "./condi
 import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { PersonField, PersonInput } from "./people";
 import { StatusChip } from "./StatusChip";
-import { hasDeadline, isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
+import { hasDeadline, isCalculated, isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -660,7 +660,7 @@ const SAVE_ONLY = (
 const FORM_PAGE = { width: "100%", maxWidth: 760, mx: "auto", pt: 1 };
 
 // The screens of one entity, built from its metadata.
-export function screens(model: ModelMeta, entity: EntityMeta) {
+export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const catalog: Catalog = {
     model: model.name,
     units: Object.fromEntries(model.units.map((unit) => [unit.name, unit.label])),
@@ -847,7 +847,7 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
     const [view] = useStore<"list" | "board">(viewKey, "list");
     return (
       <Box sx={{ pt: 1 }}>
-        <PageHeader title={entity.label} subtitle={modelTitle(model.name, model.label)} actions={entity.canWrite ? <CreateButton variant="contained" /> : undefined} />
+        <PageHeader title={entity.label} subtitle={title} actions={entity.canWrite ? <CreateButton variant="contained" /> : undefined} />
         {retiredNote}
         <List
           filters={view === "board" && entity.hasProcess ? undefined : filters}

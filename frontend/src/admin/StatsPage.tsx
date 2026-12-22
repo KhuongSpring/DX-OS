@@ -14,7 +14,7 @@ import { formatDateTime, formatDuration } from "../shell/format";
 import { getStats, type EntityStats } from "./api";
 import ReportPanel from "./ReportPanel";
 import { TONES } from "./StatusChip";
-import { hasDeadline, modelTitle, resourceName, splitResource, statsTargets, type ModelMeta } from "./types";
+import { hasDeadline, modelTitles, resourceName, splitResource, statsTargets, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
 type Filter = Record<string, string>;
@@ -175,7 +175,7 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
             <TextField select size="small" margin="none" label={t("Loại hồ sơ")} value={resource} sx={{ width: 280, maxWidth: "100%" }} onChange={(event) => navigate(`/stats/${event.target.value}`, { replace: true })}>
               {targets.map((target) => (
                 <MenuItem key={resourceName(target.model, target.entity.name)} value={resourceName(target.model, target.entity.name)}>
-                  {target.entity.label} · {modelTitle(target.model, models.find((candidate) => candidate.name === target.model)?.label)}
+                  {target.entity.label} · {modelTitles(models)(target.model)}
                 </MenuItem>
               ))}
             </TextField>

@@ -38,7 +38,9 @@ entities:
     process: {family: approval, handler: KEEPER}
 ```
 
-`label` ở đầu tệp là tên người dùng đọc trên menu, Hộp việc, thống kê, danh sách mô hình và màn gán vai; không khai thì các nơi đó ghi theo `name`.
+`label` ở đầu tệp là tên người dùng đọc trên menu, Hộp việc, thống kê, danh sách mô hình và màn gán vai; không khai thì các nơi đó ghi theo `name`, gạch dưới thành dấu cách và viết hoa chữ đầu.
+Hai mô hình trùng tiêu đề thì hiện kèm `name` để phân biệt.
+`label` phải là chữ: số, `true` hay `null` viết không có dấu ngoặc kép bị từ chối.
 
 Các mẫu dùng được nằm ở [`templates/`](../../backend/dx-engine/src/main/resources/templates) và hiện ở trang Mẫu có sẵn của bảng điều khiển.
 

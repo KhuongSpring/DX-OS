@@ -513,7 +513,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
             fullWidth
             label={t("Nhãn mô hình")}
             value={text(value.label)}
-            helperText={t("Tên hiện trên menu và thống kê; để trống thì dùng tên mô hình")}
+            helperText={t("Tên hiện trên menu và thống kê; để trống thì dùng nhãn của mẫu đang mở rộng, không có thì dùng tên mô hình")}
             sx={DENSE}
             onChange={(event) => setModelLabel(event.target.value)}
           />

@@ -238,6 +238,18 @@ export function splitResource(resource: string): { model: string; entity: string
 // The label of a model, or its name made readable when it has none.
 export const modelTitle = (name: string, label?: string | null) => label || name.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
 
+// The titles of models listed together: two that read the same also show their names.
+export function modelTitles(models: { name: string; label?: string | null }[]) {
+  const titles = new Map(models.map((model) => [model.name, modelTitle(model.name, model.label)]));
+  const read = (title: string) => title.toLocaleLowerCase("vi");
+  const times = new Map<string, number>();
+  for (const title of titles.values()) times.set(read(title), (times.get(read(title)) ?? 0) + 1);
+  return (name: string) => {
+    const title = titles.get(name) ?? modelTitle(name);
+    return (times.get(read(title)) ?? 0) > 1 ? `${title} (${name})` : title;
+  };
+}
+
 // The entities a person can see counts of: those with a process that they may read.
 export const statsTargets = (models: ModelMeta[]) =>
   models.flatMap((model) => model.entities.filter((entity) => entity.canRead && entity.hasProcess).map((entity) => ({ model: model.name, entity })));

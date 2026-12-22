@@ -205,7 +205,9 @@ public final class ModelParser {
     if (node == null) {
       return null;
     }
-    if (node instanceof ScalarNode scalar && !scalar.getValue().isBlank()) {
+    if (node instanceof ScalarNode scalar
+        && Tag.STR.equals(scalar.getTag())
+        && !scalar.getValue().isBlank()) {
       return scalar.getValue().strip();
     }
     problem(node, "label is a text");

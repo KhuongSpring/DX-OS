@@ -38,7 +38,9 @@ entities:
     process: {family: approval, handler: KEEPER}
 ```
 
-`label` at the top of the file is the name people read in the menu, the inbox, the statistics, the model list and the role screen; without it those places show `name`.
+`label` at the top of the file is the name people read in the menu, the inbox, the statistics, the model list and the role screen; without it those places show `name`, with spaces for underscores and a capital first letter.
+Two models whose titles read the same show their `name` too.
+`label` must be text: an unquoted number, `true` or `null` is refused.
 
 The templates you can use are in [`templates/`](https://github.com/KhuongSpring/DX-OS/tree/main/backend/dx-engine/src/main/resources/templates) and show on the Templates page of the control panel.
 

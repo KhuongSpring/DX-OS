@@ -53,7 +53,7 @@ import { FAMILY_LABEL, RUN_STATUS, STEP_KIND, label, summarize, type ModelSummar
 import PlanPanel from "./PlanPanel";
 import { ALL, ProjectFilter, ProjectSelect, inFilter } from "./ProjectFilter";
 import { useAddress, useAddressSearch } from "../shell/back";
-import { modelTitle } from "../admin/types";
+import { modelTitles } from "../admin/types";
 import { t } from "../shell/t";
 
 interface Props {
@@ -98,6 +98,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
   const [projects, setProjects] = useState<Project[]>([]);
   const [params, change] = useAddress();
   const filter = params.get("project") ?? ALL;
+  const titleOf = modelTitles((models ?? []).map((model) => ({ name: model.model, label: model.label })));
   const setFilter = (next: string) => change({ project: next === ALL ? null : next });
   const [words, setWords] = useAddressSearch("q");
   const onlyTroubled = params.get("troubled") === "1";
@@ -212,9 +213,9 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
   const shown = models
     .filter((model) => inFilter(filter, model.project))
     .filter((model) => !onlyTroubled || troubled(model))
-    .filter((model) => !wanted || plain([model.model, modelTitle(model.model, model.label), ...(summaries[model.model]?.entities ?? []).map((entity) => entity.label)].join(" ")).includes(wanted))
+    .filter((model) => !wanted || plain([model.model, titleOf(model.model), ...(summaries[model.model]?.entities ?? []).map((entity) => entity.label)].join(" ")).includes(wanted))
     .sort((a, b) => {
-      if (order === "name") return modelTitle(a.model, a.label).localeCompare(modelTitle(b.model, b.label), "vi");
+      if (order === "name") return titleOf(a.model).localeCompare(titleOf(b.model), "vi");
       if (order === "entities") return size(b) - size(a) || a.model.localeCompare(b.model);
       const newer = Date.parse(b.applied_at) - Date.parse(a.applied_at);
       return order === "oldest" ? -newer : newer;
@@ -257,7 +258,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
             <Card key={model.model} sx={{ p: 2.5, display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
                 <Typography variant="h6" noWrap>
-                  {modelTitle(model.model, model.label)}
+                  {titleOf(model.model)}
                 </Typography>
                 <Box sx={{ display: "flex", gap: 0.75 }}>
                   {model.leftOut && <Chip size="small" color="error" label={t("Không chạy")} />}
@@ -361,7 +362,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       </Box>
       {moving && (
         <Dialog open onClose={() => setMoving(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("Đổi dự án của {model}?", { model: modelTitle(moving.model.model, moving.model.label) })}</DialogTitle>
+          <DialogTitle>{t("Đổi dự án của {model}?", { model: titleOf(moving.model.model) })}</DialogTitle>
           <DialogContent>
             <Typography variant="body2">
               {t("Quản trị viên của dự án cũ không còn gán được vai của mô hình này, còn quản trị viên của dự án mới thì gán được cho thành viên của dự án mới. Các vai đã gán cho tài khoản vẫn giữ nguyên, kể cả với người không thuộc dự án mới.")}
@@ -383,7 +384,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       )}
       {retiring && (
         <Dialog open onClose={() => setRetiring(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("Ngừng dùng {model}?", { model: modelTitle(retiring.model, retiring.label) })}</DialogTitle>
+          <DialogTitle>{t("Ngừng dùng {model}?", { model: titleOf(retiring.model) })}</DialogTitle>
           <DialogContent>
             <Typography variant="body2">
               {t("Người dùng chỉ còn xem được, không tạo hay xử lý hồ sơ. Dữ liệu giữ nguyên, mở lại lúc nào cũng được.")}
@@ -407,7 +408,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       )}
       {removal && (
         <Dialog open onClose={() => setRemoval(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("Gỡ hẳn {model}?", { model: modelTitle(removal.model.model, removal.model.label) })}</DialogTitle>
+          <DialogTitle>{t("Gỡ hẳn {model}?", { model: titleOf(removal.model.model) })}</DialogTitle>
           <DialogContent>
             {removal.error && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -442,7 +443,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       )}
       {giveUp && (
         <Dialog open onClose={() => setGiveUp(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("Hủy bỏ lần áp dụng dở của {model}?", { model: modelTitle(giveUp.model, giveUp.label) })}</DialogTitle>
+          <DialogTitle>{t("Hủy bỏ lần áp dụng dở của {model}?", { model: titleOf(giveUp.model) })}</DialogTitle>
           <DialogContent>
             <Typography variant="body2">
               {giveUp.version > 0
@@ -463,7 +464,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
           </DialogActions>
         </Dialog>
       )}
-      {history && <HistoryDialog model={history} label={models.find((m) => m.model === history)?.label} hasVersion={(models.find((m) => m.model === history)?.version ?? 0) > 0} onClose={() => setHistory(null)} onChanged={onChanged} />}
+      {history && <HistoryDialog model={history} title={titleOf(history)} hasVersion={(models.find((m) => m.model === history)?.version ?? 0) > 0} onClose={() => setHistory(null)} onChanged={onChanged} />}
     </Box>
   );
 }
@@ -520,13 +521,13 @@ function RemovalSummary({ plan }: { plan: RemovalPlan }) {
 
 function HistoryDialog({
   model,
-  label: modelLabel,
+  title,
   hasVersion,
   onClose,
   onChanged,
 }: {
   model: string;
-  label?: string | null;
+  title: string;
   hasVersion: boolean;
   onClose: () => void;
   onChanged: (message: string) => void;
@@ -569,7 +570,7 @@ function HistoryDialog({
 
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{t("Lịch sử của {model}", { model: modelTitle(model, modelLabel) })}</DialogTitle>
+      <DialogTitle>{t("Lịch sử của {model}", { model: title })}</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error">{error}</Alert>}
         <Typography variant="subtitle2" sx={{ mt: 1, mb: 0.5 }}>
