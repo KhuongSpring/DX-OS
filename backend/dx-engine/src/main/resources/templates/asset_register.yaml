@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 format: 1
 name: assets
+label: Sổ tài sản
 roles:
   - name: CUSTODIAN
     description: Người giữ sổ tài sản

@@ -99,6 +99,9 @@ public final class ModelDiff {
         .filter(role -> !roles.contains(role.name()))
         .forEach(
             role -> diff.changes.add(new Change(Level.SAFE, "ADD_ROLE", null, null, role.name())));
+    if (running != null && !Objects.equals(running.label(), target.label())) {
+      diff.changes.add(new Change(Level.SAFE, "CHANGE_LABEL", null, null, target.label()));
+    }
     Set<String> units = new LinkedHashSet<>();
     if (running != null) {
       running.units().forEach(unit -> units.add(unit.name()));

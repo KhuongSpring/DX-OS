@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { type EntityMeta, isClosed, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
+import { type EntityMeta, isClosed, modelTitles, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
 
 describe("resource names", () => {
   it("joins the model and the entity with a hyphen and splits them back", () => {
@@ -41,5 +41,14 @@ describe("the rules of a record", () => {
     expect(isClosed(entity, { process_version: 1, status: "old_done" })).toBe(true);
     expect(isClosed(entity, { process_version: 3, status: "old_done" })).toBe(false);
     expect(isClosed(entity, { process_version: 3, status: "done" })).toBe(true);
+  });
+});
+
+describe("the titles of models listed together", () => {
+  it("adds the name only where two read the same, so a role is not given in the wrong one", () => {
+    const titleOf = modelTitles([{ name: "lab_a", label: "Mượn thiết bị" }, { name: "lab_b", label: "mượn Thiết bị" }, { name: "notes" }]);
+    expect(titleOf("lab_a")).toBe("Mượn thiết bị (lab_a)");
+    expect(titleOf("lab_b")).toBe("mượn Thiết bị (lab_b)");
+    expect(titleOf("notes")).toBe("Notes");
   });
 });

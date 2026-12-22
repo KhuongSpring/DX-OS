@@ -37,6 +37,7 @@ import {
   DENSE,
   Empty,
   FormGrid,
+  Wide,
   Group,
   GuideBox,
   NAME,
@@ -159,6 +160,12 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
   const warnings = issues.length - errors;
 
   const set = (changes: Rec) => onChange({ ...value, ...changes });
+  // A label typed for the first time is written under the name, not at the end of the file.
+  const setModelLabel = (label: string) => {
+    const entries = Object.entries(value).filter(([key]) => key !== "label");
+    entries.splice(entries.findIndex(([key]) => key === "name") + 1, 0, ["label", label]);
+    onChange(Object.fromEntries(entries));
+  };
   const setEntity = (key: string, changes: Rec) => set({ entities: { ...entities, [key]: compact({ ...rec(entities[key]), ...changes }) } });
   const ask = (what: string, uses: string[], remove: () => void) => (uses.length > 0 ? setRemoving({ what, uses, remove }) : remove());
 
@@ -500,7 +507,17 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
       <Group title={t("Thông tin chung")}>
         <FormGrid>
           <NameInput label={t("Tên mô hình")} value={text(value.name)} pattern={NAME} onCommit={(name) => set({ name })} help={t("Chữ thường, số, gạch dưới. Tên mới là một mô hình mới, không mang theo dữ liệu cũ")} />
-          <Box sx={{ gridColumn: { sm: "span 2" } }}>
+          <TextField
+            variant="outlined"
+            size="small"
+            fullWidth
+            label={t("Nhãn mô hình")}
+            value={text(value.label)}
+            helperText={t("Tên hiện trên menu và thống kê; để trống thì dùng nhãn của mẫu đang mở rộng, không có thì dùng tên mô hình")}
+            sx={DENSE}
+            onChange={(event) => setModelLabel(event.target.value)}
+          />
+          <Wide>
             <TextField
               variant="outlined"
               size="small"
@@ -512,7 +529,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
               sx={DENSE}
               onChange={(event) => set({ webhook: event.target.value })}
             />
-          </Box>
+          </Wide>
         </FormGrid>
       </Group>
     </>

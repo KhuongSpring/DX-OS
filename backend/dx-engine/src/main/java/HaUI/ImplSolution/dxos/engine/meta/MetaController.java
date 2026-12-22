@@ -98,8 +98,10 @@ public class MetaController {
 
   // held is true for a model that is being applied or needs reconciliation; it has no entities
   // then. retired is true for a model that can be read but not written.
+  // label is the name people read, null when the model gives none.
   public record ModelMeta(
       String name,
+      String label,
       List<Model.Unit> units,
       List<EntityMeta> entities,
       boolean held,
@@ -136,6 +138,7 @@ public class MetaController {
                       long version = registry.version(model.name());
                       return new ModelMeta(
                           model.name(),
+                          model.label(),
                           model.units(),
                           model.entities().values().stream()
                               .filter(entity -> data.access(model, entity).read())
@@ -155,7 +158,8 @@ public class MetaController {
         .forEach(
             model ->
                 models.add(
-                    new ModelMeta(model.name(), model.units(), List.of(), true, false, null)));
+                    new ModelMeta(
+                        model.name(), model.label(), model.units(), List.of(), true, false, null)));
     return ApiResponse.success(models);
   }
 

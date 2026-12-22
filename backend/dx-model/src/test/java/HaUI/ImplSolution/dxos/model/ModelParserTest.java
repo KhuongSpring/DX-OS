@@ -381,4 +381,12 @@ class ModelParserTest {
     assertTrue(stored.tolerated().isEmpty());
     assertThrows(ModelException.class, () -> ModelParser.parseStored("format: 1\nname: x\n"));
   }
+
+  @Test
+  void aModelLabelThatIsNotTextIsRefused() {
+    for (String value : List.of("null", "~", "true", "123")) {
+      assertFalse(problems("label: " + value + "\n" + MODEL).isEmpty(), value);
+    }
+    assertEquals("123", ModelParser.parse("label: '123'\n" + MODEL).label());
+  }
 }

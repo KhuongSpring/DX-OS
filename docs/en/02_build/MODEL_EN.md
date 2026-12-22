@@ -19,6 +19,7 @@ Shortened from [`equipment.yaml`](https://github.com/KhuongSpring/DX-OS/blob/mai
 ```yaml
 format: 1
 name: equipment
+label: Mượn thiết bị
 roles:
   - {name: BORROWER}
   - {name: KEEPER, staff: true}
@@ -36,6 +37,10 @@ entities:
     access: {BORROWER: own, KEEPER: all}
     process: {family: approval, handler: KEEPER}
 ```
+
+`label` at the top of the file is the name people read in the menu, the inbox, the statistics, the model list and the role screen; without it those places show `name`, with spaces for underscores and a capital first letter.
+Two models whose titles read the same show their `name` too.
+`label` must be text: an unquoted number, `true` or `null` is refused.
 
 The templates you can use are in [`templates/`](https://github.com/KhuongSpring/DX-OS/tree/main/backend/dx-engine/src/main/resources/templates) and show on the Templates page of the control panel.
 
@@ -81,6 +86,7 @@ entities:
 **Merge rules**
 
 - `name` is always written in the file; `format` may be left out, and if written it must equal the format of the template.
+- The `label` of the template carries over to the extending file; write `label` in the file for another name.
 - A mapping merges key by key; a key set to `null` removes the key of the template.
 - `roles` and `units` merge by `name`:
   - An entry with the same name merges key by key.
@@ -373,6 +379,8 @@ A field has one of the three keys, and does not go with `required`, `unique`, `d
 | `formula` | `number` | Worked out from other fields of the same record: `total: {type: number, formula: "round(qty * price, 0)"}` |
 | `rollup` | `number` | Adds up or counts the records of another entity that belong to this one: `sum(claim_line.amount)` or `count(claim_line)` |
 | `copy` | `text`, `number`, `date`, `datetime`, `boolean` | Copied once from the record a `reference` field points to: `price: {type: number, copy: "item.unit_price"}` |
+
+The form says how a box is calculated in the labels of the fields and entities.
 
 **The `formula`**
 

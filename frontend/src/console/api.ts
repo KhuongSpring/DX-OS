@@ -54,6 +54,8 @@ export interface Applied {
 
 export interface AppliedModel {
   model: string;
+  // Null when the model gives none, or while it is held.
+  label?: string | null;
   version: number;
   hash: string;
   applied_by: string;
@@ -379,7 +381,7 @@ export interface UserDetail {
 
 export interface UserOptions {
   // unitScoped: the role reaches only the rows of the units the person belongs to; units: the units the model declares.
-  models: { model: string; roles: { name: string; description: string; unitScoped: boolean }[]; units: string[] }[];
+  models: { model: string; label?: string | null; roles: { name: string; description: string; unitScoped: boolean }[]; units: string[] }[];
   units: { name: string; label: string }[];
 }
 
@@ -569,6 +571,7 @@ export interface EntityFacts {
 }
 
 export interface ModelFacts {
+  label?: string | null;
   roles: { name: string; description: string | null; staff: boolean }[];
   units: { name: string; label: string }[];
   entities: EntityFacts[];

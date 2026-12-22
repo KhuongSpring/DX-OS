@@ -68,10 +68,10 @@ import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useParentClosed, useTotals } from "./lines";
 import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
-import { addedUp, copied, withCalculated } from "./formula";
+import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { PersonField, PersonInput } from "./people";
 import { StatusChip } from "./StatusChip";
-import { hasDeadline, isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
+import { hasDeadline, isCalculated, isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -281,7 +281,7 @@ function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "non
         fileInput(field, entity.fields, entity.ui?.hints?.[field.name])
       ) : null
     ) : isCalculated(field) ? (
-      <CalculatedInput key={field.name} field={field} fields={entity.fields} hint={entity.ui?.hints?.[field.name]} />
+      <CalculatedInput key={field.name} field={field} fields={entity.fields} entities={catalog.entities} hint={entity.ui?.hints?.[field.name]} />
     ) : field.requiredWhen ? (
       <RequiredWhenInput
         key={field.name}
@@ -387,7 +387,7 @@ function limitHint(field: FieldMeta, fields: FieldMeta[]): string | undefined {
 const isEmptyValue = (value: unknown) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
 // A calculated field is shown while the form is filled and is never sent: the server works the value out.
-function CalculatedInput({ field, fields, hint }: { field: FieldMeta; fields: FieldMeta[]; hint?: string }) {
+function CalculatedInput({ field, fields, entities, hint }: { field: FieldMeta; fields: FieldMeta[]; entities: Catalog["entities"]; hint?: string }) {
   const totals = useTotals(fields);
   return (
     <FormDataConsumer>
@@ -395,11 +395,7 @@ function CalculatedInput({ field, fields, hint }: { field: FieldMeta; fields: Fi
         const record = scopedFormData ?? totals(formData);
         // A formula and a total of the lines are shown as they are worked out while the form is filled; a copy is what the record holds.
         const value = field.formula ? (withCalculated(record ?? {}, fields)[field.name] ?? null) : (record?.[field.name] ?? null);
-        const how = field.formula
-          ? t("Tự tính: {formula}", { formula: field.formula })
-          : field.rollup
-            ? t("Tự cộng từ các dòng: {rollup}", { rollup: field.rollup })
-            : t("Chép từ {copy} khi nộp", { copy: field.copy ?? "" });
+        const how = howCalculated(field, fields, entities);
         return (
           <MuiTextField
             label={field.label}
@@ -664,7 +660,7 @@ const SAVE_ONLY = (
 const FORM_PAGE = { width: "100%", maxWidth: 760, mx: "auto", pt: 1 };
 
 // The screens of one entity, built from its metadata.
-export function screens(model: ModelMeta, entity: EntityMeta) {
+export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const catalog: Catalog = {
     model: model.name,
     units: Object.fromEntries(model.units.map((unit) => [unit.name, unit.label])),
@@ -851,7 +847,7 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
     const [view] = useStore<"list" | "board">(viewKey, "list");
     return (
       <Box sx={{ pt: 1 }}>
-        <PageHeader title={entity.label} subtitle={modelTitle(model.name)} actions={entity.canWrite ? <CreateButton variant="contained" /> : undefined} />
+        <PageHeader title={entity.label} subtitle={title} actions={entity.canWrite ? <CreateButton variant="contained" /> : undefined} />
         {retiredNote}
         <List
           filters={view === "board" && entity.hasProcess ? undefined : filters}

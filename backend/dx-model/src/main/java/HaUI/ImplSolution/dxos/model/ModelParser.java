@@ -154,13 +154,16 @@ public final class ModelParser {
     tolerated.addAll(repeated);
     Map<String, Node> keys =
         mapping(
-            top, Set.of("format", "name", "webhook", "roles", "units", "calendars", "entities"));
+            top,
+            Set.of(
+                "format", "name", "label", "webhook", "roles", "units", "calendars", "entities"));
 
     int format = readFormat(top, keys.get("format"));
     String name = readName(top, keys.get("name"), "model name");
     if (name != null && name.startsWith(Model.TRIAL_PREFIX)) {
       problem(keys.get("name"), "model name must not start with " + Model.TRIAL_PREFIX);
     }
+    String label = readModelLabel(keys.get("label"));
     String webhook =
         keys.get("webhook") == null ? null : readName(top, keys.get("webhook"), "webhook");
     List<Role> roles = readRoles(top, keys.get("roles"));
@@ -195,7 +198,20 @@ public final class ModelParser {
       return null;
     }
     return new Model(
-        format, name, webhook, List.copyOf(roles), List.copyOf(units), calendars, entities);
+        format, name, webhook, List.copyOf(roles), List.copyOf(units), calendars, entities, label);
+  }
+
+  private String readModelLabel(Node node) {
+    if (node == null) {
+      return null;
+    }
+    if (node instanceof ScalarNode scalar
+        && Tag.STR.equals(scalar.getTag())
+        && !scalar.getValue().isBlank()) {
+      return scalar.getValue().strip();
+    }
+    problem(node, "label is a text");
+    return null;
   }
 
   private List<Unit> readUnits(Node node) {
