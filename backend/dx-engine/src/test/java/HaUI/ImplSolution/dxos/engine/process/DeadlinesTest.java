@@ -44,7 +44,8 @@ class DeadlinesTest {
   private static Timestamp dueNow(String process, Instant now) {
     Model model = ModelParser.parse(model(process));
     return new Deadlines(Clock.fixed(now, BusinessTime.ZONE))
-        .dueNow(model, model.entities().get("item").process());
+        .of(model, model.entities().get("item").process(), "submitted", name -> null, null)
+        .at();
   }
 
   @Test

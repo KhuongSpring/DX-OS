@@ -71,7 +71,7 @@ import { conditionFields, conditionMet, conditionText } from "./condition";
 import { evaluateFormula } from "./formula";
 import { PersonField, PersonInput } from "./people";
 import { StatusChip } from "./StatusChip";
-import { isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
+import { hasDeadline, isCalculated, isClosed, isEditLocked, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -508,7 +508,7 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
   const model = meta.name;
   if (!record) return null;
   const title = record[displayField(entity)] ?? `#${record.id}`;
-  const hasDeadline = entity.process?.deadlineSeconds != null;
+  const overdueShown = hasDeadline(entity.process);
   return (
     <Box>
       <Card sx={{ p: 2.5, mb: 2, display: "flex", gap: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
@@ -545,7 +545,7 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
               <Labeled label={t("Tạo lúc")}>
                 <DateField source="created_at" locales={intlLocale()} showTime options={DATE_OPTIONS} />
               </Labeled>
-              {hasDeadline && (
+              {overdueShown && (
                 <Labeled label={t("Hạn xử lý")}>
                   <DateField source="handle_by" locales={intlLocale()} showTime options={DATE_OPTIONS} emptyText="—" />
                 </Labeled>

@@ -670,14 +670,9 @@ public final class ModelDiff {
       changes.add(new Change(Level.SAFE, "CHANGE_BOOKING", entity.name(), null, null));
     }
     if (!Objects.equals(before.deadline(), after.deadline())
-        || before.deadlineInDays() != after.deadlineInDays()) {
-      changes.add(
-          new Change(
-              Level.SAFE,
-              "CHANGE_DEADLINE",
-              entity.name(),
-              null,
-              after.deadline() == null ? "none" : after.deadline().toString()));
+        || before.deadlineInDays() != after.deadlineInDays()
+        || !before.due().equals(after.due())) {
+      changes.add(new Change(Level.SAFE, "CHANGE_DEADLINE", entity.name(), null, describe(after)));
     }
     if (!Objects.equals(before.calendar(), after.calendar())
         || (after.calendar() != null
@@ -815,5 +810,18 @@ public final class ModelDiff {
     if (!removed.isEmpty()) {
       parts.add(what + " removed: " + String.join(", ", removed));
     }
+  }
+
+  // The deadline of a process in one line.
+  private static String describe(Model.Process process) {
+    List<String> parts = new ArrayList<>();
+    if (process.deadline() != null) {
+      parts.add(process.deadline().toString());
+    }
+    if (process.due().by() != null) {
+      parts.add("by " + process.due().by());
+    }
+    process.due().at().forEach((state, field) -> parts.add(state + " at " + field));
+    return parts.isEmpty() ? "none" : String.join(", ", parts);
   }
 }

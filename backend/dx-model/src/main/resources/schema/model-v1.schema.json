@@ -367,7 +367,30 @@
                   { "type": "array", "minItems": 1, "items": { "type": "string" } }
                 ]
               },
-              "deadline": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
+              "deadline": {
+                "anyOf": [
+                  { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
+                  {
+                    "type": "object",
+                    "required": ["by", "values", "otherwise"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "by": { "type": "string" },
+                      "values": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" }
+                      },
+                      "otherwise": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" }
+                    }
+                  }
+                ]
+              },
+              "due_at": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": { "type": "string" }
+              },
               "calendar": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
               "escalate": {
                 "type": "array",

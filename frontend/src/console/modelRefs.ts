@@ -143,6 +143,9 @@ export function renameFieldIn(entity: Rec, from: string, to: string, family: Fam
     const process = { ...rec(entity.process) };
     const booking = rec(process.booking);
     if (Object.keys(booking).length > 0) process.booking = Object.fromEntries(Object.entries(booking).map(([key, value]) => [key, swap(value, from, to)]));
+    if (rec(process.deadline).by === from) process.deadline = { ...rec(process.deadline), by: to };
+    const dueAt = rec(process.due_at);
+    if (Object.keys(dueAt).length > 0) process.due_at = Object.fromEntries(Object.entries(dueAt).map(([state, field]) => [state, swap(field, from, to)]));
     const after = rec(process.after);
     if (Object.keys(after).length > 0) {
       process.after = Object.fromEntries(

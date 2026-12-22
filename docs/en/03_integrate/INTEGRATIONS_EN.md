@@ -94,6 +94,7 @@ Both:
 - A record whose deadline is longer than `DXOS_DUE_SOON_BEFORE` (`24h` by default, `0` to switch off) gets one `due_soon` row when that much time is left before the deadline, exactly once for each deadline.
 - A deadline no longer than this interval has no `due_soon` row.
 - This interval is compared with the declared `deadline`, even when the workflow has a working calendar, and counts in ordinary hours from the deadline of the record.
+- With a deadline by choice field or `due_at`, this interval is compared with the time the record was given, from entering the state to its deadline.
 - A workflow that declares `escalate` gives an overdue record further `escalated` rows, one for each level that falls due or each repeated reminder, with `level` (the level, from 1) and `round` (the reminder, from 0) in the message.
 - An `escalated` row does not change the status of the record, and the other fields of the message have the same form as for any other history row.
 

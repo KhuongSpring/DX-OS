@@ -487,8 +487,9 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 | `handler` | Vai xử lý, hoặc danh sách vai như `[MANAGER, SELLER]`; ai giữ một trong các vai đó thì xử lý được |
 | `editable_in` | Trạng thái (một hoặc danh sách) mà người nộp được sửa hồ sơ và dòng của hồ sơ; chi tiết ở mục `editable_in` bên dưới |
 | `family` | Họ mẫu để bắt đầu: `approval`, `work_item` hoặc `reservation`; bỏ trống thì tự khai báo đủ `states` và `actions` |
-| `deadline` | Hạn xử lý tùy chọn: một số kèm `m` (phút), `h` (giờ) hoặc `d` (ngày), ví dụ `72h`; thêm `calendar` để đếm theo [lịch làm việc](#lịch-làm-việc) |
-| `escalate` | Danh sách tối đa 5 mức leo thang, tính từ lúc hồ sơ quá `deadline` (nên quy trình phải khai `deadline`) |
+| `deadline` | Hạn xử lý tùy chọn: một số kèm `m` (phút), `h` (giờ) hoặc `d` (ngày), ví dụ `72h`; thêm `calendar` để đếm theo [lịch làm việc](#lịch-làm-việc); có thể [khác nhau giữa các hồ sơ](#hạn-theo-giá-trị-và-theo-giờ) |
+| `due_at` | Trường `datetime` làm hạn ở một trạng thái chờ xử lý, ví dụ `{in_use: ends_at}` |
+| `escalate` | Danh sách tối đa 5 mức leo thang, tính từ lúc hồ sơ quá `deadline` (nên quy trình phải khai `deadline` hoặc `due_at`) |
 | `states`, `actions` | Các trạng thái và hành động tự khai hoặc ghi đè lên họ mẫu; người nộp rút lại hồ sơ bằng hành động `withdraw: {from: [...]}` |
 | `allow_self_decision` | `true` để người tạo hồ sơ được tự quyết định |
 
@@ -669,6 +670,41 @@ reject: {by_field: manager, needs_note: true}
 - Trạng thái chỉ luật cũ có vẫn hiện đúng tên, và hồ sơ ở đó vẫn xử lý được.
 - Metadata của thực thể (`GET /api/v1/meta/models/{model}/entities/{entity}`) trả `processVersion` cho hồ sơ mới, luật hiện tại ở `process`, và `processVersions` cho luật của các phiên bản cũ hơn còn hồ sơ tham chiếu.
 
+### Hạn theo giá trị và theo giờ
+
+`deadline` nhận thêm dạng theo một trường lựa chọn:
+
+```yaml
+process:
+  family: work_item
+  handler: TECH
+  deadline: {by: priority, values: {high: 4h, low: 3d}, otherwise: 1d}
+```
+
+| Khóa | Nghĩa |
+|---|---|
+| `by` | Trường `choice` một giá trị của loại hồ sơ |
+| `values` | Hạn cho từng lựa chọn của trường đó |
+| `otherwise` | Bắt buộc; dùng khi trường trống hoặc giá trị không có trong `values` |
+
+`due_at` nêu cho một trạng thái chờ xử lý trường `datetime` làm hạn, thay `deadline` ở trạng thái đó:
+
+```yaml
+process:
+  family: reservation
+  handler: MANAGER
+  deadline: 1d
+  due_at: {in_use: ends_at}
+  booking: {resource: room, starts: starts_at, ends: ends_at}
+```
+
+- Trường `due_at` trống thì trạng thái đó đếm theo `deadline`; không khai `deadline` thì không có hạn.
+- Giờ lấy từ trường giữ nguyên, lịch làm việc chỉ đếm cho khoảng thời gian.
+- Sửa trường quyết định hạn khi hồ sơ đang chờ thì hạn tính lại, đếm từ lúc hồ sơ vào trạng thái.
+- Bật lại mô hình đã ngừng dùng không dời hạn lấy từ trường.
+- Còn hồ sơ mở chạy quy tắc cũ thì trường quyết định hạn của quy tắc đó chưa xóa hay đổi tên được.
+- Quá hạn, sắp đến hạn và leo thang dùng hạn này; `escalate` chỉ cần một trong `deadline` hoặc `due_at`.
+
 ### Lịch làm việc
 
 `calendars` ở đầu tệp khai các lịch làm việc; một quy trình có `deadline` chọn một lịch bằng `calendar: <tên>`.
@@ -697,7 +733,7 @@ entities:
 - `deadline` tính bằng `m` hoặc `h` chỉ đếm qua giờ làm.
 - `deadline` tính bằng `d` là chừng đó ngày làm, rơi đúng giờ trong ngày của lúc bắt đầu.
 - Hồ sơ bắt đầu chờ ngoài giờ làm thì tính từ lần mở cửa kế tiếp: chiều thứ Sáu 16:00 với hạn `1d` kết thúc 16:00 thứ Hai.
-- Hạn của hồ sơ (`handle_by`) tính một lần lúc hồ sơ vào trạng thái chờ xử lý, nên đổi lịch không dời hạn của hồ sơ đã có.
+- Hạn của hồ sơ (`handle_by`) tính lúc hồ sơ vào trạng thái chờ xử lý, và chỉ tính lại khi trường quyết định hạn đổi, nên đổi lịch không dời hạn của hồ sơ đã có.
 - `due_soon` và `escalate` vẫn tính theo giờ thường từ hạn đó, nên một thông báo có thể rơi vào ngày nghỉ.
 
 **Đổi lịch**
