@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 format: 1
 name: support
+label: Hỗ trợ kỹ thuật
 roles:
   - name: REQUESTER
     description: Người gửi yêu cầu hỗ trợ

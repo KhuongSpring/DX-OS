@@ -127,7 +127,7 @@ const MENU_HEADING = { background: "transparent", lineHeight: "32px", mt: 1, fon
 const OPEN_MODELS = 4;
 
 // The entries of one model, which a person can close to keep a long menu short.
-function ModelSection({ model, many, children }: { model: string; many: number; children: ReactNode }) {
+function ModelSection({ model, label, many, children }: { model: string; label?: string | null; many: number; children: ReactNode }) {
   const { pathname } = useLocation();
   const [chosen, setChosen] = useStore<boolean | null>(`dxos.menu.${model}`, null);
   const here = pathname.includes(`/${model}-`);
@@ -138,7 +138,7 @@ function ModelSection({ model, many, children }: { model: string; many: number; 
     <Box>
       <ListSubheader disableSticky disableGutters sx={MENU_HEADING}>
         <ButtonBase onClick={() => setChosen(!open)} aria-expanded={open} sx={{ width: "100%", justifyContent: "space-between", px: 2, font: "inherit", letterSpacing: "inherit", textTransform: "inherit", textAlign: "left" }}>
-          {modelTitle(model)}
+          <Box component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>{modelTitle(model, label)}</Box>
           {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
         </ButtonBase>
       </ListSubheader>
@@ -234,7 +234,7 @@ const makeMenu = (models: ModelMeta[], assistantEnabled: boolean) =>
               </Box>
             ));
             return models.length > 1 ? (
-              <ModelSection key={model.name} model={model.name} many={shown.length}>{items}</ModelSection>
+              <ModelSection key={model.name} model={model.name} label={model.label} many={shown.length}>{items}</ModelSection>
             ) : (
               <Box key={model.name}>{items}</Box>
             );

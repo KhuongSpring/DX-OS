@@ -158,7 +158,7 @@ export default function InboxPage({ models }: { models: ModelMeta[] }) {
   const names = useNames((items ?? []).flatMap((item) => (item.assignee ? [item.assignee] : [])));
   const assigneeOf = (item: InboxItem) => (item.assignee ? (names[item.assignee] ?? item.assignee) : t("Chưa có người nhận"));
   // Which record it is: its kind, its number and, with several models, the model.
-  const aboutOf = (item: InboxItem) => [`${item.entityLabel} #${item.id}`, ...(models.length > 1 ? [modelTitle(item.model)] : [])].join(" · ");
+  const aboutOf = (item: InboxItem) => [`${item.entityLabel} #${item.id}`, ...(models.length > 1 ? [modelTitle(item.model, models.find((model) => model.name === item.model)?.label)] : [])].join(" · ");
   const entityOf = (item: InboxItem) =>
     models.find((model) => model.name === item.model)?.entities.find((entity) => entity.name === item.entity);
   const declared = models.filter((model) => !model.held).flatMap((model) => model.entities.filter((entity) => entity.canWrite)

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 format: 1
 name: equipment
+label: Mượn thiết bị
 roles:
   - name: BORROWER
     description: Người mượn thiết bị

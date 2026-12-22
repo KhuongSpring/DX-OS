@@ -397,6 +397,14 @@ class ModelDiffTest {
   }
 
   @Test
+  void aChangedModelLabelIsASafeChangeOfItsOwn() {
+    ModelDiff diff = diff("label: Old\n" + fields(FIELDS), "label: New\n" + fields(FIELDS));
+
+    assertEquals(List.of("CHANGE_LABEL"), kinds(diff));
+    assertEquals(Level.SAFE, change(diff, "CHANGE_LABEL").level());
+  }
+
+  @Test
   void aLabelOrADefaultIsSafe() {
     ModelDiff diff =
         diff(

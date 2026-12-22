@@ -24,7 +24,9 @@ public record Model(
     List<Role> roles,
     List<Unit> units,
     Map<String, Calendar> calendars,
-    Map<String, Entity> entities) {
+    Map<String, Entity> entities,
+    // The name people read on the screens, null when the model gives none.
+    String label) {
 
   // The days of the week a calendar works, the working hours of each of those days and the dates
   // that are off. An end of 24:00 is stored as midnight.
@@ -589,7 +591,7 @@ public record Model(
 
   // The same model under another name, the webhook target left out.
   public Model renamed(String newName) {
-    return new Model(format, newName, null, roles, units, calendars, entities);
+    return new Model(format, newName, null, roles, units, calendars, entities, label);
   }
 
   // Name of the PostgreSQL schema that holds the tables of this model.

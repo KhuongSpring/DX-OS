@@ -19,6 +19,7 @@ Rút gọn từ [`equipment.yaml`](../../backend/dx-engine/src/main/resources/te
 ```yaml
 format: 1
 name: equipment
+label: Mượn thiết bị
 roles:
   - {name: BORROWER}
   - {name: KEEPER, staff: true}
@@ -36,6 +37,8 @@ entities:
     access: {BORROWER: own, KEEPER: all}
     process: {family: approval, handler: KEEPER}
 ```
+
+`label` ở đầu tệp là tên người dùng đọc trên menu, Hộp việc, thống kê, danh sách mô hình và màn gán vai; không khai thì các nơi đó ghi theo `name`.
 
 Các mẫu dùng được nằm ở [`templates/`](../../backend/dx-engine/src/main/resources/templates) và hiện ở trang Mẫu có sẵn của bảng điều khiển.
 
@@ -81,6 +84,7 @@ entities:
 **Quy tắc ghép**
 
 - `name` luôn ghi trong tệp; `format` bỏ trống được, nếu ghi thì phải bằng format của mẫu.
+- `label` của mẫu đi theo sang tệp mở rộng; ghi `label` trong tệp để đặt tên khác.
 - Mapping ghép từng khóa; khóa đặt `null` xóa khóa của mẫu.
 - `roles` và `units` ghép theo `name`:
   - Mục cùng tên ghép từng khóa.
@@ -373,6 +377,8 @@ Một trường chỉ có một trong ba khóa, và không đi cùng `required`,
 | `formula` | `number` | Tính từ các trường khác của cùng hồ sơ: `total: {type: number, formula: "round(qty * price, 0)"}` |
 | `rollup` | `number` | Cộng hoặc đếm các hồ sơ con của loại hồ sơ khác: `sum(claim_line.amount)` hoặc `count(claim_line)` |
 | `copy` | `text`, `number`, `date`, `datetime`, `boolean` | Chép một lần từ hồ sơ mà một trường `reference` trỏ tới: `price: {type: number, copy: "item.unit_price"}` |
+
+Biểu mẫu ghi cách một ô được tính bằng nhãn của trường và loại hồ sơ.
 
 **Công thức `formula`**
 

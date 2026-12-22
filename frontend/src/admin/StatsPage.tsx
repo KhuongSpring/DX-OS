@@ -175,7 +175,7 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
             <TextField select size="small" margin="none" label={t("Loại hồ sơ")} value={resource} sx={{ width: 280, maxWidth: "100%" }} onChange={(event) => navigate(`/stats/${event.target.value}`, { replace: true })}>
               {targets.map((target) => (
                 <MenuItem key={resourceName(target.model, target.entity.name)} value={resourceName(target.model, target.entity.name)}>
-                  {target.entity.label} · {modelTitle(target.model)}
+                  {target.entity.label} · {modelTitle(target.model, models.find((candidate) => candidate.name === target.model)?.label)}
                 </MenuItem>
               ))}
             </TextField>

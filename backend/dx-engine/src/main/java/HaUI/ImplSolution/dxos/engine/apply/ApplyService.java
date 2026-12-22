@@ -1291,6 +1291,7 @@ public class ApplyService {
     models.forEach(
         model -> {
           String name = (String) model.get("model");
+          model.put("label", registry.find(name).map(Model::label).orElse(null));
           model.put("held", registry.isHeld(name));
           model.put("retired", registry.isRetired(name));
           List<String> problems = registry.leftOut().get(name);

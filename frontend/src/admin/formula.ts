@@ -1,6 +1,31 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import type { FieldMeta } from "./types";
+import { t } from "../shell/t";
+import type { EntityMeta, FieldMeta } from "./types";
+
+// How a calculated field gets its value, in the labels a person reads; an entity the caller cannot
+// reach is not named.
+export function howCalculated(field: FieldMeta, fields: FieldMeta[], entities: Record<string, EntityMeta>): string {
+  const labelOf = (from: FieldMeta[] | undefined, name: string) => from?.find((candidate) => candidate.name === name)?.label;
+  if (field.formula) {
+    const formula = field.formula.replace(/\b[a-z_][a-z0-9_]*\b/g, (word, at: number, all: string) =>
+      word === "round" && /^\s*\(/.test(all.slice(at + word.length)) ? t("làm tròn") : (labelOf(fields, word) ?? word),
+    );
+    return t("Tự tính: {formula}", { formula });
+  }
+  if (field.rollup) {
+    const [, operation, name, column] = field.rollup.match(/^(sum|count)\((\w+)(?:\.(\w+))?\)$/) ?? [];
+    const child = entities[name ?? ""];
+    if (!child) return operation === "count" ? t("Tự đếm số dòng") : t("Tự cộng từ các dòng");
+    if (operation === "count") return t("Tự đếm số dòng {child}", { child: child.label });
+    return t("Tự cộng {column} từ các dòng {child}", { column: labelOf(child.fields, column ?? "") ?? "", child: child.label });
+  }
+  const [reference = "", column = ""] = (field.copy ?? "").split(".");
+  const source = fields.find((candidate) => candidate.name === reference);
+  const copiedLabel = labelOf(entities[source?.reference ?? ""]?.fields, column);
+  const from = source?.label ?? reference;
+  return copiedLabel ? t("Chép {column} của {source} khi nộp", { column: copiedLabel, source: from }) : t("Chép từ {source} khi nộp", { source: from });
+}
 
 // Rounds as the server does: half away from zero, on the decimal digits and not on the binary value.
 function roundHalfUp(value: number, places: number): number {

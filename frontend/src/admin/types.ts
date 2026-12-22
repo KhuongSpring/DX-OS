@@ -139,6 +139,7 @@ export interface UnitMeta {
 
 export interface ModelMeta {
   name: string;
+  label?: string | null;
   units: UnitMeta[];
   entities: EntityMeta[];
   // True while the model is being applied or needs reconciliation; it has no entities then.
@@ -234,7 +235,8 @@ export function splitResource(resource: string): { model: string; entity: string
   return { model: resource.slice(0, at), entity: resource.slice(at + 1) };
 }
 
-export const modelTitle = (name: string) => name.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
+// The label of a model, or its name made readable when it has none.
+export const modelTitle = (name: string, label?: string | null) => label || name.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
 
 // The entities a person can see counts of: those with a process that they may read.
 export const statsTargets = (models: ModelMeta[]) =>

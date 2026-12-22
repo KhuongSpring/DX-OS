@@ -37,6 +37,7 @@ export interface AccessRow {
 }
 
 export interface Summary {
+  label: Line[];
   units: Line[];
   columns: { name: string; label: string; mark: Mark }[];
   rows: AccessRow[];
@@ -199,6 +200,8 @@ function stepSentences(side: Side, entity: EntityFacts): Sentence[] {
 
 const unitSentences = (facts: ModelFacts): Sentence[] => facts.units.map((unit) => ({ key: unit.name, text: `${unit.label} (${unit.name})` }));
 
+const labelSentences = (facts: ModelFacts): Sentence[] => (facts.label ? [{ key: "label", text: facts.label }] : []);
+
 const title = (entity: EntityFacts) => (entity.label === entity.name ? entity.name : `${entity.label} (${entity.name})`);
 
 const scope = (entity: EntityFacts | undefined, role: string) => {
@@ -241,6 +244,7 @@ export function summarize(before: Side | null, after: Side): Summary {
   });
 
   const units = lines(before ? unitSentences(before.facts) : null, unitSentences(after.facts));
+  const label = lines(before ? labelSentences(before.facts) : null, labelSentences(after.facts));
   const columns = entityPairs.map((pair) => {
     const entity = (pair.after ?? pair.before)?.item as EntityFacts;
     return { name: entity.name, label: entity.label, mark: markOf(pair) };
@@ -251,6 +255,7 @@ export function summarize(before: Side | null, after: Side): Summary {
     if (mark !== "same") counts[mark] += 1;
   };
   const marks = [
+    ...label.map((line) => line.mark),
     ...units.map((line) => line.mark),
     ...rolePairs.map(markOf),
     // The access of a new or removed role is counted with the role.
@@ -259,5 +264,5 @@ export function summarize(before: Side | null, after: Side): Summary {
     ...entities.flatMap((entity) => (entity.mark === "added" || entity.mark === "removed" ? [entity.mark] : [...entity.fields, ...entity.steps].map((line) => line.mark))),
   ];
   for (const mark of marks) count(mark);
-  return { units, columns, rows, entities, counts };
+  return { label, units, columns, rows, entities, counts };
 }

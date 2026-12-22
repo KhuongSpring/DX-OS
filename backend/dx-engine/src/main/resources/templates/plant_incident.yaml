@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 format: 1
 name: plant
+label: Sự cố thiết bị
 roles:
   - name: SENSOR
     description: Hệ thống giám sát thiết bị, gửi sự cố khi chỉ số vượt ngưỡng

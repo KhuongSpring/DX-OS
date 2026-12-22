@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 format: 1
 name: onestop
+label: Một cửa sinh viên
 roles:
   - name: STUDENT
     description: Sinh viên nộp hồ sơ

@@ -16,9 +16,10 @@ export type Section = "general" | "roles" | "units" | "entities" | "fields" | "a
 
 export const GUIDE: Record<Section, Guide> = {
   general: {
-    summary: t("Tên mô hình và kết nối nhận lịch sử hồ sơ."),
+    summary: t("Tên, nhãn của mô hình và kết nối nhận lịch sử hồ sơ."),
     accepts: [
       t("Tên mô hình gồm chữ thường, số và dấu gạch dưới, bắt đầu bằng chữ, dài tối đa 40 ký tự."),
+      t("Nhãn là chữ bất kỳ, hiện trên menu và thống kê thay cho tên; đổi nhãn không đụng tới dữ liệu."),
       t("Kết nối gửi sự kiện là tên một kết nối đã cấu hình ở máy chủ, không phải địa chỉ web."),
     ],
     extends: [t("Để trống kết nối thì lịch sử đi theo kết nối mặc định của hệ thống.")],
@@ -187,6 +188,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   format: t("Phiên bản định dạng của tệp mô hình, hiện là 1."),
   extends: t("Dựa trên một mẫu của thư viện: chỉ viết phần khác với mẫu, lõi ghép thành tệp hoàn chỉnh khi xem kế hoạch và áp dụng. Khóa name vẫn phải có."),
   name: t("Tên mô hình: chữ thường, số, gạch dưới, bắt đầu bằng chữ, tối đa 40 ký tự. Tên mới là một mô hình mới, không mang theo dữ liệu cũ."),
+  label: t("Nhãn mô hình người dùng đọc, hiện trên menu và thống kê. Bỏ trống thì dùng tên."),
   webhook: t("Tên kết nối nhận lịch sử hồ sơ, đã cấu hình ở máy chủ (không phải địa chỉ web). Bỏ trống thì dùng kết nối mặc định."),
   roles: t("Danh sách vai: nhóm người có cùng quyền. Cần ít nhất một vai. Vai khai ở đây dùng được ở access, handler và role của hành động."),
   "roles.name": t("Tên vai viết hoa: chữ, số, gạch dưới, bắt đầu bằng chữ. ADMIN dành riêng cho nền tảng."),

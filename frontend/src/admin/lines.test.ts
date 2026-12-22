@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it, vi } from "vitest";
+import { howCalculated } from "./formula";
 import { inMenu, lineTotals, prepareWrite } from "./lines";
-import type { EntityMeta, ModelMeta } from "./types";
+import type { EntityMeta, FieldMeta, ModelMeta } from "./types";
 
 // The request layer and the translator read the browser address when they load; prepareWrite uses neither.
 vi.mock("../shell/api", () => ({ ApiError: class extends Error {}, json: () => ({}), queryString: () => "", request: () => undefined }));
 vi.mock("./api", () => ({ MAX_UPLOAD_BYTES: 1 }));
-vi.mock("../shell/t", () => ({ t: (text: string) => text }));
+vi.mock("../shell/t", () => ({ t: (text: string, values: Record<string, string> = {}) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "") }));
 
 const field = (name: string, type: string, reference: string | null = null) => ({ name, type, reference });
 const parent = { name: "request", fields: [field("title", "text")] } as unknown as EntityMeta;
@@ -83,5 +84,17 @@ describe("lineTotals", () => {
 
   it("starts a new record at zero", () => {
     expect(lineTotals(fields, [priced], {}, {}, undefined)).toMatchObject({ total: 0, items: 0 });
+  });
+});
+
+describe("howCalculated", () => {
+  const meta = (name: string, label: string, more: Partial<FieldMeta> = {}) => ({ name, label, type: "number", ...more }) as FieldMeta;
+  const fields = [meta("round", "Trip"), meta("rate", "Rate", { type: "reference", reference: "rate" })];
+  const how = (more: Partial<FieldMeta>) => howCalculated(meta("x", "X", more), fields, {});
+
+  it("labels a field named like the function and keeps unreachable entities unnamed", () => {
+    expect(how({ formula: "round(round * 2, 0)" })).toBe("Tự tính: làm tròn(Trip * 2, 0)");
+    expect(how({ rollup: "sum(item.amount)" })).toBe("Tự cộng từ các dòng");
+    expect(how({ copy: "rate.price" })).toBe("Chép từ Rate khi nộp");
   });
 });
