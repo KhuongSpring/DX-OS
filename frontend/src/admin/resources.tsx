@@ -54,7 +54,7 @@ import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
 import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import EventIcon from "@mui/icons-material/Event";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
-import { Labeled, useNotify } from "react-admin";
+import { Labeled, useGetIdentity, useNotify } from "react-admin";
 import { Link, useParams } from "react-router-dom";
 import { BulkBar } from "./BulkActions";
 import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel } from "./caseParts";
@@ -531,7 +531,8 @@ function codeOf(entity: EntityMeta, record: Record<string, unknown>): string | n
 
 function ShowActions({ model, entity, parentClosed }: { model: string; entity: EntityMeta; parentClosed: boolean }) {
   const record = useRecordContext();
-  const closed = isClosed(entity, record) || isEditLocked(entity, record) || parentClosed;
+  const { data: identity } = useGetIdentity();
+  const closed = isClosed(entity, record) || isEditLocked(entity, record, entity, identity?.id as string | undefined) || parentClosed;
   return (
     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
       {entity.canWrite && !closed && <EditButton label={t("Sửa")} />}
@@ -628,8 +629,9 @@ function lineInputs(lines: EntityMeta[], catalog: Catalog) {
 // The form of an existing record, shown once its lines are read.
 function EditForm({ entity, catalog, lines: allLines, loaded }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
   const record = useRecordContext();
+  const { data: identity } = useGetIdentity();
   // The lines that a person held by the lock cannot change stay off the form, so saving the record never carries one.
-  const lines = allLines.filter((child) => !isEditLocked(entity, record, child));
+  const lines = allLines.filter((child) => !isEditLocked(entity, record, child, identity?.id as string | undefined));
   const found = useLines(catalog.model, lines, record?.id);
   if (lines.length > 0 && !found) return null;
   loaded.current = found ?? {};

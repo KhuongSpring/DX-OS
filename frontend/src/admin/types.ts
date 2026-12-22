@@ -269,10 +269,13 @@ export function isClosed(entity: EntityMeta, record?: RuledRecord): boolean {
   return processOf(entity, record)?.states.find((state) => state.name === record?.status)?.terminal ?? false;
 }
 
-// Whether the person who writes with this entity, only their own records, may not edit the record in its state.
-export function isEditLocked(entity: EntityMeta, record?: RuledRecord, writer: EntityMeta = entity): boolean {
-  const editable = processOf(entity, record)?.editableIn ?? [];
-  return !!writer.writesOwnOnly && editable.length > 0 && !editable.includes(record?.status as string);
+// Whether the person may not edit the record in its state: one who writes with this entity only their own records,
+// or the one who created it when the process does not let them decide it.
+export function isEditLocked(entity: EntityMeta, record?: RuledRecord, writer: EntityMeta = entity, me?: string): boolean {
+  const rules = processOf(entity, record);
+  const editable = rules?.editableIn ?? [];
+  if (editable.length === 0 || editable.includes(record?.status as string)) return false;
+  return !!writer.writesOwnOnly || (!rules?.allowSelfDecision && !!me && record?.created_by === me);
 }
 
 // Every state records can be in: those of the latest rules, then those only an earlier version has.

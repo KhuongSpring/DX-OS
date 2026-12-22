@@ -648,7 +648,7 @@ export function FilesPanel({ model, entity, parentClosed = false }: Props & { pa
   useEffect(load, [model, entity.name, id, version]);
 
   if (fileFields.length === 0 || id === undefined) return null;
-  const closed = isClosed(entity, record) || isEditLocked(entity, record) || parentClosed;
+  const closed = isClosed(entity, record) || isEditLocked(entity, record, entity, identity?.id as string | undefined) || parentClosed;
   const canAdd = entity.canWrite && !closed;
 
   const run = async (work: () => Promise<unknown>) => {

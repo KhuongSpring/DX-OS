@@ -511,7 +511,7 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 | `due_at` | Trường `datetime` làm hạn ở một trạng thái chờ xử lý, ví dụ `{in_use: ends_at}` |
 | `escalate` | Danh sách tối đa 5 mức leo thang, tính từ lúc hồ sơ quá `deadline` (nên quy trình phải khai `deadline` hoặc `due_at`) |
 | `states`, `actions` | Các trạng thái và hành động tự khai hoặc ghi đè lên họ mẫu; người nộp rút lại hồ sơ bằng hành động `withdraw: {from: [...]}` |
-| `allow_self_decision` | `true` để người tạo hồ sơ được tự quyết định |
+| `allow_self_decision` | `true` để người tạo hồ sơ được tự quyết định, và sửa hồ sơ ngoài `editable_in` khi có quyền `all`, `unit` hoặc `assigned` |
 
 **Quy tắc chung**
 
@@ -526,7 +526,8 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 
 - Khai một trạng thái hoặc danh sách trạng thái; không dùng trạng thái cuối.
 - Ngoài các trạng thái đó, người nộp ghi vào hồ sơ hoặc dòng của hồ sơ bị từ chối `409` (`RECORD_LOCKED`).
-- Chỉ áp cho người mà quyền ghi trên loại hồ sơ chỉ là `own`; người có quyền `all`, `unit` hoặc `assigned` vẫn sửa được.
+- Áp cho người mà quyền ghi trên loại hồ sơ chỉ là `own`, và cho người tạo hồ sơ khi quy trình không khai `allow_self_decision: true`, kể cả khi họ có quyền `all`, `unit` hoặc `assigned`.
+- Người khác có quyền `all`, `unit` hoặc `assigned` vẫn sửa được; dòng theo người tạo hồ sơ chứa nó.
 - Không khai thì người nộp sửa được đến khi hồ sơ đóng.
 - Dòng tạo cùng lần tạo hồ sơ không bị khóa; dòng thêm sau đó theo khóa, kể cả dòng khai `after_close: add` khi hồ sơ chưa đóng.
 - Người nộp vẫn rút lại được hồ sơ.

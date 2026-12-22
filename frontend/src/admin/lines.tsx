@@ -3,7 +3,7 @@
 // The lines of a record: the records of the entities without a process that belong to it. They are
 // typed on the form of the record and listed on its page.
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { ArrayInput, Button, Datagrid, ReferenceManyField, SimpleFormIterator, useDataProvider, useInput, useRecordContext, useSimpleFormIterator, type Validator } from "react-admin";
+import { ArrayInput, Button, Datagrid, ReferenceManyField, SimpleFormIterator, useDataProvider, useGetIdentity, useInput, useRecordContext, useSimpleFormIterator, type Validator } from "react-admin";
 import { Box, Button as MuiButton, Card, FormHelperText, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
@@ -228,6 +228,8 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
 // process follows its own state. undefined until the records above are read.
 export function useParentClosed(model: ModelMeta, entity: EntityMeta, record: Row | undefined): boolean | undefined {
   const dataProvider = useDataProvider();
+  const { data: identity } = useGetIdentity();
+  const me = identity?.id as string | undefined;
   const [closed, setClosed] = useState<boolean>();
   const owned = !entity.hasProcess && !!entity.ownerVia;
   const first = owned ? record?.[entity.ownerVia as string] : undefined;
@@ -244,7 +246,7 @@ export function useParentClosed(model: ModelMeta, entity: EntityMeta, record: Ro
         const id = values[child.ownerVia];
         if (!parent || id === null || id === undefined) return false;
         values = (await dataProvider.getOne(resourceName(model.name, parent.name), { id: id as number })).data as Row;
-        if (parent.hasProcess) return isClosed(parent, values) || isEditLocked(parent, values, entity);
+        if (parent.hasProcess) return isClosed(parent, values) || isEditLocked(parent, values, entity, me);
         child = parent;
       }
       return false;
@@ -257,7 +259,7 @@ export function useParentClosed(model: ModelMeta, entity: EntityMeta, record: Ro
     return () => {
       current = false;
     };
-  }, [dataProvider, owned, first, entity.name, model.name]);
+  }, [dataProvider, owned, first, entity.name, model.name, me]);
   return owned && first !== null && first !== undefined ? closed : false;
 }
 
@@ -265,16 +267,18 @@ export function useParentClosed(model: ModelMeta, entity: EntityMeta, record: Ro
 export function ChildPanels({ model, entity, columns }: { model: ModelMeta; entity: EntityMeta; columns: (child: EntityMeta) => ReactNode }) {
   const record = useRecordContext();
   const parentClosed = useParentClosed(model, entity, record);
+  const { data: identity } = useGetIdentity();
+  const me = identity?.id as string | undefined;
   if (!record) return null;
   const closed = isClosed(entity, record) || parentClosed !== false;
   // Lines of a record the person can change are added on its edit form.
-  const editable = entity.canWrite && !closed && !isEditLocked(entity, record);
+  const editable = entity.canWrite && !closed && !isEditLocked(entity, record, entity, me);
   return (
     <>
       {childEntities(model, entity).map((child) => {
         const resource = resourceName(model.name, child.name);
         // A line is held by the lock as its own writer is, whoever the writer of the record is.
-        const held = isEditLocked(entity, record, child);
+        const held = isEditLocked(entity, record, child, me);
         const adds = child.canWrite && (child.hasProcess || (closed ? child.addsAfterClose : !held && !editable));
         const preset = encodeURIComponent(JSON.stringify({ [child.ownerVia as string]: record.id }));
         return (

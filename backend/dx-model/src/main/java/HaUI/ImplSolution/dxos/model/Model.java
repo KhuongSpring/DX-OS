@@ -470,8 +470,8 @@ public record Model(
   // Booking
   // is set for the reservation family only. Definition is the states and actions the entity ends up
   // with after the declarations of the model are applied to the family.
-  // EditableIn lists the states in which a person who writes only their own records may change a
-  // record and its lines; empty when every open state allows it.
+  // EditableIn lists the states in which the submitter of a record may change it and its lines,
+  // whoever else the lock holds; empty when every open state allows it.
   public record Process(
       String family,
       List<String> handlers,
