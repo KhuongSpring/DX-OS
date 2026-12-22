@@ -3,7 +3,11 @@
 package HaUI.ImplSolution.dxos.engine.data;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
+import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.apply.Sql;
 import HaUI.ImplSolution.dxos.model.Model;
@@ -12,12 +16,14 @@ import HaUI.ImplSolution.dxos.model.ModelParser;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -52,6 +58,7 @@ class ReportServiceTest {
 
   static NamedParameterJdbcTemplate jdbc;
   static ReportService service;
+  static KeycloakAdminClient keycloak = mock(KeycloakAdminClient.class);
   static Entity item;
   static Entity ticket;
   static String itemTable;
@@ -77,7 +84,7 @@ class ReportServiceTest {
     ticket = model.entity("ticket").orElseThrow();
     itemTable = Sql.table(model, item);
     ticketTable = Sql.table(model, ticket);
-    service = new ReportService(null, jdbc);
+    service = new ReportService(null, jdbc, keycloak, new DataSourceTransactionManager(inSchema));
   }
 
   @BeforeEach
@@ -224,6 +231,38 @@ class ReportServiceTest {
     assertThat(groups(report)).hasSize(2);
     assertThat(report).containsEntry("truncated", true);
     assertThat(totals(report)).containsEntry("count", 3L);
+  }
+
+  @Test
+  void peopleComeWithTheMostRecordsFirstAndWithTheirNames() {
+    item("a-one", "a", "1", null);
+    item("gone", "a", "2", null);
+    item("gone", "a", "2", null);
+    item("z-most", "a", "3", null);
+    item("z-most", "a", "3", null);
+    item("z-most", "a", "3", null);
+    when(keycloak.findAccount("a-one")).thenReturn(account("a-one", "An"));
+    when(keycloak.findAccount("z-most")).thenReturn(account("z-most", "Yên"));
+    when(keycloak.findAccount("gone")).thenReturn(Optional.empty());
+
+    Map<String, Object> report =
+        run(item, itemTable, "TRUE", "groupBy", "created_by", "metrics", "sum(qty)");
+    service.addNames(report);
+
+    assertThat(groups(report))
+        .extracting(g -> g.get("key"))
+        .containsExactly("z-most", "gone", "a-one");
+    assertThat(groups(report)).extracting(g -> g.get("name")).containsExactly("Yên", null, "An");
+    assertThat(groups(report).get(0)).containsEntry("sum(qty)", new BigDecimal("9"));
+
+    // The figures stand without Keycloak.
+    when(keycloak.findAccount("z-most")).thenThrow(new KeycloakAdminException("down"));
+    service.addNames(report);
+    assertThat(groups(report)).extracting(g -> g.get("name")).containsOnlyNulls();
+  }
+
+  private static Optional<KeycloakAdminClient.Account> account(String id, String name) {
+    return Optional.of(new KeycloakAdminClient.Account(id, id, name, null, true));
   }
 
   @Test

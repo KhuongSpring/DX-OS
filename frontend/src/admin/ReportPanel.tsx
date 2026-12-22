@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Card, MenuItem, Skeleton, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
-import { getReport, type EntityReport } from "./api";
+import { getReport, type EntityReport, type ReportGroup } from "./api";
 import type { EntityMeta, ModelMeta } from "./types";
 import { t } from "../shell/t";
 
@@ -19,8 +19,12 @@ export default function ReportPanel({ model, entity }: { model: ModelMeta; entit
     const options: { value: string; label: string }[] = [];
     if (entity.hasProcess) options.push({ value: "status", label: t("Trạng thái") });
     for (const field of entity.fields) {
-      if (["choice", "unit", "boolean"].includes(field.type) && !field.multiple) options.push({ value: field.name, label: field.label });
+      if (["choice", "unit", "boolean", "user"].includes(field.type) && !field.multiple) options.push({ value: field.name, label: field.label });
       if (field.type === "date" || field.type === "datetime") options.push({ value: `${field.name}:month`, label: t("{label}, theo tháng", { label: field.label }) });
+    }
+    options.push({ value: "created_by", label: t("Người tạo") });
+    if (entity.hasProcess) {
+      options.push({ value: "assignee", label: t("Người được giao") }, { value: "decided_by", label: t("Người quyết định") });
     }
     options.push({ value: "created_at:month", label: t("Ngày tạo, theo tháng") });
     return options;
@@ -41,18 +45,25 @@ export default function ReportPanel({ model, entity }: { model: ModelMeta; entit
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let live = true;
     setReport(null);
     getReport(model.name, entity.name, groupBy, figure === "count" ? ["count"] : ["count", figure]).then(
       (loaded) => {
+        if (!live) return;
         setReport(loaded);
         setError(null);
       },
-      (e: unknown) => setError(e instanceof Error ? e.message : t("Không đọc được báo cáo")),
+      (e: unknown) => live && setError(e instanceof Error ? e.message : t("Không đọc được báo cáo")),
     );
+    return () => {
+      live = false;
+    };
   }, [model.name, entity.name, groupBy, figure]);
 
-  const keyLabel = (key: string | null) => {
+  const keyLabel = ({ key, name }: ReportGroup) => {
     if (key === null) return t("Chưa có giá trị");
+    if (typeof key === "boolean") return key ? t("Có") : t("Không");
+    if (name !== undefined) return name ?? (key === "system" ? t("Hệ thống") : key);
     if (groupBy === "status") return t(entity.process?.states.find((state) => state.name === key)?.label ?? key);
     return model.units.find((unit) => unit.name === key)?.label ?? key;
   };
@@ -94,8 +105,8 @@ export default function ReportPanel({ model, entity }: { model: ModelMeta; entit
             </TableHead>
             <TableBody>
               {report.groups.map((group) => (
-                <TableRow key={group.key ?? "none"}>
-                  <TableCell>{keyLabel(group.key)}</TableCell>
+                <TableRow key={String(group.key)}>
+                  <TableCell>{keyLabel(group)}</TableCell>
                   <TableCell align="right">{show(group.count)}</TableCell>
                   {figure !== "count" && <TableCell align="right">{show(group[figure])}</TableCell>}
                 </TableRow>

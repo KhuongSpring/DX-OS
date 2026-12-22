@@ -29,8 +29,10 @@ export interface EntityStats {
 }
 
 export interface ReportGroup {
-  key: string | null;
-  [figure: string]: string | number | boolean | null;
+  key: string | boolean | null;
+  // The display name when the groups are people; null for an id no account holds.
+  name?: string | null;
+  [figure: string]: string | number | boolean | null | undefined;
 }
 
 export interface EntityReport {
@@ -42,8 +44,11 @@ export interface EntityReport {
   computedAt: string;
 }
 
+// The most groups the API gives at once.
+const REPORT_GROUPS = "200";
+
 export const getReport = (model: string, entity: string, groupBy: string, metrics: string[]) =>
-  request<EntityReport>(`/data/${model}/${entity}/report${queryString({ groupBy, metrics: metrics.join(",") })}`);
+  request<EntityReport>(`/data/${model}/${entity}/report${queryString({ groupBy, metrics: metrics.join(","), limit: REPORT_GROUPS })}`);
 
 export const getStats = (model: string, entity: string) => request<EntityStats>(`/data/${model}/${entity}/stats`);
 

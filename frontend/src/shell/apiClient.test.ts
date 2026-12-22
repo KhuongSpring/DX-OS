@@ -123,7 +123,7 @@ const adminCalls: [() => Promise<unknown>, string, string][] = [
   [() => admin.getEntityMeta("m", "e"), "GET", "/meta/models/m/entities/e"],
   [() => admin.listInbox(1, 5), "GET", "/inbox?page=1&size=5"],
   [() => admin.listMine(1, 5), "GET", "/inbox/mine?page=1&size=5"],
-  [() => admin.getReport("m", "e", "status", ["count", "sum:a"]), "GET", "/data/m/e/report?groupBy=status&metrics=count%2Csum%3Aa"],
+  [() => admin.getReport("m", "e", "status", ["count", "sum:a"]), "GET", "/data/m/e/report?groupBy=status&metrics=count%2Csum%3Aa&limit=200"],
   [() => admin.getStats("m", "e"), "GET", "/data/m/e/stats"],
   [() => admin.takeAction("m", "e", 1, "approve", "ok", { version: 2 }), "POST", "/data/m/e/1/actions/approve"],
   [() => admin.assignRecord("m", "e", 1, null, {}), "POST", "/data/m/e/1/assign"],
