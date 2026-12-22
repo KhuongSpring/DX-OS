@@ -135,13 +135,16 @@ export default function ProcessEditor({
   // A state that the process no longer has is dropped from editable_in, so a change of template or of states never leaves a name the parser refuses.
   const setProcess = (changes: Rec) => {
     const next: Rec = { ...process, ...changes };
-    if (next.editable_in !== undefined) {
-      const open = processRows(next, families.find((item) => item.name === text(next.family))).live.filter((state) => !state.terminal).map((state) => state.name);
+    const chosen = families.find((item) => item.name === text(next.family));
+    // Until the template is loaded its states are unknown, so nothing is dropped.
+    const known = chosen !== undefined || !text(next.family);
+    if (known && next.editable_in !== undefined) {
+      const open = processRows(next, chosen).live.filter((state) => !state.terminal).map((state) => state.name);
       const kept = asList(next.editable_in).filter((name) => open.includes(name));
       next.editable_in = kept.length > 0 ? kept : undefined;
     }
-    if (next.due_at !== undefined) {
-      const waiting = waitingStates(next, families.find((item) => item.name === text(next.family)));
+    if (known && next.due_at !== undefined) {
+      const waiting = waitingStates(next, chosen);
       const kept = Object.entries(rec(next.due_at)).filter(([name]) => waiting.includes(name));
       next.due_at = kept.length > 0 ? Object.fromEntries(kept) : undefined;
     }
@@ -179,6 +182,7 @@ export default function ProcessEditor({
       changes.actions = Object.keys(next).length > 0 ? next : undefined;
       if (process.initial === from) changes.initial = to;
       if (process.editable_in !== undefined) changes.editable_in = asList(process.editable_in).map((item) => (item === from ? to : item));
+      if (process.due_at !== undefined) changes.due_at = renameKey(rec(process.due_at), from, to);
       onSelectState(to);
     } else onSelectAction(to);
     setProcess(changes);

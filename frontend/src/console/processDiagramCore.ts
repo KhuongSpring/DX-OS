@@ -183,7 +183,7 @@ function captionOf(family: ProcessView, state: ProcessView["states"][number]): s
   if (state.completions.length) return state.completions.map(completionText).join("; ");
   if (!family.awaiting.includes(state.name)) return "";
   const rules = family.deadlineRules;
-  const field = rules?.at[state.name] ?? rules?.by;
+  const field = rules && Object.prototype.hasOwnProperty.call(rules.at, state.name) ? rules.at[state.name] : rules?.by;
   if (field) return t("hạn theo {field}", { field });
   if (family.deadlineSeconds !== null) {
     return t("hạn {time}", { time: formatDuration(family.deadlineSeconds) });

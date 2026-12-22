@@ -109,7 +109,7 @@ class WorkflowIntegrationTest {
           label: Sự cố
           fields:
             title: {type: text, label: Tiêu đề, required: true}
-            level: {type: choice, label: Mức, options: [high, low]}
+            level: {type: choice, label: Mức, options: [high, low], default: high}
             fix_by: {type: datetime, label: Hẹn sửa}
           access: {STUDENT: own, OFFICER: all}
           process:
@@ -377,6 +377,9 @@ class WorkflowIntegrationTest {
                         incident,
                         new LinkedHashMap<>(Map.of("title", "A", "level", "low")))));
     assertEquals(Duration.ofDays(3), granted(id));
+    long unsaid =
+        id(tx(() -> data.create(model, incident, new LinkedHashMap<>(Map.of("title", "B")))));
+    assertEquals(Duration.ofHours(4), granted(unsaid));
     tx(() -> data.update(model, incident, id, new LinkedHashMap<>(Map.of("level", "high"))));
     assertEquals(Duration.ofHours(4), granted(id));
 

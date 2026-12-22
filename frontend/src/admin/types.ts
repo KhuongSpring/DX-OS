@@ -272,10 +272,11 @@ export function allStates(entity: EntityMeta): ProcessState[] {
   return states;
 }
 
-// How the time differs between records: by is the choice field whose value picks the seconds of values, at the datetime field that is the deadline in a waiting state.
+// How the time differs between records: by is the choice field whose value picks the seconds of values, days lists the values written in days, and at names the datetime field that is the deadline in a waiting state.
 export interface DeadlineRules {
   by: string | null;
   values: Record<string, number>;
+  days: string[];
   at: Record<string, string>;
 }
 

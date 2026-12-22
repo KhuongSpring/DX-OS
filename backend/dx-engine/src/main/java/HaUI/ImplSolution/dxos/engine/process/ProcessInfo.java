@@ -26,8 +26,10 @@ public record ProcessInfo(
     Map<String, List<Effect>> effects) {
 
   // How the time differs between records: by is the choice field whose value picks the seconds of
-  // values, at the datetime field that is the deadline in a waiting state.
-  public record DeadlineRules(String by, Map<String, Long> values, Map<String, String> at) {
+  // values, days lists the values written in days, and at names the datetime field that is the
+  // deadline in a waiting state.
+  public record DeadlineRules(
+      String by, Map<String, Long> values, List<String> days, Map<String, String> at) {
 
     // Null when every record of the process has the same time.
     public static DeadlineRules of(Due due) {
@@ -36,7 +38,12 @@ public record ProcessInfo(
       }
       Map<String, Long> values = new LinkedHashMap<>();
       due.values().forEach((option, span) -> values.put(option, span.length().toSeconds()));
-      return new DeadlineRules(due.by(), values, due.at());
+      List<String> days =
+          due.values().entrySet().stream()
+              .filter(entry -> entry.getValue().inDays())
+              .map(Map.Entry::getKey)
+              .toList();
+      return new DeadlineRules(due.by(), values, days, due.at());
     }
   }
 

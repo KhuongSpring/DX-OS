@@ -1487,6 +1487,12 @@
           "by": {
             "type": "string"
           },
+          "days": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "values": {
             "additionalProperties": {
               "format": "int64",

@@ -113,7 +113,7 @@ export function processSteps(process: ProcessView, entity: EntityFacts): Sentenc
   if (deadline) steps.push({ key: "deadline", text: deadline });
   const rules = process.deadlineRules;
   if (rules?.by) {
-    const values = Object.entries(rules.values).map(([option, seconds]) => `${option}: ${formatDuration(seconds)}`);
+    const values = Object.entries(rules.values).map(([option, seconds]) => `${option}: ${entity.calendar && rules.days.includes(option) ? t("{n} ngày làm việc", { n: Math.round(seconds / 86400) }) : formatDuration(seconds)}`);
     steps.push({ key: "deadlineBy", text: t("Hạn theo trường {field} ({values}); giá trị khác dùng hạn trên.", { field: rules.by, values: values.join(", ") }) });
   }
   Object.entries(rules?.at ?? {}).forEach(([name, field]) => {

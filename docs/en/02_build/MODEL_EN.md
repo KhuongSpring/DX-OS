@@ -702,6 +702,7 @@ process:
 - The time read from a field is kept as written; a working calendar only counts lengths of time.
 - Changing a field the deadline comes from while the record waits computes the deadline again, counted from the moment the record entered the state.
 - Turning a retired model back on does not move a deadline read from a field.
+- While open records still run older rules, a field that decides the deadline of those rules cannot be dropped or renamed.
 - Overdue, due soon and escalation use this deadline; `escalate` needs either `deadline` or `due_at`.
 
 ### Working calendars
@@ -732,7 +733,7 @@ entities:
 - A `deadline` in `m` or `h` counts only through working hours.
 - A `deadline` in `d` is that many working days, ending at the same time of day as the start.
 - A record that starts waiting outside working hours is counted from the next opening: Friday 16:00 with a deadline of `1d` ends at 16:00 on Monday.
-- The deadline of a record (`handle_by`) is computed once, when the record enters the waiting state, so changing the calendar does not move the deadline of an existing record.
+- The deadline of a record (`handle_by`) is computed when the record enters the waiting state, and again only when a field the deadline comes from changes, so changing the calendar does not move the deadline of an existing record.
 - `due_soon` and `escalate` still count in ordinary hours from that deadline, so a notification can fall on a day off.
 
 **Changing a calendar**

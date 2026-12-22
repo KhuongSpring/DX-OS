@@ -106,7 +106,8 @@ public class OverdueSweep {
                       "e.at >= t.handle_by",
                       List.of(),
                       null));
-          if (warnsBeforehand(entity.process())) {
+          String warned = warned(model, entity);
+          if (warned != null) {
             double seconds = dueSoonBefore.toSeconds();
             rows.addAll(
                 insert(
@@ -114,7 +115,7 @@ public class OverdueSweep {
                     entity,
                     "due_soon",
                     "t.handle_by >= now() AND t.handle_by <= now() + make_interval(secs => ?)"
-                        + granted(model, entity),
+                        + warned,
                     "e.at >= t.handle_by - make_interval(secs => ?)",
                     List.of(seconds, seconds),
                     null));
@@ -123,34 +124,50 @@ public class OverdueSweep {
         });
   }
 
-  // A time granted that is no longer than the warning window would be announced as due soon at
-  // once.
-  private boolean warnsBeforehand(Process process) {
+  // The condition that leaves out the records given no more than the warning window, which would be
+  // announced as due soon at once. Each record follows the rules of the version it carries; null
+  // when none of them warns. The names in the text are checked identifiers.
+  private String warned(Model model, Entity entity) {
     if (dueSoonBefore.isZero()) {
-      return false;
+      return null;
     }
-    return differs(process) || process.deadline().compareTo(dueSoonBefore) > 0;
-  }
-
-  private static boolean differs(Process process) {
-    return process.due().by() != null || !process.due().at().isEmpty();
-  }
-
-  // Where the time differs between records, the condition that leaves out those that were granted
-  // no more than the window when they entered their state. The names are checked identifiers.
-  private String granted(Model model, Entity entity) {
-    if (!differs(entity.process())) {
-      return "";
+    Entity latest = model.entities().get(entity.name());
+    List<String> never = new ArrayList<>();
+    List<String> measured = new ArrayList<>();
+    boolean any = false;
+    for (int version : registry.versionsOf(model, latest)) {
+      Process process = registry.rulesOf(model, latest, version).process();
+      if (process.due().by() != null || !process.due().at().isEmpty()) {
+        measured.add(Integer.toString(version));
+        any = true;
+      } else if (process.deadline() != null && process.deadline().compareTo(dueSoonBefore) > 0) {
+        any = true;
+      } else {
+        never.add(Integer.toString(version));
+      }
     }
-    return " AND t.handle_by - COALESCE((SELECT max(h.at) FROM engine.record_event h "
-        + "WHERE h.model = '"
-        + model.name()
-        + "' AND h.entity = '"
-        + entity.name()
-        + "' AND h.record_id = t.id AND h.to_status = t.status "
-        + "AND h.from_status IS DISTINCT FROM h.to_status), t.created_at) > make_interval(secs => "
-        + dueSoonBefore.toSeconds()
-        + ")";
+    if (!any) {
+      return null;
+    }
+    StringBuilder sql = new StringBuilder();
+    if (!never.isEmpty()) {
+      sql.append(" AND t.process_version NOT IN (").append(String.join(", ", never)).append(')');
+    }
+    if (!measured.isEmpty()) {
+      sql.append(" AND (t.process_version NOT IN (")
+          .append(String.join(", ", measured))
+          .append(") OR t.handle_by - COALESCE((SELECT max(h.at) FROM engine.record_event h ")
+          .append("WHERE h.model = '")
+          .append(model.name())
+          .append("' AND h.entity = '")
+          .append(entity.name())
+          .append("' AND h.record_id = t.id AND h.to_status = t.status ")
+          .append("AND h.from_status IS DISTINCT FROM h.to_status), t.created_at) ")
+          .append("> make_interval(secs => ")
+          .append(dueSoonBefore.toSeconds())
+          .append("))");
+    }
+    return sql.toString();
   }
 
   // Writes the "overdue" line of a record whose deadline has passed and that has none for this

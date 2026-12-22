@@ -562,7 +562,7 @@ public class DataService {
                 model,
                 entity.process(),
                 entity.process().definition().initial(),
-                values::get,
+                name -> stored(entity.fields().get(name), values),
                 null);
     if (handle != null) {
       names.add("handle_by");
@@ -2398,6 +2398,17 @@ public class DataService {
       throw new ModelValidationException(errors);
     }
     return values;
+  }
+
+  // The value the new record gets in the field: what the request left, else the default of the
+  // column.
+  private static Object stored(Field field, Map<String, Object> values) {
+    if (values.containsKey(field.name())
+        || field.defaultValue() == null
+        || field.dynamicDefault()) {
+      return values.get(field.name());
+    }
+    return convert(field, field.defaultValue());
   }
 
   // The day, the moment or the person of the request that creates the record.

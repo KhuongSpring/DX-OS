@@ -19,10 +19,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Stream;
 import org.flowable.engine.delegate.DelegateExecution;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,16 +101,8 @@ public class RecordStatus {
     Model.Process process = rules.process();
     boolean drives =
         changed.stream()
-            .map(name -> entity.fields().get(name))
-            .filter(Objects::nonNull)
             .anyMatch(
-                field ->
-                    Stream.of(field.name(), field.renamedFrom())
-                        .anyMatch(
-                            name ->
-                                name != null
-                                    && (name.equals(process.due().by())
-                                        || process.due().at().containsValue(name))));
+                name -> name.equals(process.due().by()) || process.due().at().containsValue(name));
     if (!drives) {
       return false;
     }
@@ -126,7 +116,9 @@ public class RecordStatus {
     overdue.reportBeforeLeaving(model, entity.withProcess(process), id);
     Timestamp entered =
         jdbc.queryForObject(
-            "SELECT max(at) FROM engine.record_event WHERE model = ? AND entity = ? "
+            "SELECT max(at) FROM "
+                + (model.isTrial() ? "engine.trial_event" : "engine.record_event")
+                + " WHERE model = ? AND entity = ? "
                 + "AND record_id = ? AND to_status = ? AND from_status IS DISTINCT FROM to_status",
             Timestamp.class,
             model.name(),
@@ -156,18 +148,9 @@ public class RecordStatus {
     }
   }
 
-  // Reads a field of the record by the name the rules of its version know it by.
+  // Reads a field of the record; one the table no longer has reads as empty.
   private Function<String, Object> fields(Model model, Entity entity, long id) {
-    Map<String, Object> row =
-        jdbc.queryForMap("SELECT * FROM " + Sql.table(model, entity) + " WHERE id = ?", id);
-    return name ->
-        row.containsKey(name)
-            ? row.get(name)
-            : entity.fields().values().stream()
-                .filter(field -> name.equals(field.renamedFrom()))
-                .findFirst()
-                .map(field -> row.get(field.name()))
-                .orElse(null);
+    return jdbc.queryForMap("SELECT * FROM " + Sql.table(model, entity) + " WHERE id = ?", id)::get;
   }
 
   // The rules the record runs: those of the version it carries.

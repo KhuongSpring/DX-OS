@@ -991,6 +991,7 @@ export const console: Record<string, string> = {
   "chọn nhiều": "several values",
   "bắt buộc khi {condition}": "required when {condition}",
   "lựa chọn: {list}": "options: {list}",
+  "{n} ngày làm việc": "{n} working day|{n} working days",
   "Hạn xử lý: {n} ngày làm việc (lịch {calendar}).": "Deadline: {n} working day (calendar {calendar}).|Deadline: {n} working days (calendar {calendar}).",
   "Hạn xử lý: {time} trong giờ làm việc (lịch {calendar}).": "Deadline: {time} of working hours (calendar {calendar}).",
   "Hạn xử lý: {time}.": "Deadline: {time}.",

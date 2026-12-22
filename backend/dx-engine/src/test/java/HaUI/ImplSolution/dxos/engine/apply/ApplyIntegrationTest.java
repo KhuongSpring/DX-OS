@@ -426,6 +426,25 @@ class ApplyIntegrationTest {
   }
 
   @Test
+  void aFieldThatDecidesTheDeadlineOfAnOpenRecordStays() {
+    service.apply(
+        richWith(
+            "process: {family: approval, handler: CLERK, deadline: {by: team, values: {A: 4h},"
+                + " otherwise: 8h}, calendar: office}"),
+        ADMIN,
+        null,
+        null);
+    order("x");
+
+    ApplyService.Plan plan =
+        service.plan(
+            RICH.replace("      team: {type: choice, label: Nhóm, options: [A, B]}\n", ""));
+
+    assertTrue(
+        plan.rejections().toString().contains("Cannot drop team"), plan.rejections().toString());
+  }
+
+  @Test
   void aFieldThatTheCompletionOfAnOpenRecordReadsStays() {
     String completes =
         RICH.replace(
