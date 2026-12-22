@@ -4,8 +4,10 @@ package HaUI.ImplSolution.dxos.engine.process;
 
 import HaUI.ImplSolution.dxos.model.Booking;
 import HaUI.ImplSolution.dxos.model.Escalation;
+import HaUI.ImplSolution.dxos.model.Model.Due;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Action;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.State;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -16,11 +18,27 @@ public record ProcessInfo(
     boolean allowSelfDecision,
     List<String> editableIn,
     Long deadlineSeconds,
+    DeadlineRules deadlineRules,
     List<EscalationInfo> escalations,
     Booking booking,
     List<State> states,
     List<Action> actions,
     Map<String, List<Effect>> effects) {
+
+  // How the time differs between records: by is the choice field whose value picks the seconds of
+  // values, at the datetime field that is the deadline in a waiting state.
+  public record DeadlineRules(String by, Map<String, Long> values, Map<String, String> at) {
+
+    // Null when every record of the process has the same time.
+    public static DeadlineRules of(Due due) {
+      if (due.by() == null && due.at().isEmpty()) {
+        return null;
+      }
+      Map<String, Long> values = new LinkedHashMap<>();
+      due.values().forEach((option, span) -> values.put(option, span.length().toSeconds()));
+      return new DeadlineRules(due.by(), values, due.at());
+    }
+  }
 
   // These effects are queued after the decision, not completed by the action response.
   public record Effect(

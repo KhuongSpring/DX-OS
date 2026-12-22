@@ -1476,6 +1476,27 @@
         },
         "type": "object"
       },
+      "DeadlineRules": {
+        "properties": {
+          "at": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "by": {
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
       "Designation": {
         "properties": {
           "action": {
@@ -2771,6 +2792,9 @@
           "booking": {
             "$ref": "#/components/schemas/Booking"
           },
+          "deadlineRules": {
+            "$ref": "#/components/schemas/DeadlineRules"
+          },
           "deadlineSeconds": {
             "format": "int64",
             "type": "integer"
@@ -2840,6 +2864,9 @@
           },
           "booking": {
             "$ref": "#/components/schemas/Booking"
+          },
+          "deadlineRules": {
+            "$ref": "#/components/schemas/DeadlineRules"
           },
           "deadlineSeconds": {
             "format": "int64",
@@ -6025,7 +6052,7 @@
     },
     "/api/v1/models/diagram": {
       "post": {
-        "description": "The body is the model file; it is only read, never compared with the running model. Answers 200 with valid false and every problem with its line and column (line 0 for a problem without one) when the file is not a model. Otherwise one entry per entity that has a process: the states and actions of its family, the completions of each final state, the handler, the deadline and auto_close in seconds (null when not set), the escalations, the booking, and the states where the deadline runs.",
+        "description": "The body is the model file; it is only read, never compared with the running model. Answers 200 with valid false and every problem with its line and column (line 0 for a problem without one) when the file is not a model. Otherwise one entry per entity that has a process: the states and actions of its family, the completions of each final state, the handler, the deadline and auto_close in seconds (null when not set), deadlineRules (the deadline by a choice field and due_at, null when every record has the same), the escalations, the booking, and the states where the deadline runs.",
         "operationId": "diagram",
         "requestBody": {
           "content": {

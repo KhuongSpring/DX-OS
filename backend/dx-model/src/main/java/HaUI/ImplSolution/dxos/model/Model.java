@@ -441,6 +441,16 @@ public record Model(
     public record FormGroup(String label, List<String> fields) {}
   }
 
+  // A length of time of a deadline; inDays when it was written in days, which a calendar counts in
+  // working days.
+  public record Span(Duration length, boolean inDays) {}
+
+  // How handle_by differs between records: by is a choice field whose values replace the deadline,
+  // and at names, for a waiting state, the datetime field that is the deadline there.
+  public record Due(String by, Map<String, Span> values, Map<String, String> at) {
+    public static final Due NONE = new Due(null, Map.of(), Map.of());
+  }
+
   // The process an entity runs: the family it started from (null when it declares every state and
   // action itself), the roles that handle its records, whether the creator of a record may handle
   // it,
@@ -465,6 +475,7 @@ public record Model(
       Duration deadline,
       boolean deadlineInDays,
       String calendar,
+      Due due,
       List<Escalation> escalations,
       Duration autoClose,
       String autoCloseAction,
@@ -497,6 +508,7 @@ public record Model(
           deadline,
           deadlineInDays,
           calendar,
+          due,
           latest.escalations,
           closes ? latest.autoClose : autoClose,
           closes ? latest.autoCloseAction : autoCloseAction,
@@ -508,6 +520,21 @@ public record Model(
     // The key of the BPMN process the records of the entity run.
     public String processKey(String modelName, String entityName) {
       return ownFlow() ? modelName + "." + entityName : family;
+    }
+
+    // Whether records of this process get a handle_by.
+    public boolean timed() {
+      return deadline != null || !due.at().isEmpty();
+    }
+
+    // The time a handler has for a record whose deadline field holds the choice, or null when the
+    // process counts no time.
+    public Span spanFor(Object choice) {
+      Span span = choice == null ? null : due.values().get(choice.toString());
+      if (span != null) {
+        return span;
+      }
+      return deadline == null ? null : new Span(deadline, deadlineInDays);
     }
 
     // The roles that may take an action of the handler.

@@ -90,6 +90,7 @@ export interface ProcessInfo {
   // The states in which a person who writes only their own records may edit; empty when no state is held back.
   editableIn?: string[];
   deadlineSeconds: number | null;
+  deadlineRules?: DeadlineRules | null;
   escalations: EscalationLevel[];
   booking: { resource: string; starts: string; ends: string; capacity: number } | null;
   states: ProcessState[];
@@ -270,3 +271,13 @@ export function allStates(entity: EntityMeta): ProcessState[] {
   }
   return states;
 }
+
+// How the time differs between records: by is the choice field whose value picks the seconds of values, at the datetime field that is the deadline in a waiting state.
+export interface DeadlineRules {
+  by: string | null;
+  values: Record<string, number>;
+  at: Record<string, string>;
+}
+
+export const hasDeadline = (process: { deadlineSeconds: number | null; deadlineRules?: DeadlineRules | null } | null | undefined): boolean =>
+  process != null && (process.deadlineSeconds != null || process.deadlineRules != null);

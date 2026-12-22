@@ -4,10 +4,12 @@ package HaUI.ImplSolution.dxos.model;
 
 import HaUI.ImplSolution.dxos.model.Model.Calendar;
 import HaUI.ImplSolution.dxos.model.Model.Document;
+import HaUI.ImplSolution.dxos.model.Model.Due;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Field;
 import HaUI.ImplSolution.dxos.model.Model.Process;
 import HaUI.ImplSolution.dxos.model.Model.Role;
+import HaUI.ImplSolution.dxos.model.Model.Span;
 import HaUI.ImplSolution.dxos.model.Model.TimeRange;
 import HaUI.ImplSolution.dxos.model.Model.Ui;
 import HaUI.ImplSolution.dxos.model.Model.Ui.FormGroup;
@@ -30,6 +32,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -2099,16 +2102,21 @@ public final class ModelParser {
       return null;
     }
     AutoClose autoClose = readAutoClose(keys.get("auto_close"), family, definition);
-    Duration deadline = deadline(keys.get("deadline"));
+    Timing timing = readDeadline(keys.get("deadline"), fields);
+    Duration deadline = timing.deadline() == null ? null : timing.deadline().length();
+    Due due =
+        new Due(timing.by(), timing.values(), readDueAt(keys.get("due_at"), definition, fields));
     return new Process(
         family,
         handlers,
         flag(keys.get("allow_self_decision"), "allow_self_decision"),
         readEditableIn(keys.get("editable_in"), definition),
         deadline,
-        keys.get("deadline") != null && scalar(keys.get("deadline")).endsWith("d"),
+        timing.deadline() != null && timing.deadline().inDays(),
         readCalendarName(map, keys.get("calendar"), deadline),
-        readEscalations(keys.get("escalate"), deadline, roleNames, access),
+        due,
+        readEscalations(
+            keys.get("escalate"), deadline != null || !due.at().isEmpty(), roleNames, access),
         autoClose.after(),
         autoClose.action(),
         readAfter(keys.get("after"), definition, fields),
@@ -3013,15 +3021,83 @@ public final class ModelParser {
     return name;
   }
 
+  // The deadline of a process: one length of time, or one per value of a choice field with the
+  // length used for any other value.
+  private record Timing(Span deadline, String by, Map<String, Span> values) {}
+
+  private Timing readDeadline(Node node, Map<String, Field> fields) {
+    Timing none = new Timing(null, null, Map.of());
+    if (!(node instanceof MappingNode map)) {
+      return new Timing(span(node, "deadline"), null, Map.of());
+    }
+    Map<String, Node> keys = mapping(map, Set.of("by", "values", "otherwise"));
+    Node byNode = keys.get("by");
+    Field by = byNode == null ? null : fields.get(scalar(byNode));
+    if (by == null || by.type() != FieldType.CHOICE || by.multiple()) {
+      problem(byNode == null ? node : byNode, "deadline.by names a choice field with one value");
+      return none;
+    }
+    if (!(keys.get("values") instanceof MappingNode valuesNode)
+        || valuesNode.getValue().isEmpty()) {
+      problem(node, "deadline.values gives a time to options of " + by.name());
+      return none;
+    }
+    Map<String, Span> values = new LinkedHashMap<>();
+    mapping(valuesNode, Set.copyOf(by.options()))
+        .forEach(
+            (option, value) -> {
+              Span span = span(value, "deadline.values." + option);
+              if (span != null) {
+                values.put(option, span);
+              }
+            });
+    if (keys.get("otherwise") == null) {
+      problem(node, "deadline.otherwise is the time for a record with none of the listed values");
+      return none;
+    }
+    return new Timing(
+        span(keys.get("otherwise"), "deadline.otherwise"),
+        by.name(),
+        Collections.unmodifiableMap(values));
+  }
+
   // A number followed by m (minutes), h (hours) or d (days), such as 90m, 72h or 3d.
-  private Duration deadline(Node node) {
-    return duration(node, "deadline", "72h");
+  private Span span(Node node, String key) {
+    Duration length = duration(node, key, "72h");
+    return length == null ? null : new Span(length, scalar(node).endsWith("d"));
+  }
+
+  // The datetime field that is the deadline of a record while it waits for a handler in a state.
+  private Map<String, String> readDueAt(
+      Node node, ProcessFamily definition, Map<String, Field> fields) {
+    if (node == null) {
+      return Map.of();
+    }
+    if (!(node instanceof MappingNode map) || map.getValue().isEmpty()) {
+      problem(node, "due_at is a mapping of a waiting state to a datetime field");
+      return Map.of();
+    }
+    Map<String, String> at = new LinkedHashMap<>();
+    for (NodeTuple tuple : map.getValue()) {
+      String state = scalar(tuple.getKeyNode());
+      Field field = fields.get(scalar(tuple.getValueNode()));
+      if (!definition.awaitsHandler(state)) {
+        problem(
+            tuple.getKeyNode(),
+            "due_at names " + state + ", which is not a state that waits for the handler");
+      } else if (field == null || field.type() != FieldType.DATETIME) {
+        problem(tuple.getValueNode(), "due_at." + state + " names a datetime field");
+      } else {
+        at.put(state, field.name());
+      }
+    }
+    return Collections.unmodifiableMap(at);
   }
 
   // The notices sent to other roles while an overdue record stays unhandled: a list of levels,
   // each with the time past the deadline, the roles to tell and how often to repeat.
   private List<Escalation> readEscalations(
-      Node node, Duration deadline, Set<String> roleNames, Map<String, Scope> access) {
+      Node node, boolean timed, Set<String> roleNames, Map<String, Scope> access) {
     if (node == null) {
       return List.of();
     }
@@ -3029,8 +3105,8 @@ public final class ModelParser {
       problem(node, "escalate is a list of {after: 24h, to: MANAGER}");
       return List.of();
     }
-    if (deadline == null) {
-      problem(node, "escalate counts from the deadline, so the process needs a deadline");
+    if (!timed) {
+      problem(node, "escalate counts from the deadline, so the process needs a deadline or due_at");
       return List.of();
     }
     if (sequence.getValue().size() > ProcessSyntax.MAX_ESCALATIONS) {

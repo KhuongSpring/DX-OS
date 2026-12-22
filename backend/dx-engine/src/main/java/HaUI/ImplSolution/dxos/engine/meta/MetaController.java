@@ -254,6 +254,7 @@ public class MetaController {
         entity.process().allowSelfDecision(),
         entity.process().editableIn(),
         entity.process().deadline() == null ? null : entity.process().deadline().toSeconds(),
+        ProcessInfo.DeadlineRules.of(entity.process().due()),
         ProcessInfo.EscalationInfo.of(entity.process().escalations()),
         entity.process().booking(),
         entity.process().definition().states(),

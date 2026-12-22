@@ -952,13 +952,21 @@ public class ApplyService {
       if (entity.process() == null) {
         continue;
       }
+      // A handle_by equal to a datetime field was read from it, so the pause keeps it. All of them
+      // are compared, as open records may run rules the latest version dropped.
+      String kept =
+          entity.fields().values().stream()
+              .filter(field -> field.type() == FieldType.DATETIME)
+              .map(field -> " AND t.handle_by IS DISTINCT FROM t." + Sql.ident(field.name()))
+              .collect(Collectors.joining());
       jdbc.update(
           "UPDATE "
               + Sql.table(model, entity)
               + " t SET handle_by = t.handle_by + (now() - r.retired_at), updated_at = now(), "
               + "version = t.version + 1 FROM engine.model_retired r "
               + "WHERE r.model = ? AND t.handle_by IS NOT NULL AND "
-              + open.condition(model, entity, "t"),
+              + open.condition(model, entity, "t")
+              + kept,
           model.name());
     }
     jdbc.update(

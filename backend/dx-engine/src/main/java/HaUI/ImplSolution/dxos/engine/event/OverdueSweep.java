@@ -8,6 +8,7 @@ import HaUI.ImplSolution.dxos.engine.data.HistoryChain;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
+import HaUI.ImplSolution.dxos.model.Model.Process;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -80,13 +81,13 @@ public class OverdueSweep {
     if (entity.process() == null) {
       return null;
     }
-    if (entity.process().deadline() != null) {
+    if (entity.process().timed()) {
       return entity;
     }
     return registry.versionsOf(model, entity).stream()
         .sorted(Comparator.reverseOrder())
         .map(version -> entity.withProcess(registry.rulesOf(model, entity, version).process()))
-        .filter(ruled -> ruled.process().deadline() != null)
+        .filter(ruled -> ruled.process().timed())
         .findFirst()
         .orElse(null);
   }
@@ -105,14 +106,15 @@ public class OverdueSweep {
                       "e.at >= t.handle_by",
                       List.of(),
                       null));
-          if (!dueSoonBefore.isZero() && entity.process().deadline().compareTo(dueSoonBefore) > 0) {
+          if (warnsBeforehand(entity.process())) {
             double seconds = dueSoonBefore.toSeconds();
             rows.addAll(
                 insert(
                     model,
                     entity,
                     "due_soon",
-                    "t.handle_by >= now() AND t.handle_by <= now() + make_interval(secs => ?)",
+                    "t.handle_by >= now() AND t.handle_by <= now() + make_interval(secs => ?)"
+                        + granted(model, entity),
                     "e.at >= t.handle_by - make_interval(secs => ?)",
                     List.of(seconds, seconds),
                     null));
@@ -121,11 +123,41 @@ public class OverdueSweep {
         });
   }
 
+  // A time granted that is no longer than the warning window would be announced as due soon at
+  // once.
+  private boolean warnsBeforehand(Process process) {
+    if (dueSoonBefore.isZero()) {
+      return false;
+    }
+    return differs(process) || process.deadline().compareTo(dueSoonBefore) > 0;
+  }
+
+  private static boolean differs(Process process) {
+    return process.due().by() != null || !process.due().at().isEmpty();
+  }
+
+  // Where the time differs between records, the condition that leaves out those that were granted
+  // no more than the window when they entered their state. The names are checked identifiers.
+  private String granted(Model model, Entity entity) {
+    if (!differs(entity.process())) {
+      return "";
+    }
+    return " AND t.handle_by - COALESCE((SELECT max(h.at) FROM engine.record_event h "
+        + "WHERE h.model = '"
+        + model.name()
+        + "' AND h.entity = '"
+        + entity.name()
+        + "' AND h.record_id = t.id AND h.to_status = t.status "
+        + "AND h.from_status IS DISTINCT FROM h.to_status), t.created_at) > make_interval(secs => "
+        + dueSoonBefore.toSeconds()
+        + ")";
+  }
+
   // Writes the "overdue" line of a record whose deadline has passed and that has none for this
   // deadline yet, in the transaction of the caller. A change of the record calls it before it
   // replaces or clears the deadline, so the line comes before the line of the change.
   public void reportBeforeLeaving(Model model, Entity entity, long recordId) {
-    if (model.isTrial() || entity.process().deadline() == null) {
+    if (model.isTrial() || !entity.process().timed()) {
       return;
     }
     chain.lock();

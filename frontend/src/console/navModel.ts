@@ -41,6 +41,7 @@ const STEP_OF: Record<string, ProcessPart> = {
   deadline: "deadline",
   calendar: "deadline",
   auto_close: "deadline",
+  due_at: "deadline",
   escalate: "deadline",
   after: "automation",
 };

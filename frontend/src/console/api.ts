@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { translateBackend } from "../shell/backendMessages";
 import { API_BASE, json, queryString, request } from "../shell/api";
-import type { ProcessCondition } from "../admin/types";
+import type { DeadlineRules, ProcessCondition } from "../admin/types";
 
 export interface Change {
   level: string;
@@ -155,6 +155,7 @@ export interface ProcessView {
   allowSelfDecision: boolean;
   editableIn?: string[];
   deadlineSeconds: number | null;
+  deadlineRules?: DeadlineRules | null;
   escalations: EscalationLevel[];
   autoCloseSeconds: number | null;
   autoCloseAction: string | null;
