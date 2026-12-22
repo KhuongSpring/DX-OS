@@ -16,6 +16,8 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 | Tài liệu in tiền | Số in không dấu phân cách, bảng dòng không có dòng tổng và không có số tiền bằng chữ | #596 |
 | Tên mô hình hiển thị | Mô hình không có nhãn nên menu, trang thống kê và dòng phụ ghi định danh (`Hr requests`); gợi ý ô tính in công thức thô (`sum(claim_line.amount)`) | #597 |
 | Chi tiết nhỏ khi dùng | `lint` báo `unknown key <câu mô tả>` khi mô tả có dấu phẩy trong `{...}`; trang hồ sơ gọi hai lần `events`, `handlers` và `files`; hành động `start` của họ `work_item` không ghi người nhận nên danh sách không cho biết ai đang xử lý | #598 |
+| Người duyệt tự nộp vẫn sửa được hồ sơ đã duyệt | `editable_in` chỉ khóa người có quyền ghi `own`, nên trưởng bộ môn, trưởng khoa hay kế toán tự nộp vẫn sửa được số tiền sau khi cấp khác duyệt | #607 |
+| Hộp việc không xét `when` | Hồ sơ mà `when` chặn mọi hành động của vai vẫn nằm trong Hộp việc của họ, ví dụ trưởng khoa thấy cả lượt đặt phòng thường | #608 |
 
 ## 2. Giới hạn chấp nhận
 
