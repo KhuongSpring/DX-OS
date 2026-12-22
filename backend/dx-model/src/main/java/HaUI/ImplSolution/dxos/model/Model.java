@@ -131,7 +131,8 @@ public record Model(
     public static final int MAX_FILE = 80;
     public static final int MAX_COLUMNS = 8;
     public static final int MAX_SIGNATURES = 4;
-    public static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([a-z][a-z0-9_]*)}}");
+    public static final Pattern PLACEHOLDER =
+        Pattern.compile("\\{\\{([a-z][a-z0-9_]*(?:\\|words)?)}}");
 
     public Document {
       when = List.copyOf(when);
@@ -154,9 +155,11 @@ public record Model(
     }
 
     // A table of the records of a child entity that belong to the printed one, a column per field.
-    public record Lines(String entity, List<String> fields) implements Block {
+    // total names the number columns a last row adds up.
+    public record Lines(String entity, List<String> fields, List<String> total) implements Block {
       public Lines {
         fields = List.copyOf(fields);
+        total = List.copyOf(total);
       }
     }
 

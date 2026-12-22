@@ -43,7 +43,7 @@ export function fieldUses(entity: Rec, field: string, family: Family | undefined
   if (texts(listView.columns).includes(field) || text(listView.sort).replace(/^-/, "") === field) uses.push(t("Giao diện: cột hoặc cách sắp xếp của danh sách"));
   if (list(rec(ui.form).groups).some((group) => texts(rec(group).fields).includes(field))) uses.push(t("Giao diện: nhóm trường trên form"));
   if (field in rec(ui.hints)) uses.push(t("Giao diện: gợi ý của trường"));
-  const placeholder = `{{${field}}}`;
+  const placeholders = [`{{${field}}}`, `{{${field}|words}}`];
   Object.entries(rec(entity.documents)).forEach(([name, raw]) => {
     const document = rec(raw);
     const written = [text(document.file), text(document.title)];
@@ -52,7 +52,7 @@ export function fieldUses(entity: Rec, field: string, family: Family | undefined
       written.push(text(item.heading), text(item.text), ...texts(item.signatures));
       return texts(item.fields).includes(field);
     });
-    if (named || written.some((line) => line.includes(placeholder))) uses.push(t("Mẫu in {name}", { name }));
+    if (named || written.some((line) => placeholders.some((placeholder) => line.includes(placeholder)))) uses.push(t("Mẫu in {name}", { name }));
   });
   return uses;
 }
@@ -60,7 +60,8 @@ export function fieldUses(entity: Rec, field: string, family: Family | undefined
 const swap = (value: unknown, from: string, to: string) => (value === from ? to : value);
 // A name, or a list of names, with one name replaced; a single name stays a single name.
 const swapIn = (value: unknown, from: string, to: string) => (Array.isArray(value) ? value.map((item) => swap(item, from, to)) : swap(value, from, to));
-const inText = (value: unknown, from: string, to: string) => (typeof value === "string" ? value.split(`{{${from}}}`).join(`{{${to}}}`) : value);
+const inText = (value: unknown, from: string, to: string) =>
+  typeof value === "string" ? value.split(`{{${from}}}`).join(`{{${to}}}`).split(`{{${from}|words}}`).join(`{{${to}|words}}`) : value;
 
 // A condition is written `field operator value`, joined by and, or, not and brackets.
 // Only the word before an operator is a field, so a value or a quoted text that equals the name stays as it is.
@@ -231,6 +232,25 @@ export function entityUses(entities: Rec, key: string): string[] {
     Object.entries(rec(rec(raw).fields)).forEach(([field, spec]) => {
       if (rec(spec).to === key) uses.push(t("{entity}: trường {field} tham chiếu tới", { entity: nameOf(entities, other), field }));
     });
+    Object.entries(rec(rec(raw).documents)).forEach(([name, document]) => {
+      if (list(rec(document).body).some((block) => rec(rec(block).lines).entity === key)) uses.push(t("{entity}: mẫu in {name} có bảng dòng của loại này", { entity: nameOf(entities, other), name }));
+    });
+  });
+  return uses;
+}
+
+// The places of the whole model that name one field of an entity: its own, and the tables of lines
+// another entity prints it in.
+export function fieldUsesAcross(entities: Rec, key: string, field: string, family: Family | undefined): string[] {
+  const uses = fieldUses(rec(entities[key]), field, family);
+  Object.entries(entities).forEach(([other, raw]) => {
+    Object.entries(rec(rec(raw).documents)).forEach(([name, document]) => {
+      const printed = list(rec(document).body).some((block) => {
+        const lines = rec(rec(block).lines);
+        return lines.entity === key && texts(lines.fields).includes(field);
+      });
+      if (printed) uses.push(t("{entity}: mẫu in {name} in trường này trong bảng dòng", { entity: nameOf(entities, other), name }));
+    });
   });
   return uses;
 }
@@ -293,13 +313,49 @@ export function renameRoleIn(entities: Rec, from: string, to: string): Rec {
   return renamed;
 }
 
-// A field renamed in one entity, and the copy and rollup of other entities that read it by its old name.
+// The documents of an entity with each table of lines changed.
+function mapLines(entity: Rec, change: (lines: Rec) => Rec): Rec {
+  if (entity.documents === undefined) return entity;
+  const documents = Object.fromEntries(
+    Object.entries(rec(entity.documents)).map(([name, raw]) => {
+      const document = rec(raw);
+      if (document.body === undefined) return [name, document];
+      const body = list(document.body).map((block) => (rec(block).lines === undefined ? block : { lines: change(rec(rec(block).lines)) }));
+      return [name, { ...document, body }];
+    }),
+  );
+  return { ...entity, documents };
+}
+
+// An entity renamed, with the references and the tables of lines that name it.
+export function renameEntityIn(entities: Rec, from: string, to: string): Rec {
+  return Object.fromEntries(
+    Object.entries(renameKey(entities, from, to)).map(([key, raw]) => {
+      const entity = mapLines(rec(raw), (lines) => (lines.entity === from ? { ...lines, entity: to } : lines));
+      const fields = Object.fromEntries(
+        Object.entries(rec(entity.fields)).map(([name, spec]) => [name, rec(spec).to === from ? { ...rec(spec), to } : spec]),
+      );
+      return [key, { ...entity, fields }];
+    }),
+  );
+}
+
+// A field renamed in one entity, and the copy, rollup and tables of lines of other entities that read it by its old name.
 export function renameFieldAcross(entities: Rec, key: string, from: string, to: string, family: Family | undefined): Rec {
   const entity = rec(entities[key]);
   const renamed: Rec = { ...entities, [key]: { ...entity, ...renameFieldIn(entity, from, to, family) } };
   return Object.fromEntries(
-    Object.entries(renamed).map(([name, raw]) => {
-      const fields = rec(rec(raw).fields);
+    Object.entries(renamed).map(([name, before]) => {
+      const raw = mapLines(rec(before), (lines) =>
+        lines.entity !== key
+          ? lines
+          : {
+              ...lines,
+              fields: texts(lines.fields).map((column) => swap(column, from, to)),
+              ...(lines.total === undefined ? {} : { total: texts(lines.total).map((column) => swap(column, from, to)) }),
+            },
+      );
+      const fields = rec(raw.fields);
       let changed = false;
       const next = Object.fromEntries(
         Object.entries(fields).map(([fieldName, fieldRaw]) => {
@@ -317,7 +373,7 @@ export function renameFieldAcross(entities: Rec, key: string, from: string, to: 
           return [fieldName, fieldRaw];
         }),
       );
-      return [name, changed ? { ...rec(raw), fields: next } : raw];
+      return [name, changed ? { ...raw, fields: next } : raw];
     }),
   );
 }

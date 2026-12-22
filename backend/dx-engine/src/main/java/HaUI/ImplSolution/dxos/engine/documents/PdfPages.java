@@ -32,6 +32,8 @@ final class PdfPages implements AutoCloseable {
   private static final float WIDTH = SIZE.getWidth() - 2 * MARGIN;
   private static final float LABEL_WIDTH = WIDTH * 0.35f;
   private static final float SIGNATURE_SPACE = 64;
+  // The most a column is widened for one long word; a longer one is split anyway.
+  private static final float MAX_WORD = 120;
 
   private static volatile byte[] regularBytes;
   private static volatile byte[] boldBytes;
@@ -129,37 +131,98 @@ final class PdfPages implements AutoCloseable {
     gap(3);
   }
 
-  // Columns of the same width under a heading row that each new page repeats; without rows, one
-  // row of the empty mark.
-  void table(List<String> headings, List<List<String>> rows, String empty) {
-    float column = WIDTH / headings.size();
+  // Columns of the same width, wider where a word such as an amount needs it, under a heading row
+  // that each new page repeats; without rows, one
+  // row of the empty mark. A total row, when there is one, closes the table under its own rule.
+  void table(List<String> headings, List<List<String>> rows, List<String> total, String empty) {
+    float[] columns = columns(headings, rows, total);
     gap(4);
     ensure(3 * LEADING);
-    cells(headings, bold, column);
+    cells(headings, bold, columns);
     rule();
     List<List<String>> shown =
         rows.isEmpty() ? List.of(headings.stream().map(heading -> empty).toList()) : rows;
     for (List<String> row : shown) {
       if (y - LEADING < MARGIN) {
         newPage();
-        cells(headings, bold, column);
+        cells(headings, bold, columns);
         rule();
       }
-      cells(row, regular, column);
+      cells(row, regular, columns);
+    }
+    if (!total.isEmpty()) {
+      if (y - LEADING < MARGIN) {
+        newPage();
+        cells(headings, bold, columns);
+      }
+      rule();
+      cells(total, bold, columns);
     }
     gap(6);
   }
 
-  private void cells(List<String> texts, PDType0Font font, float column) {
-    List<List<String>> wrapped =
-        texts.stream().map(text -> wrap(text, font, BODY, column - 8)).toList();
+  // Every column gets the width of its longest word; the ones that need less than an even share of
+  // what is left share it.
+  private float[] columns(List<String> headings, List<List<String>> rows, List<String> total) {
+    float[] need = new float[headings.size()];
+    widen(need, headings, bold);
+    rows.forEach(row -> widen(need, row, regular));
+    widen(need, total, bold);
+    float sum = 0;
+    for (float width : need) {
+      sum += width;
+    }
+    float[] columns = new float[need.length];
+    if (sum > WIDTH) {
+      for (int i = 0; i < need.length; i++) {
+        columns[i] = WIDTH * need[i] / sum;
+      }
+      return columns;
+    }
+    float left = WIDTH;
+    int open = need.length;
+    for (boolean widened = true; widened && open > 0; ) {
+      widened = false;
+      float share = left / open;
+      for (int i = 0; i < need.length; i++) {
+        if (columns[i] == 0 && need[i] > share) {
+          columns[i] = need[i];
+          left -= need[i];
+          open--;
+          widened = true;
+        }
+      }
+    }
+    for (int i = 0; i < need.length; i++) {
+      if (columns[i] == 0) {
+        columns[i] = left / open;
+      }
+    }
+    return columns;
+  }
+
+  private void widen(float[] need, List<String> texts, PDType0Font font) {
+    for (int i = 0; i < texts.size(); i++) {
+      for (String word : clean(texts.get(i), font).split("\\s+")) {
+        need[i] = Math.max(need[i], Math.min(width(word, font, BODY) + 9, MAX_WORD));
+      }
+    }
+  }
+
+  private void cells(List<String> texts, PDType0Font font, float[] columns) {
+    List<List<String>> wrapped = new ArrayList<>();
+    for (int i = 0; i < texts.size(); i++) {
+      wrapped.add(wrap(texts.get(i), font, BODY, columns[i] - 8));
+    }
     int lines = wrapped.stream().mapToInt(List::size).max().orElse(1);
     for (int line = 0; line < lines; line++) {
       ensure(LEADING);
+      float x = MARGIN;
       for (int i = 0; i < wrapped.size(); i++) {
         if (line < wrapped.get(i).size()) {
-          show(wrapped.get(i).get(line), font, BODY, MARGIN + i * column, y);
+          show(wrapped.get(i).get(line), font, BODY, x, y);
         }
+        x += columns[i];
       }
       y -= LEADING;
     }

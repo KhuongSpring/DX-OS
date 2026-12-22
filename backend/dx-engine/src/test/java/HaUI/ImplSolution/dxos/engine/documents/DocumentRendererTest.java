@@ -4,9 +4,18 @@ package HaUI.ImplSolution.dxos.engine.documents;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import HaUI.ImplSolution.dxos.core.api.audit.AuditRecorder;
+import HaUI.ImplSolution.dxos.core.api.dto.PageResponse;
+import HaUI.ImplSolution.dxos.engine.data.DataService;
+import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Document;
+import HaUI.ImplSolution.dxos.model.ModelParser;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -94,5 +103,83 @@ class DocumentRendererTest {
     String text = text(render(document(List.of(new Document.Text("just text")), "  ")));
 
     assertTrue(text.contains("just text"), text);
+  }
+
+  // The amount on a voucher has to be read as it is said, group by group.
+  @Test
+  void aNumberIsReadInWords() {
+    Map.of(
+            "0", "Không",
+            "15", "Mười lăm",
+            "21", "Hai mươi mốt",
+            "1005000", "Một triệu không trăm linh năm nghìn",
+            "1000000005", "Một tỷ không trăm linh năm",
+            "2100000.05", "Hai triệu một trăm nghìn phẩy không năm",
+            "-115", "Âm một trăm mười lăm")
+        .forEach(
+            (number, read) -> assertEquals(read, Numbers.words(new BigDecimal(number)), number));
+  }
+
+  @Test
+  void thePrintedPaperGroupsNumbersAddsUpTheLinesAndReadsTheTotal() throws IOException {
+    Model model =
+        ModelParser.parse(
+            """
+            format: 1
+            name: shop
+            roles: [{name: A}]
+            entities:
+              claim:
+                fields:
+                  total: {type: number}
+                access: {A: all}
+                documents:
+                  voucher:
+                    file: voucher-{{total}}
+                    body:
+                      - text: "{{total}}. {{total|words}} đồng"
+                      - lines: {entity: line, fields: [item, amount], total: [amount]}
+              line:
+                owner_via: claim
+                fields:
+                  claim: {type: reference, to: claim, required: true}
+                  item: {type: text}
+                  amount: {type: number}
+                access: {A: all}
+            """);
+    DataService data = mock(DataService.class);
+    when(data.get(any(), any(), org.mockito.ArgumentMatchers.anyLong()))
+        .thenReturn(Map.of("total", new BigDecimal("2100000.5")));
+    List<Map<String, Object>> lines =
+        List.of(
+            Map.of("item", "Giấy", "amount", new BigDecimal("850000")),
+            Map.of("item", "Mực", "amount", new BigDecimal("1250000.5")),
+            Map.of("item", "Kẹp"));
+    when(data.list(any(), any(), any())).thenReturn(new PageResponse<>(lines, 0, 200, 3, 1));
+
+    var printed =
+        new DocumentService(data, mock(AuditRecorder.class))
+            .print(model, model.entities().get("claim"), 1, "voucher");
+
+    String text = text(printed.content());
+    assertTrue(text.contains("2.100.000,5. Hai triệu một trăm nghìn phẩy năm đồng"), text);
+    assertTrue(text.contains("Cộng 2.100.000,5"), text);
+    assertEquals("voucher-2100000.5.pdf", printed.file());
+  }
+
+  @Test
+  void anAmountInANarrowTableIsNotSplit() throws IOException {
+    List<String> columns = List.of("item", "unit", "count", "price", "amount", "tax", "paid");
+    List<String> row =
+        List.of("Màn hình", "chiếc", "5", "18.500.000", "92.500.000", "9.250.000", "101.750.000");
+
+    byte[] pdf =
+        DocumentRenderer.render(
+            document(List.of(new Document.Lines("line", columns, List.of())), null),
+            name -> "",
+            name -> name,
+            lines -> new DocumentRenderer.Table(columns, List.of(row), List.of()));
+
+    assertTrue(text(pdf).contains("101.750.000"), text(pdf));
   }
 }

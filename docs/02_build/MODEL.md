@@ -812,12 +812,13 @@ documents:
 | `heading` | Dòng tiêu đề đậm |
 | `text` | Văn bản; mỗi dòng xuống dòng là một dòng của trang, dòng trống là một khoảng cách |
 | `fields` | Bảng nhãn và giá trị cho từng trường được kể tên; giá trị rỗng in `—` |
-| `lines` | Bảng các dòng của hồ sơ: `{entity: <hồ sơ con>, fields: [...]}`, từ một đến tám cột |
+| `lines` | Bảng các dòng của hồ sơ: `{entity: <hồ sơ con>, fields: [...], total: [...]}`, từ một đến tám cột |
 | `signatures` | Từ một đến bốn tiêu đề ký, đặt cạnh nhau trên một khoảng trống để ký |
 
 **Chỗ trống `{{tên}}`**
 
 - Dùng được trong `file`, `title`, `heading`, `text` và `signatures`, và được thay bằng giá trị của hồ sơ.
+- Trường `number` viết `{{tên|words}}` thì đọc thành chữ tiếng Việt, chữ đầu viết hoa; đơn vị do mẫu tự viết, như `Bằng chữ: {{total|words}} đồng.`
 - Tên là một trường của loại hồ sơ, hoặc một cột mọi hồ sơ có: `id`, `created_at`, `updated_at`; với loại hồ sơ có quy trình thêm `status` và `decided_at`.
 - Mẫu không có điều kiện hay biểu thức, và chỉ đọc hồ sơ đang in cùng các dòng của nó.
 
@@ -825,13 +826,17 @@ documents:
 
 - `entity` là hồ sơ con không có quy trình, có `owner_via` trỏ về loại đang in.
 - Dòng in theo thứ tự ghi; người in phải đọc được hồ sơ con.
+- `total` kể các cột `number` đứng sau cột đầu; dòng `Cộng` cuối bảng cộng các dòng đã in.
+- Các cột rộng bằng nhau, cột có từ dài như số tiền được nới ra.
+- Bảng in tối đa 2000 dòng; nhiều hơn thì các dòng sau không in và không có dòng `Cộng`.
 
 ```yaml
-- lines: {entity: request_line, fields: [item, quantity, price]}
+- lines: {entity: request_line, fields: [item, quantity, price], total: [price]}
 ```
 
 **Cách in giá trị**
 
+- Số: dấu chấm phân nhóm, dấu phẩy thập phân, giữ đủ phần thập phân, như `2.100.000,5`; tên tệp tải về giữ số như đã lưu.
 - Ngày: `dd/MM/yyyy`.
 - Thời điểm: `dd/MM/yyyy HH:mm` theo múi giờ của máy chủ.
 - `boolean`: `Có` hoặc `Không`.

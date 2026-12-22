@@ -812,12 +812,13 @@ documents:
 | `heading` | A bold heading line |
 | `text` | Text; each line break is a line of the page and a blank line is a gap |
 | `fields` | A table of labels and values for each named field; an empty value prints `—` |
-| `lines` | A table of the lines of the record: `{entity: <child entity>, fields: [...]}`, 1 to 8 columns |
+| `lines` | A table of the lines of the record: `{entity: <child entity>, fields: [...], total: [...]}`, 1 to 8 columns |
 | `signatures` | One to four signing titles, side by side over a blank space to sign |
 
 **Placeholders `{{name}}`**
 
 - Allowed in `file`, `title`, `heading`, `text` and `signatures`, and replaced by the value of the record.
+- A `number` field written `{{name|words}}` is read in Vietnamese words with a capital first letter; the template writes the unit, as in `Bằng chữ: {{total|words}} đồng.`
 - The name is a field of the entity, or a column every record has: `id`, `created_at`, `updated_at`; for an entity with a workflow also `status` and `decided_at`.
 - A template has no conditions or expressions, and reads only the record being printed and its lines.
 
@@ -825,13 +826,17 @@ documents:
 
 - `entity` is a child entity without a process whose `owner_via` leads to the printed one.
 - Lines print in the order they were written; the person printing must be able to read the child entity.
+- `total` names `number` columns after the first one; a last row `Cộng` adds up the printed lines.
+- Columns share the width equally, and a column with a long word such as an amount is widened.
+- A table prints at most 2000 lines; beyond that the later lines are left out and there is no `Cộng` row.
 
 ```yaml
-- lines: {entity: request_line, fields: [item, quantity, price]}
+- lines: {entity: request_line, fields: [item, quantity, price], total: [price]}
 ```
 
 **How values print**
 
+- A number: a dot between groups and a decimal comma, with every decimal, as in `2.100.000,5`; the download file name keeps the number as stored.
 - A date: `dd/MM/yyyy`.
 - A moment: `dd/MM/yyyy HH:mm` in the time zone of the server.
 - `boolean`: `Có` or `Không`.

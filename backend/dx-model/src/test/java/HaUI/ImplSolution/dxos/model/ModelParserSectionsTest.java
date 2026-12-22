@@ -76,10 +76,17 @@ class ModelParserSectionsTest {
             + "      name: {type: text}\n    access: {A: all}\n";
 
     assertEquals(
-        List.of(new Model.Document.Lines("part", List.of("name"))),
+        List.of(new Model.Document.Lines("part", List.of("name"), List.of())),
         ok(printed + part).entities().get("item").documents().get(0).body());
     refused(printed, "lines names an entity without a process");
     refused(printed.replace("[name]", "[price]") + part, "price, which is not a field of part");
+    // A total adds up number columns only, and the first column is the one that names the row.
+    String priced = part.replace("    access", "      price: {type: number}\n    access");
+    String total = printed.replace("fields: [name]", "fields: [name, price], total: [price]");
+    ok(total + priced);
+    refused(total.replace("total: [price]", "total: [name]") + priced, "total names name");
+    refused(total.replace("[name, price]", "[price, name]") + priced, "total names price");
+    refused(printed + "          - text: \"{{id|words}}\"\n" + part, "writes a number as words");
   }
 
   // --- the assistant ------------------------------------------------------------------------

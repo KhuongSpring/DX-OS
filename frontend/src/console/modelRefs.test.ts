@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { entityUses, fieldUses, renameFieldAcross, renameFieldIn, renameInCondition, renameRoleIn, roleUses } from "./modelRefs";
+import { entityUses, fieldUses, renameEntityIn, renameFieldAcross, fieldUsesAcross, renameFieldIn, renameInCondition, renameRoleIn, roleUses } from "./modelRefs";
 
 describe("renameInCondition", () => {
   it("renames the field before an operator", () => {
@@ -113,5 +113,17 @@ describe("renaming a field that another field reads", () => {
     expect(next.line.fields.price.copy).toBe("item.price_each");
     expect(next.order.fields.total.rollup).toBe("sum(item.price_each)");
     expect(Object.keys(next.item.fields)).toEqual(["price_each"]);
+  });
+
+  it("keeps a printed table of lines and number words in step with a rename", () => {
+    const entities = {
+      claim: { fields: { total: { type: "number" } }, documents: { slip: { body: [{ text: "{{total|words}}" }, { lines: { entity: "line", fields: ["item", "amount"], total: ["amount"] } }] } } },
+      line: { owner_via: "claim", fields: { claim: { type: "reference", to: "claim" }, item: { type: "text" }, amount: { type: "number" } } },
+    };
+    const body = (next: unknown) => (next as typeof entities).claim.documents.slip.body;
+    expect(body(renameFieldAcross(entities, "line", "amount", "cost", undefined))[1].lines).toEqual({ entity: "line", fields: ["item", "cost"], total: ["cost"] });
+    expect(body(renameFieldAcross(entities, "claim", "total", "sum", undefined))[0].text).toBe("{{sum|words}}");
+    expect(body(renameEntityIn(entities, "line", "row"))[1].lines?.entity).toBe("row");
+    expect(fieldUsesAcross(entities, "line", "item", undefined)).toHaveLength(1);
   });
 });

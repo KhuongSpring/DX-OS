@@ -178,7 +178,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "entity": { "type": "string" },
-                          "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string" } }
+                          "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string" } },
+                          "total": { "type": "array", "minItems": 1, "items": { "type": "string" } }
                         }
                       },
                       "signatures": {

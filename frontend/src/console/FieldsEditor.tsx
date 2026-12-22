@@ -49,13 +49,14 @@ import {
   compact,
   type Rec,
 } from "./formParts";
-import { fieldUses } from "./modelRefs";
+import { fieldUsesAcross } from "./modelRefs";
 import { t } from "../shell/t";
 
 // The fields of an entity as a table; the field picked in it opens below with every setting its type takes.
 export default function FieldsEditor({
   entity,
   entities,
+  entityKey,
   fieldTypes,
   family,
   selected,
@@ -67,6 +68,7 @@ export default function FieldsEditor({
 }: {
   entity: Rec;
   entities: Rec;
+  entityKey: string;
   fieldTypes: string[];
   roleNames: string[];
   family: Family | undefined;
@@ -178,7 +180,7 @@ export default function FieldsEditor({
                             aria-label={t("Xóa trường dữ liệu")}
                             onClick={(event) => {
                               event.stopPropagation();
-                              if (fieldUses(entity, key, family).length > 0) setRemoving(key);
+                              if (fieldUsesAcross(entities, entityKey, key, family).length > 0) setRemoving(key);
                               else remove(key);
                             }}
                           >
@@ -210,7 +212,7 @@ export default function FieldsEditor({
             entities={entities}
             fieldTypes={fieldTypes}
             roleNames={roleNames}
-            uses={fieldUses(entity, current, family)}
+            uses={fieldUsesAcross(entities, entityKey, current, family)}
             onChange={(changes) => setField(current, changes)}
             onRename={(to) => renameField(current, to)}
             onClose={() => onSelect("")}
@@ -220,7 +222,7 @@ export default function FieldsEditor({
       {removing && (
         <ConfirmRemove
           what={t("trường {name}", { name: removing })}
-          uses={fieldUses(entity, removing, family)}
+          uses={fieldUsesAcross(entities, entityKey, removing, family)}
           onConfirm={() => remove(removing)}
           onClose={() => setRemoving(null)}
         />
