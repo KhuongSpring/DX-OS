@@ -32,6 +32,7 @@ import HaUI.ImplSolution.dxos.engine.process.BookingGuard;
 import HaUI.ImplSolution.dxos.engine.process.Deadlines;
 import HaUI.ImplSolution.dxos.engine.process.ProcessRules;
 import HaUI.ImplSolution.dxos.engine.process.ProcessService;
+import HaUI.ImplSolution.dxos.engine.process.RecordStatus;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.engine.registry.RecordRules;
 import HaUI.ImplSolution.dxos.engine.write.RecordWriter;
@@ -260,6 +261,7 @@ class DataServiceIntegrationTest {
             mock(ActionCheck.class),
             new RecordCodes(new NamedParameterJdbcTemplate(source), clock),
             new Deadlines(clock),
+            mock(RecordStatus.class),
             new WebLinks("", "core"),
             registry,
             transactions);

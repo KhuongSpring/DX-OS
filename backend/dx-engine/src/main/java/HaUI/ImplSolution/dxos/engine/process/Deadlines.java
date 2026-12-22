@@ -4,9 +4,12 @@ package HaUI.ImplSolution.dxos.engine.process;
 
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Process;
+import HaUI.ImplSolution.dxos.model.Model.Span;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.function.Function;
 import org.springframework.stereotype.Component;
 
 // The moment a record that starts waiting for a handler is due, when its process counts the
@@ -20,18 +23,45 @@ public class Deadlines {
     this.clock = clock;
   }
 
-  // The due moment of a record that starts waiting now, or null when the process has no calendar
-  // and the database adds the deadline to its own clock.
-  public Timestamp dueNow(Model model, Process process) {
-    if (process.calendar() == null) {
+  // The handle_by of a record: a moment, or the seconds the database adds to its own clock when the
+  // process has no calendar.
+  public record Handle(Timestamp at, Long seconds) {}
+
+  // The handle_by of a record that waits for a handler in the state, or null when it has none.
+  // values reads a field of the record; since is when the record entered the state, null for now.
+  public Handle of(
+      Model model, Process process, String state, Function<String, Object> values, Instant since) {
+    String atField = process.due().at().get(state);
+    Instant fixed = atField == null ? null : instant(values.apply(atField));
+    if (fixed != null) {
+      return new Handle(Timestamp.from(fixed), null);
+    }
+    String by = process.due().by();
+    Span span = process.spanFor(by == null ? null : values.apply(by));
+    if (span == null) {
       return null;
     }
+    if (process.calendar() == null) {
+      return since == null
+          ? new Handle(null, span.length().toSeconds())
+          : new Handle(Timestamp.from(since.plus(span.length())), null);
+    }
     BusinessCalendar calendar = new BusinessCalendar(model.calendars().get(process.calendar()));
-    Instant now = clock.instant();
+    Instant start = since == null ? clock.instant() : since;
     Instant due =
-        process.deadlineInDays()
-            ? calendar.dueInDays(now, process.deadline().toDays())
-            : calendar.due(now, process.deadline());
-    return Timestamp.from(due);
+        span.inDays()
+            ? calendar.dueInDays(start, span.length().toDays())
+            : calendar.due(start, span.length());
+    return new Handle(Timestamp.from(due), null);
+  }
+
+  private static Instant instant(Object value) {
+    if (value instanceof Timestamp stamp) {
+      return stamp.toInstant();
+    }
+    if (value instanceof OffsetDateTime time) {
+      return time.toInstant();
+    }
+    return value instanceof Instant instant ? instant : null;
   }
 }

@@ -24,6 +24,7 @@ import HaUI.ImplSolution.dxos.engine.process.BookingGuard;
 import HaUI.ImplSolution.dxos.engine.process.Deadlines;
 import HaUI.ImplSolution.dxos.engine.process.ProcessRules;
 import HaUI.ImplSolution.dxos.engine.process.ProcessService;
+import HaUI.ImplSolution.dxos.engine.process.RecordStatus;
 import HaUI.ImplSolution.dxos.engine.registry.ModelClient;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.model.Escalation;
@@ -129,6 +130,7 @@ public class DataService {
   private final TransactionTemplate separate;
   private final RecordCodes codes;
   private final Deadlines deadlines;
+  private final RecordStatus statuses;
   private final WebLinks links;
   private final ModelRegistry registry;
   private final Approvals approvals;
@@ -145,6 +147,7 @@ public class DataService {
       ActionCheck checks,
       RecordCodes codes,
       Deadlines deadlines,
+      RecordStatus statuses,
       WebLinks links,
       ModelRegistry registry,
       PlatformTransactionManager transactions) {
@@ -160,6 +163,7 @@ public class DataService {
     this.checks = checks;
     this.codes = codes;
     this.deadlines = deadlines;
+    this.statuses = statuses;
     this.registry = registry;
     this.links = links;
     this.separate = new TransactionTemplate(transactions);
@@ -362,7 +366,7 @@ public class DataService {
               Long.class));
       body.putAll(timings(from, values));
       body.put("timeInStatus", timeInStatus(model, entity, from, values));
-      if (entity.process().deadline() != null) {
+      if (entity.process().timed()) {
         body.putAll(closings(model, entity, from, values));
       }
     }
@@ -554,15 +558,23 @@ public class DataService {
       markers.add(":process_version");
       params.addValue("process_version", registry.processVersion(model, entity));
     }
-    if (entity.process() != null && entity.process().deadline() != null) {
+    Deadlines.Handle handle =
+        entity.process() == null
+            ? null
+            : deadlines.of(
+                model,
+                entity.process(),
+                entity.process().definition().initial(),
+                name -> stored(entity.fields().get(name), values),
+                null);
+    if (handle != null) {
       names.add("handle_by");
-      Timestamp due = deadlines.dueNow(model, entity.process());
-      if (due == null) {
+      if (handle.at() == null) {
         markers.add("now() + make_interval(secs => :handle_secs)");
-        params.addValue("handle_secs", entity.process().deadline().toSeconds());
+        params.addValue("handle_secs", handle.seconds());
       } else {
         markers.add(":handle_by");
-        params.addValue("handle_by", due);
+        params.addValue("handle_by", handle.at());
       }
     }
     Map<String, Object> row;
@@ -751,6 +763,12 @@ public class DataService {
           changes.keySet().stream().map(name -> Action.FIELD_PARTY + name).toList());
     }
     String status = (String) rows.get(0).get("status");
+    if (entity.process() != null && statuses.retime(model, entity, id, changes.keySet())) {
+      rows =
+          jdbc.queryForList(
+              "SELECT " + columns(entity) + " FROM " + table(model, entity) + " WHERE id = :id",
+              params);
+    }
     events.record(
         model,
         entity,
@@ -2430,6 +2448,17 @@ public class DataService {
       throw new ModelValidationException(errors);
     }
     return values;
+  }
+
+  // The value the new record gets in the field: what the request left, else the default of the
+  // column.
+  private static Object stored(Field field, Map<String, Object> values) {
+    if (values.containsKey(field.name())
+        || field.defaultValue() == null
+        || field.dynamicDefault()) {
+      return values.get(field.name());
+    }
+    return convert(field, field.defaultValue());
   }
 
   // The day, the moment or the person of the request that creates the record.

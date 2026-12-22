@@ -862,6 +862,9 @@ public class ApplyService {
             .filter(field -> field != null && !Completion.CREATOR.equals(field))
             .filter(field -> !after.fields().containsKey(field))
             .forEach(missing::add);
+        Stream.concat(Stream.ofNullable(kept.due().by()), kept.due().at().values().stream())
+            .filter(field -> !after.fields().containsKey(field))
+            .forEach(missing::add);
         if (!missing.isEmpty()) {
           rejections.add(
               "Cannot drop "
@@ -952,14 +955,34 @@ public class ApplyService {
       if (entity.process() == null) {
         continue;
       }
+      // A handle_by that the rules of the record read from a field is a fixed moment.
+      StringBuilder kept = new StringBuilder();
+      List<Object> args = new ArrayList<>(List.of(model.name()));
+      for (int version : registry.versionsOf(model, entity)) {
+        registry
+            .rulesOf(model, entity, version)
+            .process()
+            .due()
+            .at()
+            .forEach(
+                (state, field) -> {
+                  kept.append(" AND NOT (t.process_version = ? AND t.status = ?")
+                      .append(" AND t.handle_by IS NOT DISTINCT FROM t.")
+                      .append(Sql.ident(field))
+                      .append(")");
+                  args.add(version);
+                  args.add(state);
+                });
+      }
       jdbc.update(
           "UPDATE "
               + Sql.table(model, entity)
               + " t SET handle_by = t.handle_by + (now() - r.retired_at), updated_at = now(), "
               + "version = t.version + 1 FROM engine.model_retired r "
               + "WHERE r.model = ? AND t.handle_by IS NOT NULL AND "
-              + open.condition(model, entity, "t"),
-          model.name());
+              + open.condition(model, entity, "t")
+              + kept,
+          args.toArray());
     }
     jdbc.update(
         "INSERT INTO engine.model_reopened (model, reopened_at) VALUES (?, now()) "

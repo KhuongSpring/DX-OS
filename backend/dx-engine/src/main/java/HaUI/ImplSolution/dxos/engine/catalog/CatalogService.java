@@ -104,12 +104,21 @@ public class CatalogService {
             "editable_in",
             false,
             "The states in which the submitter may edit the record and its lines, as a list of states"));
-    params.add(param("deadline", false, "How long a handler has, such as 72h, 90m or 3d"));
+    params.add(
+        param(
+            "deadline",
+            false,
+            "How long a handler has, such as 72h, 90m or 3d, or {by: <choice field>, values: {<option>: 4h}, otherwise: 1d}"));
+    params.add(
+        param(
+            "due_at",
+            false,
+            "The datetime field that is the deadline in a waiting state, as {<state>: <field>}"));
     params.add(
         param(
             "escalate",
             false,
-            "Notices to other roles while an overdue record stays unhandled, as a list of {after: 24h, to: MANAGER, repeat: {every: 12h, times: 3}}; needs a deadline"));
+            "Notices to other roles while an overdue record stays unhandled, as a list of {after: 24h, to: MANAGER, repeat: {every: 12h, times: 3}}; needs a deadline or due_at"));
     if ("work_item".equals(family)) {
       params.add(
           param(

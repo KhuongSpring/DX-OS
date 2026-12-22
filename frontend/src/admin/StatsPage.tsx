@@ -14,7 +14,7 @@ import { formatDateTime, formatDuration } from "../shell/format";
 import { getStats, type EntityStats } from "./api";
 import ReportPanel from "./ReportPanel";
 import { TONES } from "./StatusChip";
-import { modelTitle, resourceName, splitResource, statsTargets, type ModelMeta } from "./types";
+import { hasDeadline, modelTitle, resourceName, splitResource, statsTargets, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
 type Filter = Record<string, string>;
@@ -188,7 +188,7 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
             <Tile icon={<AssignmentOutlinedIcon />} label={t("Tổng số hồ sơ")} value={stats.total} tone="primary" onClick={() => openList({})} />
-            {entity.process?.deadlineSeconds != null && (
+            {hasDeadline(entity.process) && (
               <Tile
                 icon={<ReportProblemOutlinedIcon />}
                 label={t("Quá hạn")}

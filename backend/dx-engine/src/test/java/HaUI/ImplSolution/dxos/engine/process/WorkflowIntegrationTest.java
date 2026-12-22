@@ -38,6 +38,7 @@ import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.engine.registry.RecordRules;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.ModelParser;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -104,6 +105,18 @@ class WorkflowIntegrationTest {
             stamped: {type: date, label: Ngày ghi, default: today, filled_by: OFFICER}
           access: {STUDENT: own, OFFICER: all}
           process: {family: work_item, handler: OFFICER, auto_close: 7d}
+        incident:
+          label: Sự cố
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            level: {type: choice, label: Mức, options: [high, low], default: high}
+            fix_by: {type: datetime, label: Hẹn sửa}
+          access: {STUDENT: own, OFFICER: all}
+          process:
+            family: work_item
+            handler: OFFICER
+            deadline: {by: level, values: {high: 4h, low: 3d}, otherwise: 1d}
+            due_at: {in_progress: fix_by}
         claim:
           label: Đề nghị
           fields:
@@ -163,6 +176,7 @@ class WorkflowIntegrationTest {
   private static Model.Entity claimLine;
   private static Model.Entity claimExtra;
   private static Model.Entity leave;
+  private static Model.Entity incident;
   private static DataService data;
   private static ModelRegistry registry;
   private static OverdueSweep overdue;
@@ -234,6 +248,7 @@ class WorkflowIntegrationTest {
     claimLine = model.entities().get("claim_line");
     claimExtra = model.entities().get("claim_extra");
     leave = model.entities().get("leave");
+    incident = model.entities().get("incident");
     jdbc.execute(
         "DO $$ BEGIN CREATE ROLE report_ro; EXCEPTION WHEN duplicate_object THEN NULL; END $$");
     jdbc.execute(DdlGenerator.createSchema(model));
@@ -321,6 +336,7 @@ class WorkflowIntegrationTest {
             mock(ActionCheck.class),
             new RecordCodes(new NamedParameterJdbcTemplate(source), clock),
             deadlines,
+            status,
             new WebLinks("", "core"),
             registry,
             transactions);
@@ -333,7 +349,7 @@ class WorkflowIntegrationTest {
 
   @BeforeEach
   void emptyTables() {
-    for (Model.Entity entity : List.of(request, ticket, memo, claim)) {
+    for (Model.Entity entity : List.of(request, ticket, memo, claim, incident)) {
       engine
           .getRuntimeService()
           .createProcessInstanceQuery()
@@ -347,6 +363,111 @@ class WorkflowIntegrationTest {
 
   private static String table(Model.Entity entity) {
     return "\"" + model.schema() + "\".\"" + entity.name() + "\"";
+  }
+
+  @Test
+  void theDeadlineFollowsTheChoiceAndTheDateFieldWithoutStartingTheClockAgain() {
+    student("stu");
+    long id =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        incident,
+                        new LinkedHashMap<>(Map.of("title", "A", "level", "low")))));
+    assertEquals(Duration.ofDays(3), granted(id));
+    long unsaid =
+        id(tx(() -> data.create(model, incident, new LinkedHashMap<>(Map.of("title", "B")))));
+    assertEquals(Duration.ofHours(4), granted(unsaid));
+    tx(() -> data.update(model, incident, id, new LinkedHashMap<>(Map.of("level", "high"))));
+    assertEquals(Duration.ofHours(4), granted(id));
+
+    officer("north", "NORTH");
+    act(incident, id, "start", null);
+    assertEquals(Duration.ofHours(4), handled(id));
+    Instant promised = Instant.parse("2027-01-01T00:00:00Z");
+    tx(
+        () ->
+            data.update(
+                model, incident, id, new LinkedHashMap<>(Map.of("fix_by", promised.toString()))));
+    assertEquals(
+        promised,
+        jdbc.queryForObject(
+                "SELECT handle_by FROM " + model.schema() + ".incident WHERE id = ?",
+                Timestamp.class,
+                id)
+            .toInstant());
+  }
+
+  @Test
+  void aRecordIsWarnedBeforehandOnlyWhenItWasGivenMoreThanTheWindow() {
+    student("stu");
+    long longer = incidentDueInAnHour("low", 71);
+    long shorter = incidentDueInAnHour("high", 3);
+
+    overdue.run();
+
+    assertEquals(1, warned(longer));
+    assertEquals(0, warned(shorter));
+  }
+
+  // An incident created the given hours ago whose handle_by is an hour from now.
+  private static long incidentDueInAnHour(String level, int hoursAgo) {
+    long id =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        incident,
+                        new LinkedHashMap<>(Map.of("title", level, "level", level)))));
+    String back = "now() - make_interval(hours => " + hoursAgo + ")";
+    jdbc.update(
+        "UPDATE "
+            + model.schema()
+            + ".incident SET created_at = "
+            + back
+            + ", handle_by = now() + interval '1 hour' WHERE id = ?",
+        id);
+    jdbc.update(
+        "UPDATE engine.record_event SET at = "
+            + back
+            + " WHERE entity = 'incident' AND record_id = ?",
+        id);
+    return id;
+  }
+
+  private static int warned(long id) {
+    return jdbc.queryForObject(
+        "SELECT count(*) FROM engine.record_event WHERE entity = 'incident' "
+            + "AND record_id = ? AND action = 'due_soon'",
+        Integer.class,
+        id);
+  }
+
+  // The time between the creation of the incident and its handle_by.
+  private static Duration granted(long id) {
+    return Duration.ofSeconds(
+        jdbc.queryForObject(
+            "SELECT round(EXTRACT(EPOCH FROM handle_by - created_at)) FROM "
+                + model.schema()
+                + ".incident WHERE id = ?",
+            Long.class,
+            id));
+  }
+
+  // The time between the step that started the incident and its handle_by.
+  private static Duration handled(long id) {
+    return Duration.ofSeconds(
+        jdbc.queryForObject(
+            "SELECT round(EXTRACT(EPOCH FROM i.handle_by - e.at)) FROM "
+                + model.schema()
+                + ".incident i JOIN "
+                + "engine.record_event e ON e.record_id = i.id AND e.entity = 'incident' "
+                + "AND e.to_status = 'in_progress' AND e.from_status = 'submitted' WHERE i.id = ?",
+            Long.class,
+            id));
   }
 
   private static void signIn(String id, Set<String> roles, Set<String> groups) {

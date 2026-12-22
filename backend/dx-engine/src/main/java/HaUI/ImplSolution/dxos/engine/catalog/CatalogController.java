@@ -66,7 +66,9 @@ public class CatalogController {
               + " 0 for a problem without one) when the file is not a model. Otherwise one entry per"
               + " entity that has a process: the states and actions of its family, the completions of"
               + " each final state, the handler, the deadline and auto_close in seconds (null when"
-              + " not set), the escalations, the booking, and the states where the deadline runs.")
+              + " not set), deadlineRules (the deadline by a choice field and due_at, null when every"
+              + " record has the same), the escalations, the booking, and the states where the deadline"
+              + " runs.")
   public ApiResponse<ProcessDiagramService.Diagram> diagram(@RequestBody String content) {
     return ApiResponse.success(diagrams.diagram(content));
   }

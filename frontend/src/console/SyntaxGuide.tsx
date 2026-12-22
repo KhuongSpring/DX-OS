@@ -67,7 +67,7 @@ const STEP_KEYS: Record<ProcessPart, string[]> = {
   overview: ["family", "handler", "initial", "allow_self_decision", "editable_in", "booking"],
   states: ["states", "initial"],
   actions: ["actions"],
-  deadline: ["deadline", "calendar", "escalate", "auto_close"],
+  deadline: ["deadline", "due_at", "calendar", "escalate", "auto_close"],
   automation: ["after"],
 };
 

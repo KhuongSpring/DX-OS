@@ -487,8 +487,9 @@ The `process` block of an entity declares how a record is handled.
 | `handler` | The handling role, or a list of roles such as `[MANAGER, SELLER]`; whoever holds one of those roles can handle |
 | `editable_in` | The states (one or a list) in which the submitter may edit the record and its lines; details in the `editable_in` section below |
 | `family` | A workflow family to start from: `approval`, `work_item` or `reservation`; left empty, you declare the full `states` and `actions` yourself |
-| `deadline` | An optional handling deadline: a number with `m` (minutes), `h` (hours) or `d` (days), for example `72h`; add `calendar` to count by a [working calendar](#working-calendars) |
-| `escalate` | A list of at most 5 escalation levels counted from the moment a record passes its `deadline` (so the workflow must declare a `deadline`) |
+| `deadline` | An optional handling deadline: a number with `m` (minutes), `h` (hours) or `d` (days), for example `72h`; add `calendar` to count by a [working calendar](#working-calendars); it may [differ between records](#deadline-by-value-and-by-time) |
+| `due_at` | The `datetime` field that is the deadline in a waiting state, for example `{in_use: ends_at}` |
+| `escalate` | A list of at most 5 escalation levels counted from the moment a record passes its `deadline` (so the workflow must declare a `deadline` or `due_at`) |
 | `states`, `actions` | States and actions written out or overriding the family; the submitter withdraws a record with the action `withdraw: {from: [...]}` |
 | `allow_self_decision` | `true` lets the creator of a record decide on it |
 
@@ -669,6 +670,41 @@ reject: {by_field: manager, needs_note: true}
 - A state that only the old rules have still shows with its name, and records in it can still be handled.
 - The entity metadata (`GET /api/v1/meta/models/{model}/entities/{entity}`) returns `processVersion` for new records, with the current rules in `process`, and `processVersions` for the rules of older versions that records still refer to.
 
+### Deadline by value and by time
+
+`deadline` also takes a form that follows a choice field:
+
+```yaml
+process:
+  family: work_item
+  handler: TECH
+  deadline: {by: priority, values: {high: 4h, low: 3d}, otherwise: 1d}
+```
+
+| Key | Meaning |
+|---|---|
+| `by` | A `choice` field of the record type that takes one value |
+| `values` | The time for each option of that field |
+| `otherwise` | Required; used when the field is empty or its value is not in `values` |
+
+`due_at` names, for a waiting state, the `datetime` field that is the deadline there instead of `deadline`:
+
+```yaml
+process:
+  family: reservation
+  handler: MANAGER
+  deadline: 1d
+  due_at: {in_use: ends_at}
+  booking: {resource: room, starts: starts_at, ends: ends_at}
+```
+
+- With the `due_at` field empty the state counts `deadline`; without `deadline` there is no due time.
+- The time read from a field is kept as written; a working calendar only counts lengths of time.
+- Changing a field the deadline comes from while the record waits computes the deadline again, counted from the moment the record entered the state.
+- Turning a retired model back on does not move a deadline read from a field.
+- While open records still run older rules, a field that decides the deadline of those rules cannot be dropped or renamed.
+- Overdue, due soon and escalation use this deadline; `escalate` needs either `deadline` or `due_at`.
+
 ### Working calendars
 
 `calendars` at the top of the file declares working calendars; a workflow with a `deadline` chooses one with `calendar: <name>`.
@@ -697,7 +733,7 @@ entities:
 - A `deadline` in `m` or `h` counts only through working hours.
 - A `deadline` in `d` is that many working days, ending at the same time of day as the start.
 - A record that starts waiting outside working hours is counted from the next opening: Friday 16:00 with a deadline of `1d` ends at 16:00 on Monday.
-- The deadline of a record (`handle_by`) is computed once, when the record enters the waiting state, so changing the calendar does not move the deadline of an existing record.
+- The deadline of a record (`handle_by`) is computed when the record enters the waiting state, and again only when a field the deadline comes from changes, so changing the calendar does not move the deadline of an existing record.
 - `due_soon` and `escalate` still count in ordinary hours from that deadline, so a notification can fall on a day off.
 
 **Changing a calendar**

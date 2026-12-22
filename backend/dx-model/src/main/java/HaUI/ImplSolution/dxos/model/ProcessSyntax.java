@@ -18,6 +18,7 @@ public final class ProcessSyntax {
           "allow_self_decision",
           "editable_in",
           "deadline",
+          "due_at",
           "calendar",
           "escalate",
           "auto_close",
