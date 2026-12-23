@@ -270,12 +270,12 @@ export function isClosed(entity: EntityMeta, record?: RuledRecord): boolean {
 }
 
 // Whether the person may not edit the record in its state: one who writes with this entity only their own records,
-// or the one who created it when the process does not let them decide it.
+// or the one who created it when the process does not let them decide it. A person not yet known is held.
 export function isEditLocked(entity: EntityMeta, record?: RuledRecord, writer: EntityMeta = entity, me?: string): boolean {
   const rules = processOf(entity, record);
   const editable = rules?.editableIn ?? [];
   if (editable.length === 0 || editable.includes(record?.status as string)) return false;
-  return !!writer.writesOwnOnly || (!rules?.allowSelfDecision && !!me && record?.created_by === me);
+  return !!writer.writesOwnOnly || (!rules?.allowSelfDecision && (me === undefined || record?.created_by === me));
 }
 
 // Every state records can be in: those of the latest rules, then those only an earlier version has.

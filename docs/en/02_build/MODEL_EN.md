@@ -531,6 +531,7 @@ The `process` block of an entity declares how a record is handled.
 - Without this key the submitter can edit until the record closes.
 - Lines created together with the record are not locked; lines added later follow the lock, including lines with `after_close: add` while the record is not closed.
 - The submitter can still withdraw the record.
+- An action of the submitter that requires a field through `require` in a state outside `editable_in` needs that field filled beforehand or filled by someone else; `dxos lint` warns about this case.
 - Changing this key applies at once, even to open records.
 
 ```yaml

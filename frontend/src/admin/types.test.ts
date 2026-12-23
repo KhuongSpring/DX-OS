@@ -57,6 +57,8 @@ describe("the lock on editing", () => {
     expect(isEditLocked(entity(false), record, entity(false), "me")).toBe(true);
     expect(isEditLocked(entity(false), record, entity(false), "other")).toBe(false);
     expect(isEditLocked(entity(false), { ...record, status: "returned" }, entity(false), "me")).toBe(false);
+    // Before the person is known no button of a locked record shows.
+    expect(isEditLocked(entity(false), record, entity(false))).toBe(true);
   });
 
   it("lets the creator edit when the process lets them decide, but keeps holding one who writes only their own", () => {

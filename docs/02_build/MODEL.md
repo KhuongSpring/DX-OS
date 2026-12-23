@@ -531,6 +531,7 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 - Không khai thì người nộp sửa được đến khi hồ sơ đóng.
 - Dòng tạo cùng lần tạo hồ sơ không bị khóa; dòng thêm sau đó theo khóa, kể cả dòng khai `after_close: add` khi hồ sơ chưa đóng.
 - Người nộp vẫn rút lại được hồ sơ.
+- Hành động của người nộp đòi một trường bằng `require` ở trạng thái ngoài `editable_in` thì trường đó phải được điền từ trước hoặc do người khác điền; `dxos lint` cảnh báo trường hợp này.
 - Đổi khóa này áp dụng ngay cho cả hồ sơ đang mở.
 
 ```yaml

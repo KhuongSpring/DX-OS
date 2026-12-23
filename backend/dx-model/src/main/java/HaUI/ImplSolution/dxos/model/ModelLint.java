@@ -118,6 +118,9 @@ public final class ModelLint {
     List<String> warnings = new ArrayList<>();
     for (Model.Entity entity : model.entities().values()) {
       Model.Process process = entity.process();
+      if (process != null) {
+        warnings.addAll(unfillable(entity));
+      }
       if (process == null || process.handlers().size() < 2) {
         continue;
       }
@@ -144,6 +147,39 @@ public final class ModelLint {
                 + ", so every handler role ("
                 + String.join(", ", process.handlers())
                 + ") can take them");
+      }
+    }
+    return warnings;
+  }
+
+  // An action of the submitter that needs a field which editable_in keeps them from writing in its
+  // state: the record waits there unless the field was filled before or someone else fills it.
+  private static List<String> unfillable(Model.Entity entity) {
+    List<String> editable = entity.process().editableIn();
+    List<String> warnings = new ArrayList<>();
+    if (editable.isEmpty()) {
+      return warnings;
+    }
+    for (ProcessFamily.Action action : entity.process().definition().actions()) {
+      List<String> locked =
+          action.from().stream().filter(state -> !editable.contains(state)).toList();
+      if (action.by() != ProcessFamily.Actor.OWNER || locked.isEmpty()) {
+        continue;
+      }
+      for (String name : action.require()) {
+        Model.Field field = entity.fields().get(name);
+        if (field.required() || field.defaultValue() != null || !field.filledBy().isEmpty()) {
+          continue;
+        }
+        warnings.add(
+            entity.name()
+                + ": the action "
+                + action.name()
+                + " requires "
+                + name
+                + ", which its submitter cannot write in "
+                + String.join(", ", locked)
+                + " (editable_in)");
       }
     }
     return warnings;
