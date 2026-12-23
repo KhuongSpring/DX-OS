@@ -54,7 +54,7 @@ import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
 import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import EventIcon from "@mui/icons-material/Event";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
-import { Labeled, useNotify } from "react-admin";
+import { Labeled, useGetIdentity, useNotify } from "react-admin";
 import { Link, useParams } from "react-router-dom";
 import { BulkBar } from "./BulkActions";
 import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel } from "./caseParts";
@@ -66,7 +66,7 @@ import KanbanBoard from "./KanbanBoard";
 import PrintButton from "./PrintButton";
 import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
-import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useParentClosed, useTotals } from "./lines";
+import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
 import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
 import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { PersonField, PersonInput } from "./people";
@@ -531,7 +531,8 @@ function codeOf(entity: EntityMeta, record: Record<string, unknown>): string | n
 
 function ShowActions({ model, entity, parentClosed }: { model: string; entity: EntityMeta; parentClosed: boolean }) {
   const record = useRecordContext();
-  const closed = isClosed(entity, record) || isEditLocked(entity, record) || parentClosed;
+  const { data: identity } = useGetIdentity();
+  const closed = isClosed(entity, record) || isEditLocked(entity, record, entity, identity?.id as string | undefined) || parentClosed;
   return (
     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
       {entity.canWrite && !closed && <EditButton label={t("Sửa")} />}
@@ -545,7 +546,8 @@ function ShowActions({ model, entity, parentClosed }: { model: string; entity: E
 function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMeta; catalog: Catalog }) {
   const record = useRecordContext();
   // Hidden until it is known, so a button of a closed record never shows up first.
-  const parentClosed = useParentClosed(meta, entity, record) !== false;
+  const above = useRecordsAbove(meta, entity, record);
+  const parentClosed = !above || above.final || above.holds(entity);
   const model = meta.name;
   if (!record) return null;
   const title = record[displayField(entity)] ?? `#${record.id}`;
@@ -628,10 +630,11 @@ function lineInputs(lines: EntityMeta[], catalog: Catalog) {
 // The form of an existing record, shown once its lines are read.
 function EditForm({ entity, catalog, lines: allLines, loaded }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
   const record = useRecordContext();
+  const { data: identity, isPending } = useGetIdentity();
   // The lines that a person held by the lock cannot change stay off the form, so saving the record never carries one.
-  const lines = allLines.filter((child) => !isEditLocked(entity, record, child));
+  const lines = allLines.filter((child) => !isEditLocked(entity, record, child, identity?.id as string | undefined));
   const found = useLines(catalog.model, lines, record?.id);
-  if (lines.length > 0 && !found) return null;
+  if (isPending || (lines.length > 0 && !found)) return null;
   loaded.current = found ?? {};
   return (
     <LineValues value={{ lines, before: loaded.current }}>

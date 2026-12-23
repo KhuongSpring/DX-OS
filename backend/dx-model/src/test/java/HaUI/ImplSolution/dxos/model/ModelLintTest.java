@@ -97,6 +97,35 @@ class ModelLintTest {
   }
 
   @Test
+  void aRequirementTheSubmitterCannotFillWhereTheActionStandsIsWarned(@TempDir Path dir)
+      throws IOException {
+    String model =
+        """
+        format: 1
+        name: stuck
+        roles: [{name: ASKER}, {name: AGENT}]
+        entities:
+          ticket:
+            fields:
+              title: {type: text, required: true}
+              rating: {type: number}
+            access: {ASKER: own, AGENT: all}
+            process:
+              family: work_item
+              handler: AGENT
+              editable_in: [submitted]
+              actions: {confirm: {require: [rating]}}
+        """;
+    Path stuck = Files.writeString(dir.resolve("stuck.yaml"), model);
+    Path open =
+        Files.writeString(
+            dir.resolve("open.yaml"), model.replace("[submitted]", "[submitted, resolved]"));
+
+    assertTrue(run("", stuck.toString()).out().contains("requires rating"));
+    assertTrue(!run("", open.toString()).out().contains("warning"));
+  }
+
+  @Test
   void standardInputCanBeLabelled() {
     Result result = run(VALID, "--name", "pipeline.yaml", "-");
 

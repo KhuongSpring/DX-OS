@@ -511,7 +511,7 @@ The `process` block of an entity declares how a record is handled.
 | `due_at` | The `datetime` field that is the deadline in a waiting state, for example `{in_use: ends_at}` |
 | `escalate` | A list of at most 5 escalation levels counted from the moment a record passes its `deadline` (so the workflow must declare a `deadline` or `due_at`) |
 | `states`, `actions` | States and actions written out or overriding the family; the submitter withdraws a record with the action `withdraw: {from: [...]}` |
-| `allow_self_decision` | `true` lets the creator of a record decide on it |
+| `allow_self_decision` | `true` lets the creator of a record decide on it, and edit it outside `editable_in` with `all`, `unit` or `assigned` access |
 
 **General rules**
 
@@ -526,10 +526,12 @@ The `process` block of an entity declares how a record is handled.
 
 - Name one state or a list of states; none may be final.
 - Outside those states a write by the submitter to the record or its lines is refused `409` (`RECORD_LOCKED`).
-- It holds only a person whose write access to the record type is just `own`; a person with `all`, `unit` or `assigned` access can still edit.
+- It holds a person whose write access to the record type is just `own`, and the person who created the record unless the process declares `allow_self_decision: true`, even with `all`, `unit` or `assigned` access.
+- Anyone else with `all`, `unit` or `assigned` access can still edit; the creator of a line is the creator of the record that holds it.
 - Without this key the submitter can edit until the record closes.
 - Lines created together with the record are not locked; lines added later follow the lock, including lines with `after_close: add` while the record is not closed.
 - The submitter can still withdraw the record.
+- An action of the submitter that requires a field through `require` in a state outside `editable_in` needs that field filled beforehand or filled by someone else; `dxos lint` warns about this case.
 - Changing this key applies at once, even to open records.
 
 ```yaml

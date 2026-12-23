@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { type EntityMeta, isClosed, modelTitles, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
+import { type EntityMeta, isClosed, isEditLocked, modelTitles, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
 
 describe("resource names", () => {
   it("joins the model and the entity with a hyphen and splits them back", () => {
@@ -41,6 +41,29 @@ describe("the rules of a record", () => {
     expect(isClosed(entity, { process_version: 1, status: "old_done" })).toBe(true);
     expect(isClosed(entity, { process_version: 3, status: "old_done" })).toBe(false);
     expect(isClosed(entity, { process_version: 3, status: "done" })).toBe(true);
+  });
+});
+
+describe("the lock on editing", () => {
+  const entity = (allowSelfDecision: boolean, writesOwnOnly = false) =>
+    ({
+      name: "claim",
+      writesOwnOnly,
+      process: { editableIn: ["returned"], allowSelfDecision, states: [], actions: [] },
+    }) as unknown as EntityMeta;
+  const record = { status: "submitted", created_by: "me" };
+
+  it("holds the one who created the record even when they write every record", () => {
+    expect(isEditLocked(entity(false), record, entity(false), "me")).toBe(true);
+    expect(isEditLocked(entity(false), record, entity(false), "other")).toBe(false);
+    expect(isEditLocked(entity(false), { ...record, status: "returned" }, entity(false), "me")).toBe(false);
+    // Before the person is known no button of a locked record shows.
+    expect(isEditLocked(entity(false), record, entity(false))).toBe(true);
+  });
+
+  it("lets the creator edit when the process lets them decide, but keeps holding one who writes only their own", () => {
+    expect(isEditLocked(entity(true), record, entity(true), "me")).toBe(false);
+    expect(isEditLocked(entity(true, true), record, entity(true, true), "other")).toBe(true);
   });
 });
 
