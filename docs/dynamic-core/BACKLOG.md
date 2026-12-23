@@ -13,7 +13,6 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 | Agent soạn mô hình ngoài bản cài tại máy | Chưa kiểm claude.ai trên web, Agent khác ngoài Claude Code và client MCP mã mở, và bản cài có địa chỉ công khai | chưa có |
 | Cảnh báo Scorecard và huy hiệu | Tab Security có 2 cảnh báo của Scorecard chưa duyệt (CodeReview, Vulnerabilities); huy hiệu OpenSSF Best Practices mức passing còn ba tiêu chí khuyến nghị chưa đạt (`test_most`, `warnings_strict`, `dynamic_analysis`) | chưa có |
 | Người duyệt tự nộp vẫn sửa được hồ sơ đã duyệt | `editable_in` chỉ khóa người có quyền ghi `own`, nên trưởng bộ môn, trưởng khoa hay kế toán tự nộp vẫn sửa được số tiền sau khi cấp khác duyệt | #607 |
-| Hộp việc không xét `when` | Hồ sơ mà `when` chặn mọi hành động của vai vẫn nằm trong Hộp việc của họ, ví dụ trưởng khoa thấy cả lượt đặt phòng thường | #608 |
 
 ## 2. Giới hạn chấp nhận
 

@@ -58,6 +58,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.LongConsumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -1606,9 +1607,9 @@ public class DataService {
         .findFirst();
   }
 
-  // The records of an entity waiting for the caller: those its handler role can act on and nobody
-  // else holds, and the caller's own records waiting for them. Overdue first, then the most
-  // recently changed.
+  // The records of an entity waiting for the caller: those its handler role can act on, the
+  // condition of the action met or theirs to meet, and nobody else holds, and the caller's own
+  // records waiting for them. Overdue first, then the most recently changed.
   @Transactional(readOnly = true)
   public List<Map<String, Object>> waiting(Model model, Entity entity, int limit) {
     MapSqlParameterSource values = new MapSqlParameterSource("limit", limit);
@@ -1721,13 +1722,21 @@ public class DataService {
       values.addValue("ownerStates" + version, owner);
       any.add("(status IN (:ownerStates" + version + ") AND created_by = :me AND " + reach + ")");
     }
-    Set<String> handler = handlerStates(model, entity, false);
+    Set<String> mine = user.clientRoles(ModelClient.of(model.name()));
+    Set<String> kept = keptFields(model, entity, version);
+    Function<Action, String> when = action -> whenMet(entity, action, mine, kept);
+    Map<String, Set<String>> handler = handlerStates(model, entity, when);
     if (!handler.isEmpty()) {
-      values.addValue("handlerStates" + version, handler);
+      List<String> met = new ArrayList<>();
+      for (Map.Entry<String, Set<String>> states : handler.entrySet()) {
+        String key = "handlerStates" + version + "_" + met.size();
+        values.addValue(key, states.getValue());
+        met.add("status IN (:" + key + ")" + states.getKey());
+      }
       String notMine = entity.process().allowSelfDecision() ? "" : " AND created_by <> :me";
       any.add(
-          "(status IN (:handlerStates"
-              + version
+          "(("
+              + String.join(" OR ", met)
               + ") AND (assignee IS NULL OR assignee = :me)"
               + notMine
               + " AND "
@@ -1748,11 +1757,20 @@ public class DataService {
       String assigned =
           action.approvals().isEmpty() ? " AND (assignee IS NULL OR assignee = :me)" : "";
       any.add(
-          "(status IN (:" + key + ")" + assigned + notMine + " AND " + who + " AND " + reach + ")");
+          "(status IN (:"
+              + key
+              + ")"
+              + assigned
+              + notMine
+              + " AND "
+              + who
+              + " AND "
+              + reach
+              + when.apply(action)
+              + ")");
     }
     // A record escalated to a role the caller holds waits for the caller too, whoever else may act
     // on it, until its deadline is renewed or it is decided.
-    Set<String> mine = user.clientRoles(ModelClient.of(model.name()));
     List<Escalation> levels = entity.process().escalations();
     for (int level = 1; level <= levels.size(); level++) {
       if (!Collections.disjoint(mine, levels.get(level - 1).to())) {
@@ -1778,16 +1796,52 @@ public class DataService {
     return any.isEmpty() ? null : "(" + String.join(" OR ", any) + ")";
   }
 
-  // The states in which a record waits for one of the roles the caller holds.
-  private Set<String> handlerStates(Model model, Entity entity, boolean named) {
+  // The states in which a record waits for one of the roles the caller holds, by what the
+  // condition of the action adds to the SQL.
+  private Map<String, Set<String>> handlerStates(
+      Model model, Entity entity, Function<Action, String> when) {
     Set<String> mine = user.clientRoles(ModelClient.of(model.name()));
-    return entity.process().definition().actions().stream()
+    Map<String, Set<String>> states = new LinkedHashMap<>();
+    entity.process().definition().actions().stream()
         .filter(
             action ->
                 action.by() == Actor.HANDLER
-                    && (action.byField() != null || !action.approvals().isEmpty()) == named
+                    && action.byField() == null
+                    && action.approvals().isEmpty()
                     && !Collections.disjoint(mine, entity.process().rolesFor(action)))
-        .flatMap(action -> action.from().stream())
+        .forEach(
+            action ->
+                states
+                    .computeIfAbsent(when.apply(action), key -> new LinkedHashSet<>())
+                    .addAll(action.from()));
+    return states;
+  }
+
+  // What the condition of an action adds to the SQL: nothing without one, or when it reads a field
+  // a role of the caller fills, as they can then meet it.
+  private static String whenMet(Entity entity, Action action, Set<String> mine, Set<String> kept) {
+    if (action.when() == null
+        || action.when().fields().stream()
+            .map(entity.fields()::get)
+            .anyMatch(field -> field != null && !Collections.disjoint(mine, field.filledBy()))) {
+      return "";
+    }
+    return " AND " + Sql.condition(action.when(), Map.of(), kept);
+  }
+
+  // The fields the rules of a version can compare: those the entity still holds with the type they
+  // had then. A comparison of any other field meets nothing.
+  private Set<String> keptFields(Model model, Entity entity, int version) {
+    Entity then = registry.rulesOf(model, entity, version).model().entities().get(entity.name());
+    return entity.fields().values().stream()
+        .filter(
+            field -> {
+              Field was = then.fields().get(field.name());
+              return was != null
+                  && was.type() == field.type()
+                  && was.multiple() == field.multiple();
+            })
+        .map(Field::name)
         .collect(Collectors.toSet());
   }
 

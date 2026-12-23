@@ -119,6 +119,34 @@ class WorkflowIntegrationTest {
               reject: {role: SUPERVISOR}
             deadline: {by: level, values: {high: 4h, low: 3d}, otherwise: 1d}
             due_at: {in_progress: fix_by}
+        purchase:
+          label: Mua sắm
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            amount: {type: number, label: Số tiền}
+          access: {STUDENT: own, OFFICER: all, SUPERVISOR: all}
+          process:
+            family: approval
+            handler: [OFFICER, SUPERVISOR]
+            actions:
+              approve: {role: OFFICER, when: "amount <= 5"}
+              escalated_sign: {from: submitted, to: approved, role: SUPERVISOR, when: "amount > 5"}
+              both: {from: submitted, to: approved, approvals: [OFFICER, SUPERVISOR], when: "amount > 100"}
+              reject: {role: OFFICER}
+              return: {role: OFFICER}
+        inspection:
+          label: Kiểm tra
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            passed: {type: boolean, label: Đạt, filled_by: SUPERVISOR}
+          access: {STUDENT: own, OFFICER: all, SUPERVISOR: all}
+          process:
+            family: approval
+            handler: [OFFICER, SUPERVISOR]
+            actions:
+              approve: {role: SUPERVISOR, when: "passed == true"}
+              reject: {role: OFFICER}
+              return: {role: OFFICER}
         claim:
           label: Đề nghị
           fields:
@@ -310,14 +338,17 @@ class WorkflowIntegrationTest {
           .addClasspathResource("processes/" + name + ".bpmn20.xml")
           .deploy();
     }
-    String memoKey = memo.process().processKey(model.name(), memo.name());
-    engine
-        .getRepositoryService()
-        .createDeployment()
-        .addString(
-            memoKey + ".bpmn20.xml",
-            ProcessBpmnGenerator.generate(memoKey, memo.label(), memo.process().definition()))
-        .deploy();
+    for (Model.Entity custom :
+        List.of(memo, model.entities().get("purchase"), model.entities().get("inspection"))) {
+      String key = custom.process().processKey(model.name(), custom.name());
+      engine
+          .getRepositoryService()
+          .createDeployment()
+          .addString(
+              key + ".bpmn20.xml",
+              ProcessBpmnGenerator.generate(key, custom.label(), custom.process().definition()))
+          .deploy();
+    }
     ProcessService process =
         new ProcessService(engine.getRuntimeService(), engine.getTaskService(), status, false);
     autoClose = new AutoCloseSweep(jdbc, registry, lock, process, publisher, chain, transactions);
@@ -354,7 +385,8 @@ class WorkflowIntegrationTest {
 
   @BeforeEach
   void emptyTables() {
-    for (Model.Entity entity : List.of(request, ticket, memo, claim, incident)) {
+    for (Model.Entity entity :
+        List.of(request, ticket, memo, claim, incident, model.entities().get("purchase"))) {
       engine
           .getRuntimeService()
           .createProcessInstanceQuery()
@@ -647,6 +679,53 @@ class WorkflowIntegrationTest {
     act(claim, id, "reject", "No");
     student("stu");
     tx(() -> data.create(model, claimExtra, line, Map.of(), null));
+  }
+
+  @Test
+  void theInboxHoldsOnlyARecordAnActionOfTheRoleCanStillTake() {
+    Model.Entity purchase = model.entities().get("purchase");
+    for (int amount : new int[] {3, 50, 500}) {
+      tx(
+          () ->
+              data.create(
+                  model, purchase, new LinkedHashMap<>(Map.of("title", "T", "amount", amount))));
+    }
+
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(2L, tx(() -> data.countWaiting(model, purchase)));
+    officer("north", "NORTH");
+    assertEquals(3L, tx(() -> data.countWaiting(model, purchase)));
+
+    // Closed records may still run rules that read a field since removed, or since added again
+    // with another type.
+    Model then =
+        ModelParser.parse(
+            YAML.replace(
+                    "amount: {type: number, label: Số tiền}",
+                    "amount: {type: text}\n      gone: {type: number}")
+                .replace("amount <= 5", "gone <= 5")
+                .replace("amount > 5\"", "amount == abc\"")
+                .replace("amount > 100", "gone > 100"));
+    when(registry.versionsOf(any(), any())).thenReturn(Set.of(0, 2));
+    doReturn(new RecordRules(then, then.entities().get("purchase").process()))
+        .when(registry)
+        .rulesOf(any(), any(), eq(2));
+    try {
+      signIn("boss", Set.of("SUPERVISOR"), Set.of());
+      assertEquals(2L, tx(() -> data.countWaiting(model, purchase)));
+    } finally {
+      when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+    }
+  }
+
+  @Test
+  void theInboxKeepsARecordWhoseConditionTheRoleFillsItself() {
+    Model.Entity inspection = model.entities().get("inspection");
+    tx(() -> data.create(model, inspection, new LinkedHashMap<>(Map.of("title", "T"))));
+
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(1L, tx(() -> data.countWaiting(model, inspection)));
+    jdbc.execute("TRUNCATE " + table(inspection) + " RESTART IDENTITY CASCADE");
   }
 
   @Test

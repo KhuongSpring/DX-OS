@@ -259,6 +259,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 **The inbox (`inbox`)**
 
 - Overdue records first, then the most recently changed (`updatedAt`) first, so a record just created, submitted again or reopened sits at the top.
+- A record waiting for a handler is listed only while the `when` condition of an action the caller can take holds, or the condition reads a field their role fills (`filled_by`).
 - A record escalated to a role of the caller stays in their inbox until it gets a new deadline or is decided.
 - Records of a retired model are left out.
 - Paged by `page` and `size`.

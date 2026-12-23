@@ -58,8 +58,10 @@ public class InboxController {
       summary =
           "The records waiting for the caller, overdue first and then the most recently changed",
       description =
-          "Records in a state the handler role of the caller can act on, within the"
-              + " rows it reaches and held by nobody else, and the caller's own records waiting for"
+          "Records in a state the handler role of the caller can act on, the when condition of"
+              + " the action met or reading a field that role fills, within the rows it reaches"
+              + " and held by nobody else, and the"
+              + " caller's own records waiting for"
               + " them, and the records escalated to a role of the caller until their deadline is"
               + " renewed or they are decided, on every applied model that is not retired. A"
               + " record that was just created, resubmitted or reopened"
