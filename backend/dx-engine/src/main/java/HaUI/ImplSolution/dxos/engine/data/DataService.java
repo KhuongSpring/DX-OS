@@ -2178,7 +2178,7 @@ public class DataService {
   // What tells whether a record is closed: its own status, or the record it belongs to.
   private static String ownColumns(Entity entity) {
     if (entity.process() != null) {
-      return "status, process_version";
+      return "status, process_version, created_by";
     }
     return entity.ownerVia() == null ? "NULL" : ident(entity.ownerVia());
   }
@@ -2202,11 +2202,14 @@ public class DataService {
     if ((entity.name() + "#" + id).equals(creating.get())) {
       return;
     }
-    // A person who writes only their own records changes the record, and its lines, in the states
-    // its process lists for them; whoever reaches the rows another way is not held to the list.
+    // A person who writes only their own records, and whoever created the record while the process
+    // does not let them decide it, change the record and its lines in the states its process lists;
+    // anyone else who reaches the rows is not held to the list.
+    boolean submitter =
+        !process.allowSelfDecision() && user.currentUserId().equals(row.get("created_by"));
     if (!process.editableIn().isEmpty()
         && !process.editableIn().contains(status)
-        && access.writes().stream().allMatch(scope -> scope == Scope.OWN)) {
+        && (submitter || access.writes().stream().allMatch(scope -> scope == Scope.OWN))) {
       throw new InvalidStateException("The record can no longer be edited", "RECORD_LOCKED");
     }
   }

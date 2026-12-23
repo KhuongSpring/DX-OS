@@ -643,6 +643,30 @@ class WorkflowIntegrationTest {
   }
 
   @Test
+  void aSubmitterWhoWritesEveryRecordIsHeldToTheListToo() {
+    officer("north", "NORTH");
+    long id = id(tx(() -> data.create(model, claim, new LinkedHashMap<>(Map.of("title", "A")))));
+    Map<String, Object> edit = new LinkedHashMap<>(Map.of("title", "B"));
+    Map<String, Object> line = new LinkedHashMap<>(Map.of("claim", id, "note", "later"));
+
+    assertEquals(
+        "RECORD_LOCKED",
+        assertThrows(
+                InvalidStateException.class, () -> tx(() -> data.update(model, claim, id, edit)))
+            .getReason());
+    assertEquals(
+        "RECORD_LOCKED",
+        assertThrows(
+                InvalidStateException.class,
+                () -> tx(() -> data.create(model, claimLine, line, Map.of(), null)))
+            .getReason());
+
+    officer("other", "NORTH");
+    assertEquals("B", tx(() -> data.update(model, claim, id, edit)).get("title"));
+    tx(() -> data.create(model, claimLine, line, Map.of(), null));
+  }
+
+  @Test
   void theLinesCreatedWithARecordAreFreeButLinesAddedLaterFollowTheLock() {
     long id =
         id(
