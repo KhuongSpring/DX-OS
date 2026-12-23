@@ -42,6 +42,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -119,6 +120,37 @@ class WorkflowIntegrationTest {
               reject: {role: SUPERVISOR}
             deadline: {by: level, values: {high: 4h, low: 3d}, otherwise: 1d}
             due_at: {in_progress: fix_by}
+        purchase:
+          label: Mua sắm
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            amount: {type: number, label: Số tiền}
+            due: {type: date, label: Hạn}
+            signer: {type: user, label: Người ký}
+          access: {STUDENT: own, OFFICER: all, SUPERVISOR: all}
+          process:
+            family: approval
+            handler: [OFFICER, SUPERVISOR]
+            actions:
+              approve: {role: OFFICER, when: "amount <= 5"}
+              escalated_sign: {from: submitted, to: approved, role: SUPERVISOR, when: "amount == 50"}
+              named: {from: submitted, to: approved, role: SUPERVISOR, by_field: signer, when: "amount == 7"}
+              both: {from: submitted, to: approved, approvals: [OFFICER, SUPERVISOR], when: "amount > 100"}
+              reject: {role: OFFICER}
+              return: {role: OFFICER}
+        inspection:
+          label: Kiểm tra
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            passed: {type: boolean, label: Đạt, filled_by: SUPERVISOR}
+          access: {STUDENT: own, OFFICER: all, SUPERVISOR: all}
+          process:
+            family: approval
+            handler: [OFFICER, SUPERVISOR]
+            actions:
+              approve: {role: SUPERVISOR, when: "passed == true"}
+              reject: {role: OFFICER}
+              return: {role: OFFICER}
         claim:
           label: Đề nghị
           fields:
@@ -310,14 +342,17 @@ class WorkflowIntegrationTest {
           .addClasspathResource("processes/" + name + ".bpmn20.xml")
           .deploy();
     }
-    String memoKey = memo.process().processKey(model.name(), memo.name());
-    engine
-        .getRepositoryService()
-        .createDeployment()
-        .addString(
-            memoKey + ".bpmn20.xml",
-            ProcessBpmnGenerator.generate(memoKey, memo.label(), memo.process().definition()))
-        .deploy();
+    for (Model.Entity custom :
+        List.of(memo, model.entities().get("purchase"), model.entities().get("inspection"))) {
+      String key = custom.process().processKey(model.name(), custom.name());
+      engine
+          .getRepositoryService()
+          .createDeployment()
+          .addString(
+              key + ".bpmn20.xml",
+              ProcessBpmnGenerator.generate(key, custom.label(), custom.process().definition()))
+          .deploy();
+    }
     ProcessService process =
         new ProcessService(engine.getRuntimeService(), engine.getTaskService(), status, false);
     autoClose = new AutoCloseSweep(jdbc, registry, lock, process, publisher, chain, transactions);
@@ -354,7 +389,8 @@ class WorkflowIntegrationTest {
 
   @BeforeEach
   void emptyTables() {
-    for (Model.Entity entity : List.of(request, ticket, memo, claim, incident)) {
+    for (Model.Entity entity :
+        List.of(request, ticket, memo, claim, incident, model.entities().get("purchase"))) {
       engine
           .getRuntimeService()
           .createProcessInstanceQuery()
@@ -671,6 +707,73 @@ class WorkflowIntegrationTest {
     act(claim, id, "reject", "No");
     student("stu");
     tx(() -> data.create(model, claimExtra, line, Map.of(), null));
+  }
+
+  @Test
+  void theInboxHoldsOnlyARecordAnActionOfTheRoleCanStillTake() {
+    Model.Entity purchase = model.entities().get("purchase");
+    List<Long> ids = new ArrayList<>();
+    for (int amount : new int[] {3, 7, 50, 500}) {
+      Map<String, Object> body = new LinkedHashMap<>(Map.of("title", "T", "amount", amount));
+      ids.add(id(tx(() -> data.create(model, purchase, body))));
+    }
+
+    // Each of 7, 50 and 500 waits through one path only: by_field, the role and the approvals.
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(Set.of(ids.get(1), ids.get(2), ids.get(3)), waitingIds(purchase));
+    officer("north", "NORTH");
+    assertEquals(Set.copyOf(ids), waitingIds(purchase));
+
+    // Records under rules that read a field since given another type, or since removed.
+    Model then =
+        ModelParser.parse(
+            YAML.replace(
+                    "amount: {type: number, label: Số tiền}",
+                    "amount: {type: text}\n      gone: {type: number}")
+                .replace("amount <= 5", "gone <= 5")
+                .replace("amount == 50", "amount == abc")
+                .replace("amount == 7", "gone == 7")
+                .replace("amount > 100", "title == kept"));
+    jdbc.update(
+        "UPDATE " + table(purchase) + " SET process_version = 2 WHERE id IN (?, ?)",
+        ids.get(2),
+        ids.get(3));
+    jdbc.update("UPDATE " + table(purchase) + " SET title = 'kept' WHERE id = ?", ids.get(3));
+    // Constants no column can hold leave the record listed.
+    Model unheld =
+        ModelParser.parse(
+            YAML.replace("amount == 50", "amount < 1e200000")
+                .replace("amount > 100", "due > 0000-01-01"));
+    when(registry.versionsOf(any(), any())).thenReturn(Set.of(0, 2));
+    try {
+      signIn("boss", Set.of("SUPERVISOR"), Set.of());
+      doReturn(new RecordRules(then, then.entities().get("purchase").process()))
+          .when(registry)
+          .rulesOf(any(), any(), eq(2));
+      assertEquals(Set.of(ids.get(1), ids.get(3)), waitingIds(purchase));
+      doReturn(new RecordRules(unheld, unheld.entities().get("purchase").process()))
+          .when(registry)
+          .rulesOf(any(), any(), eq(2));
+      assertEquals(Set.of(ids.get(1), ids.get(2), ids.get(3)), waitingIds(purchase));
+    } finally {
+      when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+    }
+  }
+
+  private static Set<Long> waitingIds(Model.Entity entity) {
+    return tx(() -> data.waiting(model, entity, 20)).stream()
+        .map(WorkflowIntegrationTest::id)
+        .collect(java.util.stream.Collectors.toSet());
+  }
+
+  @Test
+  void theInboxKeepsARecordWhoseConditionTheRoleFillsItself() {
+    Model.Entity inspection = model.entities().get("inspection");
+    tx(() -> data.create(model, inspection, new LinkedHashMap<>(Map.of("title", "T"))));
+
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(1L, tx(() -> data.countWaiting(model, inspection)));
+    jdbc.execute("TRUNCATE " + table(inspection) + " RESTART IDENTITY CASCADE");
   }
 
   @Test

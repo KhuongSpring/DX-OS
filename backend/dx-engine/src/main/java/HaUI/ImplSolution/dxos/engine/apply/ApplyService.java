@@ -30,9 +30,6 @@ import HaUI.ImplSolution.dxos.model.Model.Process;
 import HaUI.ImplSolution.dxos.model.Model.Role;
 import HaUI.ImplSolution.dxos.model.ModelParser;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
-import HaUI.ImplSolution.dxos.model.ProcessFamily.Comparison;
-import HaUI.ImplSolution.dxos.model.ProcessFamily.Condition;
-import HaUI.ImplSolution.dxos.model.ProcessFamily.Group;
 import HaUI.ImplSolution.dxos.model.ScenarioParser;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -1676,7 +1673,7 @@ public class ApplyService {
             : text
                 ? "(" + Sql.ident(column) + " IS NULL OR btrim(" + Sql.ident(column) + ") = '')"
                 : Sql.ident(column) + " IS NULL";
-    return "(" + empty + ") AND " + conditionSql(when, renames, columns);
+    return "(" + empty + ") AND " + Sql.condition(when, renames, columns);
   }
 
   // The entities to work out again: those changed and the owners that add up their lines, each
@@ -1825,7 +1822,7 @@ public class ApplyService {
       }
       read.add(holds(source, entity.fields().get(name).type()));
     }
-    return String.join(" AND ", read) + " AND NOT " + conditionSql(valid, renames, columns);
+    return String.join(" AND ", read) + " AND NOT " + Sql.condition(valid, renames, columns);
   }
 
   // The column holds a value: for a text it is not empty or only spaces, as when a record is saved.
@@ -1839,51 +1836,6 @@ public class ApplyService {
     return switch (type) {
       case TEXT, CHOICE, USER, UNIT -> true;
       default -> false;
-    };
-  }
-
-  // The condition as SQL over the columns the table has now; a comparison on a field that has no
-  // column yet is false, and every comparison is true or false so that and, or and not combine
-  // them as they do on a record.
-  private static String conditionSql(
-      Condition condition, Map<String, String> renames, Set<String> columns) {
-    return switch (condition) {
-      case Comparison comparison -> {
-        String source = renames.getOrDefault(comparison.field(), comparison.field());
-        if (!columns.contains(source)) {
-          yield "FALSE";
-        }
-        String operator =
-            switch (comparison.op()) {
-              case "==" -> "=";
-              case "!=" -> "<>";
-              default -> comparison.op();
-            };
-        if (comparison.value() instanceof ProcessFamily.FieldRef ref) {
-          String other = renames.getOrDefault(ref.field(), ref.field());
-          yield columns.contains(other)
-              ? "COALESCE("
-                  + Sql.ident(source)
-                  + " "
-                  + operator
-                  + " "
-                  + Sql.ident(other)
-                  + ", FALSE)"
-              : "FALSE";
-        }
-        String value =
-            comparison.value() instanceof Number number
-                ? new java.math.BigDecimal(number.toString()).toPlainString()
-                : Sql.literal(String.valueOf(comparison.value()));
-        yield "COALESCE(" + Sql.ident(source) + " " + operator + " " + value + ", FALSE)";
-      }
-      case Group group -> {
-        List<String> parts =
-            group.conditions().stream().map(part -> conditionSql(part, renames, columns)).toList();
-        yield "not".equals(group.op())
-            ? "(NOT " + parts.get(0) + ")"
-            : "(" + String.join("and".equals(group.op()) ? " AND " : " OR ", parts) + ")";
-      }
     };
   }
 

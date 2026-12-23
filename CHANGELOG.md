@@ -27,6 +27,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Sửa lỗi
 
+- Hộp việc và số việc quá hạn không còn gồm hồ sơ mà điều kiện `when` chặn mọi hành động của người xem, trừ khi điều kiện đọc trường vai của họ điền (`filled_by`) hoặc hồ sơ đã leo thang tới vai của họ.
 - Mở hồ sơ từ danh sách hay Hộp việc không còn gọi hai lần lịch sử, người xử lý và tệp.
 - Gõ tìm trong danh sách không còn mất con trỏ khỏi ô tìm.
 - Lỗi tệp mô hình nói rõ phải đặt trong dấu nháy khi một chuỗi có dấu phẩy nằm trong `{ }`.
