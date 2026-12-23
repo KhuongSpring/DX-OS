@@ -626,7 +626,7 @@ process:
 - `when` chỉ dùng cho hành động của người xử lý, nên không dùng được với `withdraw` và hành động của `auto_close`.
 - `when: null` bỏ điều kiện của một hành động trong họ mẫu.
 - Hành động không đạt điều kiện trả 409 `ERR_INVALID_STATE` với `data.reason` là `CONDITION_NOT_MET`.
-- Hộp việc không liệt kê hồ sơ mà điều kiện chặn mọi hành động của người xem, trừ khi điều kiện đọc một trường mà vai của họ được khai ở `filled_by`.
+- Hộp việc không liệt kê hồ sơ mà điều kiện chặn mọi hành động của người xem, trừ khi điều kiện đọc một trường mà vai của họ được khai ở `filled_by` hoặc hồ sơ đã leo thang tới vai của họ.
 
 Hai hành động có `when` loại trừ nhau chia hồ sơ theo giá trị một trường; hành động không có `when` luôn là lối thoát:
 

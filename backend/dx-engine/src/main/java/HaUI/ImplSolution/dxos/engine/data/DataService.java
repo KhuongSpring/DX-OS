@@ -1817,13 +1817,15 @@ public class DataService {
     return states;
   }
 
-  // What the condition of an action adds to the SQL: nothing without one, or when it reads a field
-  // a role of the caller fills, as they can then meet it.
+  // What the condition of an action adds to the SQL: nothing without one, when it reads a field a
+  // role of the caller fills, as they can then meet it, or when the database cannot compare with a
+  // constant of it, which the action itself still judges.
   private static String whenMet(Entity entity, Action action, Set<String> mine, Set<String> kept) {
     if (action.when() == null
         || action.when().fields().stream()
             .map(entity.fields()::get)
-            .anyMatch(field -> field != null && !Collections.disjoint(mine, field.filledBy()))) {
+            .anyMatch(field -> field != null && !Collections.disjoint(mine, field.filledBy()))
+        || !Sql.holds(action.when(), entity.fields())) {
       return "";
     }
     return " AND " + Sql.condition(action.when(), Map.of(), kept);

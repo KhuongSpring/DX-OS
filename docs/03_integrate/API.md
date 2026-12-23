@@ -259,7 +259,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 **Hộp việc (`inbox`)**
 
 - Hồ sơ quá hạn trước, rồi hồ sơ thay đổi gần nhất (`updatedAt`) trước; nên hồ sơ vừa tạo, nộp lại hoặc mở lại nằm ở đầu.
-- Hồ sơ chờ người xử lý chỉ được liệt kê khi còn một hành động người gọi làm được đạt điều kiện `when`, hoặc điều kiện đọc một trường vai của họ điền (`filled_by`).
+- Hồ sơ chờ người xử lý chỉ được liệt kê khi còn một hành động người gọi làm được đạt điều kiện `when`, hoặc điều kiện đọc một trường vai của họ điền (`filled_by`); hồ sơ đã leo thang theo dòng dưới.
 - Hồ sơ đã leo thang tới một vai của người gọi nằm trong hộp việc của họ đến khi hồ sơ có hạn mới hoặc được quyết định.
 - Không gồm hồ sơ của mô hình đã ngừng dùng.
 - Phân trang `page`, `size`.

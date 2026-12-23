@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package HaUI.ImplSolution.dxos.engine.apply;
 
+import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Comparison;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Condition;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Group;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +23,8 @@ public final class Sql {
   private static final Pattern IDENTIFIER = Pattern.compile("[a-z_][a-z0-9_]{0,62}");
   // A constraint name may carry a $ that no field name has, so two names never meet.
   private static final Pattern CONSTRAINT = Pattern.compile("[a-z_][a-z0-9_$]{0,62}");
+
+  private static final int MAX_DIGITS = 1000;
 
   private Sql() {}
 
@@ -80,6 +85,27 @@ public final class Sql {
         yield "not".equals(group.op())
             ? "(NOT " + parts.get(0) + ")"
             : "(" + String.join("and".equals(group.op()) ? " AND " : " OR ", parts) + ")";
+      }
+    };
+  }
+
+  // Whether the database can compare with every constant of the condition. A model file may write
+  // a date or a number outside what a column holds, and a query that carries one fails.
+  public static boolean holds(Condition condition, Map<String, Model.Field> fields) {
+    return switch (condition) {
+      case Group group -> group.conditions().stream().allMatch(part -> holds(part, fields));
+      case Comparison comparison -> {
+        Model.Field field = fields.get(comparison.field());
+        if (comparison.value() instanceof BigDecimal number) {
+          yield number.scale() <= MAX_DIGITS && number.precision() - number.scale() <= MAX_DIGITS;
+        }
+        if (field == null
+            || field.type() != FieldType.DATE
+            || !(comparison.value() instanceof String date)) {
+          yield true;
+        }
+        int year = LocalDate.parse(date).getYear();
+        yield year >= 1 && year <= 9999;
       }
     };
   }
