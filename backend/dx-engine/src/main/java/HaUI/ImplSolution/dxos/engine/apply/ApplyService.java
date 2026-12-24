@@ -354,10 +354,10 @@ public class ApplyService {
     }
     if (rejections.isEmpty()) {
       SchemaTool.Plan schemaPlan =
-          schemaTool.plan(model, desiredState(model, pendingRenames(model, diff)));
+          schemaTool.plan(model, desiredState(model, diff.renames, pendingRenames(model, diff)));
       rejections.addAll(unexpectedDrops(diff.allowedDrops, schemaPlan));
       // A refused change runs nothing.
-      if (broken.open().isEmpty()) {
+      if (rejections.isEmpty() && broken.open().isEmpty()) {
         statements = statements(diff, schemaPlan);
       }
     }
@@ -522,7 +522,7 @@ public class ApplyService {
   private Drift drift(Model model) {
     List<Change> found = new ArrayList<>();
     prepareSchema(model);
-    SchemaTool.Plan plan = schemaTool.plan(model, desiredState(model, Map.of()));
+    SchemaTool.Plan plan = schemaTool.plan(model, desiredState(model, Map.of(), Map.of()));
     for (SchemaTool.Statement statement : plan.statements()) {
       String[] path = statement.path().split("\\.");
       Level level = "create".equals(statement.operation()) ? Level.SAFE : Level.MIGRATION;
@@ -792,9 +792,13 @@ public class ApplyService {
         .toList();
   }
 
-  // The tables the model needs, with room for what their rows hold from before its rules. names
-  // are the columns that a rename has not reached yet.
-  private String desiredState(Model model, Map<String, Map<String, String>> names) {
+  // The tables the model needs, with room for what their closed records hold from before its rules.
+  // renames are those of the change, names the columns that a rename has not reached yet.
+  private String desiredState(
+      Model model,
+      Map<String, Map<String, String>> renames,
+      Map<String, Map<String, String>> names) {
+    Running running = running(model.name());
     Map<String, DdlGenerator.Kept> kept = new LinkedHashMap<>();
     for (Entity entity : model.entities().values()) {
       Set<String> columns = columns(model, entity.name());
@@ -803,16 +807,23 @@ public class ApplyService {
             entity.name(),
             new DdlGenerator.Kept(
                 columns.contains("status") ? open.statusesInUse(model, entity) : List.of(),
-                passedRows(model, entity, names.getOrDefault(entity.name(), Map.of()), columns)));
+                running == null
+                    ? Map.of()
+                    : passedRows(
+                        model,
+                        entity,
+                        openRows(running.model(), model, entity.name(), renames),
+                        names.getOrDefault(entity.name(), Map.of()),
+                        columns)));
       }
     }
     return DdlGenerator.desiredState(model, names, kept);
   }
 
-  // The highest id of a row that breaks each check of the entity. The rows an apply cannot accept
-  // are refused before it starts, so those left are closed records.
+  // The highest id of a closed record that breaks each check of the entity; open is the condition
+  // of the rows that can still change, which no constraint lets through.
   private Map<String, Long> passedRows(
-      Model model, Entity entity, Map<String, String> names, Set<String> columns) {
+      Model model, Entity entity, String open, Map<String, String> names, Set<String> columns) {
     Map<String, String> broken = new LinkedHashMap<>();
     for (Model.Field field : entity.fields().values()) {
       String column = names.getOrDefault(field.name(), field.name());
@@ -826,7 +837,7 @@ public class ApplyService {
       }
     }
     Map<String, Long> passed = new LinkedHashMap<>();
-    if (broken.isEmpty()) {
+    if (broken.isEmpty() || "TRUE".equals(open)) {
       return passed;
     }
     List<String> keys = List.copyOf(broken.keySet());
@@ -835,7 +846,7 @@ public class ApplyService {
             .map(condition -> "max(id) FILTER (WHERE " + condition + ")")
             .collect(Collectors.joining(", "));
     jdbc.query(
-        "SELECT " + select + " FROM " + Sql.table(model, entity),
+        "SELECT " + select + " FROM " + Sql.table(model, entity) + " WHERE NOT " + open,
         row -> {
           for (int i = 0; i < keys.size(); i++) {
             long id = row.getLong(i + 1);
@@ -1592,7 +1603,9 @@ public class ApplyService {
       return Broken.NOTHING;
     }
     Broken broken = new Broken(new ArrayList<>(), new ArrayList<>());
-    for (ModelDiff.RowCheck check : diff.checks) {
+    List<ModelDiff.RowCheck> checks = new ArrayList<>(diff.checks);
+    checks.addAll(constraintsPutAgain(model, running.model(), diff));
+    for (ModelDiff.RowCheck check : checks) {
       Entity entity = running.model().entities().get(check.entity());
       Set<String> columns = columns(model, check.entity());
       if (columns.isEmpty()) {
@@ -1625,7 +1638,10 @@ public class ApplyService {
       if (condition == null) {
         continue;
       }
-      String open = judged(running.model(), entity, check, diff);
+      String open =
+          judgedOnAllRows(check)
+              ? "TRUE"
+              : openRows(running.model(), model, check.entity(), diff.renames);
       count(entity, check, table, "(" + condition + ") AND " + open).ifPresent(broken.open()::add);
       if (!"TRUE".equals(open)) {
         count(entity, check, table, "(" + condition + ") AND NOT " + open)
@@ -1653,16 +1669,101 @@ public class ApplyService {
   // The rows a new rule is judged on. A closed record keeps the values it was closed with, as
   // nobody can correct it. A unique value is compared with every record, and a process is added to
   // or taken from an entity as a whole, so those are judged on all rows.
-  private String judged(Model running, Entity entity, ModelDiff.RowCheck check, ModelDiff diff) {
-    return switch (check.rule()) {
-      case UNIQUE, UNIQUE_KEY -> "TRUE";
-      default -> check.field() == null ? "TRUE" : openRows(running, entity, diff);
+  private static boolean judgedOnAllRows(ModelDiff.RowCheck check) {
+    return check.field() == null
+        || check.rule() == ModelDiff.Rule.UNIQUE
+        || check.rule() == ModelDiff.Rule.UNIQUE_KEY;
+  }
+
+  // The rules the change does not touch but whose constraints meet rows they did not hold: those of
+  // a table that is repaired, and of an entity whose closed rows another owner_via opens.
+  private List<ModelDiff.RowCheck> constraintsPutAgain(Model model, Model running, ModelDiff diff) {
+    List<ModelDiff.RowCheck> checks = new ArrayList<>();
+    for (Entity entity : model.entities().values()) {
+      Entity before = running.entities().get(entity.name());
+      boolean repaired =
+          diff.changes.stream()
+              .anyMatch(
+                  change ->
+                      "REPAIR_SCHEMA".equals(change.kind())
+                          && entity.name().equals(change.entity()));
+      if (before == null
+          || !repaired
+              && openRows(running, before, diff.renames)
+                  .equals(openRows(running, model, entity.name(), diff.renames))) {
+        continue;
+      }
+      Map<String, String> renames = diff.renames.getOrDefault(entity.name(), Map.of());
+      Set<String> columns = columns(model, entity.name());
+      for (Model.Field field : entity.fields().values()) {
+        String column = renames.getOrDefault(field.name(), field.name());
+        if (!before.fields().containsKey(column)
+            || !columns.contains(column) && !columns.contains(field.name())) {
+          continue;
+        }
+        for (DdlGenerator.Check kept : DdlGenerator.checks(field, column)) {
+          ModelDiff.Rule rule = ruleOf(field, kept);
+          if (diff.checks.stream()
+              .noneMatch(
+                  check ->
+                      check.entity().equals(entity.name())
+                          && field.name().equals(check.field())
+                          && check.rule() == rule)) {
+            checks.add(
+                new ModelDiff.RowCheck(entity.name(), field.name(), column, rule, List.of()));
+          }
+        }
+      }
+    }
+    return checks;
+  }
+
+  private static ModelDiff.Rule ruleOf(Model.Field field, DdlGenerator.Check check) {
+    return switch (check.suffix()) {
+      case DdlGenerator.REQUIRED -> ModelDiff.Rule.REQUIRED;
+      case "$min" -> ModelDiff.Rule.MIN;
+      case "$max" -> ModelDiff.Rule.MAX;
+      case "$re" -> ModelDiff.Rule.PATTERN;
+      default -> field.multiple() ? ModelDiff.Rule.ELEMENTS : ModelDiff.Rule.OPTIONS;
     };
   }
 
-  // The condition of the rows that can still change. An apply that stopped may have renamed or
-  // dropped a column of the running model already.
-  private String openRows(Model running, Entity entity, ModelDiff diff) {
+  // The condition of the rows that can change now or once the model is applied: all of them when
+  // the model gives the entity another owner, as that may open rows that are closed now.
+  private String openRows(
+      Model running, Model model, String name, Map<String, Map<String, String>> renames) {
+    Entity entity = running.entities().get(name);
+    return entity != null && sameOwner(running, model, entity, renames)
+        ? openRows(running, entity, renames)
+        : "TRUE";
+  }
+
+  // Whether both models close the rows of the entity with the same record.
+  private static boolean sameOwner(
+      Model running, Model model, Entity entity, Map<String, Map<String, String>> renames) {
+    Entity owned = entity;
+    while (owned.process() == null && owned.ownerVia() != null) {
+      Entity after = model.entities().get(owned.name());
+      String via = after == null ? null : after.ownerVia();
+      if (via == null
+          || !owned
+              .ownerVia()
+              .equals(renames.getOrDefault(owned.name(), Map.of()).getOrDefault(via, via))) {
+        return false;
+      }
+      owned = running.entities().get(owned.fields().get(owned.ownerVia()).to());
+    }
+    return true;
+  }
+
+  // The condition of the rows that can still change under the running model. An apply that stopped
+  // may have renamed or dropped a column of it already. Without the columns of its process nothing
+  // tells that a row is closed.
+  private String openRows(Model running, Entity entity, Map<String, Map<String, String>> renames) {
+    if (entity.process() != null
+        && !columns(running, entity.name()).containsAll(List.of("status", "process_version"))) {
+      return "TRUE";
+    }
     return open.openRows(
         running,
         entity,
@@ -1672,7 +1773,7 @@ public class ApplyService {
           if (columns.contains(field)) {
             return field;
           }
-          return diff.renames.getOrDefault(owned.name(), Map.of()).entrySet().stream()
+          return renames.getOrDefault(owned.name(), Map.of()).entrySet().stream()
               .filter(rename -> rename.getValue().equals(field))
               .map(Map.Entry::getKey)
               .filter(columns::contains)
@@ -1819,7 +1920,7 @@ public class ApplyService {
               .distinct()
               .filter(name -> anew.contains(check.entity() + "." + name))
               .toList();
-      if (!late.isEmpty() && holdsOpenRows(running.model(), check.entity(), diff)) {
+      if (!late.isEmpty() && holdsOpenRows(running.model(), model, check.entity(), diff)) {
         rejections.add(
             "The rule on "
                 + check.entity()
@@ -1861,14 +1962,14 @@ public class ApplyService {
     return anew;
   }
 
-  private boolean holdsOpenRows(Model running, String entity, ModelDiff diff) {
+  private boolean holdsOpenRows(Model running, Model model, String entity, ModelDiff diff) {
     return running.entities().containsKey(entity)
         && Boolean.TRUE.equals(
             jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM "
                     + Sql.table(running, running.entities().get(entity))
                     + " WHERE "
-                    + openRows(running, running.entities().get(entity), diff)
+                    + openRows(running, model, entity, diff.renames)
                     + ")",
                 Boolean.class));
   }
@@ -2002,7 +2103,8 @@ public class ApplyService {
         new Step(
             new PlannedStep("CHANGE_SCHEMA", model.schema()),
             () -> {
-              SchemaTool.Plan plan = schemaTool.plan(model, desiredState(model, Map.of()));
+              SchemaTool.Plan plan =
+                  schemaTool.plan(model, desiredState(model, diff.renames, Map.of()));
               List<String> unexpected = unexpectedDrops(diff.allowedDrops, plan);
               if (!unexpected.isEmpty()) {
                 throw new InvalidStateException(String.join("; ", unexpected));

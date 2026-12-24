@@ -295,10 +295,12 @@ signup:
 **Changing a constraint on a table that has data**
 
 - Adding or tightening a rule (`required`, the list of choices, `min`, `max`, `pattern`, `required_when`, `valid_when`) while a record that is not closed violates it: the plan is refused and names the number of violating rows.
+  Only `required` on a file field is not judged on the records that exist.
 - A closed record does not stop a new rule, as nobody can correct it any more: it keeps its values, and the plan names the number of rows in `closedRows`.
   A record is closed when it is in a final status under the workflow rules it runs itself; the lines of a closed record are closed too.
 - A dropped choice or unit that closed records still hold keeps its label on the web and in print templates, and the filter of the list adds "(removed)" to it.
 - For an entity that has no workflow and belongs to no record with one, every row is judged.
+- Changing or dropping `owner_via` judges every row of the entity again, as the lines of a closed record may be open to edits after it.
 - When closed records are kept this way, the constraint in the database skips the rows whose `id` is up to that of the last violating row; the API still checks every write.
 - Adding or changing a `required_when` or `valid_when` that reads a formula or total the same change works out, while some records are not closed: the plan is refused; apply the calculation first, then the rule.
 - Loosening or removing a constraint: the plan is at level `SAFE`.
@@ -961,7 +963,7 @@ Create and change requests take lines in `_lines`:
 | Task | How |
 |---|---|
 | Rename a field and keep its data | Declare `renamed_from` with the old name |
-| Add a required field to a table that already has rows | Set `default` to fill in a value; a multiple-choice field takes a list. When every record is closed no `default` is needed, and the field stays empty in those records |
+| Add a required field to a table that already has rows | Set `default` to fill in a value; a multiple-choice field takes a list; when every record is closed no `default` is needed, and the field stays empty in those records |
 | Add or tighten a rule, remove a choice | Correct the records that are not closed, then apply; closed records keep their values ([Value constraints](#value-constraints)) |
 | Change the type of an existing field (even from one to several choices or records) | Refused; add a new field instead of changing the type |
 | Add a key that is unique across several fields | The plan is at level `MIGRATION`; refused when rows already repeat, with the number of rows |

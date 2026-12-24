@@ -139,6 +139,8 @@ class ApplyIntegrationTest {
   private ApplyService service;
   // The tables the schema tool was last asked for.
   private String desired;
+  // What the schema tool finds out of step in tables that exist.
+  private List<SchemaTool.Statement> drifted = List.of();
 
   @BeforeAll
   static void migrate() {
@@ -212,7 +214,7 @@ class ApplyIntegrationTest {
               desired = call.getArgument(1);
               List<SchemaTool.Statement> statements =
                   hasTables(model)
-                      ? List.of()
+                      ? drifted
                       : List.of(
                           new SchemaTool.Statement(
                               desired, "table", "create", model.schema() + ".order"));
@@ -446,6 +448,61 @@ class ApplyIntegrationTest {
   }
 
   @Test
+  void aRepairPutsAConstraintBackOnlyWhenNoRowThatCanStillChangeBreaksIt() {
+    String limited =
+        WITH_LINES.replace("label: Số lượng}", "label: Số lượng, max: 10}")
+            + """
+              memo:
+                label: Ghi nhớ
+                fields:
+                  size: {type: number, label: Cỡ, min: 0}
+                access: {CLERK: all}
+            """;
+    service.apply(limited, ADMIN, null, null);
+    order(null);
+    jdbc.execute("ALTER TABLE m_stock.memo DROP CONSTRAINT \"ck_memo_size$min\"");
+    jdbc.update("INSERT INTO m_stock.memo (created_by, size) VALUES ('b', -1)");
+    drifted =
+        List.of(
+            new SchemaTool.Statement(
+                "ALTER TABLE memo ADD CONSTRAINT ...", "table", "alter", "m_stock.memo"));
+
+    ApplyService.Plan plan = service.plan(limited);
+
+    assertEquals("rejected", plan.action());
+    assertEquals(
+        List.of(new ApplyService.Violation("memo", "size", "MIN", 1, List.of(1L))),
+        plan.violations());
+    assertTrue(desired.contains("CHECK (\"size\" >= 0)"), desired);
+    assertThrows(
+        InvalidStateException.class,
+        () -> service.apply(limited, ADMIN, 1, ModelDiff.Level.MIGRATION));
+    assertFalse(registry.isHeld("stock"));
+
+    jdbc.update("UPDATE m_stock.memo SET size = 1");
+    assertEquals("repair", service.plan(limited).action());
+  }
+
+  @Test
+  void anotherOwnerOpensTheLinesOfAClosedRecordSoTheyAreJudgedAgain() {
+    String limited = WITH_LINES.replace("label: Số lượng}", "label: Số lượng, max: 10}");
+    service.apply(WITH_LINES, ADMIN, null, null);
+    order(null);
+    jdbc.update("UPDATE m_stock.\"order\" SET status = 'approved'");
+    jdbc.update("INSERT INTO m_stock.line (created_by, \"order\", qty) VALUES ('b', 1, 50)");
+
+    assertEquals("change", service.plan(limited).action());
+    ApplyService.Plan both = service.plan(limited.replace("    owner_via: order\n", ""));
+    service.apply(limited, ADMIN, 1, ModelDiff.Level.MIGRATION);
+    ApplyService.Plan later = service.plan(limited.replace("    owner_via: order\n", ""));
+
+    List<ApplyService.Violation> broken =
+        List.of(new ApplyService.Violation("line", "qty", "MAX", 1, List.of(1L)));
+    assertEquals(broken, both.violations());
+    assertEquals(broken, later.violations());
+  }
+
+  @Test
   void aChoiceAndAUnitThatOnlyClosedRecordsHoldKeepTheirLabels() {
     String before =
         FIRST
@@ -455,17 +512,19 @@ class ApplyIntegrationTest {
             .replace(
                 "label: Ghi chú}",
                 "label: Ghi chú}\n      dept: {type: unit, label: Đơn vị}\n"
-                    + "      tags: {type: choice, label: Nhãn, options: [A, B, C], multiple: true}");
+                    + "      tags: {type: choice, label: Nhãn, options: [A, B, C], multiple: true}\n"
+                    + "      side: {type: choice, label: Hướng, options: [WEST, A]}");
     service.apply(before, ADMIN, null, null);
     order(null);
     order(null);
     jdbc.update(
-        "UPDATE m_stock.\"order\" SET dept = 'WEST', tags = '{A,B}', status = 'approved' WHERE id = 1");
+        "UPDATE m_stock.\"order\" SET dept = 'WEST', side = 'WEST', tags = '{A,B}', status = 'approved' WHERE id = 1");
     jdbc.update("UPDATE m_stock.\"order\" SET dept = 'EAST', tags = '{A}' WHERE id = 2");
     String after =
         before
             .replace("  - {name: WEST, label: Phòng Tây}\n", "")
-            .replace("options: [A, B, C]", "options: [A]");
+            .replace("options: [A, B, C]", "options: [A]")
+            .replace("options: [WEST, A]", "options: [A]");
 
     service.apply(after, ADMIN, 1, ModelDiff.Level.MIGRATION);
     service.apply(after.replace("48h", "72h"), ADMIN, 2, ModelDiff.Level.MIGRATION);

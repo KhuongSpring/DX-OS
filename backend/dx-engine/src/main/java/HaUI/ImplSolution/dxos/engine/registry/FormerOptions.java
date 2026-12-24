@@ -76,7 +76,7 @@ final class FormerOptions {
                           new Unit(
                               value,
                               field.type() == FieldType.UNIT
-                                  ? label(model, value, running)
+                                  ? unitLabel(model, value, running)
                                   : value))
                   .toList());
         }
@@ -86,7 +86,7 @@ final class FormerOptions {
   }
 
   // The label of a unit in the latest version of the model that had it.
-  private String label(Model model, String unit, int running) {
+  String unitLabel(Model model, String unit, int running) {
     Optional<String> label = labelIn(model, unit);
     for (int version = running - 1; label.isEmpty() && version > 0; version--) {
       Model earlier = versions.stored(model.name(), version);

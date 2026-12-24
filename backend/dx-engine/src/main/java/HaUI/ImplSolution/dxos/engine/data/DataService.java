@@ -2073,6 +2073,32 @@ public class DataService {
         : null;
   }
 
+  // The options the model no longer offers that the closed records the caller reads still hold.
+  public List<Model.Unit> formerOptions(Model model, Entity entity, Field field) {
+    List<Model.Unit> former = registry.formerOptions(model, entity, field);
+    Access access = access(model, entity);
+    if (former.isEmpty() || !access.read()) {
+      return List.of();
+    }
+    if (reachesAll(access.reads())) {
+      return former;
+    }
+    MapSqlParameterSource values = new MapSqlParameterSource();
+    String column = ident(field.name());
+    Set<String> held =
+        new HashSet<>(
+            jdbc.queryForList(
+                "SELECT DISTINCT "
+                    + (field.multiple() ? "unnest(" + column + ")" : column)
+                    + " FROM "
+                    + table(model, entity)
+                    + " WHERE "
+                    + scope(model, entity, access.reads(), values),
+                values,
+                String.class));
+    return former.stream().filter(option -> held.contains(option.name())).toList();
+  }
+
   // A caller who belongs to one unit of the field and leaves it out is put in that unit.
   private Map<String, Object> withMyUnit(Entity entity, Map<String, Object> body) {
     Map<String, Object> given = body;

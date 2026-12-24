@@ -299,6 +299,10 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     - Thêm luật mà hồ sơ đã duyệt không hợp (bỏ một lựa chọn, thêm `max`, `required`, `required_when` trên trường tệp): còn một hồ sơ đang mở vi phạm thì kế hoạch bị từ chối và chỉ đếm hồ sơ đó; sửa xong thì áp dụng được, dải thông tin nêu số hồ sơ đã đóng được giữ nguyên.
       Sau khi áp dụng, hồ sơ đã duyệt vẫn mở xem được với giá trị cũ, hồ sơ mới bị chặn theo luật mới, và áp dụng lại cùng tệp báo không đổi gì.
     - Bỏ một đơn vị và một lựa chọn chỉ còn hồ sơ đã duyệt dùng: danh sách, trang hồ sơ, tệp CSV, Thống kê và mẫu in vẫn ghi nhãn cũ; ô lọc có mục "(đã bỏ)" và lọc ra đúng hồ sơ đó; biểu mẫu tạo không còn mục đó.
+      Người không đọc được hồ sơ nào đang giữ mục đó thì ô lọc của họ không có mục "(đã bỏ)".
+      Một trường lựa chọn có mục trùng mã với đơn vị vẫn hiện đúng chữ của nó, không hiện nhãn đơn vị.
+    - Xóa tay một ràng buộc rồi ghi vào bảng một dòng chưa đóng vi phạm: xem kế hoạch bằng đúng tệp đang chạy thì bị từ chối kèm số dòng; sửa dòng đó thì kế hoạch là `repair` và áp dụng dựng lại ràng buộc đủ.
+    - Bỏ `owner_via` khi hồ sơ đã đóng còn giữ dòng không hợp một luật: kế hoạch bị từ chối và nêu số dòng.
     - Thêm `process` vào một loại hồ sơ chưa có dòng nào thì áp dụng được; khi đã có dòng thì kế hoạch bị từ chối.
     - Khởi động lại backend: hồ sơ cũ vẫn chạy nốt theo luật lúc nộp.
 25. **Áp dụng dừng dở:** dừng Keycloak (`docker compose stop keycloak`), áp dụng một thay đổi rồi bật lại thì thẻ mô hình hiện "Đang dừng dở" kèm Tiếp tục áp dụng và Hủy bỏ; Tiếp tục thì phiên bản tăng, Hủy bỏ hỏi xác nhận rồi về phiên bản đang chạy.

@@ -506,13 +506,17 @@ public class ModelOpenApi {
                     .responses(responses("ResponseVoid", "200", "Removed", "401", "403", "404"))));
   }
 
-  // The record as the API returns it: the fields of the entity and the columns the core keeps.
+  // The record as the API returns it: the fields of the entity and the columns the core keeps. A
+  // closed record keeps what it was closed with, so where records close the limits of a field are
+  // only in the schemas of a write.
   private Schema<?> record(Model model, EntityMeta entity) {
+    boolean closes = closes(model, model.entities().get(entity.name()));
     ObjectSchema schema = new ObjectSchema();
     schema.addProperty("id", new IntegerSchema().format("int64").readOnly(true));
     for (FieldMeta field : entity.fields()) {
       if (!"file".equals(field.type())) {
-        schema.addProperty(field.name(), labelled(fieldSchema(model, field), field.label()));
+        schema.addProperty(
+            field.name(), labelled(fieldSchema(model, field, !closes), field.label()));
       }
     }
     schema.addProperty("created_by", new StringSchema().readOnly(true));
@@ -551,15 +555,22 @@ public class ModelOpenApi {
       schema.addExtension(
           "x-dxos-process", Json.mapper().convertValue(entity.process(), Object.class));
     }
-    // Only a closed record can hold what a rule of the schema no longer allows.
-    boolean closes = entity.hasProcess() || model.entities().get(entity.name()).ownerVia() != null;
     schema.description(
         closes
             ? entity.label()
                 + ". A closed record keeps the values it was closed with, also when a rule added"
-                + " later does not allow them."
+                + " later does not allow them, so the limits of the fields are in the schemas of a"
+                + " write."
             : entity.label());
     return schema;
+  }
+
+  // Whether a record of the entity is ever closed: by its own process, or with the owner that has
+  // one.
+  private static boolean closes(Model model, Model.Entity entity) {
+    return entity.process() != null
+        || entity.ownerVia() != null
+            && closes(model, model.entities().get(entity.fields().get(entity.ownerVia()).to()));
   }
 
   // Optional versions for operations based on record snapshots.
@@ -587,7 +598,7 @@ public class ModelOpenApi {
       if ("file".equals(field.type()) || "code".equals(field.type())) {
         continue;
       }
-      Schema<?> property = labelled(fieldSchema(model, field), field.label());
+      Schema<?> property = labelled(fieldSchema(model, field, true), field.label());
       if (!field.filledBy().isEmpty()) {
         property.addExtension("x-dxos-filled-by", field.filledBy());
       }
@@ -643,15 +654,18 @@ public class ModelOpenApi {
     return schema;
   }
 
-  private Schema<?> fieldSchema(Model model, FieldMeta field) {
+  // limited adds what a value of the field is held to: its options, bounds, pattern and conditions.
+  private Schema<?> fieldSchema(Model model, FieldMeta field, boolean limited) {
     Schema<?> schema =
         switch (field.type()) {
-          case "number" -> numberBounds(new NumberSchema(), field);
+          case "number" -> limited ? numberBounds(new NumberSchema(), field) : new NumberSchema();
           case "boolean" -> new BooleanSchema();
-          case "date" -> dateBounds(new DateSchema(), field);
+          case "date" -> limited ? dateBounds(new DateSchema(), field) : new DateSchema();
           case "datetime" -> new DateTimeSchema();
-          case "choice" -> options(field, field.options());
-          case "unit" -> options(field, model.units().stream().map(Model.Unit::name).toList());
+          case "choice" -> options(field, limited ? field.options() : null);
+          case "unit" ->
+              options(
+                  field, limited ? model.units().stream().map(Model.Unit::name).toList() : null);
           case "reference" -> {
             Schema<?> id =
                 new IntegerSchema()
@@ -663,13 +677,13 @@ public class ModelOpenApi {
           }
           case "user" -> new StringSchema().description("The id of an account");
           case "code" -> code(field);
-          default -> text(field);
+          default -> limited ? text(field) : new StringSchema();
         };
-    if (field.requiredWhen() != null) {
+    if (limited && field.requiredWhen() != null) {
       schema.addExtension(
           "x-dxos-required-when", Json.mapper().convertValue(field.requiredWhen(), Object.class));
     }
-    if (field.validWhen() != null) {
+    if (limited && field.validWhen() != null) {
       schema.addExtension(
           "x-dxos-valid-when", Json.mapper().convertValue(field.validWhen(), Object.class));
     }
@@ -698,7 +712,7 @@ public class ModelOpenApi {
     return schema;
   }
 
-  // One of the options, or several of them listed once each.
+  // One of the options, or several of them listed once each; values is null for any option.
   private Schema<?> options(FieldMeta field, List<String> values) {
     StringSchema one = new StringSchema();
     one._enum(values);

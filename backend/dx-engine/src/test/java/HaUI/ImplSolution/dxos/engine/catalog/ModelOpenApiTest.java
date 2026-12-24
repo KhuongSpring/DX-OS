@@ -52,7 +52,20 @@ class ModelOpenApiTest {
         note:
           fields:
             text: {type: text}
+            stars: {type: number, max: 5}
           access: {SELLER: all}
+        mark:
+          owner_via: note
+          fields:
+            note: {type: reference, to: note, required: true}
+            level: {type: number, max: 3}
+          access: {SELLER: all}
+        item:
+          owner_via: order
+          fields:
+            order: {type: reference, to: order, required: true}
+            count: {type: number, max: 9}
+          access: {BUYER: own, SELLER: all}
       """;
 
   private final ModelOpenApi openApi = new ModelOpenApi();
@@ -151,6 +164,20 @@ class ModelOpenApiTest {
     assertTrue(properties.has("amount"));
     assertEquals("number", properties.get("amount").get("type").asString());
     assertTrue(properties.has("kind"));
+  }
+
+  // A generated client refuses a value its schema does not allow, and a closed record keeps those.
+  @Test
+  void theLimitsOfAFieldAreOnTheWriteAndOnTheReadOnlyWhereNoRecordCloses() throws Exception {
+    JsonNode schemas = document().at("/components/schemas");
+
+    assertTrue(schemas.at("/OrderInput/properties/kind").has("enum"));
+    assertTrue(schemas.at("/OrderInput/properties/amount").has("minimum"));
+    assertFalse(schemas.at("/Order/properties/kind").has("enum"));
+    assertFalse(schemas.at("/Order/properties/amount").has("minimum"));
+    assertTrue(schemas.at("/Note/properties/stars").has("maximum"));
+    assertTrue(schemas.at("/Mark/properties/level").has("maximum"));
+    assertFalse(schemas.at("/Item/properties/count").has("maximum"));
   }
 
   @Test

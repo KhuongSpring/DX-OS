@@ -111,7 +111,7 @@ export function openRecordNotes(plan: Plan): string[] {
   });
 }
 
-// The rows that do not meet a new rule, counted by rule.
+// The rows that do not meet a rule of the model, counted by rule.
 function RuleRows({ items }: { items: Violation[] }) {
   return (
     <List dense>
@@ -254,13 +254,13 @@ export default function PlanPanel({ plan, busy, applyLabel = t("Áp dụng"), on
       ))}
       {plan.violations.length > 0 && (
         <Alert severity="error" sx={{ mb: 1 }}>
-          {t("Dữ liệu hiện có vi phạm quy tắc mới:")}
+          {t("Dữ liệu hiện có vi phạm quy tắc của mô hình:")}
           <RuleRows items={plan.violations} />
         </Alert>
       )}
       {plan.closedRows.length > 0 && (
         <Alert severity="info" sx={{ mb: 1 }}>
-          {t("Hồ sơ đã đóng chưa hợp quy tắc mới vẫn giữ nguyên giá trị, vì không ai sửa được nữa:")}
+          {t("Hồ sơ đã đóng chưa hợp quy tắc của mô hình vẫn giữ nguyên giá trị, vì không ai sửa được nữa:")}
           <RuleRows items={plan.closedRows} />
         </Alert>
       )}

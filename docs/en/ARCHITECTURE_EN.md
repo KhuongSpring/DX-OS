@@ -57,6 +57,7 @@ A model goes through a single path, from an empty system or from the running ver
 
 - The changes by three levels `SAFE`, `MIGRATION`, `LOSS`; changing the type of a field and changing the workflow family are refused.
 - The rows that violate a new rule: tightening or adding `required`, `min`, `max`, `pattern`, a list of choices, `required_when` or `valid_when` is `MIGRATION` with the row count and is refused until the data is fixed; loosening or removing is `SAFE`.
+  These are `SAFE`: adding `required` to a file field, and adding a new field that is not required (except a `code` field), whatever other rules it has.
   Closed records are not judged and keep their values; the plan counts them apart in `closedRows`, and the constraint in the database leaves those rows out by `id`.
   Changing `ui:` or `documents:` is `SAFE` and is not blocked while records are still being handled.
 - The number of records being handled in the affected workflows, and the pgschema statements that will run.

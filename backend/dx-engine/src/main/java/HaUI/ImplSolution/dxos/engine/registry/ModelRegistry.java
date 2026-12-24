@@ -24,7 +24,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.DependsOn;
@@ -220,7 +219,7 @@ public class ModelRegistry {
   }
 
   // The options of a choice or unit field that closed records still hold though the model no longer
-  // offers them.
+  // offers them. They are read from every record: a caller is given those of DataService.
   public List<Model.Unit> formerOptions(Model model, Entity entity, Model.Field field) {
     return formerOptions
         .of(model, running.getOrDefault(model.name(), 0))
@@ -229,14 +228,7 @@ public class ModelRegistry {
 
   // The label of a unit of the model, or of a former one that closed records still hold.
   public String unitLabel(Model model, String unit) {
-    return Stream.concat(
-            model.units().stream(),
-            formerOptions.of(model, running.getOrDefault(model.name(), 0)).values().stream()
-                .flatMap(List::stream))
-        .filter(known -> known.name().equals(unit))
-        .map(Model.Unit::label)
-        .findFirst()
-        .orElse(unit);
+    return formerOptions.unitLabel(model, unit, running.getOrDefault(model.name(), 0));
   }
 
   public Optional<Model> find(String name) {

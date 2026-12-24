@@ -295,10 +295,12 @@ signup:
 **Đổi ràng buộc trên bảng đã có dữ liệu**
 
 - Thêm hoặc siết một luật (`required`, danh sách lựa chọn, `min`, `max`, `pattern`, `required_when`, `valid_when`) khi còn hồ sơ chưa đóng vi phạm: kế hoạch bị từ chối và nêu số dòng vi phạm.
+  Riêng `required` trên trường tệp không xét hồ sơ đã có.
 - Hồ sơ đã đóng không chặn luật mới, vì không ai sửa được nữa: chúng giữ nguyên giá trị, và kế hoạch nêu số dòng ở `closedRows`.
   Hồ sơ đã đóng khi ở trạng thái cuối theo luật quy trình mà chính nó chạy; dòng của một hồ sơ đã đóng cũng là đã đóng.
 - Lựa chọn hay đơn vị đã bỏ mà hồ sơ đã đóng còn giữ vẫn hiện nhãn cũ trên web và mẫu in, và ô lọc của danh sách ghi thêm "(đã bỏ)".
 - Loại hồ sơ không có quy trình và không thuộc hồ sơ nào có quy trình thì mọi dòng đều bị xét.
+- Đổi hoặc bỏ `owner_via` thì mọi dòng của loại hồ sơ đó bị xét lại, vì dòng của hồ sơ đã đóng có thể sửa được sau thay đổi này.
 - Khi có hồ sơ được giữ nguyên, ràng buộc trong cơ sở dữ liệu bỏ qua các dòng có `id` nhỏ hơn hoặc bằng dòng vi phạm sau cùng; API vẫn kiểm mọi lần ghi.
 - Thêm hoặc đổi `required_when`, `valid_when` đọc một trường công thức hay tổng mà chính lượt đó mới tính, khi còn hồ sơ chưa đóng: kế hoạch bị từ chối; áp dụng phần tính trước rồi mới thêm luật.
 - Nới hoặc bỏ ràng buộc: kế hoạch ở mức `SAFE`.
@@ -961,7 +963,7 @@ API tạo và sửa nhận dòng ở `_lines`:
 | Việc | Cách làm |
 |---|---|
 | Đổi tên trường mà giữ dữ liệu | Khai `renamed_from` với tên cũ |
-| Thêm trường bắt buộc vào bảng đã có dòng | Đặt `default` để điền giá trị; trường nhiều lựa chọn nhận một danh sách. Khi mọi hồ sơ đã đóng thì không cần `default`, và trường ở các hồ sơ đó để trống |
+| Thêm trường bắt buộc vào bảng đã có dòng | Đặt `default` để điền giá trị; trường nhiều lựa chọn nhận một danh sách; khi mọi hồ sơ đã đóng thì không cần `default`, và trường ở các hồ sơ đó để trống |
 | Thêm hoặc siết một luật, bỏ một lựa chọn | Sửa các hồ sơ chưa đóng cho hợp luật rồi áp dụng; hồ sơ đã đóng giữ nguyên ([Ràng buộc giá trị](#ràng-buộc-giá-trị)) |
 | Đổi kiểu của một trường đang có (kể cả từ một sang nhiều lựa chọn hay nhiều hồ sơ) | Bị từ chối; thêm một trường mới thay vì đổi kiểu |
 | Thêm khóa không trùng ghép nhiều trường | Kế hoạch ở mức `MIGRATION`; bị từ chối khi đã có dòng trùng, kèm số dòng |

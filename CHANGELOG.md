@@ -34,9 +34,11 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 ### Sửa lỗi
 
 - Hồ sơ đã đóng không còn chặn việc thêm hoặc siết một luật của mô hình (trường bắt buộc, danh sách lựa chọn, `min`, `max`, `pattern`, `required_when`, `valid_when`): chúng giữ nguyên giá trị, kế hoạch nêu số lượng ở `closedRows`, còn hồ sơ chưa đóng vẫn bị xét.
-  Lựa chọn và đơn vị đã bỏ vẫn hiện nhãn cũ ở các hồ sơ đó và lọc được trên danh sách; metadata trả chúng ở `formerOptions`.
+  Lựa chọn và đơn vị đã bỏ vẫn hiện nhãn cũ ở các hồ sơ đó và lọc được trên danh sách; metadata trả chúng ở `formerOptions`, tính trên các hồ sơ người gọi đọc được.
+  Trong OpenAPI của mô hình, lựa chọn, `min`, `max` và `pattern` nằm ở schema ghi; schema đọc của loại hồ sơ có thể đóng không ghi chúng.
   Ô lọc trạng thái gồm cả trạng thái mà mô hình đã bỏ nhưng hồ sơ cũ còn mang.
 - Tính lại công thức và tổng khi áp dụng mô hình bỏ qua hồ sơ đã đóng theo luật quy trình mà chính hồ sơ đó chạy.
+- Sửa phần bảng bị lệch khỏi tệp mô hình bị từ chối kèm số dòng khi còn hồ sơ chưa đóng vi phạm ràng buộc phải dựng lại.
 - Áp dụng được mô hình có tên loại hồ sơ và tên trường dài, thay vì báo lỗi hệ thống.
 - Thêm được quy trình cho một loại hồ sơ đang có mà chưa có hồ sơ nào, thay vì báo lỗi hệ thống.
 - Kế hoạch trên web và trong `dxos plan` ghi bằng chữ các thay đổi `min`, `max` thay cho mã; `dxos plan` ghi thêm khóa ghép, `filled_by`, `from_my_units` và `editable_in`.

@@ -289,6 +289,10 @@ export const unitLabels = (model: ModelMeta): Record<string, string> =>
     ),
   );
 
+// What people read for an option a record holds: the label of a unit, the text of a choice as it is.
+export const optionLabel = (field: Pick<FieldMeta, "type"> | undefined, value: unknown, units: Record<string, string>): string =>
+  (field?.type === "unit" ? units[String(value)] : undefined) ?? String(value);
+
 // Every state records can be in: those of the latest rules, then those only an earlier version has.
 export function allStates(entity: EntityMeta): ProcessState[] {
   const states = [...(entity.process?.states ?? [])];

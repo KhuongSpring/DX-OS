@@ -39,7 +39,7 @@ export interface Plan {
   rejections: string[];
   questions: string[];
   violations: Violation[];
-  // Closed records that do not meet a new rule; they keep their values and do not stop the change.
+  // Closed records that do not meet a rule of the model; they keep their values and do not stop the change.
   closedRows: Violation[];
   openRecords: Record<string, number>;
   labels: Record<string, string>;

@@ -57,6 +57,7 @@ Mô hình đi qua một đường duy nhất, từ hệ thống rỗng hay từ 
 
 - Thay đổi theo ba mức `SAFE`, `MIGRATION`, `LOSS`; đổi kiểu trường và đổi họ mẫu quy trình bị từ chối.
 - Dòng đang vi phạm quy tắc mới: siết hoặc thêm `required`, `min`, `max`, `pattern`, danh sách lựa chọn, `required_when` hay `valid_when` là `MIGRATION` kèm số dòng và bị từ chối đến khi dữ liệu được sửa; nới hoặc bỏ là `SAFE`.
+  Là `SAFE`: thêm `required` vào trường tệp, và thêm một trường mới không bắt buộc (trừ trường `code`) dù trường đó có các luật khác.
   Hồ sơ đã đóng không bị xét và giữ nguyên giá trị; kế hoạch đếm riêng ở `closedRows`, và ràng buộc trong cơ sở dữ liệu chừa các dòng đó theo `id`.
   Đổi `ui:` hay `documents:` là `SAFE` và không bị chặn khi còn hồ sơ đang xử lý.
 - Số hồ sơ đang xử lý của các quy trình bị ảnh hưởng, và các câu lệnh pgschema sẽ chạy.
