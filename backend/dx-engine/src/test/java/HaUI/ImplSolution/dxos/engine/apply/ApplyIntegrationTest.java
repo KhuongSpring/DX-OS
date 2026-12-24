@@ -87,6 +87,21 @@ class ApplyIntegrationTest {
   private static final String NOTE_DROPPED =
       FIRST.replace("      note: {type: text, label: Ghi chú}\n", "");
 
+  // Orders with a choice, and lines that are closed with their order.
+  private static final String WITH_LINES =
+      FIRST.replace(
+              "label: Ghi chú}",
+              "label: Ghi chú}\n      kind: {type: choice, label: Loại, options: [A, B]}")
+          + """
+            line:
+              label: Dòng
+              owner_via: order
+              fields:
+                order: {type: reference, to: order, label: Đơn, required: true}
+                qty: {type: number, label: Số lượng}
+              access: {CLERK: all, BUYER: own}
+          """;
+
   private static final String CALENDAR =
       "calendars:\n  office:\n    days: [mon]\n    hours: ['08:00-12:00']\n";
 
@@ -122,6 +137,10 @@ class ApplyIntegrationTest {
   private final ProcessDeployer processes = mock(ProcessDeployer.class);
   private ModelRegistry registry;
   private ApplyService service;
+  // The tables the schema tool was last asked for.
+  private String desired;
+  // What the schema tool finds out of step in tables that exist.
+  private List<SchemaTool.Statement> drifted = List.of();
 
   @BeforeAll
   static void migrate() {
@@ -186,20 +205,19 @@ class ApplyIntegrationTest {
   }
 
   // Creates the tables of a model that has none yet and leaves existing tables as they are.
-  private static SchemaTool schemaTool() {
+  private SchemaTool schemaTool() {
     SchemaTool tool = mock(SchemaTool.class);
-    String[] desired = new String[1];
     when(tool.plan(any(), anyString()))
         .thenAnswer(
             call -> {
               Model model = call.getArgument(0);
-              desired[0] = call.getArgument(1);
+              desired = call.getArgument(1);
               List<SchemaTool.Statement> statements =
                   hasTables(model)
-                      ? List.of()
+                      ? drifted
                       : List.of(
                           new SchemaTool.Statement(
-                              desired[0], "table", "create", model.schema() + ".order"));
+                              desired, "table", "create", model.schema() + ".order"));
               return new SchemaTool.Plan("{}", statements);
             });
     doAnswer(
@@ -211,7 +229,7 @@ class ApplyIntegrationTest {
                             POSTGRES.getJdbcUrl() + "&currentSchema=" + model.schema(),
                             POSTGRES.getUsername(),
                             POSTGRES.getPassword()))
-                    .execute(desired[0]);
+                    .execute(desired);
               }
               return null;
             })
@@ -368,6 +386,211 @@ class ApplyIntegrationTest {
         () -> service.apply(NOTE_REQUIRED, ADMIN, 1, ModelDiff.Level.LOSS));
     assertEquals(1, versions());
     assertFalse(registry.isHeld("stock"));
+  }
+
+  @Test
+  void aNewRuleIsJudgedOnOpenRecordsAndTheDatabaseLetsOnlyTheClosedOnesThrough() {
+    service.apply(WITH_LINES, ADMIN, null, null);
+    order(null);
+    order(null);
+    jdbc.update("UPDATE m_stock.\"order\" SET kind = 'B', status = 'approved' WHERE id = 1");
+    jdbc.update(
+        "INSERT INTO m_stock.line (created_by, \"order\", qty) VALUES ('b', 1, 50), ('b', 2, 5)");
+    String after =
+        WITH_LINES
+            .replace("label: Ghi chú}", "label: Ghi chú, required: true}")
+            .replace("options: [A, B]", "options: [A]")
+            .replace("label: Số lượng}", "label: Số lượng, max: 10}");
+
+    ApplyService.Plan plan = service.plan(after);
+
+    assertEquals("rejected", plan.action());
+    assertEquals(
+        List.of(new ApplyService.Violation("order", "note", "REQUIRED", 1, List.of(2L))),
+        plan.violations());
+    assertEquals(
+        List.of(
+            new ApplyService.Violation("order", "note", "REQUIRED", 1, List.of(1L)),
+            new ApplyService.Violation("order", "kind", "OPTIONS", 1, List.of(1L)),
+            new ApplyService.Violation("line", "qty", "MAX", 1, List.of(1L))),
+        plan.closedRows());
+
+    jdbc.update("UPDATE m_stock.\"order\" SET note = 'x' WHERE id = 2");
+    service.apply(after, ADMIN, 1, ModelDiff.Level.MIGRATION);
+
+    assertEquals(2, versions());
+    assertTrue(desired.contains("CHECK (id <= 1 OR \"note\" IS NOT NULL)"), desired);
+    assertTrue(desired.contains("CHECK (id <= 1 OR \"kind\" IN ('A'))"), desired);
+    assertTrue(desired.contains("CHECK (id <= 1 OR \"qty\" <= 10)"), desired);
+    assertTrue(desired.contains("\"title\" TEXT NOT NULL"), desired);
+  }
+
+  @Test
+  void anApplyThatStoppedAfterRenamingTheOwnerOfTheLinesStillKnowsWhichAreClosed() {
+    service.apply(WITH_LINES, ADMIN, null, null);
+    order(null);
+    jdbc.update("UPDATE m_stock.\"order\" SET status = 'approved'");
+    jdbc.update("INSERT INTO m_stock.line (created_by, \"order\", qty) VALUES ('b', 1, 50)");
+    String after =
+        WITH_LINES
+            .replace("owner_via: order", "owner_via: parent")
+            .replace(
+                "      order: {type: reference,",
+                "      parent: {renamed_from: order, type: reference,")
+            .replace("label: Số lượng}", "label: Số lượng, max: 10}");
+    ApplyService failing = service("CHANGE_SCHEMA");
+
+    assertThrows(
+        IllegalStateException.class,
+        () -> failing.apply(after, ADMIN, 1, ModelDiff.Level.MIGRATION));
+
+    assertEquals("applied", service.resume("stock", ADMIN).status());
+  }
+
+  @Test
+  void aRepairPutsAConstraintBackOnlyWhenNoRowThatCanStillChangeBreaksIt() {
+    String limited =
+        WITH_LINES.replace("label: Số lượng}", "label: Số lượng, max: 10}")
+            + """
+              memo:
+                label: Ghi nhớ
+                fields:
+                  size: {type: number, label: Cỡ, min: 0}
+                access: {CLERK: all}
+            """;
+    service.apply(limited, ADMIN, null, null);
+    order(null);
+    jdbc.execute("ALTER TABLE m_stock.memo DROP CONSTRAINT \"ck_memo_size$min\"");
+    jdbc.update("INSERT INTO m_stock.memo (created_by, size) VALUES ('b', -1)");
+    drifted =
+        List.of(
+            new SchemaTool.Statement(
+                "ALTER TABLE memo ADD CONSTRAINT ...", "table", "alter", "m_stock.memo"));
+
+    ApplyService.Plan plan = service.plan(limited);
+
+    assertEquals("rejected", plan.action());
+    assertEquals(
+        List.of(new ApplyService.Violation("memo", "size", "MIN", 1, List.of(1L))),
+        plan.violations());
+    assertTrue(desired.contains("CHECK (\"size\" >= 0)"), desired);
+    assertThrows(
+        InvalidStateException.class,
+        () -> service.apply(limited, ADMIN, 1, ModelDiff.Level.MIGRATION));
+    assertFalse(registry.isHeld("stock"));
+
+    jdbc.update("UPDATE m_stock.memo SET size = 1");
+    assertEquals("repair", service.plan(limited).action());
+  }
+
+  @Test
+  void anotherOwnerOpensTheLinesOfAClosedRecordSoTheyAreJudgedAgain() {
+    String limited = WITH_LINES.replace("label: Số lượng}", "label: Số lượng, max: 10}");
+    service.apply(WITH_LINES, ADMIN, null, null);
+    order(null);
+    jdbc.update("UPDATE m_stock.\"order\" SET status = 'approved'");
+    jdbc.update("INSERT INTO m_stock.line (created_by, \"order\", qty) VALUES ('b', 1, 50)");
+
+    assertEquals("change", service.plan(limited).action());
+    ApplyService.Plan both = service.plan(limited.replace("    owner_via: order\n", ""));
+    service.apply(limited, ADMIN, 1, ModelDiff.Level.MIGRATION);
+    ApplyService.Plan later = service.plan(limited.replace("    owner_via: order\n", ""));
+
+    List<ApplyService.Violation> broken =
+        List.of(new ApplyService.Violation("line", "qty", "MAX", 1, List.of(1L)));
+    assertEquals(broken, both.violations());
+    assertEquals(broken, later.violations());
+  }
+
+  @Test
+  void aChoiceAndAUnitThatOnlyClosedRecordsHoldKeepTheirLabels() {
+    String before =
+        FIRST
+            .replace(
+                "roles:",
+                "units:\n  - {name: EAST, label: Phòng Đông}\n  - {name: WEST, label: Phòng Tây}\nroles:")
+            .replace(
+                "label: Ghi chú}",
+                "label: Ghi chú}\n      dept: {type: unit, label: Đơn vị}\n"
+                    + "      tags: {type: choice, label: Nhãn, options: [A, B, C], multiple: true}\n"
+                    + "      side: {type: choice, label: Hướng, options: [WEST, A]}");
+    service.apply(before, ADMIN, null, null);
+    order(null);
+    order(null);
+    jdbc.update(
+        "UPDATE m_stock.\"order\" SET dept = 'WEST', side = 'WEST', tags = '{A,B}', status = 'approved' WHERE id = 1");
+    jdbc.update("UPDATE m_stock.\"order\" SET dept = 'EAST', tags = '{A}' WHERE id = 2");
+    String after =
+        before
+            .replace("  - {name: WEST, label: Phòng Tây}\n", "")
+            .replace("options: [A, B, C]", "options: [A]")
+            .replace("options: [WEST, A]", "options: [A]");
+
+    service.apply(after, ADMIN, 1, ModelDiff.Level.MIGRATION);
+    service.apply(after.replace("48h", "72h"), ADMIN, 2, ModelDiff.Level.MIGRATION);
+
+    Model model = registry.require("stock");
+    Model.Entity order = model.entities().get("order");
+    assertEquals(
+        List.of(new Model.Unit("WEST", "Phòng Tây")),
+        registry.formerOptions(model, order, order.fields().get("dept")));
+    assertEquals(
+        List.of(new Model.Unit("B", "B")),
+        registry.formerOptions(model, order, order.fields().get("tags")));
+    assertEquals("Phòng Tây", registry.unitLabel(model, "WEST"));
+    assertEquals("Phòng Đông", registry.unitLabel(model, "EAST"));
+  }
+
+  @Test
+  void aProcessIsAddedToAnEntityThatHasNoRowsAndRefusedOnceItHasSome() {
+    String without =
+        FIRST.replace("      " + PROCESS + "\n", "").replace("    " + PROCESS + "\n", "");
+    service.apply(without, ADMIN, null, null);
+
+    assertEquals("change", service.plan(FIRST).action());
+    jdbc.update("INSERT INTO m_stock.\"order\" (created_by, title) VALUES ('b', 'x')");
+    assertEquals("rejected", service.plan(FIRST).action());
+    jdbc.update("DELETE FROM m_stock.\"order\"");
+
+    assertEquals("applied", service.apply(FIRST, ADMIN, 1, ModelDiff.Level.MIGRATION).status());
+    assertEquals("unchanged", service.plan(FIRST).action());
+  }
+
+  @Test
+  void aRecordIsClosedByTheRulesItRunsAndNotByTheLatestOnes() {
+    String sized =
+        FIRST.replace(
+            "label: Ghi chú}", "label: Ghi chú}\n      size: {type: number, formula: \"1 + 1\"}");
+    String held =
+        sized.replace(
+            "deadline: 48h}",
+            "states: {held: {label: Giữ, terminal: true}},"
+                + " actions: {hold: {label: Giữ, from: [submitted], to: held}}}");
+    String released =
+        held.replace(", terminal: true", "")
+            .replace("to: held}}}", "to: held}, back: {label: Trả, from: [held], to: submitted}}}");
+    service.apply(held, ADMIN, null, null);
+    order(null);
+    jdbc.update("UPDATE m_stock.\"order\" SET status = 'held', size = 2");
+    service.apply(released, ADMIN, 1, ModelDiff.Level.SAFE);
+    order(null);
+    jdbc.update("UPDATE m_stock.\"order\" SET status = 'held', size = 2 WHERE id = 2");
+    String after =
+        released
+            .replace("label: Ghi chú}", "label: Ghi chú, required: true}")
+            .replace("1 + 1", "1 + 2");
+
+    ApplyService.Plan plan = service.plan(after);
+
+    assertEquals(List.of(2L), plan.violations().get(0).sample());
+    assertEquals(List.of(1L), plan.closedRows().get(0).sample());
+
+    jdbc.update("UPDATE m_stock.\"order\" SET note = 'x' WHERE id = 2");
+    service.apply(after, ADMIN, 2, ModelDiff.Level.MIGRATION);
+
+    assertEquals(
+        List.of(2, 3),
+        jdbc.queryForList("SELECT size::int FROM m_stock.\"order\" ORDER BY id", Integer.class));
   }
 
   @Test

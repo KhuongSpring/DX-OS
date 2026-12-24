@@ -15,6 +15,11 @@ plan_text() {
       ADD_REQUIRED: "Make input required", DROP_REQUIRED: "Make input optional",
       ADD_UNIQUE: "Require unique values", DROP_UNIQUE: "Allow repeated values",
       CHANGE_OPTIONS: "Change the choices", CHANGE_LABEL: "Change the label", CHANGE_DEFAULT: "Change the default value",
+      ADD_UNIQUE_KEY: "Require unique values across fields", DROP_UNIQUE_KEY: "Remove the unique key across fields",
+      CHANGE_MIN: "Change the minimum value", DROP_MIN: "Remove the minimum value",
+      CHANGE_MAX: "Change the maximum value", DROP_MAX: "Remove the maximum value",
+      CHANGE_FILLED_BY: "Change the roles that fill the field", DROP_FILLED_BY: "Let every writing role fill the field",
+      CHANGE_FROM_MY_UNITS: "Take only units of the writer", DROP_FROM_MY_UNITS: "Take any unit again",
       CHANGE_FORMAT: "Change the code format", CHANGE_PATTERN: "Change the text pattern", DROP_PATTERN: "Remove the text pattern",
       CHANGE_REQUIRED_WHEN: "Change the condition for required input", DROP_REQUIRED_WHEN: "Remove the condition for required input",
       CHANGE_VALID_WHEN: "Change the valid-when condition", DROP_VALID_WHEN: "Remove the valid-when condition",
@@ -28,6 +33,7 @@ plan_text() {
       CHANGE_OWNER_VIA: "Change the owner taken from the parent record",
       CHANGE_AFTER_CLOSE: "Change whether records are added after the parent is closed",
       ADD_PROCESS: "Add process", DROP_PROCESS: "Drop process", CHANGE_HANDLER: "Change the handler role",
+      CHANGE_EDITABLE_IN: "Change the states in which the submitter edits a record",
       CHANGE_FLOW: "Change states or actions", CHANGE_ACTIONS: "Change the label, role or required fields of an action",
       CHANGE_SELF_DECISION: "Change who may decide on own records", CHANGE_COMPLETION: "Change the completion action",
       CHANGE_BOOKING: "Change the booking block", CHANGE_DEADLINE: "Change the deadline", CHANGE_CALENDAR: "Change the working calendar",
@@ -37,7 +43,7 @@ plan_text() {
     };
     def rules: {
       REQUIRED: "required", NEW_REQUIRED: "new field that is required", REQUIRED_WHEN: "required under a condition", VALID_WHEN: "breaks the valid-when condition",
-      UNIQUE: "must be unique", OPTIONS: "accepts only the new choices", ELEMENTS: "number of elements",
+      UNIQUE: "must be unique", UNIQUE_KEY: "must be unique together", OPTIONS: "accepts only the new choices", ELEMENTS: "accepts only the new choices",
       MIN: "minimum value", MAX: "maximum value", PATTERN: "text pattern"
     };
     def levels: {
@@ -50,6 +56,8 @@ plan_text() {
       "  " + ((.level + "         ")[0:9]) + " " + (kinds[.kind] // .kind)
       + (if target != "" then ": " + target + (if (.detail // "") != "" then " (" + .detail + ")" else "" end)
          elif (.detail // "") != "" then ": " + .detail else "" end);
+    def broken: "  " + target + ": " + (rules[.rule] // .rule) + ", \(.rows) rows"
+      + (if (.sample | length) > 0 then ", ids " + (.sample | map(tostring) | join(", ")) else "" end);
     if (.data | type) == "array" then (.message // "The model file has problems:"), (.data[] | "  " + tostring)
     else .data | select(.changes != null) | . as $p
     | ($p.version | tostring) as $v
@@ -63,8 +71,8 @@ plan_text() {
       (if ($p.openRecords | length) > 0 then "", "Records in progress: " + ($p.openRecords | to_entries | map("\(.key) \(.value)") | join(", ")) else empty end),
       (if ($p.impacts | length) > 0 then "", "Actions that will refuse waiting records until they are filled in:",
          ($p.impacts[] | "  \(.entity).\(.action) needs \(.fields | join(", ")): \(.rows) records in \(.states | join(", ")) lack it") else empty end),
-      (if ($p.violations | length) > 0 then "", "Existing data that breaks a new rule:",
-         ($p.violations[] | "  " + target + ": " + (rules[.rule] // .rule) + ", \(.rows) rows" + (if (.sample | length) > 0 then ", ids " + (.sample | map(tostring) | join(", ")) else "" end)) else empty end),
+      (if ($p.violations | length) > 0 then "", "Existing data that breaks a rule of the model:", ($p.violations[] | broken) else empty end),
+      (if ($p.closedRows | length) > 0 then "", "Closed records that do not meet a rule of the model and keep their values:", ($p.closedRows[] | broken) else empty end),
       (if ($p.rejections | length) > 0 then "", "Refused:", ($p.rejections[] | "  " + .) else empty end),
       (if ($p.questions | length) > 0 then "", "To confirm:", ($p.questions[] | "  " + .) else empty end),
       (if ($p.statements | length) > 0 then "", "SQL statements: \($p.statements | length) (dxos plan --json lists them)" else empty end),

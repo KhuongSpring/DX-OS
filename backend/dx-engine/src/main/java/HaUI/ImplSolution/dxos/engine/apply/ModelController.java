@@ -69,7 +69,8 @@ public class ModelController {
       description =
           "The body is the model file. 400 lists every problem with its line and"
               + " column. The answer compares it with the running version: the changes by level (SAFE,"
-              + " MIGRATION, LOSS), what is refused, existing rows that break a new rule, open records"
+              + " MIGRATION, LOSS), what is refused, existing rows that break a new rule, closed records"
+              + " that do not meet it and keep their values (closedRows, which stops nothing), open records"
               + " of the touched processes and the statements to run. Changes that collide with"
               + " another model, affect open process records, or have attachments or executions are"
               + " refused. impacts names each action that now requires fields and counts the records in"

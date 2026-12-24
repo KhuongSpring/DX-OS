@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { type EntityMeta, isClosed, isEditLocked, modelTitles, openStates, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
+import { type EntityMeta, isClosed, isEditLocked, modelTitles, openStates, optionLabel, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
 
 describe("resource names", () => {
   it("joins the model and the entity with a hyphen and splits them back", () => {
@@ -71,6 +71,15 @@ describe("the lock on editing", () => {
   it("lets the creator edit when the process lets them decide, but keeps holding one who writes only their own", () => {
     expect(isEditLocked(entity(true), record, entity(true), "me")).toBe(false);
     expect(isEditLocked(entity(true, true), record, entity(true, true), "other")).toBe(true);
+  });
+});
+
+describe("the label of an option a record holds", () => {
+  it("reads a unit by its label and leaves a choice with the same code as it is", () => {
+    const units = { WEST: "West office" };
+    expect(optionLabel({ type: "unit" }, "WEST", units)).toBe("West office");
+    expect(optionLabel({ type: "choice" }, "WEST", units)).toBe("WEST");
+    expect(optionLabel({ type: "choice" }, "constructor", units)).toBe("constructor");
   });
 });
 

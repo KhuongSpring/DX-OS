@@ -13,7 +13,6 @@ import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Document;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Field;
-import HaUI.ImplSolution.dxos.model.Model.Unit;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
 import java.math.BigDecimal;
 import java.text.Normalizer;
@@ -233,15 +232,10 @@ public class DocumentService {
           .map(id -> data.shownName(model, field, id).orElse(String.valueOf(id)))
           .collect(Collectors.joining(", "));
     }
-    if (field.type() == FieldType.REFERENCE || field.type() == FieldType.USER) {
+    if (field.type() == FieldType.REFERENCE
+        || field.type() == FieldType.USER
+        || field.type() == FieldType.UNIT) {
       return data.shownName(model, field, raw).orElse(String.valueOf(raw));
-    }
-    if (field.type() == FieldType.UNIT) {
-      return model.units().stream()
-          .filter(unit -> unit.name().equals(raw))
-          .map(Unit::label)
-          .findFirst()
-          .orElse(String.valueOf(raw));
     }
     return show(raw);
   }

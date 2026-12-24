@@ -74,7 +74,7 @@ public class ApplyService {
 
   public record PlannedStep(String kind, String target) {}
 
-  // Rows that break a new rule, with some of their ids.
+  // Rows that do not meet a new rule, with some of their ids.
   public record Violation(String entity, String field, String rule, long rows, List<Long> sample) {}
 
   // Records waiting in the states an action is taken from that lack a field the action now
@@ -82,6 +82,8 @@ public class ApplyService {
   public record Impact(
       String entity, String action, List<String> states, List<String> fields, long rows) {}
 
+  // violations stop the change; closedRows are closed records that nobody can correct, so they keep
+  // their values and the rule holds for the others.
   public record Plan(
       String model,
       int fromVersion,
@@ -92,6 +94,7 @@ public class ApplyService {
       List<String> rejections,
       List<String> questions,
       List<Violation> violations,
+      List<Violation> closedRows,
       Map<String, Long> openRecords,
       List<Impact> impacts,
       List<String> statements,
@@ -205,7 +208,7 @@ public class ApplyService {
     this.processes = processes;
     this.teardown = new ModelTeardown(jdbc, processes, attachments);
     this.codes = codes;
-    this.formulas = new RecordFormulas(new NamedParameterJdbcTemplate(jdbc));
+    this.formulas = new RecordFormulas(new NamedParameterJdbcTemplate(jdbc), open);
     this.templates = templates;
     this.projects = projects;
     this.reportPassword = reportPassword;
@@ -322,6 +325,7 @@ public class ApplyService {
             List.of(),
             List.of(),
             List.of(),
+            List.of(),
             Map.of(),
             List.of(),
             List.of(),
@@ -342,31 +346,23 @@ public class ApplyService {
     rejections.addAll(oldRuleRejections(model, running, diff));
     rejections.addAll(dropDependencyRejections(model, diff));
     rejections.addAll(unjudgedRules(model, running, diff));
-    List<Violation> violations = List.of();
+    Broken broken = Broken.NOTHING;
     List<String> statements = List.of();
     if (rejections.isEmpty()) {
       prepareSchema(model);
-      violations = violations(model, running, diff);
+      broken = broken(model, running, diff);
     }
     if (rejections.isEmpty()) {
       SchemaTool.Plan schemaPlan =
-          schemaTool.plan(
-              model,
-              DdlGenerator.desiredState(model, pendingRenames(model, diff), keptStatuses(model)));
+          schemaTool.plan(model, desiredState(model, diff.renames, pendingRenames(model, diff)));
       rejections.addAll(unexpectedDrops(diff.allowedDrops, schemaPlan));
-      statements = new ArrayList<>();
-      for (Map.Entry<String, Map<String, String>> entity : diff.renames.entrySet()) {
-        for (Map.Entry<String, String> field : entity.getValue().entrySet()) {
-          statements.add(
-              "RENAME " + entity.getKey() + "." + field.getValue() + " TO " + field.getKey());
-        }
-      }
-      for (SchemaTool.Statement statement : schemaPlan.statements()) {
-        statements.add(statement.sql());
+      // A refused change runs nothing.
+      if (rejections.isEmpty() && broken.open().isEmpty()) {
+        statements = statements(diff, schemaPlan);
       }
     }
     String action =
-        !rejections.isEmpty() || !violations.isEmpty()
+        !rejections.isEmpty() || !broken.open().isEmpty()
             ? "rejected"
             : running == null ? "create" : repairs.isEmpty() ? "change" : "repair";
     return new Plan(
@@ -378,11 +374,23 @@ public class ApplyService {
         diff.changes,
         rejections,
         diff.questions,
-        violations,
+        broken.open(),
+        broken.closed(),
         openRecords,
         impacts,
         statements,
         labels(model));
+  }
+
+  // The renames and the statements of the schema tool, in the order they run.
+  private static List<String> statements(ModelDiff diff, SchemaTool.Plan schemaPlan) {
+    List<String> statements = new ArrayList<>();
+    diff.renames.forEach(
+        (entity, fields) ->
+            fields.forEach(
+                (name, from) -> statements.add("RENAME " + entity + "." + from + " TO " + name)));
+    schemaPlan.statements().forEach(statement -> statements.add(statement.sql()));
+    return statements;
   }
 
   private static Map<String, String> labels(Model model) {
@@ -514,8 +522,7 @@ public class ApplyService {
   private Drift drift(Model model) {
     List<Change> found = new ArrayList<>();
     prepareSchema(model);
-    SchemaTool.Plan plan =
-        schemaTool.plan(model, DdlGenerator.desiredState(model, Map.of(), keptStatuses(model)));
+    SchemaTool.Plan plan = schemaTool.plan(model, desiredState(model, Map.of(), Map.of()));
     for (SchemaTool.Statement statement : plan.statements()) {
       String[] path = statement.path().split("\\.");
       Level level = "create".equals(statement.operation()) ? Level.SAFE : Level.MIGRATION;
@@ -555,7 +562,7 @@ public class ApplyService {
       throw new InvalidStateException(String.join("; ", processRejections));
     }
     prepareSchema(model);
-    List<Violation> violations = violations(model, running, diff);
+    List<Violation> violations = broken(model, running, diff).open();
     if (!violations.isEmpty()) {
       Violation first = violations.get(0);
       throw new InvalidStateException(
@@ -785,21 +792,70 @@ public class ApplyService {
         .toList();
   }
 
-  // The statuses that rows hold beyond the states of the current process, so that the status
-  // constraint keeps accepting them while records still carry them.
-  private Map<String, List<String>> keptStatuses(Model model) {
-    Map<String, List<String>> kept = new LinkedHashMap<>();
+  // The tables the model needs, with room for what their closed records hold from before its rules.
+  // renames are those of the change, names the columns that a rename has not reached yet.
+  private String desiredState(
+      Model model,
+      Map<String, Map<String, String>> renames,
+      Map<String, Map<String, String>> names) {
+    Running running = running(model.name());
+    Map<String, DdlGenerator.Kept> kept = new LinkedHashMap<>();
     for (Entity entity : model.entities().values()) {
-      Boolean exists =
-          entity.process() == null
-              ? Boolean.FALSE
-              : jdbc.queryForObject(
-                  "SELECT to_regclass(?) IS NOT NULL", Boolean.class, Sql.table(model, entity));
-      if (Boolean.TRUE.equals(exists)) {
-        kept.put(entity.name(), open.statusesInUse(model, entity));
+      Set<String> columns = columns(model, entity.name());
+      if (!columns.isEmpty()) {
+        kept.put(
+            entity.name(),
+            new DdlGenerator.Kept(
+                columns.contains("status") ? open.statusesInUse(model, entity) : List.of(),
+                running == null
+                    ? Map.of()
+                    : passedRows(
+                        model,
+                        entity,
+                        openRows(running.model(), model, entity.name(), renames),
+                        names.getOrDefault(entity.name(), Map.of()),
+                        columns)));
       }
     }
-    return kept;
+    return DdlGenerator.desiredState(model, names, kept);
+  }
+
+  // The highest id of a closed record that breaks each check of the entity; open is the condition
+  // of the rows that can still change, which no constraint lets through.
+  private Map<String, Long> passedRows(
+      Model model, Entity entity, String open, Map<String, String> names, Set<String> columns) {
+    Map<String, String> broken = new LinkedHashMap<>();
+    for (Model.Field field : entity.fields().values()) {
+      String column = names.getOrDefault(field.name(), field.name());
+      boolean filled = field.defaultValue() != null && !field.dynamicDefault();
+      for (DdlGenerator.Check check : DdlGenerator.checks(field, column)) {
+        if (columns.contains(column)) {
+          broken.put(field.name() + check.suffix(), "NOT (" + check.holds() + ")");
+        } else if (check.suffix().equals(DdlGenerator.REQUIRED) && !filled) {
+          broken.put(field.name() + check.suffix(), "TRUE");
+        }
+      }
+    }
+    Map<String, Long> passed = new LinkedHashMap<>();
+    if (broken.isEmpty() || "TRUE".equals(open)) {
+      return passed;
+    }
+    List<String> keys = List.copyOf(broken.keySet());
+    String select =
+        broken.values().stream()
+            .map(condition -> "max(id) FILTER (WHERE " + condition + ")")
+            .collect(Collectors.joining(", "));
+    jdbc.query(
+        "SELECT " + select + " FROM " + Sql.table(model, entity) + " WHERE NOT " + open,
+        row -> {
+          for (int i = 0; i < keys.size(); i++) {
+            long id = row.getLong(i + 1);
+            if (!row.wasNull()) {
+              passed.put(keys.get(i), id);
+            }
+          }
+        });
+    return passed;
   }
 
   // The rules of records that are open and keep running after this apply must still find the
@@ -1536,12 +1592,20 @@ public class ApplyService {
         .toList();
   }
 
-  private List<Violation> violations(Model model, Running running, ModelDiff diff) {
-    List<Violation> violations = new ArrayList<>();
+  // The rows that do not meet the new rules: the open ones, which stop the change, and the closed
+  // ones, which do not.
+  private record Broken(List<Violation> open, List<Violation> closed) {
+    static final Broken NOTHING = new Broken(List.of(), List.of());
+  }
+
+  private Broken broken(Model model, Running running, ModelDiff diff) {
     if (running == null) {
-      return violations;
+      return Broken.NOTHING;
     }
-    for (ModelDiff.RowCheck check : diff.checks) {
+    Broken broken = new Broken(new ArrayList<>(), new ArrayList<>());
+    List<ModelDiff.RowCheck> checks = new ArrayList<>(diff.checks);
+    checks.addAll(constraintsPutAgain(model, running.model(), diff));
+    for (ModelDiff.RowCheck check : checks) {
       Entity entity = running.model().entities().get(check.entity());
       Set<String> columns = columns(model, check.entity());
       if (columns.isEmpty()) {
@@ -1566,54 +1630,167 @@ public class ApplyService {
                     + table
                     + " GROUP BY 1 HAVING count(*) > 1)";
             case UNIQUE_KEY -> uniqueKey(model, diff, check, columns, table);
-            case OPTIONS ->
-                Sql.ident(column)
-                    + " NOT IN ("
-                    + check.options().stream().map(Sql::literal).collect(Collectors.joining(", "))
-                    + ")";
-            case ELEMENTS ->
-                "NOT ("
-                    + Sql.ident(column)
-                    + " <@ ARRAY["
-                    + check.options().stream().map(Sql::literal).collect(Collectors.joining(", "))
-                    + "]::text[])";
-            case MIN ->
-                Sql.ident(column)
-                    + " < "
-                    + DdlGenerator.bound(
-                        model.entities().get(check.entity()).fields().get(check.field()),
-                        check.options().get(0));
-            case MAX ->
-                Sql.ident(column)
-                    + " > "
-                    + DdlGenerator.bound(
-                        model.entities().get(check.entity()).fields().get(check.field()),
-                        check.options().get(0));
-            case PATTERN ->
-                Sql.ident(column)
-                    + " !~ "
-                    + Sql.literal(DdlGenerator.anchored(check.options().get(0)));
+            case OPTIONS, ELEMENTS -> breaks(model, check, column, "");
+            case MIN -> breaks(model, check, column, "$min");
+            case MAX -> breaks(model, check, column, "$max");
+            case PATTERN -> breaks(model, check, column, "$re");
           };
       if (condition == null) {
         continue;
       }
-      Long rows =
-          jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE " + condition, Long.class);
-      if (rows != null && rows > 0) {
-        List<Long> sample =
-            jdbc.queryForList(
-                "SELECT id FROM "
-                    + table
-                    + " WHERE "
-                    + condition
-                    + " ORDER BY id LIMIT "
-                    + SAMPLE_SIZE,
-                Long.class);
-        violations.add(
-            new Violation(entity.name(), check.field(), check.rule().name(), rows, sample));
+      String open =
+          judgedOnAllRows(check)
+              ? "TRUE"
+              : openRows(running.model(), model, check.entity(), diff.renames);
+      count(entity, check, table, "(" + condition + ") AND " + open).ifPresent(broken.open()::add);
+      if (!"TRUE".equals(open)) {
+        count(entity, check, table, "(" + condition + ") AND NOT " + open)
+            .ifPresent(broken.closed()::add);
       }
     }
-    return violations;
+    return broken;
+  }
+
+  private Optional<Violation> count(
+      Entity entity, ModelDiff.RowCheck check, String table, String condition) {
+    Long rows =
+        jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE " + condition, Long.class);
+    if (rows == null || rows == 0) {
+      return Optional.empty();
+    }
+    List<Long> sample =
+        jdbc.queryForList(
+            "SELECT id FROM " + table + " WHERE " + condition + " ORDER BY id LIMIT " + SAMPLE_SIZE,
+            Long.class);
+    return Optional.of(
+        new Violation(entity.name(), check.field(), check.rule().name(), rows, sample));
+  }
+
+  // The rows a new rule is judged on. A closed record keeps the values it was closed with, as
+  // nobody can correct it. A unique value is compared with every record, and a process is added to
+  // or taken from an entity as a whole, so those are judged on all rows.
+  private static boolean judgedOnAllRows(ModelDiff.RowCheck check) {
+    return check.field() == null
+        || check.rule() == ModelDiff.Rule.UNIQUE
+        || check.rule() == ModelDiff.Rule.UNIQUE_KEY;
+  }
+
+  // The rules the change does not touch but whose constraints meet rows they did not hold: those of
+  // a table that is repaired, and of an entity whose closed rows another owner_via opens.
+  private List<ModelDiff.RowCheck> constraintsPutAgain(Model model, Model running, ModelDiff diff) {
+    List<ModelDiff.RowCheck> checks = new ArrayList<>();
+    for (Entity entity : model.entities().values()) {
+      Entity before = running.entities().get(entity.name());
+      boolean repaired =
+          diff.changes.stream()
+              .anyMatch(
+                  change ->
+                      "REPAIR_SCHEMA".equals(change.kind())
+                          && entity.name().equals(change.entity()));
+      if (before == null
+          || !repaired
+              && openRows(running, before, diff.renames)
+                  .equals(openRows(running, model, entity.name(), diff.renames))) {
+        continue;
+      }
+      Map<String, String> renames = diff.renames.getOrDefault(entity.name(), Map.of());
+      Set<String> columns = columns(model, entity.name());
+      for (Model.Field field : entity.fields().values()) {
+        String column = renames.getOrDefault(field.name(), field.name());
+        if (!before.fields().containsKey(column)
+            || !columns.contains(column) && !columns.contains(field.name())) {
+          continue;
+        }
+        for (DdlGenerator.Check kept : DdlGenerator.checks(field, column)) {
+          ModelDiff.Rule rule = ruleOf(field, kept);
+          if (diff.checks.stream()
+              .noneMatch(
+                  check ->
+                      check.entity().equals(entity.name())
+                          && field.name().equals(check.field())
+                          && check.rule() == rule)) {
+            checks.add(
+                new ModelDiff.RowCheck(entity.name(), field.name(), column, rule, List.of()));
+          }
+        }
+      }
+    }
+    return checks;
+  }
+
+  private static ModelDiff.Rule ruleOf(Model.Field field, DdlGenerator.Check check) {
+    return switch (check.suffix()) {
+      case DdlGenerator.REQUIRED -> ModelDiff.Rule.REQUIRED;
+      case "$min" -> ModelDiff.Rule.MIN;
+      case "$max" -> ModelDiff.Rule.MAX;
+      case "$re" -> ModelDiff.Rule.PATTERN;
+      default -> field.multiple() ? ModelDiff.Rule.ELEMENTS : ModelDiff.Rule.OPTIONS;
+    };
+  }
+
+  // The condition of the rows that can change now or once the model is applied: all of them when
+  // the model gives the entity another owner, as that may open rows that are closed now.
+  private String openRows(
+      Model running, Model model, String name, Map<String, Map<String, String>> renames) {
+    Entity entity = running.entities().get(name);
+    return entity != null && sameOwner(running, model, entity, renames)
+        ? openRows(running, entity, renames)
+        : "TRUE";
+  }
+
+  // Whether both models close the rows of the entity with the same record.
+  private static boolean sameOwner(
+      Model running, Model model, Entity entity, Map<String, Map<String, String>> renames) {
+    Entity owned = entity;
+    while (owned.process() == null && owned.ownerVia() != null) {
+      Entity after = model.entities().get(owned.name());
+      String via = after == null ? null : after.ownerVia();
+      if (via == null
+          || !owned
+              .ownerVia()
+              .equals(renames.getOrDefault(owned.name(), Map.of()).getOrDefault(via, via))) {
+        return false;
+      }
+      owned = running.entities().get(owned.fields().get(owned.ownerVia()).to());
+    }
+    return true;
+  }
+
+  // The condition of the rows that can still change under the running model. An apply that stopped
+  // may have renamed or dropped a column of it already. Without the columns of its process nothing
+  // tells that a row is closed.
+  private String openRows(Model running, Entity entity, Map<String, Map<String, String>> renames) {
+    if (entity.process() != null
+        && !columns(running, entity.name()).containsAll(List.of("status", "process_version"))) {
+      return "TRUE";
+    }
+    return open.openRows(
+        running,
+        entity,
+        "",
+        (owned, field) -> {
+          Set<String> columns = columns(running, owned.name());
+          if (columns.contains(field)) {
+            return field;
+          }
+          return renames.getOrDefault(owned.name(), Map.of()).entrySet().stream()
+              .filter(rename -> rename.getValue().equals(field))
+              .map(Map.Entry::getKey)
+              .filter(columns::contains)
+              .findFirst()
+              .orElse(null);
+        });
+  }
+
+  // The rows that break a condition the database keeps on the field.
+  private static String breaks(
+      Model model, ModelDiff.RowCheck check, String column, String suffix) {
+    Model.Field field = model.entities().get(check.entity()).fields().get(check.field());
+    return DdlGenerator.checks(field, column).stream()
+        .filter(kept -> kept.suffix().equals(suffix))
+        .map(kept -> "NOT (" + kept.holds() + ")")
+        .findFirst()
+        .orElse(null);
   }
 
   // The rows that share the values of a new key of several fields with another row, none of the
@@ -1743,7 +1920,7 @@ public class ApplyService {
               .distinct()
               .filter(name -> anew.contains(check.entity() + "." + name))
               .toList();
-      if (!late.isEmpty() && holdsRows(running.model(), check.entity())) {
+      if (!late.isEmpty() && holdsOpenRows(running.model(), model, check.entity(), diff)) {
         rejections.add(
             "The rule on "
                 + check.entity()
@@ -1785,12 +1962,14 @@ public class ApplyService {
     return anew;
   }
 
-  private boolean holdsRows(Model running, String entity) {
+  private boolean holdsOpenRows(Model running, Model model, String entity, ModelDiff diff) {
     return running.entities().containsKey(entity)
         && Boolean.TRUE.equals(
             jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM "
                     + Sql.table(running, running.entities().get(entity))
+                    + " WHERE "
+                    + openRows(running, model, entity, diff.renames)
                     + ")",
                 Boolean.class));
   }
@@ -1925,8 +2104,7 @@ public class ApplyService {
             new PlannedStep("CHANGE_SCHEMA", model.schema()),
             () -> {
               SchemaTool.Plan plan =
-                  schemaTool.plan(
-                      model, DdlGenerator.desiredState(model, Map.of(), keptStatuses(model)));
+                  schemaTool.plan(model, desiredState(model, diff.renames, Map.of()));
               List<String> unexpected = unexpectedDrops(diff.allowedDrops, plan);
               if (!unexpected.isEmpty()) {
                 throw new InvalidStateException(String.join("; ", unexpected));

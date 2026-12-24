@@ -426,7 +426,7 @@ Trên máy sạch, không có mã nguồn:
 4. Gọi thẳng API để đổi trạng thái thì bị chặn.
 5. Thêm và đổi tên một trường khi đã có dữ liệu: có kế hoạch xem trước, không build lại, dữ liệu còn nguyên.
 6. Đưa vào một mô hình thuộc họ mẫu khác (công việc cần xử lý hoặc chiếm dụng theo thời gian), chạy được mà không sửa mã lõi.
-7. Mô hình mới mà dữ liệu đang vi phạm quy tắc thì bị từ chối, kèm các dòng vi phạm.
+7. Mô hình mới mà hồ sơ chưa đóng đang vi phạm quy tắc thì bị từ chối, kèm các dòng vi phạm.
 8. Cán bộ yêu cầu bổ sung, sinh viên sửa và nộp lại, hồ sơ đi tiếp theo quy trình.
 
 Tám mục này cũng là khung kịch bản chạy thử ở [`DEMO.md`](../01_start/DEMO.md), chạy tự động bằng `python3 e2e/api/check_demo.py`.

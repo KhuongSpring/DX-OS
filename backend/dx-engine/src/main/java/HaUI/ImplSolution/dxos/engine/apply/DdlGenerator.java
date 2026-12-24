@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import tools.jackson.core.JacksonException;
@@ -30,8 +31,29 @@ public final class DdlGenerator {
 
   private static final int MAX_NAME = 60;
   private static final int DIGEST_LENGTH = 10;
+  // PostgreSQL cuts a longer name.
+  private static final int LONGEST_NAME = 63;
 
   public static final String REPORT_ROLE = "report_ro";
+
+  // The end of the name of the constraint that keeps a field filled in, when old rows are let
+  // through and the column cannot be NOT NULL.
+  public static final String REQUIRED = "$req";
+
+  private static final List<String> SUFFIXES = List.of("", REQUIRED, "$min", "$max", "$re");
+
+  // A condition the database keeps on the value of a field, by the end of the name of its
+  // constraint.
+  public record Check(String suffix, String holds) {}
+
+  public record Constrained(String field, String suffix) {}
+
+  // What the rows of an entity still hold from before the rules of the model: the statuses, and by
+  // field name and suffix of a check the highest id of a row that breaks it. The database lets the
+  // rows up to that id through and holds every later one to the rule.
+  public record Kept(List<String> statuses, Map<String, Long> rows) {
+    static final Kept NOTHING = new Kept(List.of(), Map.of());
+  }
 
   private DdlGenerator() {}
 
@@ -56,17 +78,17 @@ public final class DdlGenerator {
     return desiredState(model, names, Map.of());
   }
 
-  // kept holds, per entity, the statuses that rows still carry from earlier rules of its process;
-  // the status constraint accepts them besides the states of the process.
+  // kept holds, per entity, what its rows still hold that the rules no longer allow; the
+  // constraints accept it.
   public static String desiredState(
-      Model model, Map<String, Map<String, String>> names, Map<String, List<String>> kept) {
+      Model model, Map<String, Map<String, String>> names, Map<String, Kept> kept) {
     List<String> statements = new ArrayList<>();
     for (Entity entity : model.entities().values()) {
       statements.add(
           createTable(
               entity,
               names.getOrDefault(entity.name(), Map.of()),
-              kept.getOrDefault(entity.name(), List.of())));
+              kept.getOrDefault(entity.name(), Kept.NOTHING)));
     }
     for (Entity entity : model.entities().values()) {
       statements.addAll(links(entity, names.getOrDefault(entity.name(), Map.of())));
@@ -75,7 +97,7 @@ public final class DdlGenerator {
     return String.join(";\n", statements) + ";\n";
   }
 
-  private static String createTable(Entity entity, Map<String, String> names, List<String> kept) {
+  private static String createTable(Entity entity, Map<String, String> names, Kept kept) {
     List<String> columns = new ArrayList<>();
     columns.add("id BIGSERIAL PRIMARY KEY");
     columns.add("created_by TEXT NOT NULL");
@@ -85,7 +107,9 @@ public final class DdlGenerator {
     if (entity.process() != null) {
       ProcessFamily template = entity.process().definition();
       String values =
-          Stream.concat(template.states().stream().map(ProcessFamily.State::name), kept.stream())
+          Stream.concat(
+                  template.states().stream().map(ProcessFamily.State::name),
+                  kept.statuses().stream())
               .distinct()
               .map(Sql::literal)
               .collect(Collectors.joining(", "));
@@ -107,58 +131,24 @@ public final class DdlGenerator {
       if (field.defaultValue() != null && !field.dynamicDefault()) {
         column.append(" DEFAULT ").append(defaultSql(field));
       }
-      // A file arrives after its row, so the upload keeps it required instead of the column.
-      if (field.required() && field.type() != FieldType.FILE) {
-        column.append(" NOT NULL");
-      }
       if (field.unique()) {
         column
             .append(" CONSTRAINT ")
-            .append(ident("uq_" + entity.name() + "_" + name))
+            .append(constraint(constraintName("uq_", entity, name, "")))
             .append(" UNIQUE");
       }
-      if (field.type() == FieldType.CHOICE || field.type() == FieldType.UNIT) {
-        String values =
-            field.options().stream().map(Sql::literal).collect(Collectors.joining(", "));
-        String test =
-            field.multiple()
-                ? ident(name) + " <@ ARRAY[" + values + "]::text[]"
-                : ident(name) + " IN (" + values + ")";
+      for (Check check : checks(field, name)) {
+        Long passed = kept.rows().get(field.name() + check.suffix());
+        if (passed == null && check.suffix().equals(REQUIRED)) {
+          column.append(" NOT NULL");
+          continue;
+        }
         column
             .append(" CONSTRAINT ")
-            .append(ident("ck_" + entity.name() + "_" + name))
+            .append(constraint(constraintName("ck_", entity, name, check.suffix())))
             .append(" CHECK (")
-            .append(test)
-            .append(")");
-      }
-      if (field.min() != null) {
-        column
-            .append(" CONSTRAINT ")
-            .append(constraint("ck_" + entity.name() + "_" + name + "$min"))
-            .append(" CHECK (")
-            .append(ident(name))
-            .append(" >= ")
-            .append(bound(field, field.min()))
-            .append(")");
-      }
-      if (field.max() != null) {
-        column
-            .append(" CONSTRAINT ")
-            .append(constraint("ck_" + entity.name() + "_" + name + "$max"))
-            .append(" CHECK (")
-            .append(ident(name))
-            .append(" <= ")
-            .append(bound(field, field.max()))
-            .append(")");
-      }
-      if (field.pattern() != null) {
-        column
-            .append(" CONSTRAINT ")
-            .append(constraint("ck_" + entity.name() + "_" + name + "$re"))
-            .append(" CHECK (")
-            .append(ident(name))
-            .append(" ~ ")
-            .append(literal(anchored(field.pattern())))
+            .append(passed == null ? "" : "id <= " + passed + " OR ")
+            .append(check.holds())
             .append(")");
       }
       columns.add(column.toString());
@@ -174,6 +164,35 @@ public final class DdlGenerator {
               + ")");
     }
     return "CREATE TABLE " + ident(entity.name()) + " (" + String.join(", ", columns) + ")";
+  }
+
+  // The conditions the database keeps on a field held in the column. An empty value breaks only the
+  // first one. A file arrives after its row, so the upload keeps it required instead of the column.
+  public static List<Check> checks(Field field, String column) {
+    List<Check> checks = new ArrayList<>();
+    String name = ident(column);
+    if (field.required() && field.type() != FieldType.FILE) {
+      checks.add(new Check(REQUIRED, name + " IS NOT NULL"));
+    }
+    if (field.type() == FieldType.CHOICE || field.type() == FieldType.UNIT) {
+      String values = field.options().stream().map(Sql::literal).collect(Collectors.joining(", "));
+      checks.add(
+          new Check(
+              "",
+              field.multiple()
+                  ? name + " <@ ARRAY[" + values + "]::text[]"
+                  : name + " IN (" + values + ")"));
+    }
+    if (field.min() != null) {
+      checks.add(new Check("$min", name + " >= " + bound(field, field.min())));
+    }
+    if (field.max() != null) {
+      checks.add(new Check("$max", name + " <= " + bound(field, field.max())));
+    }
+    if (field.pattern() != null) {
+      checks.add(new Check("$re", name + " ~ " + literal(anchored(field.pattern()))));
+    }
+    return checks;
   }
 
   // Foreign keys and indexes come after every table exists, so entities may refer to each other.
@@ -209,7 +228,7 @@ public final class DdlGenerator {
           "ALTER TABLE "
               + ident(entity.name())
               + " ADD CONSTRAINT "
-              + ident("fk_" + entity.name() + "_" + name)
+              + constraint(constraintName("fk_", entity, name, ""))
               + " FOREIGN KEY ("
               + ident(name)
               + ") REFERENCES "
@@ -218,6 +237,27 @@ public final class DdlGenerator {
       statements.add(index(entity, name));
     }
     return statements;
+  }
+
+  // The name of a constraint on one field. One too long for PostgreSQL ends in a digest.
+  private static String constraintName(String kind, Entity entity, String column, String suffix) {
+    String name = kind + entity.name() + "_" + column + suffix;
+    return name.length() <= LONGEST_NAME ? name : bounded(name);
+  }
+
+  // The field a constraint is on and the suffix of its check; empty for a constraint that is not on
+  // one field.
+  public static Optional<Constrained> constrained(Entity entity, String constraint) {
+    for (String field : entity.fields().keySet()) {
+      for (String kind : List.of("uq_", "ck_", "fk_")) {
+        for (String suffix : SUFFIXES) {
+          if (constraint.equals(constraintName(kind, entity, field, suffix))) {
+            return Optional.of(new Constrained(field, suffix));
+          }
+        }
+      }
+    }
+    return Optional.empty();
   }
 
   // The name of the constraint of a key of several fields. A `$` separates the parts, as no field
@@ -268,7 +308,6 @@ public final class DdlGenerator {
   public static String renameField(Model model, Entity entity, String from, String to) {
     String schema = literal(model.schema());
     String table = literal(entity.name());
-    String prefix = entity.name() + "_";
     StringBuilder body = new StringBuilder();
     body.append(
             "DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = ")
@@ -285,8 +324,8 @@ public final class DdlGenerator {
         .append(ident(to))
         .append("; END IF; ");
     for (String kind : List.of("uq_", "ck_", "fk_")) {
-      for (String suffix : kind.equals("ck_") ? List.of("", "$min", "$max", "$re") : List.of("")) {
-        String oldName = kind + prefix + from + suffix;
+      for (String suffix : kind.equals("ck_") ? SUFFIXES : List.of("")) {
+        String oldName = constraintName(kind, entity, from, suffix);
         body.append("IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = ")
             .append(literal(oldName))
             .append(" AND conrelid = ")
@@ -296,7 +335,7 @@ public final class DdlGenerator {
             .append(" RENAME CONSTRAINT ")
             .append(constraint(oldName))
             .append(" TO ")
-            .append(constraint(kind + prefix + to + suffix))
+            .append(constraint(constraintName(kind, entity, to, suffix)))
             .append("; END IF; ");
       }
     }

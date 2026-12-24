@@ -6,7 +6,7 @@ import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import { Button, useDataProvider, useListContext, useNotify, useResourceContext } from "react-admin";
 import { peopleByIds } from "./api";
 import { download, toCsv } from "./csvExport";
-import { resourceName, splitResource, type EntityMeta, type FieldMeta } from "./types";
+import { allStates, optionLabel, resourceName, splitResource, type EntityMeta, type FieldMeta } from "./types";
 import { formatDateTime } from "../shell/format";
 import { t } from "../shell/t";
 
@@ -91,7 +91,7 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
         ],
         waiting,
       );
-      const stateLabel = (status: unknown) => t(entity.process?.states.find((state) => state.name === status)?.label ?? String(status ?? ""));
+      const stateLabel = (status: unknown) => t(allStates(entity).find((state) => state.name === status)?.label ?? String(status ?? ""));
       const header = [
         t("Mã"),
         ...fields.map((field) => field.label),
@@ -104,7 +104,7 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
       const cell = (field: FieldMeta, value: unknown): { text: string; keepAsIs?: boolean } => {
         if (value === null || value === undefined) return { text: "" };
         if (field.multiple && Array.isArray(value)) {
-          const name = (item: unknown) => (field.type === "reference" ? referred[`${field.reference}/${item}`] : units[String(item)]) ?? String(item);
+          const name = (item: unknown) => (field.type === "reference" ? (referred[`${field.reference}/${item}`] ?? String(item)) : optionLabel(field, item, units));
           return { text: value.map(name).join("; ") };
         }
         switch (field.type) {
@@ -115,7 +115,7 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
           case "number":
             return { text: String(value), keepAsIs: true };
           case "unit":
-            return { text: units[String(value)] ?? String(value) };
+            return { text: optionLabel(field, value, units) };
           case "user":
             return { text: names[String(value)] ?? String(value) };
           case "reference":

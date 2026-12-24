@@ -184,7 +184,7 @@ entities:
 | `user` | `me` | Người đang đăng nhập khi tạo hồ sơ |
 
 - Chỉ điền cho hồ sơ mới mà người nộp không gửi trường này; gửi giá trị rỗng (`null`) thì trường để trống.
-- Hồ sơ đã có không được điền; thêm trường bắt buộc có `default` là `today`, `now` hoặc `me` vào bảng đã có dòng thì kế hoạch bị từ chối và nêu số dòng.
+- Hồ sơ đã có không được điền; thêm trường bắt buộc có `default` là `today`, `now` hoặc `me` khi còn hồ sơ chưa đóng thì kế hoạch bị từ chối và nêu số dòng.
 - Muốn thêm trường `date` bắt buộc vào bảng đã có dòng, khai một ngày cố định làm `default`; hồ sơ cũ nhận ngày đó.
 - Trường kiểu khác vẫn nhận giá trị cố định như `default: 0` hay `default: Mới`.
 
@@ -294,10 +294,17 @@ signup:
 
 **Đổi ràng buộc trên bảng đã có dữ liệu**
 
-- Siết hoặc thêm ràng buộc trên bảng đã có dòng vi phạm: kế hoạch bị từ chối và nêu số dòng vi phạm.
-- Thêm hoặc đổi `required_when`, `valid_when` đọc một trường công thức hay tổng mà chính lượt đó mới tính, khi bảng đã có dòng: kế hoạch bị từ chối; áp dụng phần tính trước rồi mới thêm luật.
+- Thêm hoặc siết một luật (`required`, danh sách lựa chọn, `min`, `max`, `pattern`, `required_when`, `valid_when`) khi còn hồ sơ chưa đóng vi phạm: kế hoạch bị từ chối và nêu số dòng vi phạm.
+  Riêng `required` trên trường tệp không xét hồ sơ đã có.
+- Hồ sơ đã đóng không chặn luật mới, vì không ai sửa được nữa: chúng giữ nguyên giá trị, và kế hoạch nêu số dòng ở `closedRows`.
+  Hồ sơ đã đóng khi ở trạng thái cuối theo luật quy trình mà chính nó chạy; dòng của một hồ sơ đã đóng cũng là đã đóng.
+- Lựa chọn hay đơn vị đã bỏ mà hồ sơ đã đóng còn giữ vẫn hiện nhãn cũ trên web và mẫu in, và ô lọc của danh sách ghi thêm "(đã bỏ)".
+- Loại hồ sơ không có quy trình và không thuộc hồ sơ nào có quy trình thì mọi dòng đều bị xét.
+- Đổi hoặc bỏ `owner_via` thì mọi dòng của loại hồ sơ đó bị xét lại, vì dòng của hồ sơ đã đóng có thể sửa được sau thay đổi này.
+- Khi có hồ sơ được giữ nguyên, ràng buộc trong cơ sở dữ liệu bỏ qua các dòng có `id` nhỏ hơn hoặc bằng dòng vi phạm sau cùng; API vẫn kiểm mọi lần ghi.
+- Thêm hoặc đổi `required_when`, `valid_when` đọc một trường công thức hay tổng mà chính lượt đó mới tính, khi còn hồ sơ chưa đóng: kế hoạch bị từ chối; áp dụng phần tính trước rồi mới thêm luật.
 - Nới hoặc bỏ ràng buộc: kế hoạch ở mức `SAFE`.
-- Thêm một khóa ghép khi đã có hai dòng cùng giá trị: kế hoạch bị từ chối (`UNIQUE_KEY`) kèm số dòng.
+- Thêm `unique` hay một khóa ghép khi đã có hai dòng cùng giá trị, kể cả dòng của hồ sơ đã đóng: kế hoạch bị từ chối (`UNIQUE`, `UNIQUE_KEY`) kèm số dòng.
 
 ## Bắt buộc có điều kiện
 
@@ -348,7 +355,7 @@ ends: {type: date, valid_when: "ends >= starts"}
 - Hồ sơ mà một trường điều kiện đọc còn trống thì chưa bị xét; muốn bắt buộc trường đó, khai `required` cho nó.
 - Chỉ kiểm ở API; cơ sở dữ liệu không có ràng buộc này.
 - Không đặt trên trường `boolean`, `file` hay `code`.
-- Thêm hoặc đổi `valid_when` khi còn hồ sơ vi phạm thì kế hoạch bị từ chối và nêu số dòng.
+- Thêm hoặc đổi `valid_when` khi còn hồ sơ chưa đóng vi phạm thì kế hoạch bị từ chối và nêu số dòng.
 
 ## Trường chỉ một số vai điền
 
@@ -956,7 +963,8 @@ API tạo và sửa nhận dòng ở `_lines`:
 | Việc | Cách làm |
 |---|---|
 | Đổi tên trường mà giữ dữ liệu | Khai `renamed_from` với tên cũ |
-| Thêm trường bắt buộc vào bảng đã có dòng | Đặt `default` để điền giá trị; trường nhiều lựa chọn nhận một danh sách |
+| Thêm trường bắt buộc vào bảng đã có dòng | Đặt `default` để điền giá trị; trường nhiều lựa chọn nhận một danh sách; khi mọi hồ sơ đã đóng thì không cần `default`, và trường ở các hồ sơ đó để trống |
+| Thêm hoặc siết một luật, bỏ một lựa chọn | Sửa các hồ sơ chưa đóng cho hợp luật rồi áp dụng; hồ sơ đã đóng giữ nguyên ([Ràng buộc giá trị](#ràng-buộc-giá-trị)) |
 | Đổi kiểu của một trường đang có (kể cả từ một sang nhiều lựa chọn hay nhiều hồ sơ) | Bị từ chối; thêm một trường mới thay vì đổi kiểu |
 | Thêm khóa không trùng ghép nhiều trường | Kế hoạch ở mức `MIGRATION`; bị từ chối khi đã có dòng trùng, kèm số dòng |
 | Đổi tên một trường có `min`, `max` hay `pattern` | Giữ nguyên dữ liệu và đổi tên cả các ràng buộc của nó |

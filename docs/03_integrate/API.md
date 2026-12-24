@@ -49,6 +49,8 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 
 **Kế hoạch (`plan`)**
 
+- `violations` là các dòng vi phạm quy tắc của mô hình và làm kế hoạch bị từ chối; `closedRows` cùng dạng, là hồ sơ đã đóng chưa hợp quy tắc đó, được giữ nguyên và không chặn.
+- Kế hoạch bị từ chối không có `statements`.
 - Có mục `impacts`: mỗi hành động mới đòi thêm trường bằng `require` kèm số hồ sơ đang ở trạng thái nguồn còn thiếu trường đó.
 - `CHANGE_ACTIONS` nêu hành động đã đổi.
 
@@ -148,6 +150,8 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 - Kèm `modelVersion` và `aiTasks` của thực thể khi có khai báo.
 - Mô hình đang bị giữ hiện với `held`, `modelVersion=null` và không có thực thể.
 - Mỗi trường có thêm `multiple`, `min`, `max`, `pattern`, `requiredWhen` và `validWhen` (`{field, op, value}`, với `value` là `{field}` khi so với một trường khác; điều kiện nối bằng `and` hoặc `or` là `{op, conditions}`), `formula`, `rollup` và `copy` (văn bản khai báo) khi tệp mô hình khai báo; trường có `formula`, `rollup` hoặc `copy` chỉ đọc.
+- Mỗi trường có `formerOptions` (`{name, label}`): lựa chọn hay đơn vị mà mô hình đã bỏ nhưng hồ sơ đã đóng còn giữ, để hiện nhãn và lọc; không lần ghi nào nhận chúng.
+  Danh sách này chỉ tính các hồ sơ người gọi đọc được.
 - Mỗi thực thể có `ui` (`icon`, `menu`, `list`, `form`, `hints`) khi khai báo.
 - Mỗi thực thể có `uniques`: danh sách các khóa không trùng ghép nhiều trường, mỗi khóa là mảng tên trường; rỗng khi không khai.
 - Mỗi thực thể có quy trình trả `processVersion`, là phiên bản luật hiện tại cho hồ sơ mới, kèm luật ở `process`.
@@ -225,7 +229,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 - Trả `measuredAt`, `sampleSize` và `metrics`:
   - `completeness`: mỗi trường có số bản ghi có giá trị (`filled`), `missing` và `rate`; chuỗi rỗng và danh sách rỗng tính là thiếu, và `rate` là `null` khi `sampleSize` là 0.
   - `requiredWhen`: mỗi trường khai `required_when` có số bản ghi thỏa điều kiện (`applicable`) và số bản ghi trong đó còn trống (`missing`).
-  - `constraints`: mỗi trường có lựa chọn, `min`, `max` hoặc `pattern` có số giá trị đang lưu vi phạm (`violating`).
+  - `constraints`: mỗi trường có lựa chọn, `min`, `max` hoặc `pattern` có số giá trị đang lưu vi phạm (`violating`), gồm cả hồ sơ đã đóng từ trước khi có luật.
   - `freshness`: thời điểm đổi cũ nhất và mới nhất, và số bản ghi không đổi quá `staleDays` ngày, không tính hồ sơ đã vào trạng thái cuối.
 - Vai không chạm thực thể và không phải ADMIN thì 403.
 - Truy vấn bị cắt sau 10 giây.

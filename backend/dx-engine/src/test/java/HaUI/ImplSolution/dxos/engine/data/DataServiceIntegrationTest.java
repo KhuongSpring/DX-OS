@@ -184,6 +184,7 @@ class DataServiceIntegrationTest {
   private static Model.Entity order;
   private static HistoryChain chain;
   private static DataService data;
+  private static ModelRegistry registry;
   private static RecordWriter writer;
   private static AttachmentService attachments;
   private static TransactionTemplate tx;
@@ -260,7 +261,7 @@ class DataServiceIntegrationTest {
             POSTGRES.getUsername(),
             POSTGRES.getPassword());
     new JdbcTemplate(inSchema).execute(DdlGenerator.desiredState(model, Map.of()));
-    ModelRegistry registry = mock(ModelRegistry.class);
+    registry = mock(ModelRegistry.class);
     when(registry.rulesOf(any(), any(), anyInt()))
         .thenAnswer(
             call ->
@@ -457,6 +458,25 @@ class DataServiceIntegrationTest {
     assertThrows(
         ResourceNotFoundException.class,
         () -> data.get(model, order, ((Number) mine.get("id")).longValue()));
+  }
+
+  // The list of dropped options comes from the records, so it says no more than the list does.
+  @Test
+  void theDroppedOptionsACallerIsToldAreThoseOfTheRecordsTheyRead() {
+    Model.Field kind = order.fields().get("kind");
+    List<Model.Unit> former = List.of(new Model.Unit("Lẻ", "Lẻ"), new Model.Unit("Sỉ", "Sỉ"));
+    when(registry.formerOptions(model, order, kind)).thenReturn(former);
+    create("title", "Của nhân viên", "kind", "Lẻ");
+    signIn("u-ann", "BUYER");
+    create("title", "Của Ann", "kind", "Sỉ");
+
+    assertEquals(List.of(former.get(1)), data.formerOptions(model, order, kind));
+    signIn("u-bob", "BUYER");
+    assertEquals(List.of(), data.formerOptions(model, order, kind));
+    signIn("u-none");
+    assertEquals(List.of(), data.formerOptions(model, order, kind));
+    signIn("u-staff", "STAFF");
+    assertEquals(former, data.formerOptions(model, order, kind));
   }
 
   @Test

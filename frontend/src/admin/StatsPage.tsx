@@ -14,7 +14,7 @@ import { formatDateTime, formatDuration } from "../shell/format";
 import { getStats, type EntityStats } from "./api";
 import ReportPanel from "./ReportPanel";
 import { TONES } from "./StatusChip";
-import { allStates, hasDeadline, modelTitles, resourceName, splitResource, statsTargets, type ModelMeta } from "./types";
+import { allStates, hasDeadline, modelTitles, resourceName, splitResource, statsTargets, unitLabels, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
 type Filter = Record<string, string>;
@@ -153,7 +153,8 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
 
   const what = entity.label.charAt(0).toLowerCase() + entity.label.slice(1);
   const stateLabel = (status: string) => t(allStates(entity).find((state) => state.name === status)?.label ?? status);
-  const unitLabel = (unit: string) => model.units.find((candidate) => candidate.name === unit)?.label ?? unit;
+  const units = unitLabels(model);
+  const unitLabel = (unit: string) => units[unit] ?? unit;
   const timeInStatus = stats?.timeInStatus ?? [];
   const tone = (status: string) => {
     const value = TONES[status];

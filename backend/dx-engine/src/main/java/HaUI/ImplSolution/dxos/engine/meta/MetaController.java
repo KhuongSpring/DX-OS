@@ -41,6 +41,8 @@ public class MetaController {
   // declare them; min and max are text, a number as written or a date as YYYY-MM-DD. format is the
   // shape of the code of a code field. writableUnits is the units the caller may give for a unit
   // field that takes only the units of its writer, and null when any unit may be given.
+  // formerOptions are the choices or units that closed records still hold though the model no
+  // longer offers them, with the label people read.
   public record FieldMeta(
       String name,
       String label,
@@ -61,7 +63,8 @@ public class MetaController {
       String copy,
       List<String> filledBy,
       boolean writable,
-      List<String> writableUnits) {}
+      List<String> writableUnits,
+      List<Model.Unit> formerOptions) {}
 
   public record EntityMeta(
       String name,
@@ -171,7 +174,7 @@ public class MetaController {
               + " canAssign are false and handlerActions is empty. process.effects maps destination states to"
               + " queued effects; asynchronous effects may still be pending after an action."
               + " handlerActions lists the process actions the roles of the caller may take,"
-              + " so a client shows only the buttons that can work. process.actions[].when, when not"
+              + " so a client shows only the buttons that can work. fields[].formerOptions are the choices or units the model no longer offers that closed records the caller reads still hold; no write takes one. process.actions[].when, when not"
               + " null, is {field, op, value}: the action is taken only on a record whose field meets"
               + " the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never"
               + " does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET.")
@@ -210,7 +213,8 @@ public class MetaController {
                         f.copy() == null ? null : f.copy().text(),
                         f.filledBy(),
                         data.canFill(model, f),
-                        data.writableUnits(model, entity, f)))
+                        data.writableUnits(model, entity, f),
+                        data.formerOptions(model, entity, f)))
             .toList();
     ProcessInfo process = entity.process() == null ? null : processInfo(entity);
     Integer current = entity.process() == null ? null : registry.processVersion(model, entity);
