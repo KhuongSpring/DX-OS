@@ -290,6 +290,12 @@ export function allStates(entity: EntityMeta): ProcessState[] {
   return states;
 }
 
+// The states a record is still open in, under the latest rules or under those an earlier version left on records.
+export function openStates(entity: EntityMeta): string[] {
+  const rules = [entity.process, ...Object.values(entity.processVersions ?? {})];
+  return [...new Set(rules.flatMap((each) => each?.states ?? []).filter((state) => !state.terminal).map((state) => state.name))];
+}
+
 // How the time differs between records: by is the choice field whose value picks the seconds of values, days lists the values written in days, and at names the datetime field that is the deadline in a waiting state.
 export interface DeadlineRules {
   by: string | null;

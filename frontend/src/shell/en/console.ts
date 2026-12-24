@@ -580,7 +580,7 @@ export const console: Record<string, string> = {
   "Quá hạn {after} thì báo {roles}, nhắc {times} lần, cách nhau {every}.": "Overdue by {after}: tells {roles}, {times} times, {every} apart.",
   "Thời gian chờ, ví dụ 7d.": "The waiting time, for example 7d.",
   "Hành động của người nộp mà hệ thống thực hiện thay họ khi hết thời gian chờ.": "The action of the submitter that the system does for them when the waiting time ends.",
-  "Chỉ với mẫu reservation: trường tài nguyên, thời gian bắt đầu, kết thúc và sức chứa. Lượt đặt vượt sức chứa bị từ chối.": "Only with the reservation template: the resource field, the start and end times and the capacity. A booking over the capacity is refused.",
+  "Chỉ với mẫu reservation: trường tài nguyên, thời gian bắt đầu, kết thúc và sức chứa. Lượt đặt vượt sức chứa bị từ chối. Danh sách của loại hồ sơ này có thêm nút Lịch, ghi tên tài nguyên ở mỗi lượt.": "Only with the reservation template: the resource field, the start and end times and the capacity. A booking over the capacity is refused. The list of this record type also has a Calendar button, which shows the resource name on each booking.",
   "Tên trường reference chỉ tài nguyên được đặt.": "Name of the reference field that points to the resource being booked.",
   "Tên trường datetime chỉ giờ bắt đầu.": "Name of the datetime field for the start time.",
   "Tên trường datetime chỉ giờ kết thúc.": "Name of the datetime field for the end time.",

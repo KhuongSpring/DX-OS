@@ -25,12 +25,15 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Mẫu in in số có dấu phân cách, có dòng Cộng cho cột số (`lines.total`) và đọc số thành chữ tiếng Việt (`{{trường|words}}`); trình soạn mô hình nhập được khối bảng dòng.
 - Khóa `label` ở đầu tệp mô hình đặt tên hiện trên menu, Hộp việc, thống kê, danh sách mô hình và màn gán vai, hai mô hình trùng tiêu đề thì hiện kèm tên; các mẫu có sẵn đã khai nhãn.
 - Gợi ý ô tính và ô chép trên biểu mẫu ghi bằng nhãn trường và loại hồ sơ thay cho tên.
+- Lịch đặt chỗ ghi tên phòng hoặc thiết bị ở mỗi ô, có ô chọn để xem riêng một phòng, và gộp các lượt cùng giờ thành "+n" khi không đủ chỗ.
+  Lịch mở ra ở 7 giờ và chỉ hiện lượt còn giữ chỗ; bấm nhãn trạng thái để xem cả lượt đã hoàn tất, bị từ chối, vắng mặt hay đã rút.
 
 ### Sửa lỗi
 
 - `GET /people?ids=` không tra thêm tên sau 5 giây và trả `502` khi còn mã chưa tra; web hiện `…` trong lúc chờ tên và chỉ hiện mã tài khoản khi không tra được.
 - Danh sách hiện cột theo thứ tự khai ở `list.columns`, và người chưa tự chọn cột thấy ngay cột mới khi mô hình đổi.
 - Không tra được tên người thì tên tệp in ghi mã tài khoản và các mẫu in khác vẫn dùng được; nhật ký chỉ ghi đã in khi tệp đã tạo xong.
+- Lịch đặt chỗ đọc được trên điện thoại, không còn tải lại liên tục khi khoảng đang xem có hơn 5000 lượt, và báo lỗi khi không tải được thay vì hiện lịch trống.
 - Hộp việc và số việc quá hạn không còn gồm hồ sơ mà điều kiện `when` chặn mọi hành động của người xem, trừ khi điều kiện đọc trường vai của họ điền (`filled_by`) hoặc hồ sơ đã leo thang tới vai của họ.
 - Mở hồ sơ từ danh sách hay Hộp việc không còn gọi hai lần lịch sử, người xử lý và tệp.
 - Gõ tìm trong danh sách không còn mất con trỏ khỏi ô tìm.

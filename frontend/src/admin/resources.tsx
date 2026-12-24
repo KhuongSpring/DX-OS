@@ -106,7 +106,7 @@ export function displayField(entity: EntityMeta | undefined): string {
 }
 
 // The filter a typed text puts on the records a reference input offers: a part of the name that shows them.
-function searchOf(field: string) {
+export function searchOf(field: string) {
   return (text: string) => {
     if (text === "") return {};
     if (field !== "id") return { [field]: { like: text } };
