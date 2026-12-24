@@ -4,6 +4,7 @@ package HaUI.ImplSolution.dxos.engine.data;
 
 import static HaUI.ImplSolution.dxos.engine.apply.Sql.ident;
 
+import HaUI.ImplSolution.dxos.core.api.time.BusinessTime;
 import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.engine.data.ReportQuery.Group;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -61,13 +63,28 @@ public class ReportService {
               DataService.Rows rows = data.readableRows(model, entity, params);
               // Applies to this transaction only: the query stops after the limit.
               jdbc.getJdbcOperations().execute("SET LOCAL statement_timeout = " + TIMEOUT_MS);
-              return run(query, rows);
+              Map<String, Object> report = run(query, rows);
+              if (query.group() != null && query.group().records()) {
+                addRecordNames(model, entity, query.group(), report);
+              }
+              return report;
             });
     // The names come from Keycloak, so no database connection is held while they are read.
     if (query.group() != null && query.group().people()) {
       addNames(body);
     }
     return body;
+  }
+
+  // Puts the name of the record next to each key; null for one the caller may not see or one that
+  // has no name.
+  @SuppressWarnings("unchecked")
+  private void addRecordNames(Model model, Entity entity, Group group, Map<String, Object> report) {
+    List<Map<String, Object>> groups = (List<Map<String, Object>>) report.get("groups");
+    Entity target = model.entities().get(entity.fields().get(group.field()).to());
+    List<Object> ids = groups.stream().map(row -> row.get("key")).filter(Objects::nonNull).toList();
+    Map<Object, String> names = data.shownNames(model, target, ids);
+    groups.forEach(row -> row.put("name", names.get(row.get("key"))));
   }
 
   // Puts the display name next to each key; null for an id no account holds. The figures do not
@@ -142,20 +159,24 @@ public class ReportService {
     return body;
   }
 
-  // The order of a key a person reads; an account id says nothing, so the people with the most
-  // records come first and the limit cuts the fewest.
+  // The order of a key a person reads; an id says nothing, so the people or records with the most
+  // rows come first and the limit cuts the fewest.
   private static String order(Group group) {
     String key = key(group);
-    return group.people() ? "count(*) DESC, " + key : "1 NULLS LAST";
+    return group.people() || group.records() ? "count(*) DESC, " + key : "1 NULLS LAST";
   }
 
-  // The value a group is named by: the stored value, or the month as YYYY-MM (in UTC for a moment).
+  // The value a group is named by: the stored value, or the month as YYYY-MM (in the business time
+  // zone for a moment).
   private static String key(Group group) {
     String column = ident(group.field());
     if (!group.month()) {
       return column;
     }
-    String instant = group.type() == FieldType.DATE ? column : column + " AT TIME ZONE 'UTC'";
+    String instant =
+        group.type() == FieldType.DATE
+            ? column
+            : column + " AT TIME ZONE '" + BusinessTime.ZONE_ID + "'";
     return "to_char(date_trunc('month', " + instant + "), 'YYYY-MM')";
   }
 

@@ -137,6 +137,15 @@ class DataServiceIntegrationTest {
             receipt: {type: reference, to: receipt, required: true}
             amount: {type: number}
           access: {STAFF: all}
+        fund:
+          fields:
+            name: {type: text}
+          access: {STAFF: all, BUYER: own}
+        spend:
+          fields:
+            fund: {type: reference, to: fund}
+            amount: {type: number}
+          access: {STAFF: all, BUYER: read, AUDITOR: read}
         tariff:
           fields:
             rate: {type: number}
@@ -982,6 +991,46 @@ class DataServiceIntegrationTest {
               return saving;
             });
     save.get(10, TimeUnit.SECONDS);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void aReportByReferenceNamesOnlyTheRecordsTheCallerMayRead() {
+    Model.Entity fund = model.entities().get("fund");
+    Model.Entity spend = model.entities().get("spend");
+    Object theirs = data.create(model, fund, body("name", "Của phòng khác")).get("id");
+    signIn("u-buyer", "STAFF", "BUYER");
+    Object mine = data.create(model, fund, body("name", "Của mình")).get("id");
+    data.create(model, spend, body("fund", theirs, "amount", 5));
+    data.create(model, spend, body("fund", theirs, "amount", 7));
+    data.create(model, spend, body("fund", mine, "amount", 1));
+    data.create(model, spend, body("amount", 2));
+    ReportService reports =
+        new ReportService(
+            data,
+            new NamedParameterJdbcTemplate(jdbc),
+            mock(KeycloakAdminClient.class),
+            tx.getTransactionManager());
+    signIn("u-buyer", "BUYER");
+
+    Map<String, Object> report =
+        reports.report(model, spend, params("groupBy", "fund", "metrics", "sum(amount)"));
+
+    List<Map<String, Object>> groups = (List<Map<String, Object>>) report.get("groups");
+    assertEquals(
+        java.util.Arrays.asList(theirs, mine, null),
+        groups.stream().map(g -> g.get("key")).toList());
+    assertEquals(
+        java.util.Arrays.asList(null, "Của mình", null),
+        groups.stream().map(g -> g.get("name")).toList());
+
+    signIn("u-auditor", "AUDITOR");
+    groups =
+        (List<Map<String, Object>>)
+            reports.report(model, spend, params("groupBy", "fund")).get("groups");
+    assertEquals(
+        java.util.Arrays.asList(null, null, null),
+        groups.stream().map(g -> g.get("name")).toList());
   }
 
   private static Map<String, Object> bill(Map<String, Object> fields, int... amounts) {

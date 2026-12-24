@@ -15,6 +15,8 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - `required_when` đặt được trên trường `file`: điều kiện đúng thì tạo, sửa và gỡ tệp cuối cùng bị từ chối khi trường không có tệp, và biểu mẫu web đánh dấu bắt buộc.
 - Người duyệt thấy tên người tạo ở Hộp việc và trang hồ sơ; `list.columns` và mẫu in nhận `created_by`, tệp CSV có cột người tạo, `/inbox` trả `createdBy`.
 - Báo cáo (`report`) và trang Thống kê nhóm được theo người: trường `user`, người tạo, người được giao và người quyết định, kèm tên hiển thị.
+- Báo cáo theo trường ở trang Thống kê lọc được theo trạng thái và khoảng ngày; trang này và API `report` nhóm được theo trường `reference`, kèm tên từng mục mà người xem đọc được.
+  **Đổi hành vi khi nâng cấp:** `report` tính tháng của một thời điểm theo giờ Việt Nam, như mã hồ sơ và giờ làm việc.
 - Hạn xử lý khác nhau giữa các hồ sơ: `deadline` nhận dạng theo một trường lựa chọn, `due_at` lấy hạn của một trạng thái từ một trường ngày giờ, và hạn được tính lại khi trường đó đổi.
 - Khóa `filled_by` của trường nêu các vai được điền trường đó; vai khác chỉ đọc, ghi bị từ chối `403` (`FIELD_ROLE_ONLY`) và biểu mẫu của họ không có ô nhập.
 - Khóa `from_my_units` của trường `unit` chỉ nhận đơn vị người gọi thuộc về (`403` `UNIT_OUT_OF_REACH` khi ngoài nhóm), tự điền khi người gọi chỉ thuộc một đơn vị; biểu mẫu chỉ liệt kê các đơn vị đó.
@@ -35,6 +37,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Danh sách hiện cột theo thứ tự khai ở `list.columns`, và người chưa tự chọn cột thấy ngay cột mới khi mô hình đổi.
 - Không tra được tên người thì tên tệp in ghi mã tài khoản và các mẫu in khác vẫn dùng được; nhật ký chỉ ghi đã in khi tệp đã tạo xong.
 - Lịch đặt chỗ đọc được trên điện thoại, không còn tải lại liên tục khi khoảng đang xem có hơn 5000 lượt, và báo lỗi khi không tải được thay vì hiện lịch trống.
+- Trang Thống kê ghi nhãn của trạng thái mà bản mô hình mới đã bỏ, và báo cáo theo trường ghi số có dấu phân cách.
 - Hộp việc và số việc quá hạn không còn gồm hồ sơ mà điều kiện `when` chặn mọi hành động của người xem, trừ khi điều kiện đọc trường vai của họ điền (`filled_by`) hoặc hồ sơ đã leo thang tới vai của họ.
 - Mở hồ sơ từ danh sách hay Hộp việc không còn gọi hai lần lịch sử, người xử lý và tệp.
 - Gõ tìm trong danh sách không còn mất con trỏ khỏi ô tìm.

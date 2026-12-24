@@ -44,6 +44,11 @@ record ReportQuery(Group group, List<Metric> metrics, int limit) {
     boolean people() {
       return type == FieldType.USER;
     }
+
+    // The groups are records of another entity, known by id.
+    boolean records() {
+      return type == FieldType.REFERENCE;
+    }
   }
 
   // function is count, sum, avg, min or max; field is null for count.
@@ -85,7 +90,7 @@ record ReportQuery(Group group, List<Metric> metrics, int limit) {
             .field(name)
             .orElseThrow(() -> new ModelValidationException("groupBy", "unknown field " + name));
     return switch (field.type()) {
-      case CHOICE, UNIT, BOOLEAN, USER -> {
+      case CHOICE, UNIT, BOOLEAN, USER, REFERENCE -> {
         if (field.multiple()) {
           throw new ModelValidationException(
               "groupBy", name + " holds several values and cannot be grouped");
@@ -102,7 +107,8 @@ record ReportQuery(Group group, List<Metric> metrics, int limit) {
       default ->
           throw new ModelValidationException(
               "groupBy",
-              name + " cannot be grouped: use a choice, unit, boolean, user or date field");
+              name
+                  + " cannot be grouped: use a choice, unit, boolean, user, reference or date field");
     };
   }
 

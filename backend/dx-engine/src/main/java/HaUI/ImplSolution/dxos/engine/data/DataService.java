@@ -50,12 +50,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -1589,27 +1589,35 @@ public class DataService {
     if (field.type() == FieldType.USER) {
       return accountName(String.valueOf(value));
     }
-    Entity target = model.entities().get(field.to());
+    return shownNames(model, model.entities().get(field.to()), List.of(value)).values().stream()
+        .findFirst();
+  }
+
+  // The names of the records with these ids; one the caller may not see, or with no name, is left
+  // out.
+  Map<Object, String> shownNames(Model model, Entity target, List<?> ids) {
     String title = displayField(target);
     Access access = access(model, target);
-    if (title == null || !access.read()) {
-      return Optional.empty();
+    Map<Object, String> names = new HashMap<>();
+    if (title == null || !access.read() || ids.isEmpty()) {
+      return names;
     }
-    MapSqlParameterSource params = new MapSqlParameterSource("id", value);
+    MapSqlParameterSource params = new MapSqlParameterSource("ids", ids);
     String scope = scope(model, target, access.reads(), params);
-    return jdbc
-        .queryForList(
-            "SELECT "
-                + ident(title)
-                + " FROM "
-                + table(model, target)
-                + " WHERE id = :id AND "
-                + scope,
-            params,
-            String.class)
-        .stream()
-        .filter(Objects::nonNull)
-        .findFirst();
+    jdbc.query(
+        "SELECT id, "
+            + ident(title)
+            + " AS name FROM "
+            + table(model, target)
+            + " WHERE id IN (:ids) AND "
+            + scope,
+        params,
+        row -> {
+          if (row.getString("name") != null) {
+            names.put(row.getLong("id"), row.getString("name"));
+          }
+        });
+    return names;
   }
 
   // The records of an entity waiting for the caller: those its handler role can act on, the
