@@ -11,6 +11,7 @@ import HaUI.ImplSolution.dxos.core.api.exception.CheckUnavailableException;
 import HaUI.ImplSolution.dxos.core.api.exception.InvalidStateException;
 import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Account;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
@@ -1150,16 +1151,13 @@ public class DataService {
         approvals.of(model.name(), entity.name(), id).stream()
             .filter(item -> item.action().equals(action.name()))
             .toList();
-    if (given.stream().anyMatch(item -> item.by().equals(me))) {
+    if (hasAgreed(given, me)) {
       throw new InvalidStateException("You have already agreed to this", "ALREADY_APPROVED");
     }
-    Set<String> done = given.stream().map(Approvals.Given::party).collect(Collectors.toSet());
     // A person who fits several parties agrees for the one only they can stand for first, the party
     // named by a field, so the others can still be met by other people.
     String party =
-        action.approvals().stream()
-            .filter(candidate -> !done.contains(candidate))
-            .filter(candidate -> isParty(model, entity, action, record, me, roles, candidate))
+        awaitedAs(model, entity, action, record, me, roles, given)
             .min(Comparator.comparingInt(candidate -> rank(record, me, candidate)))
             .orElseThrow(
                 () ->
@@ -1169,10 +1167,46 @@ public class DataService {
     approvals.add(
         model.name(), entity.name(), id, action.name(), party, me, user.currentFullName());
     return new Agreement(
-        done.size() + 1 == action.approvals().size(),
+        given.size() + 1 == action.approvals().size(),
         () ->
             events.record(
                 model, entity, id, "approval", status, status, note, action.name() + ": " + party));
+  }
+
+  private static boolean hasAgreed(List<Approvals.Given> given, String me) {
+    return given.stream().anyMatch(item -> item.by().equals(me));
+  }
+
+  // The parties an action still waits for that the caller can agree as.
+  private Stream<String> awaitedAs(
+      Model model,
+      Entity entity,
+      Action action,
+      Map<String, Object> record,
+      String me,
+      Set<String> roles,
+      List<Approvals.Given> given) {
+    Set<String> done = given.stream().map(Approvals.Given::party).collect(Collectors.toSet());
+    return action.approvals().stream()
+        .filter(party -> !done.contains(party))
+        .filter(party -> isParty(model, entity, action, record, me, roles, party));
+  }
+
+  // Whether the action still awaits the caller; yes while the accounts cannot be asked, so who has
+  // agreed stays readable and the action itself judges the caller.
+  private boolean awaits(
+      Model model,
+      Entity entity,
+      Action action,
+      Map<String, Object> record,
+      String me,
+      Set<String> roles,
+      List<Approvals.Given> given) {
+    try {
+      return awaitedAs(model, entity, action, record, me, roles, given).findAny().isPresent();
+    } catch (KeycloakAdminException e) {
+      return true;
+    }
   }
 
   // 0 for the party the caller is named for, 1 for a role they hold, 2 for a party they stand in
@@ -1201,8 +1235,8 @@ public class DataService {
       return true;
     }
     List<String> base = action.roles().isEmpty() ? entity.process().handlers() : action.roles();
-    boolean mayStandIn = named == null || !holds(model, base, named.toString());
-    return mayStandIn && !Collections.disjoint(roles, base);
+    return !Collections.disjoint(roles, base)
+        && (named == null || !holds(model, base, named.toString()));
   }
 
   // Asks the service the action names whether it may go on, and writes the outcome to the history
@@ -1399,30 +1433,44 @@ public class DataService {
       Instant at,
       String expected) {}
 
-  // The actions the record waits on from several parties in its state, with who has agreed.
-  public record Waiting(String action, String label, List<Party> parties) {}
+  // An action the record waits on from several parties in its state, with who has agreed and
+  // whether an agreement of the caller would still count.
+  public record AwaitedAction(
+      String action, String label, boolean awaitsCaller, List<Party> parties) {}
 
   @Transactional(readOnly = true)
-  public List<Waiting> waiting(Model model, Entity base, long id) {
+  public List<AwaitedAction> waiting(Model model, Entity base, long id) {
     Map<String, Object> record = get(model, base, id);
     if (base.process() == null) {
       return List.of();
     }
     Entity entity = ruledOf(model, base, id);
     String status = (String) record.get("status");
-    List<Approvals.Given> given = approvals.of(model.name(), entity.name(), id);
-    List<Waiting> waiting = new ArrayList<>();
+    String me = user.currentUserId();
+    Set<String> roles = user.clientRoles(ModelClient.of(model.name()));
+    boolean mayHandle =
+        entity.process().allowSelfDecision() || !me.equals(record.get("created_by"));
+    List<Approvals.Given> all = approvals.of(model.name(), entity.name(), id);
+    List<AwaitedAction> waiting = new ArrayList<>();
     for (Action action : entity.process().definition().actions()) {
       if (action.approvals().isEmpty() || !action.allowedIn(status)) {
         continue;
       }
+      // An agreement for a party the action no longer has counts for nobody.
+      List<Approvals.Given> given =
+          all.stream()
+              .filter(item -> item.action().equals(action.name()))
+              .filter(item -> action.approvals().contains(item.party()))
+              .toList();
+      boolean awaitsCaller =
+          mayHandle
+              && !Collections.disjoint(roles, entity.process().rolesFor(action))
+              && !hasAgreed(given, me)
+              && awaits(model, entity, action, record, me, roles, given);
       List<Party> parties = new ArrayList<>();
       for (String party : action.approvals()) {
         Approvals.Given found =
-            given.stream()
-                .filter(item -> item.action().equals(action.name()) && item.party().equals(party))
-                .findFirst()
-                .orElse(null);
+            given.stream().filter(item -> item.party().equals(party)).findFirst().orElse(null);
         boolean field = Action.isFieldParty(party);
         Object named = field ? record.get(Action.fieldOf(party)) : null;
         String label =
@@ -1447,7 +1495,7 @@ public class DataService {
                 found == null ? null : found.at(),
                 named == null ? null : named.toString()));
       }
-      waiting.add(new Waiting(action.name(), action.label(), parties));
+      waiting.add(new AwaitedAction(action.name(), action.label(), awaitsCaller, parties));
     }
     return waiting;
   }

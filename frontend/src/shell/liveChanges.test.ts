@@ -13,7 +13,7 @@ function stream() {
   let controller!: ReadableStreamDefaultController<Uint8Array>;
   const body = new ReadableStream<Uint8Array>({ start: (c) => (controller = c) });
   const encoder = new TextEncoder();
-  return { body, send: (text: string) => controller.enqueue(encoder.encode(text)), end: () => controller.close() };
+  return { body, send: (text: string) => controller.enqueue(encoder.encode(text)), end: () => controller.close(), drop: () => controller.error(new TypeError("network error")) };
 }
 
 const fetchMock = vi.fn();
@@ -21,12 +21,15 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
   getToken.mockReset();
   fetchMock.mockReset();
   getToken.mockResolvedValue("token-1");
 });
 
 afterEach(() => {
+  vi.runOnlyPendingTimers();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -114,6 +117,68 @@ describe("the live change stream", () => {
     first.end();
     await vi.advanceTimersByTimeAsync(3000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    off();
+  });
+
+  it.each([
+    ["the connection was lost", 0, "drop"],
+    ["the server closed it after ten minutes", 600_000, "end"],
+  ] as const)("tells the listener once when a stream is open again after %s", async (_, lived, closing) => {
+    const first = stream();
+    fetchMock.mockResolvedValueOnce({ ok: true, body: first.body }).mockResolvedValueOnce({ ok: true, body: stream().body });
+    const listener = vi.fn();
+    const off = onLiveChange(listener);
+    await vi.advanceTimersByTimeAsync(lived);
+    first[closing]();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(listener).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(listener).toHaveBeenCalledTimes(1);
+    off();
+  });
+
+  it("stays quiet when the server closes a stream soon after it opened, to make room for another screen", async () => {
+    const first = stream();
+    fetchMock.mockResolvedValueOnce({ ok: true, body: first.body }).mockResolvedValueOnce({ ok: true, body: stream().body });
+    const listener = vi.fn();
+    const off = onLiveChange(listener);
+    await vi.advanceTimersByTimeAsync(24_000);
+    first.end();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(listener).not.toHaveBeenCalled();
+    off();
+  });
+
+  it("replaces a silent stream and tells the listener when the browser is back on a network", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, body: stream().body }).mockResolvedValueOnce({ ok: true, body: stream().body });
+    const listener = vi.fn();
+    const off = onLiveChange(listener);
+    await vi.advanceTimersByTimeAsync(5000);
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock.mock.calls.map(([, init]) => init.signal.aborted)).toEqual([true, false]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    off();
+  });
+
+  it("holds no stream while the tab is out of sight, and tells the listener once it is back", async () => {
+    fetchMock.mockImplementation(async () => ({ ok: true, body: stream().body }));
+    const listener = vi.fn();
+    const off = onLiveChange(listener);
+    await vi.advanceTimersByTimeAsync(5000);
+    const show = (hidden: boolean) => {
+      Object.assign(document, { hidden });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    show(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchMock.mock.calls.map(([, init]) => init.signal.aborted)).toEqual([true]);
+    expect(listener).not.toHaveBeenCalled();
+    show(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock.mock.calls.map(([, init]) => init.signal.aborted)).toEqual([true, false]);
+    expect(listener).toHaveBeenCalledTimes(1);
     off();
   });
 

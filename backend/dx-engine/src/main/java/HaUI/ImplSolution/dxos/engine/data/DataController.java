@@ -427,8 +427,10 @@ public class DataController {
       description =
           "For each action of the state that needs several parties, the parties with whether each"
               + " has agreed, who agreed and when, and for a user field of the record who is"
-              + " expected. Empty when no action of the state needs several parties.")
-  public ApiResponse<List<DataService.Waiting>> approvals(
+              + " expected. awaitsCaller is false when the action would refuse an agreement of the"
+              + " caller; true says nothing about the condition and the required fields of the"
+              + " action. Empty when no action of the state needs several parties.")
+  public ApiResponse<List<DataService.AwaitedAction>> approvals(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
     Model m = registry.require(model);
     return ApiResponse.success(service.waiting(m, entity(m, entity), id));

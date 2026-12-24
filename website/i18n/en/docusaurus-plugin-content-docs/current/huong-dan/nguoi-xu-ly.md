@@ -27,7 +27,11 @@ Some actions have more conditions:
 
 - A dimmed button with a note means the record still lacks a field the action asks for; click **Fill the missing fields** to open the edit form, if you may edit the record.
 - An action reserved for the person named in the record, such as the direct manager: others of the same role are refused, and the record shows in their Inbox only when the state has another action meant for them; if the field is empty, every holder of the role can do it.
-- An action that needs several parties to agree: each party clicks once and the record moves when all have; the **Parties that must agree** section of the record page shows who has agreed.
+- An action that needs several parties to agree: each party clicks once and the record moves when all have; the **Parties that must agree** section of the record page shows who has agreed and updates itself while the page is open.
+  The button shows only to the people still awaited.
+
+The page says **The record could not be read again** when the system is busy or the connection is lost.
+The note you are typing stays; click **Try again** to read the new version.
 
 ## Print documents {#in-giấy-tờ}
 

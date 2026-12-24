@@ -61,6 +61,11 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Bỏ một trường mà chỉ luật cũ của các hồ sơ đã đóng dùng không còn làm lỗi Hộp việc và lượt tự đóng.
 - Hồ sơ đến hạn tự đóng vẫn đóng được khi một thao tác hoàn tất bị bỏ qua vì hồ sơ thiếu người dùng hoặc nhóm.
 - Lịch sử hồ sơ ghi bằng chữ các dòng sắp đến hạn và các dòng của dịch vụ kiểm tra (`check`), kèm lý do dịch vụ từ chối; dòng tự động ghi người thực hiện là "Hệ thống".
+- Trang hồ sơ đang mở tự hiện dòng lịch sử mới và lượt đồng ý của người khác trong vài giây, kể cả những việc không đổi hồ sơ như sửa dòng, quá hạn hay dịch vụ kiểm tra từ chối.
+- Mất mạng rồi nối lại thì hộp việc, danh sách, lịch và trang hồ sơ đang mở hiện những gì đã đổi trong lúc đó.
+- Trang hồ sơ không còn tự đóng và làm mất ghi chú đang gõ khi một lượt đọc hỏng vì hệ thống bận, khởi động lại hay mất kết nối; trang nêu lý do và có nút đọc lại.
+- Nút của hành động cần nhiều bên đồng ý chỉ hiện với người còn được chờ, `GET .../{id}/approvals` trả thêm `awaitsCaller`, và lý do từ chối một hành động hiện theo ngôn ngữ của giao diện.
+- Mở nhiều tab trên `http://localhost` không còn làm web đứng: tab bị ẩn đóng kênh sự kiện, hiện lại thì đọc dữ liệu mới.
 - Mục Khôi phục của `OPERATIONS.md` nêu cách nạp bản sao lưu trên máy đã có dữ liệu cũ và đủ bốn dòng lỗi vô hại khi nạp Postgres.
 - Trang Mô hình hiện đủ thẻ bằng một yêu cầu dù có bao nhiêu mô hình, và ghi "Tự khai báo" cho loại hồ sơ tự khai quy trình.
   `GET /models?summary=true` trả thêm `summary`: các loại hồ sơ kèm họ quy trình, số vai và số đơn vị của từng mô hình.

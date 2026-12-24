@@ -27,7 +27,11 @@ Một số hành động có thêm điều kiện:
 
 - Nút mờ kèm chú thích nghĩa là hồ sơ còn thiếu trường mà hành động đòi; bấm **Điền trường còn thiếu** để mở form sửa, nếu bạn được sửa hồ sơ.
 - Hành động dành cho người được ghi trong hồ sơ, ví dụ quản lý trực tiếp: người khác cùng vai bị từ chối, và hồ sơ chỉ hiện ở Hộp việc của họ khi trạng thái đó còn hành động khác dành cho họ; để trống trường thì mọi người giữ vai đều làm được.
-- Hành động cần nhiều bên đồng ý: mỗi bên bấm một lần, hồ sơ chuyển khi đủ các bên; mục **Các bên cần đồng ý** trên trang hồ sơ cho biết bên nào đã đồng ý.
+- Hành động cần nhiều bên đồng ý: mỗi bên bấm một lần, hồ sơ chuyển khi đủ các bên; mục **Các bên cần đồng ý** trên trang hồ sơ cho biết bên nào đã đồng ý và tự cập nhật khi trang đang mở.
+  Nút chỉ hiện với người còn được chờ.
+
+Trang báo **Chưa đọc lại được hồ sơ** khi hệ thống bận hoặc mất kết nối.
+Ghi chú đang gõ vẫn còn; bấm **Thử lại** để đọc bản mới.
 
 ## In giấy tờ
 

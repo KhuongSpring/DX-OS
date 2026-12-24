@@ -676,7 +676,7 @@ reject: {by_field: manager, needs_note: true}
 - Đổi người trong trường của một bên `field:` thì lượt đồng ý của bên đó bị xóa; bên mới đồng ý lại.
 - Người hợp với nhiều bên thì đồng ý cho bên theo trường trước, để các bên còn lại vẫn có người khác đảm nhận.
 - Hành động khác của cùng trạng thái, như từ chối, có hiệu lực ngay và xóa các lượt đã đồng ý; hồ sơ rời trạng thái thì các lượt cũng bị xóa.
-- Trang hồ sơ có mục **Các bên cần đồng ý** (`GET .../{id}/approvals`).
+- Trang hồ sơ có mục **Các bên cần đồng ý** (`GET .../{id}/approvals`), và nút của hành động chỉ hiện với người còn được chờ.
 - Người đã đồng ý không có hồ sơ này trong Hộp việc vì hành động đó.
 - Hạn xử lý và leo thang tính theo vai.
 

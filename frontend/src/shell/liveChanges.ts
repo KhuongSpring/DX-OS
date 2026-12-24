@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 // Tells the screens that a record changed somewhere, so they read their data again. The backend keeps
-// one event stream open per browser tab and sends a bare "changed" notice with no record content; the
-// stream is read with fetch because the token goes in a header, which EventSource cannot set.
+// one event stream open per browser tab in sight and sends a bare "changed" notice with no record content;
+// the stream is read with fetch because the token goes in a header, which EventSource cannot set.
 import { API_V1 } from "./api";
 import { getToken } from "./auth";
 
@@ -10,6 +10,9 @@ const RETRY_MS = 3000;
 const RETRY_MAX_MS = 30000;
 // Notices that arrive within this time reach the screens as one.
 const COALESCE_MS = 1000;
+// The server closes the oldest stream of a person who opens more than it serves, so with many screens in
+// sight the streams take turns and each one ends sooner than this.
+const TURN_MS = 60000;
 
 const listeners = new Set<() => void>();
 let stop: AbortController | null = null;
@@ -55,9 +58,12 @@ async function read(body: ReadableStream<Uint8Array>) {
 }
 
 // Keeps a stream open until aborted; the server ends it now and then and the next one carries a fresh token.
-async function run(signal: AbortSignal) {
+async function run(signal: AbortSignal, back: boolean) {
   let delay = RETRY_MS;
+  // Nobody is told about what changed while no stream was open, so the screens read again once there is one.
+  let missed = back;
   while (!signal.aborted) {
+    let turn = false;
     try {
       const token = await getToken();
       if (token) {
@@ -67,28 +73,47 @@ async function run(signal: AbortSignal) {
         });
         if (response.ok && response.body) {
           delay = RETRY_MS;
+          if (missed) notify();
+          const opened = Date.now();
           await read(response.body);
+          turn = Date.now() - opened < TURN_MS;
         }
       }
     } catch {
       // A dropped connection is retried below.
     }
+    // Screens that take turns would read again every few seconds without anything having changed.
+    missed = !turn;
     await sleep(delay, signal);
     delay = Math.min(delay * 2, RETRY_MAX_MS);
   }
 }
+
+// A tab out of sight holds no stream: a browser has few connections for a site and the server few streams for
+// a person. A tab in sight gets a new one, as the old one can be dead for minutes before anything says so.
+function open(back: boolean) {
+  stop?.abort();
+  if (document.hidden) return;
+  stop = new AbortController();
+  void run(stop.signal, back);
+}
+
+const reopen = () => open(true);
 
 // Calls the listener, at most about once a second, whenever a record changes. The stream is open while
 // at least one listener exists. Returns the function that removes the listener.
 export function onLiveChange(listener: () => void): () => void {
   listeners.add(listener);
   if (listeners.size === 1) {
-    stop = new AbortController();
-    void run(stop.signal);
+    window.addEventListener("online", reopen);
+    document.addEventListener("visibilitychange", reopen);
+    open(false);
   }
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) {
+      window.removeEventListener("online", reopen);
+      document.removeEventListener("visibilitychange", reopen);
       stop?.abort();
       stop = null;
     }

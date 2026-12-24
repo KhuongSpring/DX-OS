@@ -179,7 +179,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `GET /api/v1/data/{model}/{entity}/quality` | Quality figures of the rows | By role |
 | `POST /api/v1/data/{model}/{entity}/{id}/actions/{action}` | An action of the workflow | By role |
 | `POST .../{id}/assign`, `GET .../{id}/handlers` | Assign work; the list of people it can be assigned to | By role |
-| `GET .../{id}/approvals` | The parties an action of the current state still waits for, and which have agreed | By role |
+| `GET .../{id}/approvals` | The parties an action of the current state still waits for, and which have agreed; `awaitsCaller` is `false` when the action would refuse an agreement of the caller, and `true` leaves the condition and the required fields of the action unchecked | By role |
 | `GET .../{id}/designation` | For each action of the current state with `by_field`, whether the caller fits the `by_field` condition (the role and other conditions of the action still apply) | By role |
 | `GET .../{id}/events` | The history stream of the record | By role |
 | `.../{id}/files` | Upload, list, get a download link with an expiry (`/{fileId}/link`) and remove attachments | By role |
@@ -286,7 +286,9 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 - After a history row of a record has been written in any model, the channel sends the frame `event: changed` with the data `{}`, carrying no content and the same for everyone.
 - A comment line `: ping` every 20 seconds.
 - The server closes the channel after 10 minutes, so the client reconnects with a new token.
+- Changes made while there is no channel are not sent again, so the client reads its data once more after it reconnects.
 - One person holds at most 8 channels; opening another closes the oldest.
+- A web page should close its channel while its tab is hidden: without HTTP/2 a browser opens only six connections to one address.
 - 503 when the server has used up the number of channels it can serve.
 - The channel is under the limit of 300 opens per minute per person.
 

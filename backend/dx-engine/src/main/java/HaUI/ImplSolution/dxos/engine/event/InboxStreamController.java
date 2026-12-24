@@ -35,9 +35,10 @@ public class InboxStreamController {
               + " stream sends the frame \"event: changed\" with the data {}, which holds no content"
               + " and is the same for everyone; read the inbox again to see what changed. A comment"
               + " line \": ping\" comes every 20 seconds, and the server closes the stream after 10"
-              + " minutes, so connect again with a fresh token. A person holds up to 8 streams, and"
-              + " opening another closes the oldest. 503 when the server already holds as many streams"
-              + " as it serves.")
+              + " minutes, so connect again with a fresh token. A change made while no stream is"
+              + " open is not sent later, so read again once after connecting again. A person holds"
+              + " up to 8 streams, and opening another closes the oldest. 503 when the server already"
+              + " holds as many streams as it serves.")
   public ResponseEntity<SseEmitter> stream() {
     return signal
         .open(user.currentUserId())

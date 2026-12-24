@@ -24,7 +24,7 @@ Mức hoàn thiện của từng tính năng và bài kiểm của nó ở [`web
 | Điều kiện phát hành của bộ phân loại | `python3 tools/classifier/evaluate.py --task <task> --input tools/classifier/eval/acceptance/<task>.csv --check`; `python3 -m unittest discover -s tools/classifier/tests` | `Test the assistant` của `Assistant` |
 | Kiểu của web | `cd frontend && npx tsc --noEmit` | Workflow `Frontend` |
 | Phân tích tĩnh của web | `cd frontend && npm run lint` | Workflow `Frontend` |
-| Test đơn vị của web (Vitest, 286 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
+| Test đơn vị của web (Vitest, 291 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
 | Độ phủ | `python3 .github/scripts/check_coverage.py backend` sau `./mvnw verify`; `cd frontend && npm run coverage` | `Backend` (bảng ở tóm tắt của lượt chạy) và `Frontend` |
 | Giấy phép và header | `python3 .github/scripts/check_licenses.py`; `python3 .github/scripts/check_license_inventory.py check` (thêm `--maven` cho gói Maven, cần JDK 21); `pipx run --spec reuse==6.3.0 reuse lint` | `Check licenses` của `Compliance`; Maven ở `Scan backend SBOM` của `Dependencies` |
 | Văn bản giấy phép trong gói đi vào sản phẩm | `python3 .github/scripts/check_license_texts.py` (cần mạng) | `Check licenses` của `Compliance` |
@@ -52,7 +52,7 @@ Test chậm gắn `@Tag("slow")`, bỏ qua bằng `-DexcludedGroups=slow`.
 
 ### Test của backend
 
-`./mvnw verify` chạy 603 test, khoảng một đến hai phút ở máy dev.
+`./mvnw verify` chạy 605 test, khoảng một đến hai phút ở máy dev.
 Test không cần Docker:
 
 | Nhóm | Kiểm gì |
@@ -91,11 +91,11 @@ Lệnh `python3 .github/scripts/check_coverage.py backend` (chạy ở thư mụ
 | Phần | Dòng | Nhánh |
 |---|---|---|
 | `dx-model` | 72,4% | 59,8% |
-| `dx-engine` | 70,6% | 63,3% |
+| `dx-engine` | 71,1% | 64,1% |
 | `dx-core` | 52,1% | 46,1% |
-| `dx-monitor` | 63,2% | 47,5% |
-| Toàn backend | 68,8% | 60,7% |
-| Mã web | 29,3% | 22,4% |
+| `dx-monitor` | 64,4% | 47,5% |
+| Toàn backend | 69,2% | 61,1% |
+| Mã web | 29,3% | 22,5% |
 
 Số đo của backend không gồm các script `e2e/api/check_*.py` và kịch bản trình duyệt.
 
@@ -203,8 +203,12 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
 2. **Mã hồ sơ** (mẫu `onestop`, trường "Số hồ sơ"): form không có ô nhập mã; chi tiết nêu mã kèm nút sao chép; danh sách có cột mã đầu tiên và tìm được theo một phần mã; thẻ điện thoại hiện mã.
 3. **Chữ và bundle:** bundle web không chứa tên loại hồ sơ hay vai nào của mô hình; mọi chữ trên giao diện là tiếng Việt, kể cả lỗi tệp mô hình theo dòng và cột và nhãn loại thay đổi trong kế hoạch.
 4. **Chế độ tối và điện thoại 390 px:** chế độ tối hiện đủ hộp việc, danh sách, chi tiết và bảng điều khiển; ở điện thoại mỗi hồ sơ là một thẻ, không trang nào tràn ngang, tên trang không bị công tắc ngôn ngữ che.
-5. **Hộp việc thời gian thực:** số "Việc đang chờ" của cán bộ tăng trong khoảng hai giây khi sinh viên nộp hồ sơ, ở mọi tab, không tải lại trang; chi tiết đang mở đổi trạng thái khi người khác duyệt và form đang gõ dở không bị làm mới.
+5. **Hộp việc thời gian thực:** số "Việc đang chờ" của cán bộ tăng trong khoảng hai giây khi sinh viên nộp hồ sơ, không tải lại trang; chi tiết đang mở đổi trạng thái khi người khác duyệt và form đang gõ dở không bị làm mới.
+   Tab đang ẩn hiện số mới khoảng một giây sau khi được mở lại; mở mười tab trên `http://localhost:9080` thì tab đang xem vẫn tải được.
+   Cán bộ mở một hồ sơ, bấm Từ chối và gõ dở lý do, rồi sinh viên thêm một ghi chú hồ sơ: lịch sử của trang đang mở có thêm "Sửa dòng", lý do đang gõ còn nguyên.
    Khởi động lại `backend` thì tab đang mở nhận lại thay đổi sau vài giây.
+   Cán bộ đang gõ dở lý do từ chối thì khởi động lại `backend`, chuyển sang tab khác rồi quay lại: trang báo "Chưa đọc lại được hồ sơ", lý do đang gõ còn nguyên, và dòng báo tự mất sau khi `backend` chạy lại.
+   Ngắt mạng của máy đang mở Hộp việc, nộp một hồ sơ từ máy khác rồi nối mạng lại: số "Việc đang chờ" tăng sau vài giây, không tải lại trang.
    Hộp việc trống của người nộp có một nút "Tạo <tên loại hồ sơ>" cho mỗi loại hồ sơ có quy trình được ghi, bấm vào mở đúng biểu mẫu tạo; tài khoản chỉ đọc không thấy nút nào.
    Người đã gửi hồ sơ thấy hai tab "Đang chờ tôi" và "Tôi đã gửi" kèm số hồ sơ, và hộp việc mở ở "Tôi đã gửi" khi không có việc đang chờ; người chưa gửi gì không thấy hai tab.
    Bảng của hộp việc nêu người tạo (trừ tab "Tôi đã gửi"), người xử lý, lúc tạo và lúc cập nhật; tên dài cắt ở hai dòng; số "Quá hạn" đếm trên mọi hồ sơ đang chờ, không chỉ trang đang xem.
@@ -440,15 +444,16 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     reject: {by_field: manager, needs_note: true}
     ```
 
-    - Hồ sơ có `manager` là người A; một người khác giữ vai MANAGER bấm `approve` bị `403` (`NOT_A_PARTY`).
-    - Giao diện ẩn nút Từ chối với người đó, nên gọi API `POST .../actions/reject` bằng token của họ: `403` (`NOT_DESIGNATED`).
-    - ACCOUNTANT bấm `approve` được một lần; hồ sơ chưa chuyển, trang hồ sơ nêu A còn chờ ở mục **Các bên cần đồng ý**.
+    - Hồ sơ có `manager` là người A; giao diện ẩn nút `approve` và nút Từ chối với một người khác giữ vai MANAGER.
+      Gọi API bằng token của họ: `POST .../actions/approve` trả `403` (`NOT_A_PARTY`), `POST .../actions/reject` trả `403` (`NOT_DESIGNATED`).
+    - ACCOUNTANT bấm `approve` được một lần; hồ sơ chưa chuyển, trang hồ sơ nêu A còn chờ ở mục **Các bên cần đồng ý**, và trang A đang mở sẵn tự ghi ACCOUNTANT đã đồng ý.
+    - Một ACCOUNTANT khác đang mở sẵn hồ sơ thì nút `approve` của họ tự mất.
     - Giao diện ẩn nút `approve` với ACCOUNTANT đã đồng ý, nên gọi lại API `POST .../actions/approve` bằng token của họ: `409` (`ALREADY_APPROVED`).
     - Hộp việc của ACCOUNTANT không còn hồ sơ khi mọi hành động khác của trạng thái chỉ dành cho A; Hộp việc của A vẫn còn.
       Mẫu `approval` có thêm hành động `return` cho vai xử lý, nên đặt `role` của `return` về vai không phải ACCOUNTANT trước khi kiểm.
     - A bấm `approve` thì hồ sơ chuyển và lịch sử có hai dòng `approval`.
     - Làm lại với hồ sơ khác: sau một lượt `approve`, A bấm `reject` thì hồ sơ bị từ chối và lượt đồng ý bị xóa.
-    - Người giữ vai MANAGER khác A không thấy nút Từ chối; khóa tài khoản A trong Keycloak rồi tải lại trang thì nút hiện và bấm được.
+    - Khóa tài khoản A trong Keycloak rồi tải lại trang của người giữ vai MANAGER kia: nút `approve` và nút Từ chối hiện và bấm được.
       Mở khóa A và tạo một hồ sơ mới đang chờ trước các phép thử tiếp theo, vì các hồ sơ trước đã đổi trạng thái.
     - Sau một lượt `approve` của A, đổi `manager` sang người B: mục **Các bên cần đồng ý** báo bên `manager` chưa đồng ý, B đồng ý được.
     - A vừa là `manager` vừa giữ vai ACCOUNTANT bấm `approve` thì đồng ý cho bên `manager`; một ACCOUNTANT khác bấm `approve` thì hồ sơ chuyển.

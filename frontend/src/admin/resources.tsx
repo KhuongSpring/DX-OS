@@ -48,6 +48,7 @@ import {
   required,
   type Validator,
   useRecordContext,
+  useShowContext,
 } from "react-admin";
 import { Alert, Box, Card, TextField as MuiTextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, type Theme } from "@mui/material";
 import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
@@ -57,13 +58,14 @@ import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import { Labeled, useGetIdentity, useNotify } from "react-admin";
 import { Link, useParams } from "react-router-dom";
 import { BulkBar } from "./BulkActions";
-import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel } from "./caseParts";
+import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel, type Loaded, useApprovals, useHistory } from "./caseParts";
 import CodeField from "./CodeField";
 import DateTimeViInput from "./DateTimeViInput";
 import NumberViInput from "./NumberViInput";
 import ExportCsvButton from "./ExportCsvButton";
 import KanbanBoard from "./KanbanBoard";
 import PrintButton from "./PrintButton";
+import { EditReadFailed, ReadFailed, useRecordRead } from "./RecordRead";
 import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
@@ -72,7 +74,7 @@ import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { useModelColumns } from "./listColumns";
 import { PersonField, PersonInput, PersonName } from "./people";
 import { StatusChip } from "./StatusChip";
-import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
+import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition, type Waiting } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -528,14 +530,14 @@ function codeOf(entity: EntityMeta, record: Record<string, unknown>): string | n
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-function ShowActions({ model, entity, parentClosed }: { model: string; entity: EntityMeta; parentClosed: boolean }) {
+function ShowActions({ model, entity, approvals, parentClosed }: { model: string; entity: EntityMeta; approvals: Loaded<Waiting[]>; parentClosed: boolean }) {
   const record = useRecordContext();
   const { data: identity } = useGetIdentity();
   const closed = isClosed(entity, record) || isEditLocked(entity, record, entity, identity?.id as string | undefined) || parentClosed;
   return (
     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
       {entity.canWrite && !closed && <EditButton label={t("Sửa")} />}
-      <ActionButtons model={model} entity={entity} canFill={entity.canWrite && !closed} />
+      <ActionButtons model={model} entity={entity} approvals={approvals} canFill={entity.canWrite && !closed} />
       <PrintButton model={model} entity={entity} />
     </Box>
   );
@@ -548,11 +550,16 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
   const above = useRecordsAbove(meta, entity, record);
   const parentClosed = !above || above.final || above.holds(entity);
   const model = meta.name;
-  if (!record) return null;
+  const history = useHistory(model, entity);
+  const approvals = useApprovals(model, entity, history.data?.length);
+  const { error, refetch } = useShowContext();
+  const failed = <ReadFailed error={error} retry={refetch} />;
+  if (!record) return failed;
   const title = record[displayField(entity)] ?? `#${record.id}`;
   const overdueShown = hasDeadline(entity.process);
   return (
     <Box>
+      {failed}
       <Card sx={{ p: 2.5, mb: 2, display: "flex", gap: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="caption" color="text.secondary">
@@ -568,7 +575,7 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
             </Typography>
           </Box>
         </Box>
-        <ShowActions model={model} entity={entity} parentClosed={parentClosed} />
+        <ShowActions model={model} entity={entity} approvals={approvals} parentClosed={parentClosed} />
       </Card>
       <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 2fr) minmax(0, 1fr)" } }}>
         <Box sx={{ display: "grid", gap: 2 }}>
@@ -603,10 +610,10 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
             </Box>
           </Card>
           <ChildPanels model={meta} entity={entity} columns={(child) => lineColumns(child, catalog)} />
-          <HistoryPanel model={model} entity={entity} lines={childEntities(meta, entity)} />
+          <HistoryPanel entity={entity} history={history} lines={childEntities(meta, entity)} />
         </Box>
         <Box sx={{ display: "grid", gap: 2 }}>
-          {entity.hasProcess && <ApprovalsPanel model={model} entity={entity} />}
+          {entity.hasProcess && <ApprovalsPanel approvals={approvals} />}
           {entity.hasProcess && <AssignPanel model={model} entity={entity} />}
           <RecordAssistant key={`${model}/${entity.name}/${record.id}`} model={model} entity={entity} />
           <FilesPanel model={model} entity={entity} parentClosed={parentClosed} />
@@ -886,11 +893,12 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   // Keyed by the record, so one reached from another of the same kind starts its panels afresh.
   const EntityShow = () => {
     const { id } = useParams();
+    const reading = useRecordRead(back);
     return (
       <Box sx={{ pt: 1 }}>
         <BackLink to={back} />
         {retiredNote}
-        <Show key={id} actions={false} component="div">
+        <Show key={id} actions={false} component="div" queryOptions={reading}>
           <ShowBody meta={model} entity={entity} catalog={catalog} />
         </Show>
       </Box>
@@ -930,6 +938,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
     const { id } = useParams();
     const leave = useLeave();
     const notify = useNotify();
+    const reading = useRecordRead(back);
     // The lines the form was opened with, to tell which ones were changed or removed.
     const loaded = useRef<Record<string, Record<string, unknown>[]>>({});
     return (
@@ -939,6 +948,8 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
           key={id}
           mutationMode="pessimistic"
           actions={false}
+          queryOptions={reading}
+          error={<EditReadFailed />}
           transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, data, loaded.current)}
           mutationOptions={{
             onSuccess: (record: { id: unknown }) => {
