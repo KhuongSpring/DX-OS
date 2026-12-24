@@ -9,7 +9,7 @@ import { DENSE, Empty, FormGrid, Group, GuideBox, list, rec, text, texts, type R
 import { t } from "../shell/t";
 
 // The columns every record has beside the fields of its entity; the status and the assignee exist with a process.
-export const RECORD_COLUMNS = ["status", "assignee", "created_at", "updated_at"];
+export const RECORD_COLUMNS = ["status", "created_by", "assignee", "created_at", "updated_at"];
 
 // A row of controls that wraps under itself when the page is narrow.
 const ROW = { display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "flex-start", py: 0.75 };
@@ -17,6 +17,7 @@ const ROW = { display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "flex-sta
 const COLUMN_LABEL: Record<string, string> = {
   status: t("Trạng thái"),
   assignee: t("Người xử lý"),
+  created_by: t("Người tạo"),
   created_at: t("Ngày tạo"),
   updated_at: t("Cập nhật lần cuối"),
 };
@@ -55,7 +56,7 @@ export default function UiEditor({ entity, icons, setEntity }: { entity: Rec; ic
   const fields = rec(entity.fields);
   const fieldKeys = Object.keys(fields);
   const hasProcess = entity.process !== undefined;
-  const columns = [...fieldKeys, ...RECORD_COLUMNS.filter((column) => hasProcess || column.endsWith("_at"))];
+  const columns = [...fieldKeys, ...RECORD_COLUMNS.filter((column) => hasProcess || (column !== "status" && column !== "assignee"))];
   const nameOf = (key: string) => (fieldKeys.includes(key) ? text(rec(fields[key]).label) || key : (COLUMN_LABEL[key] ?? key));
   const write = (changes: Rec) => setEntity({ ui: tidyUi({ ...ui, ...changes }) });
 

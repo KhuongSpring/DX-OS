@@ -125,7 +125,7 @@ export const GUIDE: Record<Section, Guide> = {
       t("Mỗi loại hồ sơ có tối đa 10 mẫu; tên mẫu gồm chữ thường, số và dấu gạch dưới, bắt đầu bằng chữ."),
       t("Nội dung là danh sách khối: tiêu đề, văn bản, bảng trường, bảng dòng hoặc dòng ký; tối đa 60 khối, mỗi văn bản tối đa 2000 ký tự."),
       t("Số in có dấu phân cách như 1.500.000; chỗ trống {{tên|words}} của trường số đọc số thành chữ tiếng Việt, đơn vị do mẫu tự viết."),
-      t("Chỗ trống {{tên}} lấy giá trị của một trường, hoặc id, created_at, updated_at; loại hồ sơ có quy trình thêm status và decided_at."),
+      t("Chỗ trống {{tên}} lấy giá trị của một trường, hoặc id, created_by (người tạo), created_at, updated_at; loại hồ sơ có quy trình thêm status và decided_at."),
     ],
     extends: [
       t("Chọn các trạng thái mà hồ sơ phải đang ở thì mới in được; bỏ trống thì in ở mọi trạng thái."),
@@ -248,7 +248,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   "entities.ui.menu.group": t("Tên nhóm menu, dài 1 đến 40 ký tự."),
   "entities.ui.menu.order": t("Thứ tự trong menu, số nguyên từ 0 đến 9999."),
   "entities.ui.list": t("Danh sách hồ sơ: columns là các cột, sort là cột sắp xếp."),
-  "entities.ui.list.columns": t("Các cột của danh sách, không trùng nhau: trường của loại hồ sơ, hoặc created_at, updated_at; loại hồ sơ có quy trình thêm status và assignee."),
+  "entities.ui.list.columns": t("Các cột của danh sách, không trùng nhau: trường của loại hồ sơ, hoặc created_by (người tạo), created_at, updated_at; loại hồ sơ có quy trình thêm status và assignee."),
   "entities.ui.list.sort": t("Tên một cột, thêm dấu - ở đầu để sắp giảm dần. Không khai thì danh sách mở theo -id, hoặc -updated_at khi loại hồ sơ có quy trình."),
   "entities.ui.form": t("Form nhập hồ sơ: groups chia form thành nhóm có nhãn."),
   "entities.ui.form.groups": t("Các nhóm trường của form, theo thứ tự. Trường không nằm trong nhóm nào xếp vào nhóm cuối."),

@@ -13,6 +13,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
   Danh sách của quy trình `work_item` mặc định hiện cột người xử lý.
   **Đổi hành vi khi nâng cấp:** hồ sơ đã nhận thì người xử lý khác phải được giao lại mới làm tiếp được.
 - `required_when` đặt được trên trường `file`: điều kiện đúng thì tạo, sửa và gỡ tệp cuối cùng bị từ chối khi trường không có tệp, và biểu mẫu web đánh dấu bắt buộc.
+- Người duyệt thấy tên người tạo ở Hộp việc và trang hồ sơ; `list.columns` và mẫu in nhận `created_by`, tệp CSV có cột người tạo, `/inbox` trả `createdBy`.
 - Báo cáo (`report`) và trang Thống kê nhóm được theo người: trường `user`, người tạo, người được giao và người quyết định, kèm tên hiển thị.
 - Hạn xử lý khác nhau giữa các hồ sơ: `deadline` nhận dạng theo một trường lựa chọn, `due_at` lấy hạn của một trạng thái từ một trường ngày giờ, và hạn được tính lại khi trường đó đổi.
 - Khóa `filled_by` của trường nêu các vai được điền trường đó; vai khác chỉ đọc, ghi bị từ chối `403` (`FIELD_ROLE_ONLY`) và biểu mẫu của họ không có ô nhập.
@@ -27,6 +28,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Sửa lỗi
 
+- `GET /people?ids=` trả `502` khi các lượt tra tên cộng lại quá 5 giây; web hiện `…` trong lúc chờ tên và chỉ hiện mã tài khoản khi không tra được.
 - Hộp việc và số việc quá hạn không còn gồm hồ sơ mà điều kiện `when` chặn mọi hành động của người xem, trừ khi điều kiện đọc trường vai của họ điền (`filled_by`) hoặc hồ sơ đã leo thang tới vai của họ.
 - Mở hồ sơ từ danh sách hay Hộp việc không còn gọi hai lần lịch sử, người xử lý và tệp.
 - Gõ tìm trong danh sách không còn mất con trỏ khỏi ô tìm.

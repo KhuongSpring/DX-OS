@@ -1578,11 +1578,16 @@ public class DataService {
         .orElse(texts.isEmpty() ? null : texts.get(0));
   }
 
+  // The display name of an account; empty when nobody holds the id.
+  public Optional<String> accountName(String id) {
+    return keycloak.findAccount(id).map(Account::name);
+  }
+
   // The name a person reads for a referenced record or an account; empty when there is none the
   // caller may see.
   public Optional<String> shownName(Model model, Field field, Object value) {
     if (field.type() == FieldType.USER) {
-      return keycloak.findAccount(String.valueOf(value)).map(Account::name);
+      return accountName(String.valueOf(value));
     }
     Entity target = model.entities().get(field.to());
     String title = displayField(target);

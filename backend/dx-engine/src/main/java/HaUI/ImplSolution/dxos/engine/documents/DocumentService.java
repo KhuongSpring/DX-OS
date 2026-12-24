@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,7 @@ public class DocumentService {
       Map.of(
           "id", "Mã",
           "status", "Trạng thái",
+          "created_by", "Người tạo",
           "created_at", "Ngày tạo",
           "updated_at", "Cập nhật lần cuối",
           "decided_at", "Ngày quyết định");
@@ -180,28 +182,35 @@ public class DocumentService {
     return (plain.isBlank() ? document.name() : plain) + ".pdf";
   }
 
-  // The text a placeholder or table row shows for a field or column of the record.
+  // The text a placeholder or table row shows for a field or column of the record. A key named
+  // several times is worked out once, since a name may be asked from Keycloak.
   private java.util.function.Function<String, String> valueOf(
       Model model, Entity entity, Map<String, Object> record) {
-    return key -> {
-      if (key.endsWith(WORDS)) {
-        Object number = record.get(key.substring(0, key.length() - WORDS.length()));
-        return number instanceof BigDecimal amount ? Numbers.words(amount) : "";
-      }
-      Object raw = record.get(key);
-      if (raw == null) {
-        return "";
-      }
-      if ("status".equals(key) && entity.process() != null) {
-        return entity.process().definition().states().stream()
-            .filter(state -> state.name().equals(raw))
-            .map(ProcessFamily.State::label)
-            .findFirst()
-            .orElse(String.valueOf(raw));
-      }
-      Field field = entity.fields().get(key);
-      return field == null ? show(raw) : show(model, field, raw);
-    };
+    Map<String, String> known = new HashMap<>();
+    return key -> known.computeIfAbsent(key, wanted -> textOf(model, entity, record, wanted));
+  }
+
+  private String textOf(Model model, Entity entity, Map<String, Object> record, String key) {
+    if (key.endsWith(WORDS)) {
+      Object number = record.get(key.substring(0, key.length() - WORDS.length()));
+      return number instanceof BigDecimal amount ? Numbers.words(amount) : "";
+    }
+    Object raw = record.get(key);
+    if (raw == null) {
+      return "";
+    }
+    if ("status".equals(key) && entity.process() != null) {
+      return entity.process().definition().states().stream()
+          .filter(state -> state.name().equals(raw))
+          .map(ProcessFamily.State::label)
+          .findFirst()
+          .orElse(String.valueOf(raw));
+    }
+    if ("created_by".equals(key)) {
+      return data.accountName(String.valueOf(raw)).orElse(String.valueOf(raw));
+    }
+    Field field = entity.fields().get(key);
+    return field == null ? show(raw) : show(model, field, raw);
   }
 
   private String show(Model model, Field field, Object raw) {

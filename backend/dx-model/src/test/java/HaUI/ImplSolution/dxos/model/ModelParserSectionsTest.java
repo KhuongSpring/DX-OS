@@ -272,6 +272,18 @@ class ModelParserSectionsTest {
   }
 
   @Test
+  void aListAndATemplateCanNameTheCreatorWithoutAProcess() {
+    Model.Entity item =
+        ok("    ui:\n      list: {columns: [title, created_by]}\n"
+                + "    documents:\n      note:\n        body:\n"
+                + "          - text: \"{{created_by}}\"\n")
+            .entities()
+            .get("item");
+
+    assertEquals(List.of("title", "created_by"), item.ui().list().columns());
+  }
+
+  @Test
   void aHintBelongsToAFieldAndIsShort() {
     refused("    ui:\n      hints: {ghost: Gợi ý}\n", "field ghost is not a field of this entity");
     refused(

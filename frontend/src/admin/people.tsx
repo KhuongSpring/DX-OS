@@ -83,14 +83,19 @@ export function useNames(ids: string[]): Record<string, string> {
   return found;
 }
 
+// The display name of an account: dots until it is known, the id when nobody holds it.
+export function PersonName({ id }: { id: string }) {
+  const name = useName(id);
+  const shown = name === undefined ? "…" : (name ?? id);
+  return <span title={shown}>{shown}</span>;
+}
+
 // The display name of the user a record holds in a user field.
 export function PersonField({ source, label }: { source: string; label?: string }) {
   void label;
   const record = useRecordContext<Record<string, unknown>>();
   const id = typeof record?.[source] === "string" ? (record[source] as string) : null;
-  const name = useName(id);
-  if (!id) return <span>—</span>;
-  return <span>{name ?? id}</span>;
+  return id ? <PersonName id={id} /> : <span>—</span>;
 }
 
 // Choose a user by name; the record keeps the account id.

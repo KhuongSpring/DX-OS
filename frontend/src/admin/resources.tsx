@@ -208,7 +208,7 @@ function outputField(field: FieldMeta, catalog: Catalog) {
 }
 
 // Columns a list has but hides until the model file or the person asks for them.
-const EXTRA_COLUMNS = ["assignee", "created_at", "updated_at"];
+const EXTRA_COLUMNS = ["created_by", "assignee", "created_at", "updated_at"];
 
 // A file chosen on the form is sent with the record.
 function fileInput(field: FieldMeta, fields: FieldMeta[], hint: string | undefined, required = field.required) {
@@ -585,6 +585,9 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
                     {field.type === "code" ? <CodeField source={field.name} /> : outputField(field, catalog)}
                   </Labeled>
                 ))}
+              <Labeled label={t("Người tạo")} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                <PersonField source="created_by" />
+              </Labeled>
               <Labeled label={t("Tạo lúc")}>
                 <DateField source="created_at" locales={intlLocale()} showTime options={DATE_OPTIONS} />
               </Labeled>
@@ -838,6 +841,8 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
         {entity.hasProcess && <PersonField source="assignee" label={t("Người xử lý")} />}
         <DateField source="created_at" label={t("Tạo lúc")} locales={intlLocale()} showTime options={DATE_OPTIONS} />
         <DateField source="updated_at" label={t("Cập nhật lúc")} locales={intlLocale()} showTime options={DATE_OPTIONS} />
+        {/* Last: the columns a person picked are kept in the browser by position. */}
+        <PersonField source="created_by" label={t("Người tạo")} />
       </DatagridConfigurable>
     );
   };

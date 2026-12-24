@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Account;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Accounts;
@@ -17,6 +18,7 @@ import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
 import HaUI.ImplSolution.dxos.engine.projects.ProjectLinks;
 import HaUI.ImplSolution.dxos.engine.projects.ProjectMembers;
 import HaUI.ImplSolution.dxos.engine.projects.UserScope;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -64,6 +66,24 @@ class PeopleControllerTest {
     List<Person> found = controller.people("an", null, "leave").data();
 
     assertThat(found).extracting(Person::id).containsExactly("a", "c");
+  }
+
+  @Test
+  void aSlowLookupOfIdsFailsInsteadOfLeavingAccountsOut() {
+    when(keycloak.findAccount("gone")).thenReturn(Optional.empty());
+    when(keycloak.findAccount("a"))
+        .thenAnswer(
+            call -> {
+              Thread.sleep(150);
+              return Optional.of(account("a", "An"));
+            });
+    List<String> ids = List.of("gone", "a", "gone");
+
+    assertThat(controller.accounts(ids, Duration.ofMinutes(1)))
+        .extracting(Person::id)
+        .containsExactly("a");
+    assertThatThrownBy(() -> controller.accounts(ids, Duration.ofMillis(100)))
+        .isInstanceOf(KeycloakAdminException.class);
   }
 
   @Test

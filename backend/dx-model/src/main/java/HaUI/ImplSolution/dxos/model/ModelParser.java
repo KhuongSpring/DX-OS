@@ -87,7 +87,7 @@ public final class ModelParser {
 
   // The columns a record of an entity with a process has besides its fields.
   private static final List<String> PROCESS_COLUMNS =
-      List.of("id", "status", "created_at", "updated_at", "decided_at");
+      List.of("id", "status", "created_by", "created_at", "updated_at", "decided_at");
 
   private final List<Problem> problems = new ArrayList<>();
   // The problems that a stored file is read with anyway, because the parser drops the part at
@@ -847,7 +847,10 @@ public final class ModelParser {
       return List.of();
     }
     Set<String> known = new LinkedHashSet<>(fields.keySet());
-    known.addAll(process == null ? List.of("id", "created_at", "updated_at") : PROCESS_COLUMNS);
+    known.addAll(
+        process == null
+            ? List.of("id", "created_by", "created_at", "updated_at")
+            : PROCESS_COLUMNS);
     // A number can also be written as words, {{name|words}}.
     fields.values().stream()
         .filter(field -> field.type() == FieldType.NUMBER)
@@ -1875,7 +1878,7 @@ public final class ModelParser {
     }
     Set<String> columns = new LinkedHashSet<>(fields.keySet());
     Ui.LIST_COLUMNS.stream()
-        .filter(column -> hasProcess || column.endsWith("_at"))
+        .filter(column -> hasProcess || !List.of("status", "assignee").contains(column))
         .forEach(columns::add);
     return new Ui(
         icon,
