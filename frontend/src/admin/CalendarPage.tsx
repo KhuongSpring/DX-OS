@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Alert, alpha, Box, Card, Chip, LinearProgress, Typography, useMediaQuery, useTheme } from "@mui/material";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -10,12 +10,14 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import viLocale from "@fullcalendar/core/locales/vi";
 import type { DayHeaderContentArg, EventDropArg, EventInput } from "@fullcalendar/core";
 import type { EventResizeDoneArg } from "@fullcalendar/interaction";
-import { AutocompleteInput, Form, ReferenceInput, Title, useDataProvider, useNotify } from "react-admin";
+import { AutocompleteInput, Form, ReferenceInput, Title, useDataProvider, useGetIdentity, useNotify } from "react-admin";
 import PageHeader from "../shell/PageHeader";
 import { json, queryString, request } from "../shell/api";
+import { onLiveChange } from "../shell/liveChanges";
+import { modelsChanged } from "./api";
 import { displayField, searchOf } from "./resources";
 import { TONES } from "./StatusChip";
-import { allStates, isClosed, openStates, resourceName, splitResource, type EntityMeta, type Page, type ProcessInfo } from "./types";
+import { allStates, isClosed, isEditLocked, openStates, resourceName, splitResource, type EntityMeta, type Page, type ProcessInfo } from "./types";
 import { getLocale } from "../shell/locale";
 import { t } from "../shell/t";
 
@@ -36,10 +38,17 @@ type Row = Record<string, unknown>;
 
 export default function CalendarPage({ byResource }: { byResource: Record<string, EntityMeta> }) {
   const { resource = "" } = useParams();
+  // Who is looking decides which bookings they may move, so the calendar waits for it.
+  const { data: identity, isPending } = useGetIdentity();
+  // An address opened in a tab left open for long would hide the states the model gained since.
+  useEffect(() => {
+    modelsChanged();
+  }, []);
   const entity = byResource[resource];
   const booking = entity?.process?.booking;
   if (!entity || !booking) return <Typography sx={{ p: 2 }}>{t("Loại hồ sơ này không có lịch.")}</Typography>;
-  return <BookingCalendar key={resource} resource={resource} entity={entity} booking={booking} byResource={byResource} />;
+  if (isPending) return null;
+  return <BookingCalendar key={resource} resource={resource} entity={entity} booking={booking} byResource={byResource} me={identity?.id as string | undefined} />;
 }
 
 // The bookings of an entity of the reservation family on a calendar.
@@ -48,11 +57,13 @@ function BookingCalendar({
   entity,
   booking,
   byResource,
+  me,
 }: {
   resource: string;
   entity: EntityMeta;
   booking: NonNullable<ProcessInfo["booking"]>;
   byResource: Record<string, EntityMeta>;
+  me?: string;
 }) {
   const navigate = useNavigate();
   const notify = useNotify();
@@ -65,11 +76,33 @@ function BookingCalendar({
   const [busy, setBusy] = useState(false);
   // Why the range on screen could not be read; it stays up, since an empty calendar would read as free.
   const [failed, setFailed] = useState<string | null>(null);
-  // A booking in a final state no longer holds its resource, so the calendar opens without them.
-  const [shown, setShown] = useState(() => openStates(entity));
+  // The states the person turned on or off; any other state follows the rules of the model.
+  const [turned, setTurned] = useState<Record<string, boolean>>({});
   const loads = useRef(0);
+  // Another person's booking can take a place on screen, so the calendar is read again when a record changes.
+  // Bookings that arrive under one being dragged would double it, so they wait until it is dropped and saved.
+  const calendar = useRef<FullCalendar>(null);
+  const held = useRef(0);
+  const missed = useRef(false);
+  const readAgain = () => {
+    missed.current = held.current > 0;
+    if (!missed.current) calendar.current?.getApi().refetchEvents();
+  };
+  const hold = () => {
+    held.current++;
+  };
+  const release = () => {
+    held.current--;
+    if (missed.current) readAgain();
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: readAgain only uses refs
+  useEffect(() => onLiveChange(readAgain), []);
   const { model, entity: name } = splitResource(resource);
   const states = allStates(entity);
+  // A booking in a final state no longer holds its resource, so the calendar opens without them.
+  const open = openStates(entity);
+  const shown = states.map((state) => state.name).filter((state) => turned[state] ?? open.includes(state));
+  const rules = useMemo(() => JSON.stringify([entity.process, entity.processVersions]), [entity]);
   const title = displayField(entity);
   const what = entity.label.charAt(0).toLowerCase() + entity.label.slice(1);
   const booked = entity.fields.find((field) => field.name === booking.resource);
@@ -116,11 +149,14 @@ function BookingCalendar({
       );
       rows.push(...page.items);
       total = page.totalElements;
-      if (index + 1 >= page.totalPages) break;
+      // A newer load has taken over, so the rest of this one is not needed.
+      if (index + 1 >= page.totalPages || current !== loads.current) break;
     }
     const names = await namesOf(rows);
     if (current === loads.current) setCut(rows.length < total ? { shown: rows.length, total } : null);
-    return rows.map((row) => {
+    // One state can be open in the rules of a booking and final in those of another.
+    const kept = rows.filter((row) => turned[String(row.status)] || !isClosed(entity, row));
+    return kept.map((row) => {
       const status = String(row.status);
       const thing = row[booking.resource];
       const parts = [
@@ -131,7 +167,7 @@ function BookingCalendar({
       return {
         id: String(row.id),
         title: parts.filter(Boolean).join(" · "),
-        editable: entity.canWrite && !isClosed(entity, row),
+        editable: entity.canWrite && !isClosed(entity, row) && !isEditLocked(entity, row, entity, me) && (!entity.writesOwnOnly || row.created_by === me),
         extendedProps: { version: row.version },
         start: String(row[booking.starts]),
         end: String(row[booking.ends]),
@@ -153,7 +189,8 @@ function BookingCalendar({
       reading.then(
         (found) => {
           settle(null);
-          success(found);
+          if (held.current > 0) missed.current = true;
+          else success(found);
         },
         (error: Error) => {
           settle(error.message);
@@ -161,10 +198,10 @@ function BookingCalendar({
         },
       );
     },
-    [chosen, shown, theme],
+    [chosen, turned, rules, theme],
   );
 
-  const toggle = (state: string) => setShown((now) => (now.includes(state) ? now.filter((each) => each !== state) : [...now, state]));
+  const toggle = (state: string) => setTurned((now) => ({ ...now, [state]: !shown.includes(state) }));
 
   // On a phone a column is too narrow for a full date: the short weekday stands above the day.
   const shortDay = ({ date, view }: DayHeaderContentArg) => (
@@ -174,11 +211,15 @@ function BookingCalendar({
     </Box>
   );
 
+  // The drop comes right after this, and move holds again until it is saved.
+  const letGo = () => void setTimeout(release);
+
   // A moved or resized booking is saved with its new times; a refusal, such as a clash with another
   // booking, puts it back where it was.
   const move = async (info: EventDropArg | EventResizeDoneArg) => {
     const { start, end } = info.event;
     if (!start || !end) return info.revert();
+    hold();
     try {
       const saved = await request<{ version: number }>(
         `/data/${model}/${name}/${info.event.id}`,
@@ -192,6 +233,8 @@ function BookingCalendar({
     } catch (error) {
       info.revert();
       notify(error instanceof Error ? error.message : t("Không đổi được giờ"), { type: "error" });
+    } finally {
+      release();
     }
   };
 
@@ -287,6 +330,7 @@ function BookingCalendar({
       >
         {busy && <LinearProgress aria-label={t("Đang tải...")} sx={{ position: "absolute", top: 0, left: 8, right: 8 }} />}
         <FullCalendar
+          ref={calendar}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
           initialView="timeGridWeek"
           locale={getLocale() === "vi" ? viLocale : "en"}
@@ -308,7 +352,11 @@ function BookingCalendar({
           events={events}
           eventDidMount={({ el, event }) => el.setAttribute("title", event.title)}
           eventClick={(info) => navigate(`/${resource}/${info.event.id}/show`)}
+          eventDragStart={hold}
+          eventDragStop={letGo}
           eventDrop={move}
+          eventResizeStart={hold}
+          eventResizeStop={letGo}
           eventResize={move}
           selectable={entity.canWrite}
           select={(info) =>

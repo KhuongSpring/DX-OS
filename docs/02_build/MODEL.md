@@ -778,6 +778,9 @@ entities:
 - Mỗi ô ghi tên đối tượng của `resource`, tên lượt đặt và trạng thái.
   Tên lấy từ trường `text` có tên `name`, `title` hoặc `code`, không có thì lấy trường `text` đầu tiên; đối tượng không có trường `text` nào, hoặc người xem không có quyền đọc nó, thì ghi `#` kèm số hồ sơ.
 - Lịch mở ra chỉ có lượt còn giữ chỗ; bấm nhãn trạng thái phía trên lịch để hiện hoặc ẩn từng trạng thái.
+  Trạng thái là cuối ở luật mới nhưng còn mở ở luật cũ thì lịch chỉ hiện lượt còn giữ chỗ; tắt rồi bật lại nhãn để thấy cả lượt đã đóng.
+- Lượt người khác vừa đặt tự hiện trên lịch đang mở.
+- Kéo một lượt để đổi giờ; lượt mà người xem không được sửa (đã đóng, ngoài `editable_in`, hoặc của người khác khi vai chỉ ghi được hồ sơ của mình) thì không kéo được.
 - Ô chọn đối tượng xem lịch của riêng một phòng hay thiết bị; kéo chọn giờ lúc đó thì phiếu mới điền sẵn đối tượng.
 - Người xem chỉ thấy lượt mà vai của mình đọc được: vai `own` chỉ thấy lượt của mình, muốn thấy phòng nào đã có người thì cấp thêm một vai `read` trên loại hồ sơ đặt chỗ.
 - Lịch tải các lượt trong khoảng đang xem theo từng trang 200 lượt, tối đa 5000 lượt.

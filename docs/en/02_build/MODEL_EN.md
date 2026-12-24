@@ -778,6 +778,9 @@ The app has a calendar view:
 - Each entry shows the name of the `resource` record, the name of the booking and the state.
   The name comes from the `text` field called `name`, `title` or `code`, or else from the first `text` field; a resource with no `text` field, or one the viewer cannot read, shows `#` and its record number.
 - The calendar opens with only the bookings that still hold a place; click a state label above the calendar to show or hide that state.
+  When a state is final in the new rules but still open in earlier ones, only the bookings that hold a place are shown; turn the label off and on again to see the closed ones too.
+- A booking someone else has just made appears on a calendar that is already open.
+- Drag a booking to change its time; one the viewer may not edit (closed, outside `editable_in`, or someone else's when the role only writes its own records) cannot be dragged.
 - The resource picker shows the calendar of a single room or device; dragging over a time range then opens a new form with that resource filled in.
 - Viewers only see the bookings their roles can read: an `own` role sees only its own bookings, so to let people see which rooms are taken, give them another role with `read` on the booking entity.
 - The calendar loads the bookings of the range being viewed 200 per page, at most 5000.

@@ -27,6 +27,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Gợi ý ô tính và ô chép trên biểu mẫu ghi bằng nhãn trường và loại hồ sơ thay cho tên.
 - Lịch đặt chỗ ghi tên phòng hoặc thiết bị ở mỗi ô, có ô chọn để xem riêng một phòng, và gộp các lượt cùng giờ thành "+n" khi không đủ chỗ.
   Lịch mở ra ở 7 giờ và chỉ hiện lượt còn giữ chỗ; bấm nhãn trạng thái để xem cả lượt đã hoàn tất, bị từ chối, vắng mặt hay đã rút.
+  Lượt người khác vừa đặt tự hiện trên lịch đang mở, và lượt người xem không được sửa thì không kéo được.
 
 ### Sửa lỗi
 

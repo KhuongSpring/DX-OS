@@ -220,6 +220,8 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Trên điện thoại, tiêu đề cột của chế độ tuần không chồng lên nhau.
     Dừng backend rồi chuyển tuần: dòng "Không tải được lịch" ở lại trên màn đến khi tải lại được.
     Bỏ một trạng thái tự thêm khỏi mô hình khi còn lượt đang mở ở trạng thái đó: lượt vẫn hiện trên lịch với nhãn cũ.
+    Mở lịch rồi đặt một lượt bằng tài khoản khác: lượt mới tự hiện, kể cả khi đang kéo dở một lượt.
+    Khai `editable_in: requested` rồi xác nhận một lượt: người đặt không kéo được lượt đó, người quản lý vẫn kéo được.
 9. **Lịch sử và ghi đè:** chi tiết hồ sơ hiện `Nhãn: cũ → mới` của từng trường; sửa hồ sơ đã bị người khác đổi thì báo "Bản ghi vừa được người khác thay đổi".
 10. **Tài khoản của tôi:** mở Account Console của Keycloak ở tab mới, đã đăng nhập.
 11. **Lần chạy đầu trên máy sạch:** `admin` đăng nhập bằng mật khẩu tạm, bị buộc đổi mật khẩu, vào bảng điều khiển, áp dụng mẫu đầu tiên.
