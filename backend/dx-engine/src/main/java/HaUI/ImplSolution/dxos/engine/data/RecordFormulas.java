@@ -3,10 +3,10 @@
 package HaUI.ImplSolution.dxos.engine.data;
 
 import HaUI.ImplSolution.dxos.engine.apply.Sql;
+import HaUI.ImplSolution.dxos.engine.process.OpenRecords;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Field;
-import HaUI.ImplSolution.dxos.model.ProcessFamily.State;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -25,9 +25,11 @@ public class RecordFormulas {
   private static final int BATCH = 500;
 
   private final NamedParameterJdbcTemplate jdbc;
+  private final OpenRecords openRecords;
 
-  public RecordFormulas(NamedParameterJdbcTemplate jdbc) {
+  public RecordFormulas(NamedParameterJdbcTemplate jdbc, OpenRecords openRecords) {
     this.jdbc = jdbc;
+    this.openRecords = openRecords;
   }
 
   // The calculated fields of the entity, in the order they are declared.
@@ -62,7 +64,7 @@ public class RecordFormulas {
   // the number it was closed with. Returns the number of records that changed.
   public int recalculate(Model model, Entity entity) {
     String table = Sql.table(model, entity);
-    String openRows = openRows(model, entity, "", 0);
+    String open = openRecords.openRows(model, entity, "");
     for (Field field : entity.fields().values()) {
       if (field.rollup() != null) {
         addUp(model, entity, field, table);
@@ -82,7 +84,6 @@ public class RecordFormulas {
         fields.stream()
             .map(field -> Sql.ident(field.name()) + " IS NULL")
             .collect(Collectors.joining(" OR "));
-    String open = openRows;
     String select =
         "SELECT id, "
             + columns.stream().map(Sql::ident).collect(Collectors.joining(", "))
@@ -127,44 +128,6 @@ public class RecordFormulas {
     }
   }
 
-  // The condition on the records that are still open: all of them, those not in a final state, or
-  // for a record without a process those whose owner is open, up the owner_via chain.
-  private static String openRows(Model model, Entity entity, String alias, int depth) {
-    if (entity.process() == null) {
-      Entity owner =
-          entity.ownerVia() == null
-              ? null
-              : model.entities().get(entity.fields().get(entity.ownerVia()).to());
-      if (owner == null) {
-        return "TRUE";
-      }
-      String inner = openRows(model, owner, "o" + depth + ".", depth + 1);
-      if ("TRUE".equals(inner)) {
-        return "TRUE";
-      }
-      String via = alias + Sql.ident(entity.ownerVia());
-      return "("
-          + via
-          + " IS NULL OR "
-          + via
-          + " IN (SELECT o"
-          + depth
-          + ".id FROM "
-          + Sql.table(model, owner)
-          + " o"
-          + depth
-          + " WHERE "
-          + inner
-          + "))";
-    }
-    String closed =
-        entity.process().definition().states().stream()
-            .filter(State::terminal)
-            .map(state -> Sql.literal(state.name()))
-            .collect(Collectors.joining(", "));
-    return closed.isEmpty() ? "TRUE" : alias + "status NOT IN (" + closed + ")";
-  }
-
   // The rollup of every record that is open or has no number yet, in one statement.
   private void addUp(Model model, Entity entity, Field field, String table) {
     Model.Field.Rollup rollup = field.rollup();
@@ -188,7 +151,7 @@ public class RecordFormulas {
             + " = p.id) WHERE p."
             + column
             + " IS NULL OR "
-            + openRows(model, entity, "p.", 0),
+            + openRecords.openRows(model, entity, "p"),
         new MapSqlParameterSource());
   }
 

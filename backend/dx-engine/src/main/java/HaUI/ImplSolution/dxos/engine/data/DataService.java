@@ -1583,9 +1583,12 @@ public class DataService {
     return keycloak.findAccount(id).map(Account::name);
   }
 
-  // The name a person reads for a referenced record or an account; empty when there is none the
-  // caller may see.
+  // The name a person reads for a unit, a referenced record or an account; empty when there is none
+  // the caller may see.
   public Optional<String> shownName(Model model, Field field, Object value) {
+    if (field.type() == FieldType.UNIT) {
+      return Optional.of(registry.unitLabel(model, String.valueOf(value)));
+    }
     if (field.type() == FieldType.USER) {
       return accountName(String.valueOf(value));
     }
@@ -2068,6 +2071,32 @@ public class DataService {
     return limitsUnits(field, access(model, entity))
         ? field.options().stream().filter(user.groups()::contains).toList()
         : null;
+  }
+
+  // The options the model no longer offers that the closed records the caller reads still hold.
+  public List<Model.Unit> formerOptions(Model model, Entity entity, Field field) {
+    List<Model.Unit> former = registry.formerOptions(model, entity, field);
+    Access access = access(model, entity);
+    if (former.isEmpty() || !access.read()) {
+      return List.of();
+    }
+    if (reachesAll(access.reads())) {
+      return former;
+    }
+    MapSqlParameterSource values = new MapSqlParameterSource();
+    String column = ident(field.name());
+    Set<String> held =
+        new HashSet<>(
+            jdbc.queryForList(
+                "SELECT DISTINCT "
+                    + (field.multiple() ? "unnest(" + column + ")" : column)
+                    + " FROM "
+                    + table(model, entity)
+                    + " WHERE "
+                    + scope(model, entity, access.reads(), values),
+                values,
+                String.class));
+    return former.stream().filter(option -> held.contains(option.name())).toList();
   }
 
   // A caller who belongs to one unit of the field and leaves it out is put in that unit.
@@ -3186,20 +3215,19 @@ public class DataService {
               case "23514" -> "ck_";
               default -> null;
             };
-        if (prefix != null && constraint.startsWith(prefix + entity.name() + "_")) {
-          String field = constraint.substring((prefix + entity.name() + "_").length());
-          // A bound or pattern constraint adds a "$min", "$max" or "$re" to the name of its field.
-          int mark = field.indexOf('$');
-          if (mark >= 0) {
-            field = field.substring(0, mark);
-          }
+        DdlGenerator.Constrained on =
+            prefix == null || !constraint.startsWith(prefix)
+                ? null
+                : DdlGenerator.constrained(entity, constraint).orElse(null);
+        if (on != null) {
+          boolean empty = on.suffix().equals(DdlGenerator.REQUIRED);
           String message =
               switch (prefix) {
                 case "uq_" -> "already exists";
                 case "fk_" -> "refers to a record that does not exist";
-                default -> "has a value that is not allowed";
+                default -> empty ? "is required" : "has a value that is not allowed";
               };
-          return new ModelValidationException(field, message);
+          return new ModelValidationException(on.field(), message);
         }
       }
     }

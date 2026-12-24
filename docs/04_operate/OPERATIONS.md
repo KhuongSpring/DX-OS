@@ -316,7 +316,7 @@ Thử bằng tệp EICAR (chuỗi kiểm thử chuẩn của ngành diệt virus
 ### Đổi mô hình bằng dòng lệnh
 
 `dxos plan <tệp>` in kế hoạch của tệp mô hình mà không đổi gì; mã thoát 1 khi kế hoạch bị từ chối.
-Kế hoạch in bằng chữ tiếng Anh: mô hình và phiên bản, mức rủi ro, mỗi thay đổi một dòng, hồ sơ đang xử lý, tác động lên hành động, dòng vi phạm, lý do từ chối và lệnh `dxos apply` kèm `--accept` cần dùng.
+Kế hoạch in bằng chữ tiếng Anh: mô hình và phiên bản, mức rủi ro, mỗi thay đổi một dòng, hồ sơ đang xử lý, tác động lên hành động, dòng vi phạm, hồ sơ đã đóng được giữ nguyên, lý do từ chối và lệnh `dxos apply` kèm `--accept` cần dùng.
 `dxos plan --json <tệp>` in JSON đầy đủ, gồm cả các câu lệnh SQL; không có `jq` thì lệnh luôn in JSON.
 Thay đổi hành động của quy trình hiện từng hành động và từng thuộc tính đổi (nhãn, vai, người thực hiện `by_field` và `approvals`, `needs_note`, điều kiện kiểm, `require` thêm hoặc bỏ).
 Hành động nhận thêm `require`:
@@ -331,6 +331,7 @@ Khi áp dụng thành công, lệnh in tên mô hình, phiên bản và các bư
 Kế hoạch có mức cao hơn `--accept` (mặc định `SAFE`) thì bị từ chối với mã thoát 1 và không đổi gì; lệnh không bao giờ tự nâng mức.
 Tệp giống mô hình đang chạy và không có gì lệch thì in "Nothing to apply" và thoát với mã 0.
 Tệp giống nhưng bảng hoặc Keycloak đã lệch khỏi tệp thì kế hoạch ghi `repair`; `dxos apply` sửa phần lệch, và cần `--accept MIGRATION` khi kế hoạch ở mức đó.
+Còn hồ sơ chưa đóng vi phạm ràng buộc phải dựng lại thì kế hoạch bị từ chối và nêu số dòng; sửa các dòng đó rồi áp dụng lại.
 Việc kiểm lệch chỉ chạy khi xem kế hoạch hoặc áp dụng, không chạy lúc backend khởi động.
 
 | Thừa do sửa tay | Cách xử lý |

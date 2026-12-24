@@ -75,7 +75,7 @@ Test cần Docker (PostgreSQL thật bằng Testcontainers, áp dụng migration
 | `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử, điều kiện trên tổng của hồ sơ ghi kèm dòng |
 | `ModelRegistryIntegrationTest` | Kho mô hình đọc phiên bản mới nhất, loại mô hình hỏng kèm lý do, giữ mô hình đang áp dụng |
 | `WorkflowIntegrationTest` | Hồ sơ đi qua quy trình trên Flowable thật: ai làm được hành động nào ở trạng thái nào, quyền theo dòng và đơn vị, phân công, hạn xử lý (kể cả hạn theo trường lựa chọn và trường ngày giờ), nhắc sắp đến hạn và quá hạn, tự đóng |
-| `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đang mở, trường mà chỉ luật của hồ sơ đã đóng dùng, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động; công cụ lược đồ và Keycloak là bản thế |
+| `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đã đóng được giữ nguyên khi có luật mới, hồ sơ đang mở, trường mà chỉ luật của hồ sơ đã đóng dùng, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động; công cụ lược đồ và Keycloak là bản thế |
 | `ProjectAdministrationTest` | Quản trị viên nền tảng, quản trị viên dự án và người ngoài làm được gì với dự án, tài khoản và ứng dụng ngoài |
 | `DeliveryIntegrationTest` | Hàng đợi gửi đi đúng thứ tự và thử lại, tệp đích webhook, kiểm tra trước khi chuyển trạng thái, khóa chống gửi trùng |
 | `MonitorIntegrationTest` (`dx-monitor`) | Dòng log của gateway thành số liệu của màn giám sát, khóa nhận log, gộp khi một địa chỉ gửi dồn, xóa dữ liệu cũ |
@@ -296,6 +296,14 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     - Thêm `require` vào một hành động: kế hoạch vẫn `SAFE`, `CHANGE_ACTIONS` nêu hành động và trường, dải cảnh báo nêu số hồ sơ ở trạng thái nguồn còn thiếu trường; hồ sơ đã đủ trường hoặc đã đóng không được đếm, bỏ `require` thì không có dải cảnh báo.
     - Đổi `booking`, hoặc bỏ quy trình khi còn hồ sơ mở, bị từ chối với lý do.
     - Bỏ một trường mà luật cũ của hồ sơ đang mở còn dùng bị từ chối, kèm số hồ sơ.
+    - Thêm luật mà hồ sơ đã duyệt không hợp (bỏ một lựa chọn, thêm `max`, `required`, `required_when` trên trường tệp): còn một hồ sơ đang mở vi phạm thì kế hoạch bị từ chối và chỉ đếm hồ sơ đó; sửa xong thì áp dụng được, dải thông tin nêu số hồ sơ đã đóng được giữ nguyên.
+      Sau khi áp dụng, hồ sơ đã duyệt vẫn mở xem được với giá trị cũ, hồ sơ mới bị chặn theo luật mới, và áp dụng lại cùng tệp báo không đổi gì.
+    - Bỏ một đơn vị và một lựa chọn chỉ còn hồ sơ đã duyệt dùng: danh sách, trang hồ sơ, tệp CSV, Thống kê và mẫu in vẫn ghi nhãn cũ; ô lọc có mục "(đã bỏ)" và lọc ra đúng hồ sơ đó; biểu mẫu tạo không còn mục đó.
+      Người không đọc được hồ sơ nào đang giữ mục đó thì ô lọc của họ không có mục "(đã bỏ)".
+      Một trường lựa chọn có mục trùng mã với đơn vị vẫn hiện đúng chữ của nó, không hiện nhãn đơn vị.
+    - Xóa tay một ràng buộc rồi ghi vào bảng một dòng chưa đóng vi phạm: xem kế hoạch bằng đúng tệp đang chạy thì bị từ chối kèm số dòng; sửa dòng đó thì kế hoạch là `repair` và áp dụng dựng lại ràng buộc đủ.
+    - Bỏ `owner_via` khi hồ sơ đã đóng còn giữ dòng không hợp một luật: kế hoạch bị từ chối và nêu số dòng.
+    - Thêm `process` vào một loại hồ sơ chưa có dòng nào thì áp dụng được; khi đã có dòng thì kế hoạch bị từ chối.
     - Khởi động lại backend: hồ sơ cũ vẫn chạy nốt theo luật lúc nộp.
 25. **Áp dụng dừng dở:** dừng Keycloak (`docker compose stop keycloak`), áp dụng một thay đổi rồi bật lại thì thẻ mô hình hiện "Đang dừng dở" kèm Tiếp tục áp dụng và Hủy bỏ; Tiếp tục thì phiên bản tăng, Hủy bỏ hỏi xác nhận rồi về phiên bản đang chạy.
     Với lần áp dụng đầu dừng dở (`ENGINE_FAULT_APPLY_STEP=ENSURE_CLIENT`) thẻ hiện "Chưa có phiên bản" và Hủy bỏ làm thẻ biến mất.
@@ -401,7 +409,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - Hồ sơ `amount` 500, `kind` Phần mềm: hành động bị 409 `CONDITION_NOT_MET`, và `note` để trống được chấp nhận.
     - Hồ sơ `amount` 50, `kind` book: hành động bị 409.
     - Điều kiện cũ một phép (`kind == Phần mềm`, không nháy) vẫn đọc được; `when: "amount > 1 and"` và ngoặc không đóng bị `dxos lint` từ chối kèm dòng, cột và chỗ sai; chín phép so sánh hoặc ngoặc lồng bốn cấp bị từ chối.
-    - Áp dụng `required_when` nối nhiều phép vào loại hồ sơ đã có hồ sơ vi phạm thì kế hoạch bị từ chối và nêu số dòng vi phạm, đếm đúng theo điều kiện nối.
+    - Áp dụng `required_when` nối nhiều phép vào loại hồ sơ còn hồ sơ chưa đóng vi phạm thì kế hoạch bị từ chối và nêu số dòng vi phạm, đếm đúng theo điều kiện nối.
     - `GET /api/v1/meta/models/<tên>/entities/<loại hồ sơ>` và `x-dxos-required-when` của OpenAPI trả điều kiện nối dạng `{op: "and", conditions: [...]}`, điều kiện một phép vẫn `{field, op, value}`.
     - Ở web: nút hành động của hồ sơ không đạt điều kiện bị mờ kèm gợi ý "Chỉ thực hiện khi ... và (... hoặc ...)", ô `note` báo đỏ đúng lúc, và trình soạn hiện điều kiện nối ở bảng hành động.
 52. **`dxos connect`** (stack có `dxos-cli`, đã áp dụng `examples/order_approval/dxos.yaml`, `PUBLIC_HOST` còn `localhost`):
@@ -463,7 +471,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - Form tạo `signup` có ô chọn nhiều hồ sơ cho `friends`, danh sách hiện các chip tên, xuất CSV ghi tên cách nhau bằng dấu chấm phẩy.
     - Trình soạn mô hình: mục Thông tin chung của loại hồ sơ có "Không trùng khi ghép nhiều trường" thêm và xóa khóa; trường `reference` có ô "Chọn nhiều hồ sơ"; trường `datetime` và `user` có ô điền sẵn; trường `date` nhận `today`.
     - Mô hình đã có hai `signup` cùng `course` và người, thêm `unique: [[course, person]]` rồi xem kế hoạch: mức `MIGRATION`, nêu `UNIQUE_KEY` với số dòng, áp dụng bị từ chối cho đến khi sửa dữ liệu.
-    - Thêm trường `date` bắt buộc có `default: today` vào bảng đã có dòng: kế hoạch nêu `NEW_REQUIRED` với số dòng.
+    - Thêm trường `date` bắt buộc có `default: today` khi còn hồ sơ chưa đóng: kế hoạch nêu `NEW_REQUIRED` với số dòng.
     - Hai khóa mà tên trường nối vào nhau, như `[a_b, c]` và `[a, b_c]` cùng một loại hồ sơ, cùng áp dụng được; một trường `a_b_c` có `unique: true` đi cùng cũng được.
     - Loại hồ sơ và trường `reference` nhiều hồ sơ đều dài 40 ký tự vẫn áp dụng được.
     - Loại hồ sơ con (`owner_via`) có trường `reference` nhiều hồ sơ nhưng không có trường `text`: tạo, sửa và xóa dòng đều không lỗi.

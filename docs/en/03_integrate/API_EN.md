@@ -49,6 +49,8 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 
 **The plan (`plan`)**
 
+- `violations` are the rows that break a rule of the model and make the plan refused; `closedRows`, in the same form, are closed records that do not meet one, keep their values and stop nothing.
+- A refused plan has no `statements`.
 - It has `impacts`: for each new action that requires an added field with `require`, the number of records in the source status that still lack that field.
 - `CHANGE_ACTIONS` names the action that changed.
 
@@ -148,6 +150,8 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 - With `modelVersion` and the `aiTasks` of an entity when declared.
 - A held model shows with `held`, `modelVersion=null` and no entities.
 - Each field also has `multiple`, `min`, `max`, `pattern`, `requiredWhen` and `validWhen` (`{field, op, value}`, with `value` as `{field}` when it compares with another field; a condition joined by `and` or `or` is `{op, conditions}`), `formula`, `rollup` and `copy` (the declared text) when the model file declares them; a field with `formula`, `rollup` or `copy` is read-only.
+- Each field has `formerOptions` (`{name, label}`): the choices or units the model has dropped but closed records still hold, to show their labels and to filter by; no write takes one.
+  The list counts only the records the caller can read.
 - Each entity has `ui` (`icon`, `menu`, `list`, `form`, `hints`) when declared.
 - Each entity has `uniques`: the keys of several fields whose values together occur once, each key an array of field names; empty when none is declared.
 - Each entity with a workflow returns `processVersion`, the current version of the rules for new records, with its rules in `process`.
@@ -225,7 +229,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 - It returns `measuredAt`, `sampleSize` and `metrics`:
   - `completeness`: for each field the number of records that have a value (`filled`), `missing` and `rate`; an empty string and an empty list count as missing, and `rate` is `null` when `sampleSize` is 0.
   - `requiredWhen`: for each field that declares `required_when`, the number of records that satisfy the condition (`applicable`) and the number of those where it is still empty (`missing`).
-  - `constraints`: for each field with choices, `min`, `max` or `pattern`, the number of stored values that violate it (`violating`).
+  - `constraints`: for each field with choices, `min`, `max` or `pattern`, the number of stored values that violate it (`violating`), including records closed before the rule existed.
   - `freshness`: the oldest and the newest change time, and the number of records unchanged for more than `staleDays` days, not counting records in a final status.
 - A role that does not touch the entity and is not ADMIN gets 403.
 - The query is cut after 10 seconds.

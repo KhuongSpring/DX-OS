@@ -142,7 +142,8 @@ final class ProcessVersions {
     return new RecordRules(stored, then.process().withAtOnceFrom(entity.process()));
   }
 
-  private synchronized Model stored(String name, int version) {
+  // The model as it was in the version; null when that version is gone or cannot be read.
+  synchronized Model stored(String name, int version) {
     String key = name + "#" + version;
     Model model = older.get(key);
     if (model == null) {

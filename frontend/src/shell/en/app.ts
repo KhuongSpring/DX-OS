@@ -145,6 +145,7 @@ export const app: Record<string, string> = {
   "Hồ sơ": "Record",
   "Trạng thái": "Status",
   "Tìm theo chữ": "Search by words",
+  "{label} (đã bỏ)": "{label} (removed)",
   // Statistics
   "Chưa có hồ sơ nào.": "No records yet.",
   "Không đọc được số liệu": "Could not read the figures",

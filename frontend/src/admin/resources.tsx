@@ -72,7 +72,7 @@ import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { useModelColumns } from "./listColumns";
 import { PersonField, PersonInput, PersonName } from "./people";
 import { StatusChip } from "./StatusChip";
-import { hasDeadline, isCalculated, isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
+import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -85,16 +85,14 @@ interface Catalog {
 }
 
 // The value of a field on a phone list card, formatted as the detail page shows it.
-function mobileFieldValue(type: FieldMeta["type"], value: unknown, units: Catalog["units"]): string {
-  switch (type) {
+function mobileFieldValue(field: FieldMeta, value: unknown, units: Catalog["units"]): string {
+  switch (field.type) {
     case "number":
       return formatNumber(value);
     case "date":
       return formatDate(value);
-    case "unit":
-      return units[String(value)] ?? String(value);
     default:
-      return String(value);
+      return optionLabel(field, value, units);
   }
 }
 
@@ -155,7 +153,7 @@ function outputField(field: FieldMeta, catalog: Catalog) {
         label={field.label}
         render={(record: Record<string, unknown>) => {
           const values = record[field.name];
-          return Array.isArray(values) && values.length > 0 ? (values as string[]).map((value) => catalog.units[value] ?? value).join(", ") : "—";
+          return Array.isArray(values) && values.length > 0 ? values.map((value) => optionLabel(field, value, catalog.units)).join(", ") : "—";
         }}
       />
     );
@@ -462,7 +460,7 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
     case "choice":
     case "unit": {
       const given = field.writableUnits ?? field.options;
-      const choices = given.map((option) => ({ id: option, name: catalog.units[option] ?? option }));
+      const choices = given.map((option) => ({ id: option, name: optionLabel(field, option, catalog.units) }));
       return field.multiple ? (
         <SelectArrayInput key={field.name} source={field.name} label={mark(field.label)} choices={choices} validate={validate} helperText={helperText} />
       ) : (
@@ -670,7 +668,7 @@ const FORM_PAGE = { width: "100%", maxWidth: 760, mx: "auto", pt: 1 };
 export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const catalog: Catalog = {
     model: model.name,
-    units: Object.fromEntries(model.units.map((unit) => [unit.name, unit.label])),
+    units: unitLabels(model),
     entities: Object.fromEntries(model.entities.map((e) => [e.name, e])),
   };
   // Words typed here match, ignoring case and diacritics, any text, code or single-choice field.
@@ -686,12 +684,15 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
             source="status"
             alwaysOn
             label={t("Trạng thái")}
-            choices={(entity.process?.states ?? []).map((state) => ({ id: state.name, name: t(state.label) }))}
+            choices={allStates(entity).map((state) => ({ id: state.name, name: t(state.label) }))}
           />,
         ]
       : []),
     ...entity.fields.flatMap((field) => {
-      const choices = field.options.map((option) => ({ id: option, name: catalog.units[option] ?? option }));
+      const choices = [
+        ...field.options.map((option) => ({ id: option, name: optionLabel(field, option, catalog.units) })),
+        ...(field.formerOptions ?? []).map((option) => ({ id: option.name, name: t("{label} (đã bỏ)", { label: option.label }) })),
+      ];
       if (field.type === "boolean") {
         return [
           <SelectInput
@@ -820,7 +821,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
                 .slice(0, 2)
                 .map((field) => (
                   <Box component="span" key={field.name} sx={{ fontSize: 13 }}>
-                    {field.label}: {mobileFieldValue(field.type, record[field.name], catalog.units)}
+                    {field.label}: {mobileFieldValue(field, record[field.name], catalog.units)}
                   </Box>
                 ))}
               {shown?.includes("created_by") && (

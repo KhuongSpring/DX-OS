@@ -21,6 +21,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class OpenRecords {
 
+  // The column that holds a field, which an apply may be renaming; null when it is gone.
+  public interface Columns {
+    String of(Entity entity, String field);
+  }
+
   private final JdbcTemplate jdbc;
   private final ModelRegistry registry;
 
@@ -80,6 +85,52 @@ public class OpenRecords {
       }
     }
     return parts.isEmpty() ? "FALSE" : "(" + String.join(" OR ", parts) + ")";
+  }
+
+  // The SQL condition of the rows that can still change: those still moving through their process
+  // or, for an entity without one, those whose nearest owner with a process is open. "TRUE" when
+  // nothing closes the rows. The process rules are those of the running model, also while a new one
+  // is being applied, as they are the rules the rows carry.
+  public String openRows(Model model, Entity entity, String alias) {
+    return openRows(model, entity, alias, (owned, field) -> field);
+  }
+
+  public String openRows(Model model, Entity entity, String alias, Columns columns) {
+    return openRows(model, entity, alias, columns, 0);
+  }
+
+  private String openRows(Model model, Entity entity, String alias, Columns columns, int depth) {
+    if (entity.process() != null) {
+      Model running = registry.find(model.name()).orElse(model);
+      Entity known = running.entities().get(entity.name());
+      return known == null || known.process() == null
+          ? condition(model, entity, alias)
+          : condition(running, known, alias);
+    }
+    String column = entity.ownerVia() == null ? null : columns.of(entity, entity.ownerVia());
+    if (column == null) {
+      return "TRUE";
+    }
+    Entity owner = model.entities().get(entity.fields().get(entity.ownerVia()).to());
+    String table = "o" + depth;
+    String open = openRows(model, owner, table, columns, depth + 1);
+    if ("TRUE".equals(open)) {
+      return open;
+    }
+    String via = (alias == null || alias.isEmpty() ? "" : alias + ".") + Sql.ident(column);
+    return "("
+        + via
+        + " IS NULL OR "
+        + via
+        + " IN (SELECT "
+        + table
+        + ".id FROM "
+        + Sql.table(model, owner)
+        + " "
+        + table
+        + " WHERE "
+        + open
+        + "))";
   }
 
   // The statuses that rows of the entity hold, which the status constraint has to accept.
