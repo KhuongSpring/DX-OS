@@ -1709,7 +1709,7 @@ public class DataService {
   }
 
   // The condition of the records waiting for the caller; null when nothing can wait. Each version
-  // of the rules that rows carry says in which states its records wait.
+  // of the rules that open records run says in which states its records wait.
   private String waitingCondition(Model model, Entity entity, MapSqlParameterSource values) {
     Access access = access(model, entity);
     if (entity.process() == null || !access.read()) {
@@ -1718,7 +1718,7 @@ public class DataService {
     values.addValue("me", user.currentUserId());
     String reach = scope(model, entity, access.reads(), values);
     List<String> versions = new ArrayList<>();
-    for (int version : registry.versionsOf(model, entity)) {
+    for (int version : registry.openVersionsOf(model, entity)) {
       String waiting = waitingUnder(model, ruled(model, entity, version), reach, values, version);
       if (waiting != null) {
         versions.add("(process_version = " + version + " AND " + waiting + ")");

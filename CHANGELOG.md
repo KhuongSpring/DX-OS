@@ -49,6 +49,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Trình soạn mô hình không còn biến khối bảng dòng của mẫu in thành ô văn bản rỗng, và đổi tên trường hay loại hồ sơ thì khối đổi theo.
 - In hồ sơ có chuỗi rất dài không dấu cách không còn mất hàng phút.
 - Áp dụng, ngừng dùng hay gỡ mô hình trên bảng điều khiển cập nhật menu và màn hình ngay, không cần tải lại trang.
+- Bỏ một trường mà chỉ luật cũ của các hồ sơ đã đóng dùng không còn làm lỗi Hộp việc và lượt tự đóng.
+- Hồ sơ đến hạn tự đóng vẫn đóng được khi một thao tác hoàn tất bị bỏ qua vì hồ sơ thiếu người dùng hoặc nhóm.
+- Lịch sử hồ sơ ghi bằng chữ các dòng sắp đến hạn và các dòng của dịch vụ kiểm tra (`check`), kèm lý do dịch vụ từ chối; dòng tự động ghi người thực hiện là "Hệ thống".
+- Mục Khôi phục của `OPERATIONS.md` nêu cách nạp bản sao lưu trên máy đã có dữ liệu cũ và đủ bốn dòng lỗi vô hại khi nạp Postgres.
 
 ### Bảo mật
 

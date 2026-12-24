@@ -267,6 +267,7 @@ class DataServiceIntegrationTest {
                 new RecordRules(
                     call.getArgument(0), ((Model.Entity) call.getArgument(1)).process()));
     when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
     DataSourceTransactionManager transactions = new DataSourceTransactionManager(source);
     chain = new HistoryChain(jdbc, transactions);
     EventLog events =

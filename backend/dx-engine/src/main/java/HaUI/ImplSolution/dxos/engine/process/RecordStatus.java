@@ -90,7 +90,7 @@ public class RecordStatus {
     args.add(id);
     jdbc.update(sql.toString(), args.toArray());
     if (terminal) {
-      publishCompletions(model, entity, id, status, rules);
+      publishCompletions(model, entity, id, status, rules, actor);
     }
   }
 
@@ -166,7 +166,7 @@ public class RecordStatus {
   // The actions a model asks for in a final state go to the outbox in this transaction, so they
   // are sent once the decision has committed and never when it rolls back.
   private void publishCompletions(
-      Model model, Entity entity, long id, String status, RecordRules rules) {
+      Model model, Entity entity, long id, String status, RecordRules rules, String actor) {
     List<Completion> completions = rules.process().after().getOrDefault(status, List.of());
     if (completions.isEmpty()) {
       return;
@@ -193,15 +193,12 @@ public class RecordStatus {
             id,
             status,
             missing);
-        events.record(
-            model,
-            entity,
-            id,
-            "completion_skipped",
-            status,
-            status,
-            null,
-            completion.operation() + " skipped: the record has no " + missing);
+        String reason = completion.operation() + " skipped: the record has no " + missing;
+        if (AutoCloseSweep.SYSTEM.equals(actor)) {
+          events.recordBySystem(model, entity, id, "completion_skipped", status, reason);
+        } else {
+          events.record(model, entity, id, "completion_skipped", status, status, null, reason);
+        }
         continue;
       }
       Map<String, Object> payload = new LinkedHashMap<>();

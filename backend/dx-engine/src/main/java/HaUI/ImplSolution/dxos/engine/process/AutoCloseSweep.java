@@ -34,7 +34,7 @@ public class AutoCloseSweep {
 
   private static final Logger log = LoggerFactory.getLogger(AutoCloseSweep.class);
   private static final int BATCH = 100;
-  private static final String SYSTEM = "system";
+  static final String SYSTEM = "system";
 
   private final JdbcTemplate jdbc;
   private final ModelRegistry registry;
@@ -73,7 +73,7 @@ public class AutoCloseSweep {
       }
       for (Entity entity : model.entities().values()) {
         if (entity.process() != null && entity.process().autoClose() != null) {
-          for (int version : registry.versionsOf(model, entity)) {
+          for (int version : registry.openVersionsOf(model, entity)) {
             Entity ruled = entity.withProcess(registry.rulesOf(model, entity, version).process());
             if (ruled.process().autoClose() != null) {
               close(model, ruled, version);

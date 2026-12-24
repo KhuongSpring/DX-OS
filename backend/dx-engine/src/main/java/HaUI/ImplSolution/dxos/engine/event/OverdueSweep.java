@@ -7,6 +7,7 @@ import HaUI.ImplSolution.dxos.engine.apply.Sql;
 import HaUI.ImplSolution.dxos.engine.data.HistoryChain;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.model.Model;
+import HaUI.ImplSolution.dxos.model.Model.Due;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Process;
 import java.time.Duration;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -84,7 +86,7 @@ public class OverdueSweep {
     if (entity.process().timed()) {
       return entity;
     }
-    return registry.versionsOf(model, entity).stream()
+    return registry.openVersionsOf(model, entity).stream()
         .sorted(Comparator.reverseOrder())
         .map(version -> entity.withProcess(registry.rulesOf(model, entity, version).process()))
         .filter(ruled -> ruled.process().timed())
@@ -125,49 +127,69 @@ public class OverdueSweep {
   }
 
   // The condition that leaves out the records given no more than the warning window, which would be
-  // announced as due soon at once. Each record follows the rules of the version it carries; null
-  // when none of them warns. The names in the text are checked identifiers.
+  // announced as due soon at once. The time given is the one the rules of the record declare,
+  // whatever a calendar or a pause of the model adds to it; a deadline read from a field has none,
+  // so it is measured from the moment the record entered its state. Null when no record is warned.
   private String warned(Model model, Entity entity) {
     if (dueSoonBefore.isZero()) {
       return null;
     }
     Entity latest = model.entities().get(entity.name());
-    List<String> never = new ArrayList<>();
-    List<String> measured = new ArrayList<>();
-    boolean any = false;
-    for (int version : registry.versionsOf(model, latest)) {
+    List<String> versions = new ArrayList<>();
+    for (int version : registry.openVersionsOf(model, latest)) {
       Process process = registry.rulesOf(model, latest, version).process();
-      if (process.due().by() != null || !process.due().at().isEmpty()) {
-        measured.add(Integer.toString(version));
-        any = true;
-      } else if (process.deadline() != null && process.deadline().compareTo(dueSoonBefore) > 0) {
-        any = true;
-      } else {
-        never.add(Integer.toString(version));
+      String given = givenLonger(model, latest, process.due(), declaredLonger(process));
+      if (!"FALSE".equals(given)) {
+        versions.add("(t.process_version = " + version + " AND " + given + ")");
       }
     }
-    if (!any) {
-      return null;
+    return versions.isEmpty() ? null : " AND (" + String.join(" OR ", versions) + ")";
+  }
+
+  private String givenLonger(Model model, Entity entity, Due due, String declared) {
+    if (due.at().isEmpty()) {
+      return declared;
     }
-    StringBuilder sql = new StringBuilder();
-    if (!never.isEmpty()) {
-      sql.append(" AND t.process_version NOT IN (").append(String.join(", ", never)).append(')');
+    StringBuilder sql = new StringBuilder("CASE");
+    due.at()
+        .forEach(
+            (state, field) ->
+                sql.append(" WHEN t.status = ")
+                    .append(Sql.literal(state))
+                    .append(" AND t.")
+                    .append(Sql.ident(field))
+                    .append(" IS NOT NULL THEN t.handle_by - COALESCE((SELECT max(h.at) FROM ")
+                    .append("engine.record_event h WHERE h.model = ")
+                    .append(Sql.literal(model.name()))
+                    .append(" AND h.entity = ")
+                    .append(Sql.literal(entity.name()))
+                    .append(" AND h.record_id = t.id AND h.to_status = t.status ")
+                    .append("AND h.from_status IS DISTINCT FROM h.to_status), t.created_at) ")
+                    .append("> make_interval(secs => ")
+                    .append(dueSoonBefore.toSeconds())
+                    .append(")"));
+    return sql.append(" ELSE ").append(declared).append(" END").toString();
+  }
+
+  // TRUE, FALSE or a comparison of the choice field that sets the deadline.
+  private String declaredLonger(Process process) {
+    boolean otherwise = longer(process.deadline());
+    String others =
+        process.due().values().entrySet().stream()
+            .filter(value -> longer(value.getValue().length()) != otherwise)
+            .map(value -> Sql.literal(value.getKey()))
+            .collect(Collectors.joining(", "));
+    if (others.isEmpty()) {
+      return otherwise ? "TRUE" : "FALSE";
     }
-    if (!measured.isEmpty()) {
-      sql.append(" AND (t.process_version NOT IN (")
-          .append(String.join(", ", measured))
-          .append(") OR t.handle_by - COALESCE((SELECT max(h.at) FROM engine.record_event h ")
-          .append("WHERE h.model = '")
-          .append(model.name())
-          .append("' AND h.entity = '")
-          .append(entity.name())
-          .append("' AND h.record_id = t.id AND h.to_status = t.status ")
-          .append("AND h.from_status IS DISTINCT FROM h.to_status), t.created_at) ")
-          .append("> make_interval(secs => ")
-          .append(dueSoonBefore.toSeconds())
-          .append("))");
-    }
-    return sql.toString();
+    String field = "t." + Sql.ident(process.due().by());
+    return otherwise
+        ? "(" + field + " IS NULL OR " + field + " NOT IN (" + others + "))"
+        : field + " IN (" + others + ")";
+  }
+
+  private boolean longer(Duration given) {
+    return given != null && given.compareTo(dueSoonBefore) > 0;
   }
 
   // Writes the "overdue" line of a record whose deadline has passed and that has none for this

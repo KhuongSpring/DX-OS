@@ -34,6 +34,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -634,6 +635,30 @@ class ApplyIntegrationTest {
         java.time.Duration.ofHours(72), registry.rulesOf(model, order, 3).process().deadline());
     assertEquals(
         java.time.Duration.ofHours(48), registry.rulesOf(model, order, 1).process().deadline());
+  }
+
+  // Once no open record runs the rules that name a field, the field can go, and nothing that looks
+  // for open records reads those rules again.
+  @Test
+  void theRulesOfClosedRecordsAreNotAskedForOpenOnes() {
+    String promised =
+        FIRST
+            .replace(
+                "label: Ghi chú}", "label: Ghi chú}\n      fix_by: {type: datetime, label: Hẹn}")
+            .replace("deadline: 48h", "deadline: 48h, due_at: {submitted: fix_by}");
+    service.apply(promised, ADMIN, null, null);
+    order("x");
+    jdbc.update("UPDATE m_stock.\"order\" SET status = 'approved'");
+    service.apply(FIRST, ADMIN, 1, ModelDiff.Level.LOSS);
+    jdbc.execute("ALTER TABLE m_stock.\"order\" DROP COLUMN fix_by");
+    order("y");
+
+    Model model = registry.require("stock");
+    Model.Entity order = model.entities().get("order");
+    assertEquals(Set.of(1, 2), registry.versionsOf(model, order));
+    assertEquals(Set.of(2), registry.openVersionsOf(model, order));
+    service.retire("stock", ADMIN);
+    assertEquals("reopened", service.reopen("stock", ADMIN).status());
   }
 
   @Test
