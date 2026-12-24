@@ -52,7 +52,7 @@ Test chậm gắn `@Tag("slow")`, bỏ qua bằng `-DexcludedGroups=slow`.
 
 ### Test của backend
 
-`./mvnw verify` chạy 599 test, khoảng một đến hai phút ở máy dev.
+`./mvnw verify` chạy 601 test, khoảng một đến hai phút ở máy dev.
 Test không cần Docker:
 
 | Nhóm | Kiểm gì |
@@ -75,7 +75,7 @@ Test cần Docker (PostgreSQL thật bằng Testcontainers, áp dụng migration
 | `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử, điều kiện trên tổng của hồ sơ ghi kèm dòng |
 | `ModelRegistryIntegrationTest` | Kho mô hình đọc phiên bản mới nhất, loại mô hình hỏng kèm lý do, giữ mô hình đang áp dụng |
 | `WorkflowIntegrationTest` | Hồ sơ đi qua quy trình trên Flowable thật: ai làm được hành động nào ở trạng thái nào, quyền theo dòng và đơn vị, phân công, hạn xử lý (kể cả hạn theo trường lựa chọn và trường ngày giờ), nhắc sắp đến hạn và quá hạn, tự đóng |
-| `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đã đóng được giữ nguyên khi có luật mới, hồ sơ đang mở, trường mà chỉ luật của hồ sơ đã đóng dùng, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động; công cụ lược đồ và Keycloak là bản thế |
+| `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đã đóng được giữ nguyên khi có luật mới, hồ sơ đang mở, trường mà chỉ luật của hồ sơ đã đóng dùng, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động, danh sách mô hình kèm tóm tắt của từng mô hình; công cụ lược đồ và Keycloak là bản thế |
 | `ProjectAdministrationTest` | Quản trị viên nền tảng, quản trị viên dự án và người ngoài làm được gì với dự án, tài khoản và ứng dụng ngoài |
 | `DeliveryIntegrationTest` | Hàng đợi gửi đi đúng thứ tự và thử lại, tệp đích webhook, kiểm tra trước khi chuyển trạng thái, khóa chống gửi trùng |
 | `MonitorIntegrationTest` (`dx-monitor`) | Dòng log của gateway thành số liệu của màn giám sát, khóa nhận log, gộp khi một địa chỉ gửi dồn, xóa dữ liệu cũ |
@@ -90,12 +90,12 @@ Lệnh `python3 .github/scripts/check_coverage.py backend` (chạy ở thư mụ
 
 | Phần | Dòng | Nhánh |
 |---|---|---|
-| `dx-model` | 75,2% | 63,4% |
-| `dx-engine` | 64,5% | 58,7% |
+| `dx-model` | 72,4% | 59,8% |
+| `dx-engine` | 70,6% | 63,2% |
 | `dx-core` | 52,1% | 46,1% |
 | `dx-monitor` | 63,2% | 47,5% |
-| Toàn backend | 64,8% | 58,6% |
-| Mã web | 26,5% | 19,8% |
+| Toàn backend | 68,8% | 60,6% |
+| Mã web | 29,3% | 22,4% |
 
 Số đo của backend không gồm các script `e2e/api/check_*.py` và kịch bản trình duyệt.
 
@@ -264,6 +264,9 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
 
 21. **Soạn và áp dụng** (trang Mô hình, nút Tự viết hoặc Sửa mô hình): sơ đồ quy trình vẽ lại sau 5 giây không gõ theo `deadline`, `auto_close` và `after`; tệp sai báo lỗi kèm dòng và cột và giữ sơ đồ đúng gần nhất; sơ đồ mở to thành hộp thoại.
     Vai `ADMIN` khai báo trong tệp báo lỗi tiếng Việt kèm dòng và cột và không có nút Áp dụng; vai trùng tên với mô hình khác thì áp dụng được.
+    Thẻ ở trang Mô hình ghi các loại hồ sơ theo thứ tự trong tệp, số vai và số đơn vị; rê chuột vào một loại hồ sơ hiện họ quy trình, "Tự khai báo" khi tệp tự khai quy trình, "Không có quy trình" khi không khai.
+    Đổi nhãn một loại hồ sơ rồi áp dụng: thẻ và ô tìm nhận nhãn mới mà không tải lại trang.
+    Mở trang Mô hình thì tab Network của trình duyệt có đúng một lần `GET /api/v1/models` và không đọc tệp của mô hình nào; bấm Sửa mô hình mới đọc tệp của mô hình đó.
 22. **Chế độ Điền form:** cây bên trái gồm Thông tin chung, Vai trò, Đơn vị và từng loại hồ sơ với Thông tin chung, Trường dữ liệu, Quyền truy cập, Quy trình (Tổng quan, Trạng thái, Hành động, Thời hạn, Tự động hóa), Giao diện, Mẫu in và Trợ lý nghiệp vụ; đường dẫn phía trên nêu chỗ đang sửa.
     Trang Giao diện sửa biểu tượng, nhóm và thứ tự menu, cột và cách sắp xếp của danh sách, nhóm trường trên form và gợi ý của trường; ô chọn trường của một nhóm chỉ còn trường chưa nằm trong nhóm khác, và nhóm chưa có trường thì báo đỏ.
     Trang Mẫu in sửa tên mẫu, nhãn, tên tệp, tiêu đề, trạng thái được in và các khối nội dung, đổi thứ tự được; dòng ký nhận tối đa bốn tiêu đề, và thêm mẫu thứ 11 bị chặn.
@@ -306,9 +309,10 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     - Thêm `process` vào một loại hồ sơ chưa có dòng nào thì áp dụng được; khi đã có dòng thì kế hoạch bị từ chối.
     - Khởi động lại backend: hồ sơ cũ vẫn chạy nốt theo luật lúc nộp.
 25. **Áp dụng dừng dở:** dừng Keycloak (`docker compose stop keycloak`), áp dụng một thay đổi rồi bật lại thì thẻ mô hình hiện "Đang dừng dở" kèm Tiếp tục áp dụng và Hủy bỏ; Tiếp tục thì phiên bản tăng, Hủy bỏ hỏi xác nhận rồi về phiên bản đang chạy.
-    Với lần áp dụng đầu dừng dở (`ENGINE_FAULT_APPLY_STEP=ENSURE_CLIENT`) thẻ hiện "Chưa có phiên bản" và Hủy bỏ làm thẻ biến mất.
+    Khi còn dừng dở, thẻ ghi các loại hồ sơ của phiên bản đang chạy; Tiếp tục xong thì thẻ đổi theo tệp mới.
+    Với lần áp dụng đầu dừng dở (`ENGINE_FAULT_APPLY_STEP=ENSURE_CLIENT`) thẻ hiện "Chưa có phiên bản", không có loại hồ sơ nào, và Hủy bỏ làm thẻ biến mất.
     Mô hình đã lưu vi phạm luật kiểm: thêm vào `engine.model_version` một phiên bản có `auto_close` gọi hành động `needs_note: true` rồi khởi động lại backend; thẻ của mô hình ở trang **Mô hình** có dải cảnh báo, mô hình vẫn chạy, và áp dụng tệp đã sửa (kèm `base`) xóa cảnh báo.
-    Một phiên bản không đọc được (thiếu `roles`) làm thẻ có chip "Không chạy", yêu cầu dữ liệu của mô hình trả 409 và `dxos_models_left_out` bằng 1; tệp mới vi phạm vẫn bị từ chối ở kế hoạch.
+    Một phiên bản không đọc được (thiếu `roles`) làm thẻ có chip "Không chạy" kèm lý do và không có loại hồ sơ nào, yêu cầu dữ liệu của mô hình trả 409 và `dxos_models_left_out` bằng 1; tệp mới vi phạm vẫn bị từ chối ở kế hoạch.
 26. **Người dùng:** tìm, gán và gỡ vai và đơn vị, tạo (mật khẩu tạm phải đổi ở lần đăng nhập đầu), khóa, mở, đặt lại mật khẩu; hộp thoại hiện lịch sử thay đổi và không có mật khẩu nào.
     Quản trị theo dự án: ở trang **Dự án** tạo dự án A và B, đưa một mô hình vào mỗi dự án, bấm **Thành viên** ở A rồi thêm tài khoản `x` làm thành viên và `y` làm quản trị viên.
     Đăng nhập bằng `y`: menu quản trị chỉ có **Người dùng** và **Thành viên dự án**; danh sách chỉ có thành viên của A, hộp thoại của `x` chỉ có vai của mô hình A, không có đơn vị, đặt lại mật khẩu và khóa; `y` gán được vai của mô hình A cho `x`.

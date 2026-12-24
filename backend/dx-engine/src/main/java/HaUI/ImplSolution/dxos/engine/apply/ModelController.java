@@ -50,7 +50,11 @@ public class ModelController {
               + " the token gave then; it is empty for versions saved without one. held is true while"
               + " an apply of the model runs or stopped before it finished; the model is then closed to"
               + " its users. A model whose first apply stopped is listed with version 0. project is"
-              + " the project the model belongs to, null while it is unclassified. leftOut is true"
+              + " the project the model belongs to, null while it is unclassified. summary is what the"
+              + " version declares: its record types in the order of the file, each with its name,"
+              + " label and the family of its process (custom when the file declares the process"
+              + " itself, null without a process), and how many roles and units it has; it is null for"
+              + " a model that is left out or has no version yet. leftOut is true"
               + " when the stored version fails the checks of this release, so the model is not"
               + " running; problems lists why, and its data and stored versions are kept. warnings lists what a running model was read without, for a check made"
               + " stricter after the version was stored; applying a corrected file clears it.")

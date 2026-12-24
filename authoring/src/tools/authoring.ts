@@ -53,7 +53,9 @@ export function authoringTools(guideFile: string, web = true): Tool[] {
     {
       name: 'list_models', readOnly: true, input: input(),
       description: 'The applied models with the version each one runs.',
-      run: core => core.call('GET', '/models'),
+      // Without the summary of each model: the chat cuts a long result, and read_model gives the file.
+      run: async core => (await core.call<(Applied & { summary?: unknown })[]>('GET', '/models'))
+        .map(({ summary: _summary, ...rest }) => rest),
     },
     {
       name: 'read_model', readOnly: true,

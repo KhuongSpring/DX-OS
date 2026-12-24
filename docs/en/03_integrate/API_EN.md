@@ -56,6 +56,9 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 
 **The list of models (`GET /api/v1/models`)**
 
+- `summary`: what the version declares: `entities` (the `name`, `label` and workflow `family` of each record type, in the order of the file), the number of `roles` and the number of `units`.
+  - `family` is `custom` when the file declares the workflow itself, `null` when the record type has none.
+  - `summary` is `null` when the model is `leftOut` or has no version yet.
 - `leftOut`: true when the saved version does not pass the checks of this release so the model does not run.
 - `problems`: the reasons.
 - `warnings`: the part of the model that runs after being dropped because of a rule that was tightened.

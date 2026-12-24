@@ -4,6 +4,7 @@ package HaUI.ImplSolution.dxos.engine.apply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -33,6 +34,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -270,6 +272,14 @@ class ApplyIntegrationTest {
         note);
   }
 
+  private static void saveVersion(String model, String content) {
+    jdbc.update(
+        "INSERT INTO engine.model_version (model, version, hash, content, applied_by) "
+            + "VALUES (?, 1, 'h', ?, 'admin')",
+        model,
+        content);
+  }
+
   private static long versions() {
     return jdbc.queryForObject("SELECT count(*) FROM engine.model_version", Long.class);
   }
@@ -302,6 +312,61 @@ class ApplyIntegrationTest {
     verify(keycloak).ensureClient(anyString());
     assertEquals(1, service.models().size());
     assertEquals("done", service.runs("stock").get(0).get("status"));
+  }
+
+  @Test
+  void theListSaysWhatEachModelDeclares() {
+    saveVersion(
+        "archive",
+        """
+        format: 1
+        name: archive
+        roles: [{name: CLERK, staff: true}, {name: READER}]
+        units: [{name: NORTH}]
+        entities:
+          letter:
+            label: Công văn
+            fields:
+              title: {type: text}
+            access: {CLERK: all}
+            process:
+              handler: CLERK
+              states: {open: {label: Mới}, signed: {label: Đã ký, terminal: true}}
+              actions:
+                sign: {label: Ký, from: open, to: signed}
+          folder:
+            fields:
+              title: {type: text}
+            access: {READER: read}
+          loan:
+            label: Phiếu mượn
+            fields:
+              title: {type: text}
+            access: {CLERK: all}
+            process: {family: approval, handler: CLERK}
+        """);
+    registry.reload();
+
+    assertEquals(
+        new ModelSummary(
+            List.of(
+                new ModelSummary.RecordType("letter", "Công văn", "custom"),
+                new ModelSummary.RecordType("folder", "folder", null),
+                new ModelSummary.RecordType("loan", "Phiếu mượn", "approval")),
+            2,
+            1),
+        service.models().get(0).get("summary"));
+  }
+
+  @Test
+  void aModelThatIsLeftOutStaysInTheListWithoutASummary() {
+    saveVersion("broken", "format: 1\nname: broken\n");
+    registry.reload();
+
+    Map<String, Object> listed = service.models().get(0);
+
+    assertEquals(true, listed.get("leftOut"));
+    assertNull(listed.get("summary"));
   }
 
   @Test

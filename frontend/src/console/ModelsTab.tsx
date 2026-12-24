@@ -49,7 +49,7 @@ import {
   type RemovalPlan,
   type Run,
 } from "./api";
-import { FAMILY_LABEL, RUN_STATUS, STEP_KIND, label, summarize, type ModelSummary } from "./labels";
+import { FAMILY_LABEL, RUN_STATUS, STEP_KIND, label } from "./labels";
 import PlanPanel from "./PlanPanel";
 import { ALL, ProjectFilter, ProjectSelect, inFilter } from "./ProjectFilter";
 import { useAddress, useAddressSearch } from "../shell/back";
@@ -86,7 +86,6 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").rep
 // The models running now, with their history and the way back to the version before.
 export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Props) {
   const [models, setModels] = useState<AppliedModel[] | null>(null);
-  const [summaries, setSummaries] = useState<Record<string, ModelSummary | null>>({});
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
@@ -109,18 +108,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
 
   useEffect(() => {
     listProjects().then(setProjects, (e: unknown) => setProblem(message(e)));
-    listApplied().then(
-      (loaded) => {
-        setModels(loaded);
-        loaded.filter((model) => model.version > 0).forEach((model) => {
-          void getVersion(model.model, model.version).then(
-            (version) => setSummaries((current) => ({ ...current, [model.model]: summarize(version.content) })),
-            () => undefined,
-          );
-        });
-      },
-      (e: unknown) => setError(message(e)),
-    );
+    listApplied().then(setModels, (e: unknown) => setError(message(e)));
   }, [refresh]);
 
   const moveToProject = async (model: AppliedModel, project: string | null) => {
@@ -209,11 +197,11 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
 
   const wanted = plain(words.trim());
   const count = models.filter(troubled).length;
-  const size = (model: AppliedModel) => summaries[model.model]?.entities.length ?? 0;
+  const size = (model: AppliedModel) => model.summary?.entities.length ?? 0;
   const shown = models
     .filter((model) => inFilter(filter, model.project))
     .filter((model) => !onlyTroubled || troubled(model))
-    .filter((model) => !wanted || plain([model.model, titleOf(model.model), ...(summaries[model.model]?.entities ?? []).map((entity) => entity.label)].join(" ")).includes(wanted))
+    .filter((model) => !wanted || plain([model.model, titleOf(model.model), ...(model.summary?.entities ?? []).map((entity) => entity.label)].join(" ")).includes(wanted))
     .sort((a, b) => {
       if (order === "name") return titleOf(a.model).localeCompare(titleOf(b.model), "vi");
       if (order === "entities") return size(b) - size(a) || a.model.localeCompare(b.model);
@@ -253,7 +241,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       )}
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(min(360px, 100%), 1fr))" }}>
         {shown.map((model) => {
-          const summary = summaries[model.model];
+          const { summary } = model;
           return (
             <Card key={model.model} sx={{ p: 2.5, display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
@@ -297,11 +285,11 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
               {(projects.length > 0 || model.project !== null) && (
                 <ProjectSelect projects={projects} value={model.project} onChange={(project) => setMoving({ model, project })} />
               )}
-              {summary ? (
+              {summary && (
                 <>
                   <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
                     {summary.entities.map((entity) => (
-                      <Tooltip key={entity.name} title={FAMILY_LABEL[entity.family] ?? entity.family}>
+                      <Tooltip key={entity.name} title={label(FAMILY_LABEL, entity.family ?? "none")}>
                         <Chip size="small" variant="outlined" label={entity.label} />
                       </Tooltip>
                     ))}
@@ -310,9 +298,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
                     {t("{entities} loại hồ sơ · {roles} vai · {units} đơn vị", { entities: summary.entities.length, roles: summary.roles, units: summary.units })}
                   </Typography>
                 </>
-              ) : model.version > 0 ? (
-                <Skeleton height={48} />
-              ) : null}
+              )}
               <Box sx={{ display: "flex", gap: 1, mt: "auto", pt: 0.5, flexWrap: "wrap" }}>
                 {model.held && (
                   <>
