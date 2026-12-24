@@ -13,7 +13,6 @@ import HaUI.ImplSolution.dxos.model.ModelParser.ParsedStored;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -21,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -51,16 +51,36 @@ public class ModelRegistry {
 
   private final JdbcTemplate jdbc;
   private final Map<String, ReentrantReadWriteLock> locks = new ConcurrentHashMap<>();
-  private volatile Map<String, Model> models = Map.of();
-  private volatile Map<String, Integer> running = Map.of();
+  // The latest stored version of each model, replaced as one.
+  private volatile Map<String, Stored> loaded = Map.of();
   private final ProcessVersions processVersions;
   private final FormerOptions formerOptions;
   // Models built for a trial run: found by name, never listed.
   private final Map<String, Model> trials = new ConcurrentHashMap<>();
   private volatile Set<String> maintenance = Set.of();
   private volatile Set<String> retired = Set.of();
-  private volatile Map<String, List<String>> leftOut = Map.of();
-  private volatile Map<String, List<String>> warnings = Map.of();
+
+  // A stored version as it was read: the model with the problems it runs with, or no model and the
+  // problems that leave it out.
+  public record Stored(int version, Model model, List<String> problems) {
+
+    public static Stored read(int version, String content) {
+      try {
+        ParsedStored parsed = ModelParser.parseStored(content);
+        return new Stored(version, parsed.model(), texts(parsed.tolerated()));
+      } catch (ModelException e) {
+        return new Stored(version, null, texts(e.problems()));
+      }
+    }
+
+    public boolean leftOut() {
+      return model == null;
+    }
+
+    private static List<String> texts(List<Problem> problems) {
+      return problems.stream().map(Problem::toString).toList();
+    }
+  }
 
   public ModelRegistry(JdbcTemplate jdbc) {
     this.jdbc = jdbc;
@@ -73,14 +93,15 @@ public class ModelRegistry {
   @PostConstruct
   public void start() {
     reload();
-    models.forEach(
-        (name, model) -> {
-          if (!maintenance.contains(name)) {
-            processVersions.upgrade(model, running.get(name));
-          }
-        });
+    models()
+        .forEach(
+            (name, model) -> {
+              if (!maintenance.contains(name)) {
+                processVersions.upgrade(model, loadedVersion(model));
+              }
+            });
     processVersions.load();
-    processVersions.scan(models);
+    processVersions.scan(models());
   }
 
   public synchronized void reload() {
@@ -92,56 +113,69 @@ public class ModelRegistry {
                     + "WHERE status IN ('running', 'failed')",
                 String.class));
     retired = Set.copyOf(jdbc.queryForList("SELECT model FROM engine.model_retired", String.class));
-    List<Map<String, Object>> stored =
+    List<Map<String, Object>> rows =
         jdbc.queryForList(
             "SELECT DISTINCT ON (model) model, version, content FROM engine.model_version "
                 + "ORDER BY model, version DESC");
-    Map<String, Model> loaded = new LinkedHashMap<>();
-    Map<String, Integer> versions = new LinkedHashMap<>();
-    Map<String, List<String>> rejected = new LinkedHashMap<>();
-    Map<String, List<String>> tolerated = new LinkedHashMap<>();
-    for (Map<String, Object> row : stored) {
+    Map<String, Stored> latest = new LinkedHashMap<>();
+    for (Map<String, Object> row : rows) {
       String name = (String) row.get("model");
-      try {
-        ParsedStored parsed = ModelParser.parseStored((String) row.get("content"));
-        loaded.put(parsed.model().name(), parsed.model());
-        versions.put(parsed.model().name(), ((Number) row.get("version")).intValue());
-        if (!parsed.tolerated().isEmpty()) {
-          List<String> reasons = parsed.tolerated().stream().map(Problem::toString).toList();
-          tolerated.put(name, reasons);
-          log.warn(
-              "Model {} runs, but its stored file fails the checks of this release: {}."
-                  + " Apply a corrected file to fix it.",
-              name,
-              reasons);
-        }
-      } catch (ModelException e) {
-        List<String> reasons = e.problems().stream().map(Problem::toString).toList();
-        rejected.put(name, reasons);
+      Stored stored =
+          Stored.read(((Number) row.get("version")).intValue(), (String) row.get("content"));
+      latest.put(name, stored);
+      if (stored.leftOut()) {
         log.error(
             "The stored model {} is left out because it fails the checks: {}. Its data and stored"
                 + " versions are kept; it runs again once the stored version passes the checks.",
             name,
-            reasons);
+            stored.problems());
+      } else if (!stored.problems().isEmpty()) {
+        log.warn(
+            "Model {} runs, but its stored file fails the checks of this release: {}."
+                + " Apply a corrected file to fix it.",
+            name,
+            stored.problems());
       }
     }
-    models = Map.copyOf(loaded);
-    running = Map.copyOf(versions);
+    loaded = Map.copyOf(latest);
     processVersions.load();
-    processVersions.scan(models);
+    processVersions.scan(models());
     formerOptions.clear();
-    leftOut = Map.copyOf(rejected);
-    warnings = Map.copyOf(tolerated);
+  }
+
+  // The models that run, by name.
+  private Map<String, Model> models() {
+    Map<String, Model> models = new TreeMap<>();
+    loaded.forEach(
+        (name, stored) -> {
+          if (!stored.leftOut()) {
+            models.put(name, stored.model());
+          }
+        });
+    return models;
+  }
+
+  // The version the model in memory was read from; 0 when none runs under that name.
+  private int loadedVersion(Model model) {
+    Stored stored = loaded.get(model.name());
+    return stored == null || stored.leftOut() ? 0 : stored.version();
   }
 
   // The stored models that fail the checks, by name, each with its problems.
   public Map<String, List<String>> leftOut() {
-    return leftOut;
+    Map<String, List<String>> rejected = new TreeMap<>();
+    loaded.forEach(
+        (name, stored) -> {
+          if (stored.leftOut()) {
+            rejected.put(name, stored.problems());
+          }
+        });
+    return rejected;
   }
 
-  // The problems a stored model runs with, tolerated; empty for a model with none.
-  public List<String> warnings(String name) {
-    return warnings.getOrDefault(name, List.of());
+  // That version of the model as it is in memory; empty when another one is loaded.
+  public Optional<Stored> stored(String name, int version) {
+    return Optional.ofNullable(loaded.get(name)).filter(stored -> stored.version() == version);
   }
 
   // Waits for the requests that use the model to end, then holds it.
@@ -203,44 +237,45 @@ public class ModelRegistry {
   // The model version in which the process rules of the entity last changed; records created now
   // carry it.
   public int processVersion(Model model, Entity entity) {
-    return processVersions.of(model, entity, running.getOrDefault(model.name(), 0));
+    return processVersions.of(model, entity, loadedVersion(model));
   }
 
   // The versions of the process rules that records of the entity run, the current one included.
   public java.util.Set<Integer> versionsOf(Model model, Entity entity) {
-    return processVersions.versionsOf(model, entity, running.getOrDefault(model.name(), 0));
+    return processVersions.versionsOf(model, entity, loadedVersion(model));
   }
 
   // Those of them that open records run. SQL that looks for open records reads the rules of these
   // only: an apply keeps every field they use, while the rules of closed records may name a field
   // that is gone.
   public java.util.Set<Integer> openVersionsOf(Model model, Entity entity) {
-    return processVersions.openVersionsOf(model, entity, running.getOrDefault(model.name(), 0));
+    return processVersions.openVersionsOf(model, entity, loadedVersion(model));
   }
 
   // The process rules of a record that carries the version: the process of its entity as it was
   // when that version began, with what applies at once to every record taken from the latest. The
   // model is the one the rules come from, which holds the calendars they use.
   public RecordRules rulesOf(Model model, Entity entity, int version) {
-    return processVersions.rulesOf(model, entity, version, running.getOrDefault(model.name(), 0));
+    return processVersions.rulesOf(model, entity, version, loadedVersion(model));
   }
 
   // The options of a choice or unit field that closed records still hold though the model no longer
   // offers them. They are read from every record: a caller is given those of DataService.
   public List<Model.Unit> formerOptions(Model model, Entity entity, Model.Field field) {
     return formerOptions
-        .of(model, running.getOrDefault(model.name(), 0))
+        .of(model, loadedVersion(model))
         .getOrDefault(entity.name() + "." + field.name(), List.of());
   }
 
   // The label of a unit of the model, or of a former one that closed records still hold.
   public String unitLabel(Model model, String unit) {
-    return formerOptions.unitLabel(model, unit, running.getOrDefault(model.name(), 0));
+    return formerOptions.unitLabel(model, unit, loadedVersion(model));
   }
 
   public Optional<Model> find(String name) {
-    Model model = models.get(name);
-    return Optional.ofNullable(model != null ? model : trials.get(name));
+    Stored stored = loaded.get(name);
+    return Optional.ofNullable(
+        stored == null || stored.leftOut() ? trials.get(name) : stored.model());
   }
 
   public void addTrial(Model model) {
@@ -256,13 +291,13 @@ public class ModelRegistry {
   }
 
   public Model require(String name) {
-    List<String> problems = leftOut.get(name);
-    if (problems != null) {
+    Stored stored = loaded.get(name);
+    if (stored != null && stored.leftOut()) {
       throw new InvalidStateException(
           "Model "
               + name
               + " is left out because its stored version fails the checks: "
-              + problems);
+              + stored.problems());
     }
     if (!use(name)) {
       throw new InvalidStateException(
@@ -292,16 +327,12 @@ public class ModelRegistry {
 
   // The models that are held, so that a screen can say why a model is not there.
   public List<Model> held() {
-    return models.values().stream()
-        .filter(model -> isHeld(model.name()))
-        .sorted(Comparator.comparing(Model::name))
-        .toList();
+    return models().values().stream().filter(model -> isHeld(model.name())).toList();
   }
 
   public Collection<Model> all() {
     List<Model> usable = new ArrayList<>();
-    for (Model model :
-        models.values().stream().sorted(Comparator.comparing(Model::name)).toList()) {
+    for (Model model : models().values()) {
       if (use(model.name())) {
         usable.add(model);
       }

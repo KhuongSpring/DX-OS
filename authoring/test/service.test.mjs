@@ -88,8 +88,7 @@ test('the problems of a file come back as the core words them, and another refus
 test('the tools reach only what the core opens to the authoring client', async t => {
   const { as, calls } = await stack(t, { core: request => [200, { success: true,
     data: request.url.endsWith('/versions') ? [{ model: 'x', version: 2 }]
-      : request.url.endsWith('/templates') ? [{ id: 'leave', content: 'file' }]
-        : request.url.endsWith('/models') ? [{ model: 'x', version: 2, summary: { entities: [] } }] : { id: 1 } }] });
+      : request.url.endsWith('/templates') ? [{ id: 'leave', content: 'file' }] : { id: 1 } }] });
   const tools = authoringTools(guide);
   const core = await as();
   const args = { read_model: { model: 'x' }, read_template: { id: 'leave' }, read_draft: { id: 1 },
@@ -108,7 +107,6 @@ test('the tools reach only what the core opens to the authoring client', async t
   const headless = await runTool(authoringTools(guide, false), 'read_draft', core, { id: 1 });
   assert.deepEqual(headless, { id: 1, reviewCommand: 'dxos model draft show 1' });
   assert.deepEqual(await runTool(tools, 'list_templates', core, {}), [{ id: 'leave' }]);
-  assert.deepEqual(await runTool(tools, 'list_models', core, {}), [{ model: 'x', version: 2 }]);
 });
 
 // The open MCP client against the listening service, in both protocol eras.

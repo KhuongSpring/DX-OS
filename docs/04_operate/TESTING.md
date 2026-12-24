@@ -24,7 +24,7 @@ Mức hoàn thiện của từng tính năng và bài kiểm của nó ở [`web
 | Điều kiện phát hành của bộ phân loại | `python3 tools/classifier/evaluate.py --task <task> --input tools/classifier/eval/acceptance/<task>.csv --check`; `python3 -m unittest discover -s tools/classifier/tests` | `Test the assistant` của `Assistant` |
 | Kiểu của web | `cd frontend && npx tsc --noEmit` | Workflow `Frontend` |
 | Phân tích tĩnh của web | `cd frontend && npm run lint` | Workflow `Frontend` |
-| Test đơn vị của web (Vitest, 285 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
+| Test đơn vị của web (Vitest, 286 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
 | Độ phủ | `python3 .github/scripts/check_coverage.py backend` sau `./mvnw verify`; `cd frontend && npm run coverage` | `Backend` (bảng ở tóm tắt của lượt chạy) và `Frontend` |
 | Giấy phép và header | `python3 .github/scripts/check_licenses.py`; `python3 .github/scripts/check_license_inventory.py check` (thêm `--maven` cho gói Maven, cần JDK 21); `pipx run --spec reuse==6.3.0 reuse lint` | `Check licenses` của `Compliance`; Maven ở `Scan backend SBOM` của `Dependencies` |
 | Văn bản giấy phép trong gói đi vào sản phẩm | `python3 .github/scripts/check_license_texts.py` (cần mạng) | `Check licenses` của `Compliance` |
@@ -52,7 +52,7 @@ Test chậm gắn `@Tag("slow")`, bỏ qua bằng `-DexcludedGroups=slow`.
 
 ### Test của backend
 
-`./mvnw verify` chạy 601 test, khoảng một đến hai phút ở máy dev.
+`./mvnw verify` chạy 603 test, khoảng một đến hai phút ở máy dev.
 Test không cần Docker:
 
 | Nhóm | Kiểm gì |
@@ -91,10 +91,10 @@ Lệnh `python3 .github/scripts/check_coverage.py backend` (chạy ở thư mụ
 | Phần | Dòng | Nhánh |
 |---|---|---|
 | `dx-model` | 72,4% | 59,8% |
-| `dx-engine` | 70,6% | 63,2% |
+| `dx-engine` | 70,6% | 63,3% |
 | `dx-core` | 52,1% | 46,1% |
 | `dx-monitor` | 63,2% | 47,5% |
-| Toàn backend | 68,8% | 60,6% |
+| Toàn backend | 68,8% | 60,7% |
 | Mã web | 29,3% | 22,4% |
 
 Số đo của backend không gồm các script `e2e/api/check_*.py` và kịch bản trình duyệt.
@@ -266,7 +266,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Vai `ADMIN` khai báo trong tệp báo lỗi tiếng Việt kèm dòng và cột và không có nút Áp dụng; vai trùng tên với mô hình khác thì áp dụng được.
     Thẻ ở trang Mô hình ghi các loại hồ sơ theo thứ tự trong tệp, số vai và số đơn vị; rê chuột vào một loại hồ sơ hiện họ quy trình, "Tự khai báo" khi tệp tự khai quy trình, "Không có quy trình" khi không khai.
     Đổi nhãn một loại hồ sơ rồi áp dụng: thẻ và ô tìm nhận nhãn mới mà không tải lại trang.
-    Mở trang Mô hình thì tab Network của trình duyệt có đúng một lần `GET /api/v1/models` và không đọc tệp của mô hình nào; bấm Sửa mô hình mới đọc tệp của mô hình đó.
+    Mở trang Mô hình thì tab Network của trình duyệt có đúng một lần `GET /api/v1/models?summary=true` và không đọc tệp của mô hình nào; bấm Sửa mô hình mới đọc tệp của mô hình đó.
 22. **Chế độ Điền form:** cây bên trái gồm Thông tin chung, Vai trò, Đơn vị và từng loại hồ sơ với Thông tin chung, Trường dữ liệu, Quyền truy cập, Quy trình (Tổng quan, Trạng thái, Hành động, Thời hạn, Tự động hóa), Giao diện, Mẫu in và Trợ lý nghiệp vụ; đường dẫn phía trên nêu chỗ đang sửa.
     Trang Giao diện sửa biểu tượng, nhóm và thứ tự menu, cột và cách sắp xếp của danh sách, nhóm trường trên form và gợi ý của trường; ô chọn trường của một nhóm chỉ còn trường chưa nằm trong nhóm khác, và nhóm chưa có trường thì báo đỏ.
     Trang Mẫu in sửa tên mẫu, nhãn, tên tệp, tiêu đề, trạng thái được in và các khối nội dung, đổi thứ tự được; dòng ký nhận tối đa bốn tiêu đề, và thêm mẫu thứ 11 bị chặn.

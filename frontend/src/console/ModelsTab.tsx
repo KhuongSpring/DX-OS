@@ -108,7 +108,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
 
   useEffect(() => {
     listProjects().then(setProjects, (e: unknown) => setProblem(message(e)));
-    listApplied().then(setModels, (e: unknown) => setError(message(e)));
+    listApplied(true).then(setModels, (e: unknown) => setError(message(e)));
   }, [refresh]);
 
   const moveToProject = async (model: AppliedModel, project: string | null) => {

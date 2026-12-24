@@ -56,7 +56,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 
 **Danh sách mô hình (`GET /api/v1/models`)**
 
-- `summary`: những gì phiên bản khai, gồm `entities` (`name`, `label` và họ quy trình `family` của từng loại hồ sơ, theo thứ tự trong tệp), số vai `roles` và số đơn vị `units`.
+- `?summary=true` thêm `summary` vào mỗi mô hình: những gì phiên bản ở `version` khai, gồm `entities` (`name`, `label` và họ quy trình `family` của từng loại hồ sơ, theo thứ tự trong tệp), số vai `roles` và số đơn vị `units`.
   - `family` là `custom` khi tệp tự khai quy trình, `null` khi loại hồ sơ không có quy trình.
   - `summary` là `null` khi mô hình có `leftOut` hoặc chưa có phiên bản nào.
 - `leftOut`: true khi phiên bản đã lưu không qua bộ kiểm của bản này nên mô hình không chạy.

@@ -63,7 +63,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Lịch sử hồ sơ ghi bằng chữ các dòng sắp đến hạn và các dòng của dịch vụ kiểm tra (`check`), kèm lý do dịch vụ từ chối; dòng tự động ghi người thực hiện là "Hệ thống".
 - Mục Khôi phục của `OPERATIONS.md` nêu cách nạp bản sao lưu trên máy đã có dữ liệu cũ và đủ bốn dòng lỗi vô hại khi nạp Postgres.
 - Trang Mô hình hiện đủ thẻ bằng một yêu cầu dù có bao nhiêu mô hình, và ghi "Tự khai báo" cho loại hồ sơ tự khai quy trình.
-  `GET /models` trả thêm `summary`: các loại hồ sơ kèm họ quy trình, số vai và số đơn vị của từng mô hình.
+  `GET /models?summary=true` trả thêm `summary`: các loại hồ sơ kèm họ quy trình, số vai và số đơn vị của từng mô hình.
 
 ### Bảo mật
 
