@@ -212,6 +212,7 @@ export interface InboxItem {
   id: number;
   title: string | null;
   status: string;
+  createdBy: string;
   assignee: string | null;
   overdue: boolean;
   createdAt: string;

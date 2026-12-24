@@ -262,12 +262,14 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 - Hồ sơ chờ người xử lý chỉ được liệt kê khi còn một hành động người gọi làm được đạt điều kiện `when`, hoặc điều kiện đọc một trường vai của họ điền (`filled_by`); hồ sơ đã leo thang theo dòng dưới.
 - Hồ sơ đã leo thang tới một vai của người gọi nằm trong hộp việc của họ đến khi hồ sơ có hạn mới hoặc được quyết định.
 - Không gồm hồ sơ của mô hình đã ngừng dùng.
+- Mỗi dòng có `createdBy` và `assignee` là mã tài khoản; đổi ra tên bằng `GET /api/v1/people?ids=`.
 - Phân trang `page`, `size`.
 - `overdue` đếm mọi hồ sơ đang chờ đã quá hạn, không riêng trang đang đọc.
 
 **Hồ sơ của tôi (`inbox/mine`)**
 
 - Ở mọi trạng thái, của mọi thực thể có quy trình trên mọi mô hình; thay đổi gần nhất trước.
+- Mỗi dòng có cùng các trường với dòng của hộp việc.
 - Phân trang `page`, `size`.
 
 **Kênh sự kiện (`inbox/stream`)**
@@ -294,7 +296,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 
 | Đường dẫn | Việc | Quyền |
 |---|---|---|
-| `GET /api/v1/people` | Tìm người cho trường `user`, chỉ trả id và tên hiển thị | Người đăng nhập; `q` kèm `model` cần vai của mô hình hoặc ADMIN; `q` không kèm `model` cần ADMIN hoặc quản trị viên dự án |
+| `GET /api/v1/people` | Tìm người cho trường `user` (`q`) hoặc đổi mã tài khoản ra tên (`ids`, tối đa 50 mã); chỉ trả id và tên hiển thị | Người đăng nhập; `q` kèm `model` cần vai của mô hình hoặc ADMIN; `q` không kèm `model` cần ADMIN hoặc quản trị viên dự án |
 | `GET /api/v1/users`, `/users/options`, `/users/{id}` | Tìm và xem người dùng, vai theo từng mô hình và đơn vị; vai và đơn vị có thể gán | ADMIN |
 | `PUT`, `DELETE /api/v1/users/{id}/roles/{model}/{role}`, `/units/{unit}` | Gán và gỡ vai của một mô hình, và đơn vị | ADMIN |
 | `POST /api/v1/users`, `PUT /{id}/enabled`, `POST /{id}/password` | Tạo người dùng với mật khẩu tạm, khóa và mở, đặt lại mật khẩu | ADMIN |

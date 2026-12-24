@@ -98,7 +98,7 @@ export default function DocumentsEditor({
   const fieldKeys = Object.keys(fields);
   const hasProcess = entity.process !== undefined;
   // What a placeholder or a table of fields can name: a field, or a column every record has.
-  const columns = ["id", "created_at", "updated_at", ...(hasProcess ? ["status", "decided_at"] : [])];
+  const columns = ["id", "created_by", "created_at", "updated_at", ...(hasProcess ? ["status", "decided_at"] : [])];
   const available = [...fieldKeys, ...columns];
   const kinds = lineEntities.length > 0 ? KINDS : KINDS.filter((kind) => kind !== "lines");
   const newBlock = (kind: Kind) => emptyBlock(kind, lineEntities[0]?.key);

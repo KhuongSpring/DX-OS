@@ -37,6 +37,7 @@ public class InboxController {
       long id,
       String title,
       String status,
+      String createdBy,
       String assignee,
       boolean overdue,
       Instant createdAt,
@@ -67,7 +68,8 @@ public class InboxController {
               + " record that was just created, resubmitted or reopened"
               + " comes before one that has waited unchanged. page starts at 0 and size is at most "
               + MAX_SIZE
-              + ". overdue counts every waiting record past its deadline, whatever the page.")
+              + ". overdue counts every waiting record past its deadline, whatever the page."
+              + " createdBy and assignee are account ids; GET /api/v1/people?ids= names them.")
   public ApiResponse<Waiting> inbox(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
     PageResponse<Item> found =
@@ -170,6 +172,7 @@ public class InboxController {
         ((Number) row.get("id")).longValue(),
         title == null ? null : title.toString(),
         (String) row.get("status"),
+        (String) row.get("created_by"),
         (String) row.get("assignee"),
         Boolean.TRUE.equals(row.get("overdue")),
         (Instant) row.get("created_at"),

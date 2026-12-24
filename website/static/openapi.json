@@ -2178,6 +2178,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "createdBy": {
+            "type": "string"
+          },
           "entity": {
             "type": "string"
           },
@@ -5277,7 +5280,7 @@
     },
     "/api/v1/inbox": {
       "get": {
-        "description": "Records in a state the handler role of the caller can act on, the when condition of the action met or reading a field that role fills, within the rows it reaches and held by nobody else, and the caller's own records waiting for them, and the records escalated to a role of the caller until their deadline is renewed or they are decided, on every applied model that is not retired. A record that was just created, resubmitted or reopened comes before one that has waited unchanged. page starts at 0 and size is at most 100. overdue counts every waiting record past its deadline, whatever the page.",
+        "description": "Records in a state the handler role of the caller can act on, the when condition of the action met or reading a field that role fills, within the rows it reaches and held by nobody else, and the caller's own records waiting for them, and the records escalated to a role of the caller until their deadline is renewed or they are decided, on every applied model that is not retired. A record that was just created, resubmitted or reopened comes before one that has waited unchanged. page starts at 0 and size is at most 100. overdue counts every waiting record past its deadline, whatever the page. createdBy and assignee are account ids; GET /api/v1/people?ids= names them.",
         "operationId": "inbox",
         "parameters": [
           {
@@ -6968,7 +6971,7 @@
     },
     "/api/v1/people": {
       "get": {
-        "description": "q finds up to 20 accounts whose name, username or email contains the text; it is empty for text shorter than 2 characters. With model, q finds only the enabled accounts that hold a role of that model, and the caller must hold a role of it (or be ADMIN); without model, q is for ADMIN and project administrators. ids is a comma-separated list of at most 50 account ids and returns the accounts that exist, for any signed-in user. Nothing but id and display name is returned.",
+        "description": "q finds up to 20 accounts whose name, username or email contains the text; it is empty for text shorter than 2 characters. With model, q finds only the enabled accounts that hold a role of that model, and the caller must hold a role of it (or be ADMIN); without model, q is for ADMIN and project administrators. ids is a comma-separated list of at most 50 account ids and returns the accounts that exist, for any signed-in user; no lookup starts after 5 seconds, and the request answers 502 when ids are still left. Nothing but id and display name is returned.",
         "operationId": "people",
         "parameters": [
           {

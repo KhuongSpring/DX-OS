@@ -4,6 +4,7 @@ package HaUI.ImplSolution.dxos.engine.meta;
 
 import HaUI.ImplSolution.dxos.core.api.dto.ApiResponse;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Account;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
@@ -12,6 +13,7 @@ import HaUI.ImplSolution.dxos.engine.projects.UserScope;
 import HaUI.ImplSolution.dxos.engine.registry.ModelClient;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -31,6 +33,7 @@ public class PeopleController {
   static final int MAX_FOUND = 20;
   static final int MAX_IDS = 50;
   static final int SCAN_PAGE = 100;
+  private static final Duration IDS_BUDGET = Duration.ofSeconds(5);
 
   private final KeycloakAdminClient keycloak;
   private final UserContext user;
@@ -51,8 +54,9 @@ public class PeopleController {
               + " enabled accounts that hold a role of that model, and the caller must hold a role"
               + " of it (or be ADMIN); without model, q is for ADMIN and project administrators."
               + " ids is a comma-separated list of at most 50 account ids and returns the accounts"
-              + " that exist, for any signed-in user. Nothing but id and display name is"
-              + " returned.")
+              + " that exist, for any signed-in user; no lookup starts after 5 seconds, and the"
+              + " request answers 502 when ids are still left. Nothing but id and display name"
+              + " is returned.")
   public ApiResponse<List<Person>> people(
       @RequestParam(required = false) String q,
       @RequestParam(required = false) String ids,
@@ -67,12 +71,7 @@ public class PeopleController {
       if (wanted.size() > MAX_IDS) {
         throw new ModelValidationException("ids", "at most " + MAX_IDS + " ids");
       }
-      return ApiResponse.success(
-          wanted.stream()
-              .map(keycloak::findAccount)
-              .flatMap(java.util.Optional::stream)
-              .map(PeopleController::person)
-              .toList());
+      return ApiResponse.success(accounts(wanted, IDS_BUDGET));
     }
     if (model == null || model.isBlank()) {
       scope.current().requireAny();
@@ -90,6 +89,20 @@ public class PeopleController {
               .toList());
     }
     return ApiResponse.success(holdersMatching(ModelClient.of(model), text));
+  }
+
+  // The accounts that exist among the ids. No lookup starts past the budget; with ids still left it
+  // fails, since an account left out would read as gone.
+  List<Person> accounts(List<String> ids, Duration budget) {
+    long deadline = System.nanoTime() + budget.toNanos();
+    List<Person> found = new ArrayList<>();
+    for (String id : ids) {
+      if (System.nanoTime() - deadline >= 0) {
+        throw new KeycloakAdminException("The account lookups took over " + budget);
+      }
+      keycloak.findAccount(id).map(PeopleController::person).ifPresent(found::add);
+    }
+    return found;
   }
 
   // The accounts that match the text and hold a role of the model. The matches are read page by

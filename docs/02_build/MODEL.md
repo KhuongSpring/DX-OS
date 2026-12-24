@@ -432,7 +432,7 @@ ui:
 |---|---|
 | `icon` | Biểu tượng, một trong: `description`, `folder`, `inbox`, `person`, `group`, `school`, `assignment`, `event`, `room`, `computer`, `build`, `inventory`, `payments`, `support`, `shield`, `settings`, `list`, `calendar`, `chat`, `local_shipping` |
 | `menu.group`, `menu.order` | Gom các loại hồ sơ thành một nhóm trong menu và đặt thứ tự |
-| `list.columns` | Các cột của danh sách: trường của loại hồ sơ, hoặc `created_at`, `updated_at`; thêm `status`, `assignee` khi có quy trình |
+| `list.columns` | Các cột của danh sách, hiện theo thứ tự khai: trường của loại hồ sơ, hoặc `created_by` (người tạo, hiện bằng tên), `created_at`, `updated_at`; thêm `status`, `assignee` khi có quy trình |
 | `list.sort` | Tên cột; thêm `-` ở đầu để sắp giảm dần |
 | `form.groups` | Chia form thành nhóm có nhãn; trường không nằm trong nhóm nào xếp vào nhóm cuối |
 | `hints` | Dòng gợi ý dưới ô nhập của một trường |
@@ -441,7 +441,7 @@ ui:
 
 - Không khai `list.sort`: danh sách mở theo `-id`.
 - Loại hồ sơ có quy trình: mở theo `-updated_at` và hiện cột `updated_at`; họ `work_item` hiện thêm cột `assignee`.
-- Cột người dùng chọn bằng nút Cột được giữ trong trình duyệt và đè lên cột mặc định của `ui`.
+- Cột người dùng chọn bằng nút Cột được giữ trong trình duyệt và đè lên cột mặc định của `ui`; người chưa chọn thì thấy cột theo phiên bản mô hình đang chạy.
 
 **Giới hạn**
 
@@ -831,7 +831,8 @@ documents:
 
 - Dùng được trong `file`, `title`, `heading`, `text` và `signatures`, và được thay bằng giá trị của hồ sơ.
 - Trường `number` viết `{{tên|words}}` thì đọc thành chữ tiếng Việt, chữ đầu viết hoa; đơn vị do mẫu tự viết, như `Bằng chữ: {{total|words}} đồng.`
-- Tên là một trường của loại hồ sơ, hoặc một cột mọi hồ sơ có: `id`, `created_at`, `updated_at`; với loại hồ sơ có quy trình thêm `status` và `decided_at`.
+- Tên là một trường của loại hồ sơ, hoặc một cột mọi hồ sơ có: `id`, `created_by`, `created_at`, `updated_at`; với loại hồ sơ có quy trình thêm `status` và `decided_at`.
+- `{{created_by}}` in tên người tạo hồ sơ; tài khoản không còn thì in mã tài khoản.
 - Mẫu không có điều kiện hay biểu thức, và chỉ đọc hồ sơ đang in cùng các dòng của nó.
 
 **Khối `lines`**
@@ -857,7 +858,7 @@ documents:
 - Trường nhiều lựa chọn: cách nhau bằng dấu phẩy.
 - Trường tham chiếu: tên bản ghi như màn hình hiện; trường người dùng: họ tên.
   Bản ghi người in không đọc được thì in id.
-- Nhãn của cột `id`, `status`, `created_at`, `updated_at` và `decided_at` trong bảng là `Mã`, `Trạng thái`, `Ngày tạo`, `Cập nhật lần cuối` và `Ngày quyết định`.
+- Nhãn của cột `id`, `status`, `created_by`, `created_at`, `updated_at` và `decided_at` trong bảng là `Mã`, `Trạng thái`, `Người tạo`, `Ngày tạo`, `Cập nhật lần cuối` và `Ngày quyết định`.
 
 **Giới hạn**
 

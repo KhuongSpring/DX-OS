@@ -69,7 +69,8 @@ import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
 import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
 import { addedUp, copied, howCalculated, withCalculated } from "./formula";
-import { PersonField, PersonInput } from "./people";
+import { useModelColumns } from "./listColumns";
+import { PersonField, PersonInput, PersonName } from "./people";
 import { StatusChip } from "./StatusChip";
 import { hasDeadline, isCalculated, isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
@@ -208,7 +209,7 @@ function outputField(field: FieldMeta, catalog: Catalog) {
 }
 
 // Columns a list has but hides until the model file or the person asks for them.
-const EXTRA_COLUMNS = ["assignee", "created_at", "updated_at"];
+const EXTRA_COLUMNS = ["created_by", "assignee", "created_at", "updated_at"];
 
 // A file chosen on the form is sent with the record.
 function fileInput(field: FieldMeta, fields: FieldMeta[], hint: string | undefined, required = field.required) {
@@ -585,6 +586,9 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
                     {field.type === "code" ? <CodeField source={field.name} /> : outputField(field, catalog)}
                   </Labeled>
                 ))}
+              <Labeled label={t("Người tạo")} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                <PersonField source="created_by" />
+              </Labeled>
               <Labeled label={t("Tạo lúc")}>
                 <DateField source="created_at" locales={intlLocale()} showTime options={DATE_OPTIONS} />
               </Labeled>
@@ -786,6 +790,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const ListBody = () => {
     const [view, setView] = useStore<"list" | "board">(viewKey, "list");
     const { setFilters } = useListContext();
+    useModelColumns(resourceName(model.name, entity.name), shown, omit);
     // A phone shows each record as a row of text, not a table that needs sideways scrolling.
     const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down("sm"));
     if (view === "board" && entity.hasProcess) {
@@ -818,6 +823,11 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
                     {field.label}: {mobileFieldValue(field.type, record[field.name], catalog.units)}
                   </Box>
                 ))}
+              {shown?.includes("created_by") && (
+                <Box component="span" sx={{ fontSize: 13, overflowWrap: "anywhere" }}>
+                  {t("Người tạo")}: <PersonName id={String(record.created_by)} />
+                </Box>
+              )}
             </Box>
           )}
           tertiaryText={(record: Record<string, unknown>) => (typeof record.updated_at === "string" ? timeAgo(record.updated_at) : "")}
@@ -838,6 +848,8 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
         {entity.hasProcess && <PersonField source="assignee" label={t("Người xử lý")} />}
         <DateField source="created_at" label={t("Tạo lúc")} locales={intlLocale()} showTime options={DATE_OPTIONS} />
         <DateField source="updated_at" label={t("Cập nhật lúc")} locales={intlLocale()} showTime options={DATE_OPTIONS} />
+        {/* Last: the columns a person picked are kept in the browser by position. */}
+        <PersonField source="created_by" label={t("Người tạo")} />
       </DatagridConfigurable>
     );
   };

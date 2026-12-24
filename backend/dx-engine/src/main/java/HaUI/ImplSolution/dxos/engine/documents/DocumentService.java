@@ -6,6 +6,7 @@ import HaUI.ImplSolution.dxos.core.api.audit.AuditEvent;
 import HaUI.ImplSolution.dxos.core.api.audit.AuditRecorder;
 import HaUI.ImplSolution.dxos.core.api.exception.InvalidStateException;
 import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
 import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
@@ -21,12 +22,13 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 // Prints a record through a template of its entity. The record is read with the same call as the
 // record screen, so whoever cannot read the record cannot print it, and a template only ever sees
@@ -40,6 +42,7 @@ public class DocumentService {
       Map.of(
           "id", "Mã",
           "status", "Trạng thái",
+          "created_by", "Người tạo",
           "created_at", "Ngày tạo",
           "updated_at", "Cập nhật lần cuối",
           "decided_at", "Ngày quyết định");
@@ -63,17 +66,17 @@ public class DocumentService {
   }
 
   // The templates of the entity with the name of the download and whether this record can be
-  // printed now.
-  @Transactional(readOnly = true)
+  // printed now. No transaction: a file name may ask Keycloak for a name.
   public List<Map<String, Object>> list(Model model, Entity entity, long id) {
     Map<String, Object> record = data.get(model, entity, id);
+    var named = fileValueOf(record, valueOf(model, entity, record));
     return entity.documents().stream()
         .map(
             document -> {
               Map<String, Object> shown = new LinkedHashMap<>();
               shown.put("name", document.name());
               shown.put("label", document.label());
-              shown.put("file", fileName(document, model, entity, record));
+              shown.put("file", fileName(document, named));
               shown.put("available", available(document, record));
               return shown;
             })
@@ -97,13 +100,15 @@ public class DocumentService {
     byte[] content =
         DocumentRenderer.render(
             document, value, key -> labelOf(entity, key), lines -> linesOf(model, id, lines));
+    Printed printed = new Printed(fileName(document, fileValueOf(record, value)), content);
+    // Last: from here nothing can fail, so the log never tells of a paper nobody got.
     audit.record(
         AuditEvent.success(
             "DOCUMENT_PRINTED",
             "RECORD",
             model.name() + "/" + entity.name() + "/" + id,
             Map.of("document", name)));
-    return new Printed(fileName(document, model, entity, record), content);
+    return printed;
   }
 
   // The lines the caller may read, in the order they were written.
@@ -156,18 +161,29 @@ public class DocumentService {
     return entity.field(key).map(Field::label).orElse(COLUMN_LABELS.getOrDefault(key, key));
   }
 
-  // The name of the download: letters without accents, digits and . - _ only, ending in .pdf. A
-  // number is written there as it is stored.
-  private String fileName(
-      Document document, Model model, Entity entity, Map<String, Object> record) {
-    var value = valueOf(model, entity, record);
-    String base =
-        DocumentRenderer.fill(
-            document.file(),
-            key ->
-                record.get(key) instanceof BigDecimal number
-                    ? number.stripTrailingZeros().toPlainString()
-                    : value.apply(key));
+  // The text a placeholder has in a file name: a number as it is stored, and the id of an account
+  // whose name cannot be asked now, since a file name is no reason to refuse the paper.
+  private static Function<String, String> fileValueOf(
+      Map<String, Object> record, Function<String, String> value) {
+    Map<String, String> known = new HashMap<>();
+    return key ->
+        known.computeIfAbsent(
+            key,
+            wanted -> {
+              if (record.get(wanted) instanceof BigDecimal number) {
+                return number.stripTrailingZeros().toPlainString();
+              }
+              try {
+                return value.apply(wanted);
+              } catch (KeycloakAdminException e) {
+                return String.valueOf(record.get(wanted));
+              }
+            });
+  }
+
+  // The name of the download: letters without accents, digits and . - _ only, ending in .pdf.
+  private static String fileName(Document document, Function<String, String> value) {
+    String base = DocumentRenderer.fill(document.file(), value);
     String plain =
         Normalizer.normalize(base, Normalizer.Form.NFD)
             .replaceAll("\\p{M}", "")
@@ -180,28 +196,34 @@ public class DocumentService {
     return (plain.isBlank() ? document.name() : plain) + ".pdf";
   }
 
-  // The text a placeholder or table row shows for a field or column of the record.
-  private java.util.function.Function<String, String> valueOf(
-      Model model, Entity entity, Map<String, Object> record) {
-    return key -> {
-      if (key.endsWith(WORDS)) {
-        Object number = record.get(key.substring(0, key.length() - WORDS.length()));
-        return number instanceof BigDecimal amount ? Numbers.words(amount) : "";
-      }
-      Object raw = record.get(key);
-      if (raw == null) {
-        return "";
-      }
-      if ("status".equals(key) && entity.process() != null) {
-        return entity.process().definition().states().stream()
-            .filter(state -> state.name().equals(raw))
-            .map(ProcessFamily.State::label)
-            .findFirst()
-            .orElse(String.valueOf(raw));
-      }
-      Field field = entity.fields().get(key);
-      return field == null ? show(raw) : show(model, field, raw);
-    };
+  // The text a placeholder or table row shows for a field or column of the record. A key named
+  // several times is worked out once, since a name may be asked from Keycloak.
+  private Function<String, String> valueOf(Model model, Entity entity, Map<String, Object> record) {
+    Map<String, String> known = new HashMap<>();
+    return key -> known.computeIfAbsent(key, wanted -> textOf(model, entity, record, wanted));
+  }
+
+  private String textOf(Model model, Entity entity, Map<String, Object> record, String key) {
+    if (key.endsWith(WORDS)) {
+      Object number = record.get(key.substring(0, key.length() - WORDS.length()));
+      return number instanceof BigDecimal amount ? Numbers.words(amount) : "";
+    }
+    Object raw = record.get(key);
+    if (raw == null) {
+      return "";
+    }
+    if ("status".equals(key) && entity.process() != null) {
+      return entity.process().definition().states().stream()
+          .filter(state -> state.name().equals(raw))
+          .map(ProcessFamily.State::label)
+          .findFirst()
+          .orElse(String.valueOf(raw));
+    }
+    if ("created_by".equals(key)) {
+      return data.accountName(String.valueOf(raw)).orElse(String.valueOf(raw));
+    }
+    Field field = entity.fields().get(key);
+    return field == null ? show(raw) : show(model, field, raw);
   }
 
   private String show(Model model, Field field, Object raw) {

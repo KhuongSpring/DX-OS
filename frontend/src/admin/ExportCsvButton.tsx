@@ -78,8 +78,10 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
       const childFields = child?.fields.filter((field) => field.type !== "file" && field.name !== child.ownerVia) ?? [];
       const people = (list: FieldMeta[]) => list.filter((field) => field.type === "user").map((field) => field.name);
       const { names, missing } = await personNames(
-        [...records, ...kept.flatMap(({ line }) => (line ? [line] : []))],
-        [...people(fields), ...people(childFields)],
+        [
+          ...records.flatMap((row) => ["created_by", ...people(fields)].map((name) => row[name])),
+          ...kept.flatMap(({ line }) => people(childFields).map((name) => line?.[name])),
+        ],
         waiting,
       );
       const referred = await recordNames(
@@ -94,6 +96,7 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
         t("Mã"),
         ...fields.map((field) => field.label),
         ...(entity.hasProcess ? [t("Trạng thái")] : []),
+        t("Người tạo"),
         t("Tạo lúc"),
         t("Cập nhật lúc"),
         ...childFields.map((field) => `${child?.label}: ${field.label}`),
@@ -125,6 +128,7 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
         { text: String(row.id ?? ""), keepAsIs: true },
         ...fields.map((field) => cell(field, row[field.name])),
         ...(entity.hasProcess ? [{ text: stateLabel(row.status) }] : []),
+        { text: row.created_by ? (names[String(row.created_by)] ?? String(row.created_by)) : "" },
         { text: row.created_at ? formatDateTime(String(row.created_at)) : "" },
         { text: row.updated_at ? formatDateTime(String(row.updated_at)) : "" },
         ...childFields.map((field) => cell(field, line?.[field.name])),
@@ -216,8 +220,8 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
 
 // The names of the people a user field holds, looked up fifty at a time. A lookup that still fails leaves those people
 // written as their ids, and the export says so.
-async function personNames(rows: Row[], userFields: string[], waiting: () => void): Promise<{ names: Record<string, string>; missing: boolean }> {
-  const ids = [...new Set(rows.flatMap((row) => userFields.map((name) => row[name]).filter((id): id is string => typeof id === "string" && id !== "")))];
+async function personNames(held: unknown[], waiting: () => void): Promise<{ names: Record<string, string>; missing: boolean }> {
+  const ids = [...new Set(held.filter((id): id is string => typeof id === "string" && id !== ""))];
   const names: Record<string, string> = {};
   let missing = false;
   for (let start = 0; start < ids.length; start += 50) {

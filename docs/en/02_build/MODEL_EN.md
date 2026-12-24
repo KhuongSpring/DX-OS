@@ -432,7 +432,7 @@ ui:
 |---|---|
 | `icon` | The icon, one of: `description`, `folder`, `inbox`, `person`, `group`, `school`, `assignment`, `event`, `room`, `computer`, `build`, `inventory`, `payments`, `support`, `shield`, `settings`, `list`, `calendar`, `chat`, `local_shipping` |
 | `menu.group`, `menu.order` | Groups entities into a menu group and sets the order |
-| `list.columns` | The columns of the list: fields of the entity, or `created_at`, `updated_at`; plus `status`, `assignee` when there is a workflow |
+| `list.columns` | The columns of the list, shown in the order given: fields of the entity, or `created_by` (the creator, shown by name), `created_at`, `updated_at`; plus `status`, `assignee` when there is a workflow |
 | `list.sort` | A column name; add `-` at the start to sort descending |
 | `form.groups` | Splits the form into labelled groups; a field in no group goes into the last group |
 | `hints` | A hint line under the input of a field |
@@ -441,7 +441,7 @@ ui:
 
 - No `list.sort`: the list opens by `-id`.
 - An entity with a workflow: opens by `-updated_at` and shows the column `updated_at`; the `work_item` family also shows the column `assignee`.
-- Columns that the user chooses with the Columns button stay in the browser and override the default columns of `ui`.
+- Columns that the user chooses with the Columns button stay in the browser and override the default columns of `ui`; a user who has not chosen sees the columns of the running model version.
 
 **Limits**
 
@@ -831,7 +831,8 @@ documents:
 
 - Allowed in `file`, `title`, `heading`, `text` and `signatures`, and replaced by the value of the record.
 - A `number` field written `{{name|words}}` is read in Vietnamese words with a capital first letter; the template writes the unit, as in `Bằng chữ: {{total|words}} đồng.`
-- The name is a field of the entity, or a column every record has: `id`, `created_at`, `updated_at`; for an entity with a workflow also `status` and `decided_at`.
+- The name is a field of the entity, or a column every record has: `id`, `created_by`, `created_at`, `updated_at`; for an entity with a workflow also `status` and `decided_at`.
+- `{{created_by}}` prints the name of the record's creator; an account that no longer exists is printed as its id.
 - A template has no conditions or expressions, and reads only the record being printed and its lines.
 
 **The `lines` block**
@@ -857,7 +858,7 @@ documents:
 - A multiple-choice field: separated by commas.
 - A reference field: the name of the record, as the screens show it; a user field: the full name.
   A record the person printing cannot read prints as its id.
-- The labels of the columns `id`, `status`, `created_at`, `updated_at` and `decided_at` in a table are `Mã`, `Trạng thái`, `Ngày tạo`, `Cập nhật lần cuối` and `Ngày quyết định`.
+- The labels of the columns `id`, `status`, `created_by`, `created_at`, `updated_at` and `decided_at` in a table are `Mã`, `Trạng thái`, `Người tạo`, `Ngày tạo`, `Cập nhật lần cuối` and `Ngày quyết định`.
 
 **Limits**
 

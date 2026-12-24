@@ -435,7 +435,7 @@ public record Model(
 
     // The columns every record has, beside the fields of its entity.
     public static final List<String> LIST_COLUMNS =
-        List.of("status", "assignee", "created_at", "updated_at");
+        List.of("status", "created_by", "assignee", "created_at", "updated_at");
 
     public record Menu(String group, int order) {}
 
