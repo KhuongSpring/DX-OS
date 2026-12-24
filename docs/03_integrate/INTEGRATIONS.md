@@ -53,7 +53,7 @@ Backend gửi `POST` JSON với các trường:
 | `webUrl` | Trang của hồ sơ trên giao diện web, xem [Liên kết sang giao diện web](./EXTENSIONS.md#liên-kết-sang-giao-diện-web-của-dx-os); không có khi chạy `dxos start --core` |
 | `action` | Hành động, ví dụ `created`, `updated`, `deleted`, `assigned`, `due_soon`, `overdue`, `file_added`, `lines_changed`, `completion_skipped`, `auto_closed`, hoặc tên hành động của quy trình |
 | `fromStatus`, `toStatus` | Trạng thái trước và sau |
-| `actor`, `actorName` | Mã người dùng và tên người làm, gửi ra ngoài hệ thống; `system` với dòng hệ thống tự ghi: `due_soon`, `overdue`, `escalated`, `auto_closed`, và `completion_skipped` của hồ sơ tự đóng |
+| `actor`, `actorName` | Mã người dùng và tên người làm, gửi ra ngoài hệ thống; với dòng hệ thống tự ghi thì `actor` là `system`, `actorName` là `System`: `due_soon`, `overdue`, `escalated`, `auto_closed`, và `completion_skipped` của hồ sơ tự đóng |
 | `at` | Thời điểm, giờ UTC |
 | `schemaVersion` | Phiên bản của dạng thông điệp, hiện là 1 |
 | `hash` | Hash của dòng trong chuỗi lịch sử (xem "Lịch sử chống sửa"); bên nhận giữ lại thì có điểm neo ngoài cơ sở dữ liệu |

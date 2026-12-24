@@ -888,14 +888,18 @@ Chạy các lệnh trong `deploy/`, với cùng `deploy/.env` như lúc chụp b
    ```
 
 2. Dừng stack và chuyển dữ liệu cũ đi chỗ khác; máy mới chưa từng khởi động stack thì bỏ qua bước này.
-   Thư mục của Postgres là `POSTGRES_DATA_DIR`, mặc định `data/postgres`:
+   Lệnh đọc thư mục của Postgres từ `POSTGRES_DATA_DIR` trong `deploy/.env`, và mỗi lần chạy giữ dữ liệu cũ ở một thư mục mang giờ riêng:
 
    ```bash
    ./dxos stop
    docker compose rm -f postgres seaweedfs
-   sudo mv data/postgres data/postgres.old
-   sudo mv data/seaweedfs data/seaweedfs.old
+   pgdata="$(bash -c 'ENV_VALUE_FILE=.env; source lib/env.sh; env_value POSTGRES_DATA_DIR')"
+   old="old-$(date +%Y%m%d-%H%M%S)"
+   sudo test ! -e "${pgdata:?}" || sudo mv "$pgdata" "${pgdata%/}.$old"
+   sudo test ! -e data/seaweedfs || sudo mv data/seaweedfs "data/seaweedfs.$old"
    ```
+
+   Lệnh nào báo lỗi thì dừng lại, vì nạp tiếp là nạp vào dữ liệu cũ.
 
 3. Khởi động riêng Postgres, rồi nạp bản dump (chỉ người đã chạy sao lưu đọc được tệp này nên dùng `sudo`):
 
@@ -915,8 +919,8 @@ Chạy các lệnh trong `deploy/`, với cùng `deploy/.env` như lúc chụp b
    ./dxos start
    ```
 
-5. Đăng nhập, mở một hồ sơ có tệp đính kèm và chạy `./dxos history verify`.
-   Kiểm xong thì xóa thư mục tạm, vì nó chứa toàn bộ dữ liệu không mã hóa; hai thư mục `.old` của bước 2 xóa khi không cần nữa:
+5. Đăng nhập, mở một hồ sơ có tệp đính kèm, tải tệp đó về mở thử, và chạy `./dxos history verify`.
+   Kiểm xong thì xóa thư mục tạm, vì nó chứa toàn bộ dữ liệu không mã hóa; các thư mục `.old-*` của bước 2 xóa khi không cần nữa:
 
    ```bash
    sudo rm -rf /tmp/dxos-restore

@@ -53,7 +53,7 @@ The backend sends a JSON `POST` with these fields:
 | `webUrl` | The page of the record in the web interface, see [Links to the web interface](./EXTENSIONS_EN.md#links-to-the-dx-os-web-interface); absent when you run `dxos start --core` |
 | `action` | The action, for example `created`, `updated`, `deleted`, `assigned`, `due_soon`, `overdue`, `file_added`, `lines_changed`, `completion_skipped`, `auto_closed`, or the name of a workflow action |
 | `fromStatus`, `toStatus` | The status before and after |
-| `actor`, `actorName` | The user id and the name of the person who acted, sent outside the system; `system` for the rows the platform writes by itself: `due_soon`, `overdue`, `escalated`, `auto_closed`, and `completion_skipped` of a record that closed by itself |
+| `actor`, `actorName` | The user id and the name of the person who acted, sent outside the system; `actor` is `system` and `actorName` is `System` for the rows the platform writes by itself: `due_soon`, `overdue`, `escalated`, `auto_closed`, and `completion_skipped` of a record that closed by itself |
 | `at` | The time, in UTC |
 | `schemaVersion` | The version of the message format, currently 1 |
 | `hash` | The hash of the row in the history chain (see "Tamper-evident history"); a receiver that keeps it has an anchor outside the database |
