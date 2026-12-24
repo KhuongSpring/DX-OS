@@ -33,6 +33,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Sửa lỗi
 
+- Hồ sơ đã đóng không còn chặn việc thêm hoặc siết một luật của mô hình (trường bắt buộc, danh sách lựa chọn, `min`, `max`, `pattern`, `required_when`, `valid_when`): chúng giữ nguyên giá trị, kế hoạch nêu số lượng ở `closedRows`, còn hồ sơ chưa đóng vẫn bị xét.
+- Tính lại công thức và tổng khi áp dụng mô hình bỏ qua hồ sơ đã đóng theo luật quy trình mà chính hồ sơ đó chạy.
+- Áp dụng được mô hình có tên loại hồ sơ và tên trường dài, thay vì báo lỗi hệ thống.
+- Kế hoạch trên web và trong `dxos plan` ghi bằng chữ các thay đổi `min`, `max` thay cho mã; `dxos plan` ghi thêm khóa ghép, `filled_by`, `from_my_units` và `editable_in`.
 - `GET /people?ids=` không tra thêm tên sau 5 giây và trả `502` khi còn mã chưa tra; web hiện `…` trong lúc chờ tên và chỉ hiện mã tài khoản khi không tra được.
 - Danh sách hiện cột theo thứ tự khai ở `list.columns`, và người chưa tự chọn cột thấy ngay cột mới khi mô hình đổi.
 - Không tra được tên người thì tên tệp in ghi mã tài khoản và các mẫu in khác vẫn dùng được; nhật ký chỉ ghi đã in khi tệp đã tạo xong.
@@ -45,7 +49,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Hồ sơ ghi kèm dòng được cộng tổng một lần sau dòng cuối và xét `required_when`, `valid_when` trên tổng đó; lỗi nêu tên trường của hồ sơ cha.
 - Biểu mẫu nhập dòng hiện tổng tạm theo các dòng đang nhập, và lỗi của `required_when`, `valid_when` hiện bằng tiếng Việt.
 - Biểu mẫu không còn chặn hồ sơ mà API nhận khi `required_when` đọc trường chép, giá trị mặc định hay ô của dòng.
-- Kế hoạch áp dụng từ chối luật `required_when`, `valid_when` đọc một công thức hay tổng được tính trong cùng lượt khi đã có hồ sơ, vì hồ sơ vi phạm sẽ lọt qua.
+- Kế hoạch áp dụng từ chối luật `required_when`, `valid_when` đọc một công thức hay tổng được tính trong cùng lượt khi còn hồ sơ chưa đóng, vì hồ sơ vi phạm sẽ lọt qua.
 - Trình soạn mô hình không còn biến khối bảng dòng của mẫu in thành ô văn bản rỗng, và đổi tên trường hay loại hồ sơ thì khối đổi theo.
 - In hồ sơ có chuỗi rất dài không dấu cách không còn mất hàng phút.
 - Áp dụng, ngừng dùng hay gỡ mô hình trên bảng điều khiển cập nhật menu và màn hình ngay, không cần tải lại trang.

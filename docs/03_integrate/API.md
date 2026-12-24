@@ -49,6 +49,8 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 
 **Kế hoạch (`plan`)**
 
+- `violations` là các dòng vi phạm quy tắc mới và làm kế hoạch bị từ chối; `closedRows` cùng dạng, là hồ sơ đã đóng chưa hợp quy tắc mới, được giữ nguyên và không chặn.
+- Kế hoạch bị từ chối không có `statements`.
 - Có mục `impacts`: mỗi hành động mới đòi thêm trường bằng `require` kèm số hồ sơ đang ở trạng thái nguồn còn thiếu trường đó.
 - `CHANGE_ACTIONS` nêu hành động đã đổi.
 
@@ -225,7 +227,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 - Trả `measuredAt`, `sampleSize` và `metrics`:
   - `completeness`: mỗi trường có số bản ghi có giá trị (`filled`), `missing` và `rate`; chuỗi rỗng và danh sách rỗng tính là thiếu, và `rate` là `null` khi `sampleSize` là 0.
   - `requiredWhen`: mỗi trường khai `required_when` có số bản ghi thỏa điều kiện (`applicable`) và số bản ghi trong đó còn trống (`missing`).
-  - `constraints`: mỗi trường có lựa chọn, `min`, `max` hoặc `pattern` có số giá trị đang lưu vi phạm (`violating`).
+  - `constraints`: mỗi trường có lựa chọn, `min`, `max` hoặc `pattern` có số giá trị đang lưu vi phạm (`violating`), gồm cả hồ sơ đã đóng từ trước khi có luật.
   - `freshness`: thời điểm đổi cũ nhất và mới nhất, và số bản ghi không đổi quá `staleDays` ngày, không tính hồ sơ đã vào trạng thái cuối.
 - Vai không chạm thực thể và không phải ADMIN thì 403.
 - Truy vấn bị cắt sau 10 giây.

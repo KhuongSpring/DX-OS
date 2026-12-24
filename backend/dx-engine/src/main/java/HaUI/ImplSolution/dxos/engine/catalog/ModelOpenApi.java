@@ -551,7 +551,14 @@ public class ModelOpenApi {
       schema.addExtension(
           "x-dxos-process", Json.mapper().convertValue(entity.process(), Object.class));
     }
-    schema.description(entity.label());
+    // Only a closed record can hold what a rule of the schema no longer allows.
+    boolean closes = entity.hasProcess() || model.entities().get(entity.name()).ownerVia() != null;
+    schema.description(
+        closes
+            ? entity.label()
+                + ". A closed record keeps the values it was closed with, also when a rule added"
+                + " later does not allow them."
+            : entity.label());
     return schema;
   }
 

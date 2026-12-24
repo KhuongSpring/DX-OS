@@ -49,6 +49,8 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 
 **The plan (`plan`)**
 
+- `violations` are the rows that break a new rule and make the plan refused; `closedRows`, in the same form, are closed records that do not meet a new rule, keep their values and stop nothing.
+- A refused plan has no `statements`.
 - It has `impacts`: for each new action that requires an added field with `require`, the number of records in the source status that still lack that field.
 - `CHANGE_ACTIONS` names the action that changed.
 
@@ -225,7 +227,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 - It returns `measuredAt`, `sampleSize` and `metrics`:
   - `completeness`: for each field the number of records that have a value (`filled`), `missing` and `rate`; an empty string and an empty list count as missing, and `rate` is `null` when `sampleSize` is 0.
   - `requiredWhen`: for each field that declares `required_when`, the number of records that satisfy the condition (`applicable`) and the number of those where it is still empty (`missing`).
-  - `constraints`: for each field with choices, `min`, `max` or `pattern`, the number of stored values that violate it (`violating`).
+  - `constraints`: for each field with choices, `min`, `max` or `pattern`, the number of stored values that violate it (`violating`), including records closed before the rule existed.
   - `freshness`: the oldest and the newest change time, and the number of records unchanged for more than `staleDays` days, not counting records in a final status.
 - A role that does not touch the entity and is not ADMIN gets 403.
 - The query is cut after 10 seconds.

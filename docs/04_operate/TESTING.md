@@ -75,7 +75,7 @@ Test cần Docker (PostgreSQL thật bằng Testcontainers, áp dụng migration
 | `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử, điều kiện trên tổng của hồ sơ ghi kèm dòng |
 | `ModelRegistryIntegrationTest` | Kho mô hình đọc phiên bản mới nhất, loại mô hình hỏng kèm lý do, giữ mô hình đang áp dụng |
 | `WorkflowIntegrationTest` | Hồ sơ đi qua quy trình trên Flowable thật: ai làm được hành động nào ở trạng thái nào, quyền theo dòng và đơn vị, phân công, hạn xử lý (kể cả hạn theo trường lựa chọn và trường ngày giờ), nhắc sắp đến hạn và quá hạn, tự đóng |
-| `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đang mở, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động; công cụ lược đồ và Keycloak là bản thế |
+| `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đã đóng được giữ nguyên khi có luật mới, hồ sơ đang mở, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động; công cụ lược đồ và Keycloak là bản thế |
 | `ProjectAdministrationTest` | Quản trị viên nền tảng, quản trị viên dự án và người ngoài làm được gì với dự án, tài khoản và ứng dụng ngoài |
 | `DeliveryIntegrationTest` | Hàng đợi gửi đi đúng thứ tự và thử lại, tệp đích webhook, kiểm tra trước khi chuyển trạng thái, khóa chống gửi trùng |
 | `MonitorIntegrationTest` (`dx-monitor`) | Dòng log của gateway thành số liệu của màn giám sát, khóa nhận log, gộp khi một địa chỉ gửi dồn, xóa dữ liệu cũ |
@@ -296,6 +296,8 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     - Thêm `require` vào một hành động: kế hoạch vẫn `SAFE`, `CHANGE_ACTIONS` nêu hành động và trường, dải cảnh báo nêu số hồ sơ ở trạng thái nguồn còn thiếu trường; hồ sơ đã đủ trường hoặc đã đóng không được đếm, bỏ `require` thì không có dải cảnh báo.
     - Đổi `booking`, hoặc bỏ quy trình khi còn hồ sơ mở, bị từ chối với lý do.
     - Bỏ một trường mà luật cũ của hồ sơ đang mở còn dùng bị từ chối, kèm số hồ sơ.
+    - Thêm luật mà hồ sơ đã duyệt không hợp (bỏ một lựa chọn, thêm `max`, `required`, `required_when` trên trường tệp): còn một hồ sơ đang mở vi phạm thì kế hoạch bị từ chối và chỉ đếm hồ sơ đó; sửa xong thì áp dụng được, dải thông tin nêu số hồ sơ đã đóng được giữ nguyên.
+      Sau khi áp dụng, hồ sơ đã duyệt vẫn mở xem được với giá trị cũ, hồ sơ mới bị chặn theo luật mới, và áp dụng lại cùng tệp báo không đổi gì.
     - Khởi động lại backend: hồ sơ cũ vẫn chạy nốt theo luật lúc nộp.
 25. **Áp dụng dừng dở:** dừng Keycloak (`docker compose stop keycloak`), áp dụng một thay đổi rồi bật lại thì thẻ mô hình hiện "Đang dừng dở" kèm Tiếp tục áp dụng và Hủy bỏ; Tiếp tục thì phiên bản tăng, Hủy bỏ hỏi xác nhận rồi về phiên bản đang chạy.
     Với lần áp dụng đầu dừng dở (`ENGINE_FAULT_APPLY_STEP=ENSURE_CLIENT`) thẻ hiện "Chưa có phiên bản" và Hủy bỏ làm thẻ biến mất.

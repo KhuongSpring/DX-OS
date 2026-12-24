@@ -205,7 +205,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   "entities.fields": t("Các trường của hồ sơ. Khóa là mã trường. Cần ít nhất một trường."),
   "entities.fields.type": t("Kiểu trường: text, number, datetime, choice (cần options), reference (cần to), user, unit, file."),
   "entities.fields.label": t("Tên hiển thị của trường."),
-  "entities.fields.required": t("true nếu bắt buộc nhập; trường file bắt buộc thì phải gửi tệp cùng lúc tạo hồ sơ. Thêm trường bắt buộc vào loại hồ sơ đã có dữ liệu thì cần default, trừ trường file."),
+  "entities.fields.required": t("true nếu bắt buộc nhập; trường file bắt buộc thì phải gửi tệp cùng lúc tạo hồ sơ. Thêm trường bắt buộc khi còn hồ sơ chưa đóng thì cần default, trừ trường file."),
   "entities.fields.from_my_units": t("true để trường đơn vị chỉ nhận đơn vị người gọi thuộc về; người chỉ thuộc một đơn vị thì được tự điền, người có quyền ghi all không bị giới hạn."),
   "entities.fields.unique": t("true nếu giá trị không được trùng giữa các hồ sơ."),
   "entities.fields.filled_by": t("Một vai hoặc danh sách vai được điền trường; vai khác chỉ đọc và biểu mẫu của họ không có ô nhập. Không đi cùng required hay required_when; muốn buộc điền ở bước xử lý thì dùng require của hành động."),

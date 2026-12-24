@@ -56,8 +56,9 @@ A model goes through a single path, from an empty system or from the running ver
 `POST /api/v1/models/plan` changes no table or record and only returns:
 
 - The changes by three levels `SAFE`, `MIGRATION`, `LOSS`; changing the type of a field and changing the workflow family are refused.
-- The rows that violate a new rule: tightening or adding `min`, `max`, `pattern` or a list of choices is `MIGRATION` with the row count and is refused until the data is fixed; loosening or removing is `SAFE`.
-  Changing `required_when`, `ui:` or `documents:` is `SAFE` and is not blocked while records are still being handled.
+- The rows that violate a new rule: tightening or adding `required`, `min`, `max`, `pattern`, a list of choices, `required_when` or `valid_when` is `MIGRATION` with the row count and is refused until the data is fixed; loosening or removing is `SAFE`.
+  Closed records are not judged and keep their values; the plan counts them apart in `closedRows`, and the constraint in the database leaves those rows out by `id`.
+  Changing `ui:` or `documents:` is `SAFE` and is not blocked while records are still being handled.
 - The number of records being handled in the affected workflows, and the pgschema statements that will run.
 - For each new action that requires an added field with `require`: `CHANGE_ACTIONS` names the action and the field (together with a change of label, role or `needs_note`), and `impacts` counts the records in the source status that still lack the field; the level stays `SAFE`, and the action refuses those records until the field is filled in.
 

@@ -184,7 +184,7 @@ entities:
 | `user` | `me` | The person signed in when the record is created |
 
 - It only fills new records whose sender does not send the field; an empty value (`null`) leaves the field empty.
-- Existing records are not filled; adding a required field whose `default` is `today`, `now` or `me` to a table that already has rows is refused in the plan with the number of rows.
+- Existing records are not filled; adding a required field whose `default` is `today`, `now` or `me` while some records are not closed is refused in the plan with the number of rows.
 - To add a required `date` field to a table that already has rows, declare a fixed date as its `default`; the existing records take that date.
 - Fields of other types still take a fixed value such as `default: 0` or `default: Mới`.
 
@@ -294,10 +294,14 @@ signup:
 
 **Changing a constraint on a table that has data**
 
-- Tightening or adding a constraint on a table that has violating rows: the plan is refused and names the number of violating rows.
-- Adding or changing a `required_when` or `valid_when` that reads a formula or total the same change works out, on a table that has rows: the plan is refused; apply the calculation first, then the rule.
+- Adding or tightening a rule (`required`, the list of choices, `min`, `max`, `pattern`, `required_when`, `valid_when`) while a record that is not closed violates it: the plan is refused and names the number of violating rows.
+- A closed record does not stop a new rule, as nobody can correct it any more: it keeps its values, and the plan names the number of rows in `closedRows`.
+  A record is closed when it is in a final status under the workflow rules it runs itself; the lines of a closed record are closed too.
+- For an entity that has no workflow and belongs to no record with one, every row is judged.
+- When closed records are kept this way, the constraint in the database skips the rows whose `id` is up to that of the last violating row; the API still checks every write.
+- Adding or changing a `required_when` or `valid_when` that reads a formula or total the same change works out, while some records are not closed: the plan is refused; apply the calculation first, then the rule.
 - Loosening or removing a constraint: the plan is at level `SAFE`.
-- Adding a key of several fields when two rows already hold the same values: the plan is refused (`UNIQUE_KEY`) with the number of rows.
+- Adding `unique` or a key of several fields when two rows already hold the same values, rows of closed records included: the plan is refused (`UNIQUE`, `UNIQUE_KEY`) with the number of rows.
 
 ## Conditional required
 
@@ -348,7 +352,7 @@ ends: {type: date, valid_when: "ends >= starts"}
 - A record in which a field the condition reads is empty is not judged; to make that field mandatory, declare `required` on it.
 - It is checked only in the API; the database has no such constraint.
 - It cannot be set on a `boolean`, `file` or `code` field.
-- Adding or changing `valid_when` while records break it makes the plan refused, with the number of rows.
+- Adding or changing `valid_when` while records that are not closed break it makes the plan refused, with the number of rows.
 
 ## Fields that only some roles fill
 
@@ -956,7 +960,8 @@ Create and change requests take lines in `_lines`:
 | Task | How |
 |---|---|
 | Rename a field and keep its data | Declare `renamed_from` with the old name |
-| Add a required field to a table that already has rows | Set `default` to fill in a value; a multiple-choice field takes a list |
+| Add a required field to a table that already has rows | Set `default` to fill in a value; a multiple-choice field takes a list. When every record is closed no `default` is needed, and the field stays empty in those records |
+| Add or tighten a rule, remove a choice | Correct the records that are not closed, then apply; closed records keep their values ([Value constraints](#value-constraints)) |
 | Change the type of an existing field (even from one to several choices or records) | Refused; add a new field instead of changing the type |
 | Add a key that is unique across several fields | The plan is at level `MIGRATION`; refused when rows already repeat, with the number of rows |
 | Rename a field that has `min`, `max` or `pattern` | The data stays and its constraints are renamed too |

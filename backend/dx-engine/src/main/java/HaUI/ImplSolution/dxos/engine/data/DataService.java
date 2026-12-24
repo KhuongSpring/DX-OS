@@ -3186,20 +3186,19 @@ public class DataService {
               case "23514" -> "ck_";
               default -> null;
             };
-        if (prefix != null && constraint.startsWith(prefix + entity.name() + "_")) {
-          String field = constraint.substring((prefix + entity.name() + "_").length());
-          // A bound or pattern constraint adds a "$min", "$max" or "$re" to the name of its field.
-          int mark = field.indexOf('$');
-          if (mark >= 0) {
-            field = field.substring(0, mark);
-          }
+        DdlGenerator.Constrained on =
+            prefix == null || !constraint.startsWith(prefix)
+                ? null
+                : DdlGenerator.constrained(entity, constraint).orElse(null);
+        if (on != null) {
+          boolean empty = on.suffix().equals(DdlGenerator.REQUIRED);
           String message =
               switch (prefix) {
                 case "uq_" -> "already exists";
                 case "fk_" -> "refers to a record that does not exist";
-                default -> "has a value that is not allowed";
+                default -> empty ? "is required" : "has a value that is not allowed";
               };
-          return new ModelValidationException(field, message);
+          return new ModelValidationException(on.field(), message);
         }
       }
     }
