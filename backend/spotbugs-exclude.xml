@@ -21,7 +21,7 @@
     intervals, date bins) are constants chosen in code, never text from a request.
   -->
   <Match>
-    <Class name="~HaUI\.ImplSolution\.dxos\.(engine\.(apply\.(ApplyService|ModelTeardown)|data\.EventLog|trial\.TrialService|catalog\.DataCatalogService|event\.(EscalationSweep|EventFeedController|OutboxController|OutboxDispatcher|OverdueSweep)|files\.AttachmentService|metrics\.OperationalMetrics|process\.(AutoCloseSweep|BookingGuard|OpenRecords|RecordStatus)|registry\.ProcessVersions)|monitor\.(alert\.AlertJob|query\.(AuthEventReader|MonitorQueryService)))(\$.*)?"/>
+    <Class name="~HaUI\.ImplSolution\.dxos\.(engine\.(apply\.(ApplyService|ModelTeardown)|data\.EventLog|trial\.TrialService|catalog\.DataCatalogService|event\.(EscalationSweep|EventFeedController|OutboxController|OutboxDispatcher|OverdueSweep)|files\.AttachmentService|metrics\.OperationalMetrics|process\.(AutoCloseSweep|BookingGuard|OpenRecords|RecordStatus)|registry\.(FormerOptions|ProcessVersions))|monitor\.(alert\.AlertJob|query\.(AuthEventReader|MonitorQueryService)))(\$.*)?"/>
     <Bug pattern="SQL_INJECTION_SPRING_JDBC,SQL_INJECTION_JDBC"/>
   </Match>
 

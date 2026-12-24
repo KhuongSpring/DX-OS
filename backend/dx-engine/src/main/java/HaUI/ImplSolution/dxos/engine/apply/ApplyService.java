@@ -802,7 +802,7 @@ public class ApplyService {
         kept.put(
             entity.name(),
             new DdlGenerator.Kept(
-                open.statusesInUse(model, entity),
+                columns.contains("status") ? open.statusesInUse(model, entity) : List.of(),
                 passedRows(model, entity, names.getOrDefault(entity.name(), Map.of()), columns)));
       }
     }

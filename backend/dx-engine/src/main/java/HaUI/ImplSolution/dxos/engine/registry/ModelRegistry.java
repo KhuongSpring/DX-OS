@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.DependsOn;
@@ -54,6 +55,7 @@ public class ModelRegistry {
   private volatile Map<String, Model> models = Map.of();
   private volatile Map<String, Integer> running = Map.of();
   private final ProcessVersions processVersions;
+  private final FormerOptions formerOptions;
   // Models built for a trial run: found by name, never listed.
   private final Map<String, Model> trials = new ConcurrentHashMap<>();
   private volatile Set<String> maintenance = Set.of();
@@ -64,6 +66,7 @@ public class ModelRegistry {
   public ModelRegistry(JdbcTemplate jdbc) {
     this.jdbc = jdbc;
     this.processVersions = new ProcessVersions(jdbc);
+    this.formerOptions = new FormerOptions(jdbc, processVersions);
   }
 
   // Loads the models, then gives the tables of their processes the column of the rule version,
@@ -127,6 +130,7 @@ public class ModelRegistry {
     running = Map.copyOf(versions);
     processVersions.load();
     processVersions.scan(models);
+    formerOptions.clear();
     leftOut = Map.copyOf(rejected);
     warnings = Map.copyOf(tolerated);
   }
@@ -213,6 +217,26 @@ public class ModelRegistry {
   // model is the one the rules come from, which holds the calendars they use.
   public RecordRules rulesOf(Model model, Entity entity, int version) {
     return processVersions.rulesOf(model, entity, version, running.getOrDefault(model.name(), 0));
+  }
+
+  // The options of a choice or unit field that closed records still hold though the model no longer
+  // offers them.
+  public List<Model.Unit> formerOptions(Model model, Entity entity, Model.Field field) {
+    return formerOptions
+        .of(model, running.getOrDefault(model.name(), 0))
+        .getOrDefault(entity.name() + "." + field.name(), List.of());
+  }
+
+  // The label of a unit of the model, or of a former one that closed records still hold.
+  public String unitLabel(Model model, String unit) {
+    return Stream.concat(
+            model.units().stream(),
+            formerOptions.of(model, running.getOrDefault(model.name(), 0)).values().stream()
+                .flatMap(List::stream))
+        .filter(known -> known.name().equals(unit))
+        .map(Model.Unit::label)
+        .findFirst()
+        .orElse(unit);
   }
 
   public Optional<Model> find(String name) {

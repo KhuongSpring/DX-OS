@@ -298,6 +298,8 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     - Bỏ một trường mà luật cũ của hồ sơ đang mở còn dùng bị từ chối, kèm số hồ sơ.
     - Thêm luật mà hồ sơ đã duyệt không hợp (bỏ một lựa chọn, thêm `max`, `required`, `required_when` trên trường tệp): còn một hồ sơ đang mở vi phạm thì kế hoạch bị từ chối và chỉ đếm hồ sơ đó; sửa xong thì áp dụng được, dải thông tin nêu số hồ sơ đã đóng được giữ nguyên.
       Sau khi áp dụng, hồ sơ đã duyệt vẫn mở xem được với giá trị cũ, hồ sơ mới bị chặn theo luật mới, và áp dụng lại cùng tệp báo không đổi gì.
+    - Bỏ một đơn vị và một lựa chọn chỉ còn hồ sơ đã duyệt dùng: danh sách, trang hồ sơ, tệp CSV, Thống kê và mẫu in vẫn ghi nhãn cũ; ô lọc có mục "(đã bỏ)" và lọc ra đúng hồ sơ đó; biểu mẫu tạo không còn mục đó.
+    - Thêm `process` vào một loại hồ sơ chưa có dòng nào thì áp dụng được; khi đã có dòng thì kế hoạch bị từ chối.
     - Khởi động lại backend: hồ sơ cũ vẫn chạy nốt theo luật lúc nộp.
 25. **Áp dụng dừng dở:** dừng Keycloak (`docker compose stop keycloak`), áp dụng một thay đổi rồi bật lại thì thẻ mô hình hiện "Đang dừng dở" kèm Tiếp tục áp dụng và Hủy bỏ; Tiếp tục thì phiên bản tăng, Hủy bỏ hỏi xác nhận rồi về phiên bản đang chạy.
     Với lần áp dụng đầu dừng dở (`ENGINE_FAULT_APPLY_STEP=ENSURE_CLIENT`) thẻ hiện "Chưa có phiên bản" và Hủy bỏ làm thẻ biến mất.
@@ -403,7 +405,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - Hồ sơ `amount` 500, `kind` Phần mềm: hành động bị 409 `CONDITION_NOT_MET`, và `note` để trống được chấp nhận.
     - Hồ sơ `amount` 50, `kind` book: hành động bị 409.
     - Điều kiện cũ một phép (`kind == Phần mềm`, không nháy) vẫn đọc được; `when: "amount > 1 and"` và ngoặc không đóng bị `dxos lint` từ chối kèm dòng, cột và chỗ sai; chín phép so sánh hoặc ngoặc lồng bốn cấp bị từ chối.
-    - Áp dụng `required_when` nối nhiều phép vào loại hồ sơ đã có hồ sơ vi phạm thì kế hoạch bị từ chối và nêu số dòng vi phạm, đếm đúng theo điều kiện nối.
+    - Áp dụng `required_when` nối nhiều phép vào loại hồ sơ còn hồ sơ chưa đóng vi phạm thì kế hoạch bị từ chối và nêu số dòng vi phạm, đếm đúng theo điều kiện nối.
     - `GET /api/v1/meta/models/<tên>/entities/<loại hồ sơ>` và `x-dxos-required-when` của OpenAPI trả điều kiện nối dạng `{op: "and", conditions: [...]}`, điều kiện một phép vẫn `{field, op, value}`.
     - Ở web: nút hành động của hồ sơ không đạt điều kiện bị mờ kèm gợi ý "Chỉ thực hiện khi ... và (... hoặc ...)", ô `note` báo đỏ đúng lúc, và trình soạn hiện điều kiện nối ở bảng hành động.
 52. **`dxos connect`** (stack có `dxos-cli`, đã áp dụng `examples/order_approval/dxos.yaml`, `PUBLIC_HOST` còn `localhost`):
@@ -465,7 +467,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - Form tạo `signup` có ô chọn nhiều hồ sơ cho `friends`, danh sách hiện các chip tên, xuất CSV ghi tên cách nhau bằng dấu chấm phẩy.
     - Trình soạn mô hình: mục Thông tin chung của loại hồ sơ có "Không trùng khi ghép nhiều trường" thêm và xóa khóa; trường `reference` có ô "Chọn nhiều hồ sơ"; trường `datetime` và `user` có ô điền sẵn; trường `date` nhận `today`.
     - Mô hình đã có hai `signup` cùng `course` và người, thêm `unique: [[course, person]]` rồi xem kế hoạch: mức `MIGRATION`, nêu `UNIQUE_KEY` với số dòng, áp dụng bị từ chối cho đến khi sửa dữ liệu.
-    - Thêm trường `date` bắt buộc có `default: today` vào bảng đã có dòng: kế hoạch nêu `NEW_REQUIRED` với số dòng.
+    - Thêm trường `date` bắt buộc có `default: today` khi còn hồ sơ chưa đóng: kế hoạch nêu `NEW_REQUIRED` với số dòng.
     - Hai khóa mà tên trường nối vào nhau, như `[a_b, c]` và `[a, b_c]` cùng một loại hồ sơ, cùng áp dụng được; một trường `a_b_c` có `unique: true` đi cùng cũng được.
     - Loại hồ sơ và trường `reference` nhiều hồ sơ đều dài 40 ký tự vẫn áp dụng được.
     - Loại hồ sơ con (`owner_via`) có trường `reference` nhiều hồ sơ nhưng không có trường `text`: tạo, sửa và xóa dòng đều không lỗi.

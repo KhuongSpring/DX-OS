@@ -33,6 +33,8 @@ export interface FieldMeta {
   writable?: boolean;
   // The units the caller may give for a unit field that takes only the units of its writer; null when any unit may be given.
   writableUnits?: string[] | null;
+  // The choices or units that closed records still hold though the model no longer offers them.
+  formerOptions?: UnitMeta[];
 }
 
 // A field the server fills: a form shows it and never sends it.
@@ -278,6 +280,14 @@ export function isEditLocked(entity: EntityMeta, record?: RuledRecord, writer: E
   if (editable.length === 0 || editable.includes(record?.status as string)) return false;
   return !!writer.writesOwnOnly || (!rules?.allowSelfDecision && (me === undefined || record?.created_by === me));
 }
+
+// The labels of the units by name, those that only closed records still hold included.
+export const unitLabels = (model: ModelMeta): Record<string, string> =>
+  Object.fromEntries(
+    [...model.entities.flatMap((entity) => entity.fields.filter((field) => field.type === "unit").flatMap((field) => field.formerOptions ?? [])), ...model.units].map(
+      (unit) => [unit.name, unit.label],
+    ),
+  );
 
 // Every state records can be in: those of the latest rules, then those only an earlier version has.
 export function allStates(entity: EntityMeta): ProcessState[] {

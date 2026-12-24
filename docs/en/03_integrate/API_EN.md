@@ -150,6 +150,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 - With `modelVersion` and the `aiTasks` of an entity when declared.
 - A held model shows with `held`, `modelVersion=null` and no entities.
 - Each field also has `multiple`, `min`, `max`, `pattern`, `requiredWhen` and `validWhen` (`{field, op, value}`, with `value` as `{field}` when it compares with another field; a condition joined by `and` or `or` is `{op, conditions}`), `formula`, `rollup` and `copy` (the declared text) when the model file declares them; a field with `formula`, `rollup` or `copy` is read-only.
+- Each field has `formerOptions` (`{name, label}`): the choices or units the model has dropped but closed records still hold, to show their labels and to filter by; no write takes one.
 - Each entity has `ui` (`icon`, `menu`, `list`, `form`, `hints`) when declared.
 - Each entity has `uniques`: the keys of several fields whose values together occur once, each key an array of field names; empty when none is declared.
 - Each entity with a workflow returns `processVersion`, the current version of the rules for new records, with its rules in `process`.

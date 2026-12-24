@@ -1583,9 +1583,12 @@ public class DataService {
     return keycloak.findAccount(id).map(Account::name);
   }
 
-  // The name a person reads for a referenced record or an account; empty when there is none the
-  // caller may see.
+  // The name a person reads for a unit, a referenced record or an account; empty when there is none
+  // the caller may see.
   public Optional<String> shownName(Model model, Field field, Object value) {
+    if (field.type() == FieldType.UNIT) {
+      return Optional.of(registry.unitLabel(model, String.valueOf(value)));
+    }
     if (field.type() == FieldType.USER) {
       return accountName(String.valueOf(value));
     }

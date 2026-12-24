@@ -297,6 +297,7 @@ signup:
 - Thêm hoặc siết một luật (`required`, danh sách lựa chọn, `min`, `max`, `pattern`, `required_when`, `valid_when`) khi còn hồ sơ chưa đóng vi phạm: kế hoạch bị từ chối và nêu số dòng vi phạm.
 - Hồ sơ đã đóng không chặn luật mới, vì không ai sửa được nữa: chúng giữ nguyên giá trị, và kế hoạch nêu số dòng ở `closedRows`.
   Hồ sơ đã đóng khi ở trạng thái cuối theo luật quy trình mà chính nó chạy; dòng của một hồ sơ đã đóng cũng là đã đóng.
+- Lựa chọn hay đơn vị đã bỏ mà hồ sơ đã đóng còn giữ vẫn hiện nhãn cũ trên web và mẫu in, và ô lọc của danh sách ghi thêm "(đã bỏ)".
 - Loại hồ sơ không có quy trình và không thuộc hồ sơ nào có quy trình thì mọi dòng đều bị xét.
 - Khi có hồ sơ được giữ nguyên, ràng buộc trong cơ sở dữ liệu bỏ qua các dòng có `id` nhỏ hơn hoặc bằng dòng vi phạm sau cùng; API vẫn kiểm mọi lần ghi.
 - Thêm hoặc đổi `required_when`, `valid_when` đọc một trường công thức hay tổng mà chính lượt đó mới tính, khi còn hồ sơ chưa đóng: kế hoạch bị từ chối; áp dụng phần tính trước rồi mới thêm luật.

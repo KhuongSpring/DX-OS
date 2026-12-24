@@ -446,6 +446,58 @@ class ApplyIntegrationTest {
   }
 
   @Test
+  void aChoiceAndAUnitThatOnlyClosedRecordsHoldKeepTheirLabels() {
+    String before =
+        FIRST
+            .replace(
+                "roles:",
+                "units:\n  - {name: EAST, label: Phòng Đông}\n  - {name: WEST, label: Phòng Tây}\nroles:")
+            .replace(
+                "label: Ghi chú}",
+                "label: Ghi chú}\n      dept: {type: unit, label: Đơn vị}\n"
+                    + "      tags: {type: choice, label: Nhãn, options: [A, B, C], multiple: true}");
+    service.apply(before, ADMIN, null, null);
+    order(null);
+    order(null);
+    jdbc.update(
+        "UPDATE m_stock.\"order\" SET dept = 'WEST', tags = '{A,B}', status = 'approved' WHERE id = 1");
+    jdbc.update("UPDATE m_stock.\"order\" SET dept = 'EAST', tags = '{A}' WHERE id = 2");
+    String after =
+        before
+            .replace("  - {name: WEST, label: Phòng Tây}\n", "")
+            .replace("options: [A, B, C]", "options: [A]");
+
+    service.apply(after, ADMIN, 1, ModelDiff.Level.MIGRATION);
+    service.apply(after.replace("48h", "72h"), ADMIN, 2, ModelDiff.Level.MIGRATION);
+
+    Model model = registry.require("stock");
+    Model.Entity order = model.entities().get("order");
+    assertEquals(
+        List.of(new Model.Unit("WEST", "Phòng Tây")),
+        registry.formerOptions(model, order, order.fields().get("dept")));
+    assertEquals(
+        List.of(new Model.Unit("B", "B")),
+        registry.formerOptions(model, order, order.fields().get("tags")));
+    assertEquals("Phòng Tây", registry.unitLabel(model, "WEST"));
+    assertEquals("Phòng Đông", registry.unitLabel(model, "EAST"));
+  }
+
+  @Test
+  void aProcessIsAddedToAnEntityThatHasNoRowsAndRefusedOnceItHasSome() {
+    String without =
+        FIRST.replace("      " + PROCESS + "\n", "").replace("    " + PROCESS + "\n", "");
+    service.apply(without, ADMIN, null, null);
+
+    assertEquals("change", service.plan(FIRST).action());
+    jdbc.update("INSERT INTO m_stock.\"order\" (created_by, title) VALUES ('b', 'x')");
+    assertEquals("rejected", service.plan(FIRST).action());
+    jdbc.update("DELETE FROM m_stock.\"order\"");
+
+    assertEquals("applied", service.apply(FIRST, ADMIN, 1, ModelDiff.Level.MIGRATION).status());
+    assertEquals("unchanged", service.plan(FIRST).action());
+  }
+
+  @Test
   void aRecordIsClosedByTheRulesItRunsAndNotByTheLatestOnes() {
     String sized =
         FIRST.replace(

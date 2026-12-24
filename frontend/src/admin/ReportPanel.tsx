@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Button, Card, MenuItem, Skeleton, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import { dayRange, isDay } from "./dayRange";
 import { getReport, type EntityReport, type ReportGroup } from "./api";
-import { allStates, type EntityMeta, type ModelMeta } from "./types";
+import { allStates, unitLabels, type EntityMeta, type ModelMeta } from "./types";
 import { formatNumber } from "../shell/format";
 import { t } from "../shell/t";
 
@@ -107,7 +107,7 @@ export default function ReportPanel({ model, entity }: { model: ModelMeta; entit
     if (typeof key === "boolean") return key ? t("Có") : t("Không");
     if (name !== undefined) return name ?? (key === "system" ? t("Hệ thống") : key);
     if (groupBy === "status") return t(states.find((state) => state.name === key)?.label ?? key);
-    return model.units.find((unit) => unit.name === key)?.label ?? key;
+    return unitLabels(model)[key] ?? key;
   };
   const figureLabel = figures.find((option) => option.value === figure)?.label ?? figure;
   const show = (value: number | string | boolean | null | undefined) => (value === null || value === undefined ? "—" : formatNumber(value, DECIMALS));

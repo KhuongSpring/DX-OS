@@ -72,7 +72,7 @@ import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { useModelColumns } from "./listColumns";
 import { PersonField, PersonInput, PersonName } from "./people";
 import { StatusChip } from "./StatusChip";
-import { hasDeadline, isCalculated, isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
+import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -670,7 +670,7 @@ const FORM_PAGE = { width: "100%", maxWidth: 760, mx: "auto", pt: 1 };
 export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const catalog: Catalog = {
     model: model.name,
-    units: Object.fromEntries(model.units.map((unit) => [unit.name, unit.label])),
+    units: unitLabels(model),
     entities: Object.fromEntries(model.entities.map((e) => [e.name, e])),
   };
   // Words typed here match, ignoring case and diacritics, any text, code or single-choice field.
@@ -686,12 +686,15 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
             source="status"
             alwaysOn
             label={t("Trạng thái")}
-            choices={(entity.process?.states ?? []).map((state) => ({ id: state.name, name: t(state.label) }))}
+            choices={allStates(entity).map((state) => ({ id: state.name, name: t(state.label) }))}
           />,
         ]
       : []),
     ...entity.fields.flatMap((field) => {
-      const choices = field.options.map((option) => ({ id: option, name: catalog.units[option] ?? option }));
+      const choices = [
+        ...field.options.map((option) => ({ id: option, name: catalog.units[option] ?? option })),
+        ...(field.formerOptions ?? []).map((option) => ({ id: option.name, name: t("{label} (đã bỏ)", { label: option.label }) })),
+      ];
       if (field.type === "boolean") {
         return [
           <SelectInput

@@ -2001,6 +2001,12 @@
           "format": {
             "type": "string"
           },
+          "formerOptions": {
+            "items": {
+              "$ref": "#/components/schemas/Unit"
+            },
+            "type": "array"
+          },
           "formula": {
             "type": "string"
           },
@@ -5418,7 +5424,7 @@
     },
     "/api/v1/meta/models/{model}/entities/{entity}": {
       "get": {
-        "description": "modelVersion identifies the applied model. In a retired model canWrite, canHandle and canAssign are false and handlerActions is empty. process.effects maps destination states to queued effects; asynchronous effects may still be pending after an action. handlerActions lists the process actions the roles of the caller may take, so a client shows only the buttons that can work. process.actions[].when, when not null, is {field, op, value}: the action is taken only on a record whose field meets the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET.",
+        "description": "modelVersion identifies the applied model. In a retired model canWrite, canHandle and canAssign are false and handlerActions is empty. process.effects maps destination states to queued effects; asynchronous effects may still be pending after an action. handlerActions lists the process actions the roles of the caller may take, so a client shows only the buttons that can work. fields[].formerOptions are the choices or units that closed records still hold though the model no longer offers them; no write takes one. process.actions[].when, when not null, is {field, op, value}: the action is taken only on a record whose field meets the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET.",
         "operationId": "entity",
         "parameters": [
           {
