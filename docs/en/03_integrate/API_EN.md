@@ -199,15 +199,17 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 
 - It takes the same `filter.*` filters and `q` as the list.
 - `groupBy` is one of:
-  - a choice, unit, boolean or user field (not a multiple-value field);
+  - a choice, unit, boolean, user or `reference` field (not a multiple-value field);
   - `created_by`, who created the record;
   - `status`, `assignee` and `decided_by`, for an entity with a workflow;
-  - a date field or `created_at` by month, in the form `field:month` (the month is computed in UTC).
+  - a date field or `created_at` by month, in the form `field:month` (the month of a moment is the one in Vietnam time).
 - `metrics` is a comma-separated list, up to 6: `count` (the default), `sum(field)`, `avg(field)`, `min(field)`, `max(field)` over a numeric field.
 - `limit` is the number of groups, 50 by default and 200 at most.
 - Each group has `key` (null for rows with no value) and one value for each computation, ordered by `key`.
 - When the groups are people, `key` is the account id, `name` is the display name and the groups with the most rows come first.
   `name` is null when no account has that id, Keycloak does not answer, or the name lookups of one report took over 5 seconds.
+- When grouping by a `reference` field, `key` is the id of the target record, `name` is its name and the groups with the most rows come first.
+  `name` is null when the caller cannot read the target record or its entity has no `text` field.
 - `assignee` has a value only when the record was assigned or someone took it.
   `decided_by` is who brought the record to a final state, a submitter who withdrew it included, and `system` when the system closed it.
 - `totals` is the same computations over every row; `truncated` is true when groups remain that were not returned.

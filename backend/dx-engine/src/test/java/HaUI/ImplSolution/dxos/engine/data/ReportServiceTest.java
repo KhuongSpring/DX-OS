@@ -191,13 +191,13 @@ class ReportServiceTest {
   }
 
   @Test
-  void groupsByTheMonthOfCreation() {
+  void theMonthOfAMomentIsTheOneInTheBusinessTimeZone() {
     jdbc.getJdbcOperations()
         .execute(
             "INSERT INTO "
                 + itemTable
-                + " (created_by, created_at) VALUES ('u', '2026-02-10T23:30:00Z'),"
-                + " ('u', '2026-02-28T01:00:00Z'), ('u', '2026-04-01T00:00:00Z')");
+                + " (created_by, created_at) VALUES ('u', '2026-01-31T17:00:00Z'),"
+                + " ('u', '2026-02-28T16:59:59Z'), ('u', '2026-03-31T17:00:00Z')");
 
     List<Map<String, Object>> groups =
         groups(run(item, itemTable, "TRUE", "groupBy", "created_at:month"));

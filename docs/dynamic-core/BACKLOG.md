@@ -9,7 +9,6 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 
 | Việc | Ghi chú | Issue |
 |---|---|---|
-| Báo cáo trên web không lọc được | "Báo cáo theo trường" ở trang Thống kê tính trên mọi hồ sơ được xem, không chọn được trạng thái hay khoảng ngày (API `report` nhận `filter.*`), nên tổng ngày nghỉ theo người gộp cả đơn chờ, bị từ chối và đã rút; báo cáo cũng không nhóm được theo trường `reference` | #616 |
 | `due_soon` ghi ngay khi tạo hồ sơ | Hạn theo trường lựa chọn đúng bằng `DXOS_DUE_SOON_BEFORE` (mặc định `24h`, ví dụ mức ưu tiên mặc định hạn `1d`) vẫn nhận `due_soon` sau vài giây vì thời gian được cho dư vài mili giây, và tin đi ra đích webhook | #618 |
 | Lịch sử hiện chữ chưa dịch | Dòng `due_soon` hiện nguyên mã (bảng nhãn trong `frontend/src/admin/caseParts.tsx` thiếu khóa này), và người thực hiện của dòng tự động ghi `System` | #618 |
 | Luật bắt buộc mới bị hồ sơ đã đóng chặn | Thêm `required_when` cho trường tệp khi một hồ sơ đã duyệt thiếu tệp thì kế hoạch bị từ chối, và không ai đính thêm được vào hồ sơ đã đóng (`409`); hướng sửa: hồ sơ ở trạng thái cuối không tính khi xét luật mới, hồ sơ còn mở vẫn xét | #617 |

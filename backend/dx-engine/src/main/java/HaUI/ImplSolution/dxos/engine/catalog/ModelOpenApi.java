@@ -212,7 +212,8 @@ public class ModelOpenApi {
                             + " mean, minimum or maximum per group and over all. A role sees"
                             + " figures of the rows its access reaches only. A sum, mean or bound"
                             + " ignores empty values and is null for a group that has none. The"
-                            + " months are in UTC. A group of people has the display name in name.")
+                            + " months are in Vietnam time. A group of people or of records has the"
+                            + " display name in name.")
                     .parameters(reportParameters(entity))
                     .responses(
                         responses("ResponseObject", "200", "The groups", "400", "401", "403"))));
@@ -773,7 +774,7 @@ public class ModelOpenApi {
     List<String> numbers = new ArrayList<>();
     for (FieldMeta field : entity.fields()) {
       switch (field.type()) {
-        case "choice", "unit", "boolean" -> {
+        case "choice", "unit", "boolean", "reference" -> {
           if (!field.multiple()) {
             groupable.add(field.name());
           }

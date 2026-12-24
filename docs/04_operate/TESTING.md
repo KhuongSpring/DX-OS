@@ -24,7 +24,7 @@ Mức hoàn thiện của từng tính năng và bài kiểm của nó ở [`web
 | Điều kiện phát hành của bộ phân loại | `python3 tools/classifier/evaluate.py --task <task> --input tools/classifier/eval/acceptance/<task>.csv --check`; `python3 -m unittest discover -s tools/classifier/tests` | `Test the assistant` của `Assistant` |
 | Kiểu của web | `cd frontend && npx tsc --noEmit` | Workflow `Frontend` |
 | Phân tích tĩnh của web | `cd frontend && npm run lint` | Workflow `Frontend` |
-| Test đơn vị của web (Vitest, 282 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
+| Test đơn vị của web (Vitest, 283 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
 | Độ phủ | `python3 .github/scripts/check_coverage.py backend` sau `./mvnw verify`; `cd frontend && npm run coverage` | `Backend` (bảng ở tóm tắt của lượt chạy) và `Frontend` |
 | Giấy phép và header | `python3 .github/scripts/check_licenses.py`; `python3 .github/scripts/check_license_inventory.py check` (thêm `--maven` cho gói Maven, cần JDK 21); `pipx run --spec reuse==6.3.0 reuse lint` | `Check licenses` của `Compliance`; Maven ở `Scan backend SBOM` của `Dependencies` |
 | Văn bản giấy phép trong gói đi vào sản phẩm | `python3 .github/scripts/check_license_texts.py` (cần mạng) | `Check licenses` của `Compliance` |
@@ -248,8 +248,11 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Trường nhiều lựa chọn có `default` là danh sách thì hồ sơ tạo không gửi trường đó nhận danh sách ấy; ở chế độ Điền form, ô mặc định chọn từ `options` và YAML ghi danh sách.
 19. **Thống kê:** mục "Thống kê" ở menu có ô chọn "Loại hồ sơ", và bấm một con số mở danh sách đã lọc tương ứng.
     Loại hồ sơ khai hạn có ô "Đúng hạn" với phần trăm và `n/N`; loại hồ sơ không khai hạn không có ô này.
-    Báo cáo theo trường: "Nhóm theo" lựa chọn, đơn vị, người, trạng thái hoặc ngày theo tháng, "Tính" đếm hoặc tổng, trung bình, nhỏ nhất, lớn nhất của trường số; có dòng Tất cả, nhóm rỗng hiện "Chưa có giá trị" và "—".
+    Báo cáo theo trường: "Nhóm theo" lựa chọn, đơn vị, người, hồ sơ được trỏ tới, trạng thái hoặc ngày theo tháng, "Tính" đếm hoặc tổng, trung bình, nhỏ nhất, lớn nhất của trường số; có dòng Tất cả, nhóm rỗng hiện "Chưa có giá trị" và "—".
     Nhóm theo người (trường `user`, Người tạo, Người được giao, Người quyết định) hiện tên, người có nhiều hồ sơ nhất đứng đầu.
+    Nhóm theo trường `reference` hiện tên hồ sơ đích, hai hồ sơ trùng tên thì kèm số; người không đọc được hồ sơ đích thấy `#` và số.
+    Lọc theo một hoặc nhiều trạng thái và khoảng ngày thì mọi dòng, kể cả Tất cả, chỉ tính hồ sơ khớp; ngày kết thúc trước ngày bắt đầu thì ô báo lỗi.
+    Lọc trọn một tháng theo Ngày tạo rồi nhóm theo Ngày tạo, theo tháng chỉ ra một nhóm.
     Thời gian trung bình ở từng trạng thái: vai `unit` chỉ thấy số trên hồ sơ của đơn vị mình.
     Vai `own` chỉ nhận số của hồ sơ mình; `report?groupBy=<trường số>` hoặc `metrics=sum(<trường chữ>)` trả 400, vai không có quyền đọc trả 403.
     Hồ sơ đóng sau hạn có dòng `overdue` trước dòng quyết định và tính là muộn (kể cả khi được trả lại rồi duyệt), hồ sơ rút lại sau hạn thì không; `closedOnTime` cộng `closedLate` bằng số hồ sơ đã quyết định và `GET /api/v1/history/verify` báo chuỗi nguyên vẹn.

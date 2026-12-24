@@ -6,11 +6,11 @@ import { t } from "./t";
 // The locale tag for dates and numbers in the current language.
 export const intlLocale = () => (getLocale() === "en" ? "en-GB" : "vi-VN");
 
-// A number in the current language, such as 1.500.000; anything else as it is.
-export function formatNumber(value: unknown): string {
+// A number in the current language, such as 1.500.000, rounded to the decimals given; anything else as it is.
+export function formatNumber(value: unknown, decimals = 3): string {
   const number = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
   return typeof number === "number" && Number.isFinite(number)
-    ? new Intl.NumberFormat(intlLocale()).format(number)
+    ? new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: decimals }).format(number)
     : String(value);
 }
 

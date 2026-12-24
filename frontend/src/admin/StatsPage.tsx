@@ -14,7 +14,7 @@ import { formatDateTime, formatDuration } from "../shell/format";
 import { getStats, type EntityStats } from "./api";
 import ReportPanel from "./ReportPanel";
 import { TONES } from "./StatusChip";
-import { hasDeadline, modelTitles, resourceName, splitResource, statsTargets, type ModelMeta } from "./types";
+import { allStates, hasDeadline, modelTitles, resourceName, splitResource, statsTargets, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
 type Filter = Record<string, string>;
@@ -152,7 +152,7 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
   if (!model || !entity?.hasProcess) return <Typography sx={{ p: 2 }}>{t("Loại hồ sơ này không có thống kê.")}</Typography>;
 
   const what = entity.label.charAt(0).toLowerCase() + entity.label.slice(1);
-  const stateLabel = (status: string) => t(entity.process?.states.find((state) => state.name === status)?.label ?? status);
+  const stateLabel = (status: string) => t(allStates(entity).find((state) => state.name === status)?.label ?? status);
   const unitLabel = (unit: string) => model.units.find((candidate) => candidate.name === unit)?.label ?? unit;
   const timeInStatus = stats?.timeInStatus ?? [];
   const tone = (status: string) => {
@@ -261,7 +261,7 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
               />
             )}
           </Box>
-          <ReportPanel model={model} entity={entity} />
+          <ReportPanel key={resource} model={model} entity={entity} />
         </Box>
       )}
     </Box>
