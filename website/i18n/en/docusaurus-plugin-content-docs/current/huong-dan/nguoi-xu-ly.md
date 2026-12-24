@@ -77,7 +77,7 @@ A suggestion can be wrong, so check the content of the record before you confirm
 - **By status:** the list shows as a board, one column per status; the board has no filters or search box.
 - **Statistics:** open **Statistics** in the menu and pick a record type; clicking a number opens the matching list.
   The page shows the number of records by status and unit, the average handling time, and the share closed on time when the business has a deadline; Report by field groups records by a field or by month and counts them, or adds up or averages a numeric field.
-  That report can be filtered by status and by a range of days, for example the approved days off of each person in one month.
+  That report can be filtered by status and by a range of days, for example the approved days off of each person in one month; days and months are in Vietnam time.
 - **Export CSV:** exports the list to a file a spreadsheet can read, with exactly the part you may see.
   For records with lines you can export them with one kind of line, one row per line.
 - **Calendar:** for booking businesses, the bookings by day and by resource.

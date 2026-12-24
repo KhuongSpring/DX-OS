@@ -252,7 +252,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Nhóm theo người (trường `user`, Người tạo, Người được giao, Người quyết định) hiện tên, người có nhiều hồ sơ nhất đứng đầu.
     Nhóm theo trường `reference` hiện tên hồ sơ đích, hai hồ sơ trùng tên thì kèm số; người không đọc được hồ sơ đích thấy `#` và số.
     Lọc theo một hoặc nhiều trạng thái và khoảng ngày thì mọi dòng, kể cả Tất cả, chỉ tính hồ sơ khớp; ngày kết thúc trước ngày bắt đầu thì ô báo lỗi.
-    Lọc trọn một tháng theo Ngày tạo rồi nhóm theo Ngày tạo, theo tháng chỉ ra một nhóm.
+    Lọc trọn một tháng theo Ngày tạo rồi nhóm theo Ngày tạo, theo tháng chỉ ra một nhóm, kể cả khi trình duyệt đặt múi giờ khác Việt Nam.
     Thời gian trung bình ở từng trạng thái: vai `unit` chỉ thấy số trên hồ sơ của đơn vị mình.
     Vai `own` chỉ nhận số của hồ sơ mình; `report?groupBy=<trường số>` hoặc `metrics=sum(<trường chữ>)` trả 400, vai không có quyền đọc trả 403.
     Hồ sơ đóng sau hạn có dòng `overdue` trước dòng quyết định và tính là muộn (kể cả khi được trả lại rồi duyệt), hồ sơ rút lại sau hạn thì không; `closedOnTime` cộng `closedLate` bằng số hồ sơ đã quyết định và `GET /api/v1/history/verify` báo chuỗi nguyên vẹn.
