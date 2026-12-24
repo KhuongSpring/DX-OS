@@ -54,10 +54,19 @@ export interface Applied {
   runId: number;
 }
 
+// The family is custom when the file declares the process itself, null without a process.
+export interface ModelSummary {
+  entities: { name: string; label: string; family: string | null }[];
+  roles: number;
+  units: number;
+}
+
 export interface AppliedModel {
   model: string;
-  // Null when the model gives none, or while it is held.
+  // Null when the model gives none, is left out or has no version yet.
   label?: string | null;
+  // What the version declares, when asked for; null when the model is left out or has no version yet.
+  summary?: ModelSummary | null;
   version: number;
   hash: string;
   applied_by: string;
@@ -286,7 +295,7 @@ const query = (params: Record<string, string | number | undefined>) => {
   return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString()}` : "";
 };
 
-export const listApplied = () => request<AppliedModel[]>("/models");
+export const listApplied = (summary = false) => request<AppliedModel[]>(summary ? "/models?summary=true" : "/models");
 export const getSchema = () => request<Record<string, unknown>>("/models/schema");
 export const getDataCatalog = (model: string) => request<DataCatalog>(`/models/${model}/data-catalog`);
 export const getDataLineage = (model: string) => request<DataLineage>(`/models/${model}/data-lineage`);

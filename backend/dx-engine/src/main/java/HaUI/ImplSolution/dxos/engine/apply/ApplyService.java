@@ -21,6 +21,7 @@ import HaUI.ImplSolution.dxos.engine.process.ProcessRules;
 import HaUI.ImplSolution.dxos.engine.projects.ProjectLinks;
 import HaUI.ImplSolution.dxos.engine.registry.ModelClient;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
+import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry.Stored;
 import HaUI.ImplSolution.dxos.engine.trial.ScenarioRunner;
 import HaUI.ImplSolution.dxos.model.Completion;
 import HaUI.ImplSolution.dxos.model.FieldType;
@@ -1328,34 +1329,56 @@ public class ApplyService {
     jdbc.update("DELETE FROM engine.record_approval WHERE model = ?", modelName);
   }
 
-  public List<Map<String, Object>> models() {
+  // The latest version of each model with what that version declares; the summary when asked for.
+  public List<Map<String, Object>> models(boolean withSummary) {
+    // A model whose first apply stopped has no version yet, but its tables may exist.
     List<Map<String, Object>> models =
         jdbc.queryForList(
-            "SELECT DISTINCT ON (model) model, version, hash, applied_by, applied_by_name, applied_at "
-                + "FROM engine.model_version ORDER BY model, version DESC");
-    // A model whose first apply stopped has no version yet, but its tables may exist.
-    models.addAll(
-        jdbc.queryForList(
-            "SELECT r.model, 0 AS version, NULL AS hash, r.actor AS applied_by, "
-                + "NULL AS applied_by_name, r.started_at AS applied_at, TRUE AS held "
+            "(SELECT DISTINCT ON (model) model, version, hash, applied_by, applied_by_name, applied_at "
+                + "FROM engine.model_version ORDER BY model, version DESC) UNION ALL "
+                + "SELECT r.model, 0, NULL, r.actor, NULL, r.started_at "
                 + "FROM engine.apply_run r WHERE r.id = (SELECT max(id) FROM engine.apply_run "
                 + "WHERE model = r.model) AND r.status IN ('running', 'failed') AND NOT EXISTS "
-                + "(SELECT 1 FROM engine.model_version v WHERE v.model = r.model)"));
+                + "(SELECT 1 FROM engine.model_version v WHERE v.model = r.model)");
     models.forEach(
         model -> {
           String name = (String) model.get("model");
-          model.put("label", registry.find(name).map(Model::label).orElse(null));
+          Optional<Stored> stored = stored(name, ((Number) model.get("version")).intValue());
+          Optional<Model> declared = stored.map(Stored::model);
+          List<String> problems = stored.map(Stored::problems).orElse(List.of());
+          boolean leftOut = stored.filter(Stored::leftOut).isPresent();
+          model.put("label", declared.map(Model::label).orElse(null));
+          if (withSummary) {
+            model.put("summary", declared.map(ModelSummary::of).orElse(null));
+          }
           model.put("held", registry.isHeld(name));
           model.put("retired", registry.isRetired(name));
-          List<String> problems = registry.leftOut().get(name);
-          model.put("leftOut", problems != null);
-          if (problems != null) {
+          model.put("leftOut", leftOut);
+          if (leftOut) {
             model.put("problems", problems);
           }
-          model.put("warnings", registry.warnings(name));
+          model.put("warnings", leftOut ? List.of() : problems);
         });
     models.sort(Comparator.comparing(model -> (String) model.get("model")));
     return models;
+  }
+
+  // The registry holds the version, except while an apply ends: it is then a version behind or
+  // ahead of the list, and the file is read.
+  private Optional<Stored> stored(String name, int version) {
+    return registry
+        .stored(name, version)
+        .or(
+            () ->
+                jdbc
+                    .queryForList(
+                        "SELECT content FROM engine.model_version WHERE model = ? AND version = ?",
+                        String.class,
+                        name,
+                        version)
+                    .stream()
+                    .findFirst()
+                    .map(content -> Stored.read(version, content)));
   }
 
   public List<Map<String, Object>> runs(String model) {

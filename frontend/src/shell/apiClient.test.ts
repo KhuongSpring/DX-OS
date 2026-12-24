@@ -67,6 +67,7 @@ describe("a call of the API", () => {
 // Each function with the method and path the backend serves it on.
 const consoleCalls: [() => Promise<unknown>, string, string][] = [
   [() => console_.listApplied(), "GET", "/models"],
+  [() => console_.listApplied(true), "GET", "/models?summary=true"],
   [() => console_.getSchema(), "GET", "/models/schema"],
   [() => console_.getDataCatalog("m"), "GET", "/models/m/data-catalog"],
   [() => console_.getDataLineage("m"), "GET", "/models/m/data-lineage"],

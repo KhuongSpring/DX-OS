@@ -4,6 +4,7 @@ package HaUI.ImplSolution.dxos.engine.apply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -33,6 +34,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -270,6 +272,15 @@ class ApplyIntegrationTest {
         note);
   }
 
+  private static void saveVersion(String model, int version, String content) {
+    jdbc.update(
+        "INSERT INTO engine.model_version (model, version, hash, content, applied_by) "
+            + "VALUES (?, ?, 'h', ?, 'admin')",
+        model,
+        version,
+        content);
+  }
+
   private static long versions() {
     return jdbc.queryForObject("SELECT count(*) FROM engine.model_version", Long.class);
   }
@@ -300,8 +311,102 @@ class ApplyIntegrationTest {
     assertTrue(registry.find("stock").isPresent());
     assertFalse(registry.isHeld("stock"));
     verify(keycloak).ensureClient(anyString());
-    assertEquals(1, service.models().size());
+    assertEquals(1, service.models(false).size());
     assertEquals("done", service.runs("stock").get(0).get("status"));
+  }
+
+  @Test
+  void theListSaysWhatEachModelDeclares() {
+    saveVersion(
+        "archive",
+        1,
+        """
+        format: 1
+        name: archive
+        roles: [{name: CLERK, staff: true}, {name: READER}]
+        units: [{name: NORTH}]
+        entities:
+          letter:
+            label: Công văn
+            fields:
+              title: {type: text}
+            access: {CLERK: all}
+            process:
+              handler: CLERK
+              states: {open: {label: Mới}, signed: {label: Đã ký, terminal: true}}
+              actions:
+                sign: {label: Ký, from: open, to: signed}
+          folder:
+            fields:
+              title: {type: text}
+            access: {READER: read}
+          loan:
+            label: Phiếu mượn
+            fields:
+              title: {type: text}
+            access: {CLERK: all}
+            process: {family: approval, handler: CLERK}
+        """);
+    registry.reload();
+
+    assertEquals(
+        new ModelSummary(
+            List.of(
+                new ModelSummary.RecordType("letter", "Công văn", "custom"),
+                new ModelSummary.RecordType("folder", "folder", null),
+                new ModelSummary.RecordType("loan", "Phiếu mượn", "approval")),
+            2,
+            1),
+        service.models(true).get(0).get("summary"));
+  }
+
+  private static final String ARCHIVE =
+      """
+      format: 1
+      name: archive
+      label: Kho cũ
+      roles: [{name: CLERK, staff: true}]
+      entities:
+        folder:
+          fields:
+            title: {type: text}
+          access: {CLERK: all}
+      """;
+
+  @Test
+  void theListDescribesTheVersionItNamesBeforeTheRegistryHasReadIt() {
+    saveVersion("archive", 1, ARCHIVE);
+    registry.reload();
+    saveVersion("archive", 2, ARCHIVE.replace("Kho cũ", "Kho mới").replace("folder", "letter"));
+
+    Map<String, Object> listed = service.models(true).get(0);
+
+    assertEquals(2, listed.get("version"));
+    assertEquals("Kho mới", listed.get("label"));
+    assertEquals(
+        new ModelSummary(List.of(new ModelSummary.RecordType("letter", "letter", null)), 1, 0),
+        listed.get("summary"));
+  }
+
+  @Test
+  void aModelThatIsLeftOutStaysInTheListWithoutASummary() {
+    saveVersion("broken", 1, "format: 1\nname: broken\n");
+    registry.reload();
+
+    Map<String, Object> listed = service.models(true).get(0);
+
+    assertEquals(true, listed.get("leftOut"));
+    assertNull(listed.get("summary"));
+  }
+
+  @Test
+  void aCorrectedFileHasNoWarningsInTheListBeforeTheRegistryHasReadIt() {
+    saveVersion("archive", 1, ARCHIVE.replace("{CLERK: all}", "{CLERK: read, CLERK: all}"));
+    registry.reload();
+    assertEquals(1, ((List<?>) service.models(false).get(0).get("warnings")).size());
+    saveVersion("archive", 2, ARCHIVE);
+
+    assertEquals(List.of(), service.models(false).get(0).get("warnings"));
   }
 
   @Test
@@ -932,7 +1037,7 @@ class ApplyIntegrationTest {
     assertThrows(IllegalStateException.class, () -> failing.apply(FIRST, ADMIN, null, null));
     assertTrue(registry.isHeld("stock"));
     assertEquals("failed", service.runs("stock").get(0).get("status"));
-    assertEquals(true, service.models().get(0).get("held"));
+    assertEquals(true, service.models(false).get(0).get("held"));
 
     assertEquals("applied", service.resume("stock", ADMIN).status());
     assertFalse(registry.isHeld("stock"));

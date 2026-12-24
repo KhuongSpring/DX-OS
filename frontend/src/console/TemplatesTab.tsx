@@ -52,7 +52,7 @@ export default function TemplatesTab({ templates, onUse }: Props) {
               </Typography>
               {summary && (
                 <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
-                  <Chip size="small" variant="outlined" label={t("{n} loại hồ sơ", { n: summary.entities.length })} />
+                  <Chip size="small" variant="outlined" label={t("{n} loại hồ sơ", { n: summary.entities })} />
                   <Chip size="small" variant="outlined" label={t("{n} vai", { n: summary.roles })} />
                   {summary.units > 0 && <Chip size="small" variant="outlined" label={t("{n} đơn vị", { n: summary.units })} />}
                 </Box>

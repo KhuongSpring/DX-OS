@@ -127,26 +127,12 @@ export const RUN_STATUS: Record<string, string> = {
 
 export const label = (map: Record<string, string>, key: string) => map[key] ?? key;
 
-export interface ModelSummary {
-  entities: { name: string; label: string; family: string }[];
-  roles: number;
-  units: number;
-}
-
-// Reads what a model file declares, to show it on a card; a file that does not parse has no summary.
-export function summarize(content: string): ModelSummary | null {
+// Counts what a model file declares, to show it on a card; null for a file that does not parse.
+export function summarize(content: string) {
   try {
-    const value = YAML.parse(content) as {
-      roles?: unknown[];
-      units?: unknown[];
-      entities?: Record<string, { label?: string; process?: { family?: string } }>;
-    };
+    const value = YAML.parse(content) as { entities?: Record<string, unknown>; roles?: unknown[]; units?: unknown[] };
     return {
-      entities: Object.entries(value.entities ?? {}).map(([name, entity]) => ({
-        name,
-        label: entity?.label ?? name,
-        family: entity?.process?.family ?? "none",
-      })),
+      entities: Object.keys(value.entities ?? {}).length,
       roles: value.roles?.length ?? 0,
       units: value.units?.length ?? 0,
     };
