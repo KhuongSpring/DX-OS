@@ -9,7 +9,6 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 
 | Việc | Ghi chú | Issue |
 |---|---|---|
-| Lịch đặt chỗ không ghi phòng, thiết bị | Ô trên lịch ghi trường chữ đầu tiên và trạng thái, không ghi phòng hay thiết bị và không lọc theo một phòng; lượt đã từ chối vẫn hiện; trên điện thoại tiêu đề các cột tuần chồng lên nhau | #615 |
 | Báo cáo trên web không lọc được | "Báo cáo theo trường" ở trang Thống kê tính trên mọi hồ sơ được xem, không chọn được trạng thái hay khoảng ngày (API `report` nhận `filter.*`), nên tổng ngày nghỉ theo người gộp cả đơn chờ, bị từ chối và đã rút; báo cáo cũng không nhóm được theo trường `reference` | #616 |
 | `due_soon` ghi ngay khi tạo hồ sơ | Hạn theo trường lựa chọn đúng bằng `DXOS_DUE_SOON_BEFORE` (mặc định `24h`, ví dụ mức ưu tiên mặc định hạn `1d`) vẫn nhận `due_soon` sau vài giây vì thời gian được cho dư vài mili giây, và tin đi ra đích webhook | #618 |
 | Lịch sử hiện chữ chưa dịch | Dòng `due_soon` hiện nguyên mã (bảng nhãn trong `frontend/src/admin/caseParts.tsx` thiếu khóa này), và người thực hiện của dòng tự động ghi `System` | #618 |

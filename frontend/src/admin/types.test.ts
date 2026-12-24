@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { type EntityMeta, isClosed, isEditLocked, modelTitles, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
+import { type EntityMeta, isClosed, isEditLocked, modelTitles, openStates, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
 
 describe("resource names", () => {
   it("joins the model and the entity with a hyphen and splits them back", () => {
@@ -41,6 +41,13 @@ describe("the rules of a record", () => {
     expect(isClosed(entity, { process_version: 1, status: "old_done" })).toBe(true);
     expect(isClosed(entity, { process_version: 3, status: "old_done" })).toBe(false);
     expect(isClosed(entity, { process_version: 3, status: "done" })).toBe(true);
+  });
+
+  it("counts a state as open while the rules of any version keep it open", () => {
+    const reopened = { process: rules("done"), processVersions: { "1": rules("open") } } as unknown as EntityMeta;
+    const closing = { process: { states: [{ name: "held", label: "Held", terminal: true }] }, processVersions: { "1": { states: [{ name: "held", label: "Held", terminal: false }] } } } as unknown as EntityMeta;
+    expect(openStates(reopened)).toEqual(["open"]);
+    expect(openStates(closing)).toEqual(["held"]);
   });
 });
 
