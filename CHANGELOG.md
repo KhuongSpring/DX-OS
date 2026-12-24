@@ -28,7 +28,9 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ### Sửa lỗi
 
-- `GET /people?ids=` trả `502` khi các lượt tra tên cộng lại quá 5 giây; web hiện `…` trong lúc chờ tên và chỉ hiện mã tài khoản khi không tra được.
+- `GET /people?ids=` không tra thêm tên sau 5 giây và trả `502` khi còn mã chưa tra; web hiện `…` trong lúc chờ tên và chỉ hiện mã tài khoản khi không tra được.
+- Danh sách hiện cột theo thứ tự khai ở `list.columns`, và người chưa tự chọn cột thấy ngay cột mới khi mô hình đổi.
+- Không tra được tên người thì tên tệp in ghi mã tài khoản và các mẫu in khác vẫn dùng được; nhật ký chỉ ghi đã in khi tệp đã tạo xong.
 - Hộp việc và số việc quá hạn không còn gồm hồ sơ mà điều kiện `when` chặn mọi hành động của người xem, trừ khi điều kiện đọc trường vai của họ điền (`filled_by`) hoặc hồ sơ đã leo thang tới vai của họ.
 - Mở hồ sơ từ danh sách hay Hộp việc không còn gọi hai lần lịch sử, người xử lý và tệp.
 - Gõ tìm trong danh sách không còn mất con trỏ khỏi ô tìm.

@@ -432,7 +432,7 @@ ui:
 |---|---|
 | `icon` | Biểu tượng, một trong: `description`, `folder`, `inbox`, `person`, `group`, `school`, `assignment`, `event`, `room`, `computer`, `build`, `inventory`, `payments`, `support`, `shield`, `settings`, `list`, `calendar`, `chat`, `local_shipping` |
 | `menu.group`, `menu.order` | Gom các loại hồ sơ thành một nhóm trong menu và đặt thứ tự |
-| `list.columns` | Các cột của danh sách: trường của loại hồ sơ, hoặc `created_by` (người tạo, hiện bằng tên), `created_at`, `updated_at`; thêm `status`, `assignee` khi có quy trình |
+| `list.columns` | Các cột của danh sách, hiện theo thứ tự khai: trường của loại hồ sơ, hoặc `created_by` (người tạo, hiện bằng tên), `created_at`, `updated_at`; thêm `status`, `assignee` khi có quy trình |
 | `list.sort` | Tên cột; thêm `-` ở đầu để sắp giảm dần |
 | `form.groups` | Chia form thành nhóm có nhãn; trường không nằm trong nhóm nào xếp vào nhóm cuối |
 | `hints` | Dòng gợi ý dưới ô nhập của một trường |
@@ -441,7 +441,7 @@ ui:
 
 - Không khai `list.sort`: danh sách mở theo `-id`.
 - Loại hồ sơ có quy trình: mở theo `-updated_at` và hiện cột `updated_at`; họ `work_item` hiện thêm cột `assignee`.
-- Cột người dùng chọn bằng nút Cột được giữ trong trình duyệt và đè lên cột mặc định của `ui`.
+- Cột người dùng chọn bằng nút Cột được giữ trong trình duyệt và đè lên cột mặc định của `ui`; người chưa chọn thì thấy cột theo phiên bản mô hình đang chạy.
 
 **Giới hạn**
 

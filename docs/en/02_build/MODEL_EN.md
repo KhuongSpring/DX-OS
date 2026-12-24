@@ -432,7 +432,7 @@ ui:
 |---|---|
 | `icon` | The icon, one of: `description`, `folder`, `inbox`, `person`, `group`, `school`, `assignment`, `event`, `room`, `computer`, `build`, `inventory`, `payments`, `support`, `shield`, `settings`, `list`, `calendar`, `chat`, `local_shipping` |
 | `menu.group`, `menu.order` | Groups entities into a menu group and sets the order |
-| `list.columns` | The columns of the list: fields of the entity, or `created_by` (the creator, shown by name), `created_at`, `updated_at`; plus `status`, `assignee` when there is a workflow |
+| `list.columns` | The columns of the list, shown in the order given: fields of the entity, or `created_by` (the creator, shown by name), `created_at`, `updated_at`; plus `status`, `assignee` when there is a workflow |
 | `list.sort` | A column name; add `-` at the start to sort descending |
 | `form.groups` | Splits the form into labelled groups; a field in no group goes into the last group |
 | `hints` | A hint line under the input of a field |
@@ -441,7 +441,7 @@ ui:
 
 - No `list.sort`: the list opens by `-id`.
 - An entity with a workflow: opens by `-updated_at` and shows the column `updated_at`; the `work_item` family also shows the column `assignee`.
-- Columns that the user chooses with the Columns button stay in the browser and override the default columns of `ui`.
+- Columns that the user chooses with the Columns button stay in the browser and override the default columns of `ui`; a user who has not chosen sees the columns of the running model version.
 
 **Limits**
 

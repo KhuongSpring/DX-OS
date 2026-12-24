@@ -3,14 +3,19 @@
 package HaUI.ImplSolution.dxos.engine.documents;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import HaUI.ImplSolution.dxos.core.api.audit.AuditRecorder;
 import HaUI.ImplSolution.dxos.core.api.dto.PageResponse;
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Document;
@@ -152,7 +157,7 @@ class DocumentRendererTest {
                 access: {A: all}
             """);
     DataService data = mock(DataService.class);
-    when(data.get(any(), any(), org.mockito.ArgumentMatchers.anyLong()))
+    when(data.get(any(), any(), anyLong()))
         .thenReturn(Map.of("total", new BigDecimal("2100000.5")));
     List<Map<String, Object>> lines =
         List.of(
@@ -169,6 +174,39 @@ class DocumentRendererTest {
     assertTrue(text.contains("2.100.000,5. Hai triệu một trăm nghìn phẩy năm đồng"), text);
     assertTrue(text.contains("Cộng 2.100.000,5"), text);
     assertEquals("voucher-2100000.5.pdf", printed.file());
+  }
+
+  @Test
+  void aNameThatCannotBeAskedKeepsThePrintListAndIsNotLoggedAsPrinted() {
+    Model model =
+        ModelParser.parse(
+            """
+            format: 1
+            name: shop
+            roles: [{name: A}]
+            entities:
+              claim:
+                fields: {title: {type: text}}
+                access: {A: all}
+                documents:
+                  plain: {body: [{text: "{{title}}"}]}
+                  named: {file: "p-{{created_by}}", body: [{text: "{{title}}"}]}
+                  signed: {body: [{text: "{{created_by}}"}]}
+            """);
+    var claim = model.entities().get("claim");
+    DataService data = mock(DataService.class);
+    when(data.get(any(), any(), anyLong())).thenReturn(Map.of("title", "Giấy", "created_by", "u1"));
+    when(data.accountName("u1")).thenThrow(new KeycloakAdminException("down"));
+    AuditRecorder audit = mock(AuditRecorder.class);
+    var service = new DocumentService(data, audit);
+
+    assertEquals(3, service.list(model, claim, 1).size());
+    assertEquals("p-u1.pdf", service.print(model, claim, 1, "named").file());
+    verify(audit, times(1)).record(any());
+
+    // The paper itself never shows an id in place of a name it could not ask.
+    assertThrows(KeycloakAdminException.class, () -> service.print(model, claim, 1, "signed"));
+    verify(audit, times(1)).record(any());
   }
 
   @Test

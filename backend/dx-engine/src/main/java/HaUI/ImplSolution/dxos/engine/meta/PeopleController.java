@@ -54,8 +54,9 @@ public class PeopleController {
               + " enabled accounts that hold a role of that model, and the caller must hold a role"
               + " of it (or be ADMIN); without model, q is for ADMIN and project administrators."
               + " ids is a comma-separated list of at most 50 account ids and returns the accounts"
-              + " that exist, for any signed-in user; lookups that together take over 5 seconds"
-              + " answer 502. Nothing but id and display name is returned.")
+              + " that exist, for any signed-in user; no lookup starts after 5 seconds, and the"
+              + " request answers 502 when ids are still left. Nothing but id and display name"
+              + " is returned.")
   public ApiResponse<List<Person>> people(
       @RequestParam(required = false) String q,
       @RequestParam(required = false) String ids,
@@ -90,8 +91,8 @@ public class PeopleController {
     return ApiResponse.success(holdersMatching(ModelClient.of(model), text));
   }
 
-  // The accounts that exist among the ids. Past the budget it fails instead of leaving accounts
-  // out, which would read as gone.
+  // The accounts that exist among the ids. No lookup starts past the budget; with ids still left it
+  // fails, since an account left out would read as gone.
   List<Person> accounts(List<String> ids, Duration budget) {
     long deadline = System.nanoTime() + budget.toNanos();
     List<Person> found = new ArrayList<>();

@@ -6971,7 +6971,7 @@
     },
     "/api/v1/people": {
       "get": {
-        "description": "q finds up to 20 accounts whose name, username or email contains the text; it is empty for text shorter than 2 characters. With model, q finds only the enabled accounts that hold a role of that model, and the caller must hold a role of it (or be ADMIN); without model, q is for ADMIN and project administrators. ids is a comma-separated list of at most 50 account ids and returns the accounts that exist, for any signed-in user; lookups that together take over 5 seconds answer 502. Nothing but id and display name is returned.",
+        "description": "q finds up to 20 accounts whose name, username or email contains the text; it is empty for text shorter than 2 characters. With model, q finds only the enabled accounts that hold a role of that model, and the caller must hold a role of it (or be ADMIN); without model, q is for ADMIN and project administrators. ids is a comma-separated list of at most 50 account ids and returns the accounts that exist, for any signed-in user; no lookup starts after 5 seconds, and the request answers 502 when ids are still left. Nothing but id and display name is returned.",
         "operationId": "people",
         "parameters": [
           {

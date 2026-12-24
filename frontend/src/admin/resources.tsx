@@ -69,7 +69,8 @@ import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
 import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
 import { addedUp, copied, howCalculated, withCalculated } from "./formula";
-import { PersonField, PersonInput } from "./people";
+import { useModelColumns } from "./listColumns";
+import { PersonField, PersonInput, PersonName } from "./people";
 import { StatusChip } from "./StatusChip";
 import { hasDeadline, isCalculated, isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
@@ -789,6 +790,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const ListBody = () => {
     const [view, setView] = useStore<"list" | "board">(viewKey, "list");
     const { setFilters } = useListContext();
+    useModelColumns(resourceName(model.name, entity.name), shown, omit);
     // A phone shows each record as a row of text, not a table that needs sideways scrolling.
     const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down("sm"));
     if (view === "board" && entity.hasProcess) {
@@ -821,6 +823,11 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
                     {field.label}: {mobileFieldValue(field.type, record[field.name], catalog.units)}
                   </Box>
                 ))}
+              {shown?.includes("created_by") && (
+                <Box component="span" sx={{ fontSize: 13, overflowWrap: "anywhere" }}>
+                  {t("Người tạo")}: <PersonName id={String(record.created_by)} />
+                </Box>
+              )}
             </Box>
           )}
           tertiaryText={(record: Record<string, unknown>) => (typeof record.updated_at === "string" ? timeAgo(record.updated_at) : "")}

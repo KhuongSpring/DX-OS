@@ -84,6 +84,8 @@ class PeopleControllerTest {
         .containsExactly("a");
     assertThatThrownBy(() -> controller.accounts(ids, Duration.ofMillis(100)))
         .isInstanceOf(KeycloakAdminException.class);
+    // A last answer that comes late is complete, so it is kept.
+    assertThat(controller.accounts(List.of("a"), Duration.ofMillis(100))).hasSize(1);
   }
 
   @Test
