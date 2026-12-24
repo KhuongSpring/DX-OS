@@ -43,6 +43,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,9 +104,14 @@ class WorkflowIntegrationTest {
           fields:
             title: {type: text, label: Tiêu đề, required: true}
             fix: {type: text, label: Cách xử lý, filled_by: OFFICER}
+            helper: {type: user, label: Người hỗ trợ}
             stamped: {type: date, label: Ngày ghi, default: today, filled_by: OFFICER}
           access: {STUDENT: own, OFFICER: all}
-          process: {family: work_item, handler: OFFICER, auto_close: 7d}
+          process:
+            family: work_item
+            handler: OFFICER
+            auto_close: 7d
+            after: {closed: [{do: add_to_group, user: helper, group: helpers}]}
         incident:
           label: Sự cố
           fields:
@@ -223,6 +229,9 @@ class WorkflowIntegrationTest {
 
     @Override
     public String currentUserId() {
+      if (id == null) {
+        throw new IllegalStateException("Nobody is signed in");
+      }
       return id;
     }
 
@@ -305,6 +314,7 @@ class WorkflowIntegrationTest {
                 new RecordRules(
                     call.getArgument(0), ((Model.Entity) call.getArgument(1)).process()));
     when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
     JobLock lock = mock(JobLock.class);
     when(lock.runIfFree(anyString(), any()))
         .thenAnswer(
@@ -441,16 +451,44 @@ class WorkflowIntegrationTest {
             .toInstant());
   }
 
+  // The time given is the one the rules declare, whatever a calendar or a pause of the model adds;
+  // only a deadline read from a field is measured.
   @Test
   void aRecordIsWarnedBeforehandOnlyWhenItWasGivenMoreThanTheWindow() {
     student("stu");
     long longer = incidentDueInAnHour("low", 71);
     long shorter = incidentDueInAnHour("high", 3);
+    long paused = incidentDueInAnHour("high", 71);
+    long promised = incidentDueInAnHour("high", 71);
+    long promisedLate = incidentDueInAnHour("low", 3);
+    jdbc.update(
+        "UPDATE "
+            + table(incident)
+            + " SET status = 'in_progress', fix_by = handle_by WHERE id IN (?, ?)",
+        promised,
+        promisedLate);
+    Model later = ModelParser.parse(YAML.replace("otherwise: 1d}", "otherwise: 3d}"));
+    long unlisted = incidentDueInAnHour("low", 71);
+    long listed = incidentDueInAnHour("high", 71);
+    jdbc.update(
+        "UPDATE " + table(incident) + " SET process_version = 2 WHERE id IN (?, ?)",
+        unlisted,
+        listed);
+    jdbc.update("UPDATE " + table(incident) + " SET level = NULL WHERE id = ?", unlisted);
 
-    overdue.run();
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0, 2));
+    doReturn(new RecordRules(later, later.entities().get("incident").process()))
+        .when(registry)
+        .rulesOf(any(), eq(incident), eq(2));
+    try {
+      overdue.run();
+    } finally {
+      when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
+    }
 
-    assertEquals(1, warned(longer));
-    assertEquals(0, warned(shorter));
+    assertEquals(List.of(1, 0, 0), warned(longer, shorter, paused));
+    assertEquals(List.of(1, 0), warned(promised, promisedLate));
+    assertEquals(List.of(1, 0), warned(unlisted, listed));
   }
 
   // An incident created the given hours ago whose handle_by is an hour from now.
@@ -479,12 +517,16 @@ class WorkflowIntegrationTest {
     return id;
   }
 
-  private static int warned(long id) {
-    return jdbc.queryForObject(
-        "SELECT count(*) FROM engine.record_event WHERE entity = 'incident' "
-            + "AND record_id = ? AND action = 'due_soon'",
-        Integer.class,
-        id);
+  private static List<Integer> warned(long... ids) {
+    return Arrays.stream(ids)
+        .mapToObj(
+            id ->
+                jdbc.queryForObject(
+                    "SELECT count(*) FROM engine.record_event WHERE entity = 'incident' "
+                        + "AND record_id = ? AND action = 'due_soon'",
+                    Integer.class,
+                    id))
+        .toList();
   }
 
   // The time between the creation of the incident and its handle_by.
@@ -572,7 +614,7 @@ class WorkflowIntegrationTest {
     long older = submit("NORTH");
 
     when(registry.processVersion(any(), any())).thenReturn(2);
-    when(registry.versionsOf(any(), any())).thenReturn(Set.of(0, 2));
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0, 2));
     doReturn(new RecordRules(changed, newer.process())).when(registry).rulesOf(any(), any(), eq(2));
     try {
       long fresh =
@@ -602,7 +644,7 @@ class WorkflowIntegrationTest {
       assertEquals("approved", act(newer, fresh, "approve", null).get("status"));
     } finally {
       when(registry.processVersion(any(), any())).thenReturn(0);
-      when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+      when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
     }
   }
 
@@ -744,7 +786,7 @@ class WorkflowIntegrationTest {
         ModelParser.parse(
             YAML.replace("amount == 50", "amount < 1e200000")
                 .replace("amount > 100", "due > 0000-01-01"));
-    when(registry.versionsOf(any(), any())).thenReturn(Set.of(0, 2));
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0, 2));
     try {
       signIn("boss", Set.of("SUPERVISOR"), Set.of());
       doReturn(new RecordRules(then, then.entities().get("purchase").process()))
@@ -756,7 +798,7 @@ class WorkflowIntegrationTest {
           .rulesOf(any(), any(), eq(2));
       assertEquals(Set.of(ids.get(1), ids.get(2), ids.get(3)), waitingIds(purchase));
     } finally {
-      when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+      when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
     }
   }
 
@@ -984,11 +1026,19 @@ class WorkflowIntegrationTest {
     jdbc.update(
         "UPDATE engine.record_event SET at = now() - interval '8 days' WHERE record_id = ?", id);
 
+    signIn(null, Set.of(), Set.of());
     autoClose.run();
 
     student("stu");
     assertEquals("closed", tx(() -> data.get(model, ticket, id)).get("status"));
     assertEquals("resolved", tx(() -> data.get(model, ticket, recent)).get("status"));
+    assertEquals(
+        List.of("completion_skipped system", "auto_closed system"),
+        jdbc.queryForList(
+            "SELECT action || ' ' || actor FROM engine.record_event WHERE entity = 'ticket' "
+                + "AND record_id = ? AND actor = 'system' ORDER BY id",
+            String.class,
+            id));
   }
 
   @Test

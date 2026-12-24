@@ -211,6 +211,13 @@ public class ModelRegistry {
     return processVersions.versionsOf(model, entity, running.getOrDefault(model.name(), 0));
   }
 
+  // Those of them that open records run. SQL that looks for open records reads the rules of these
+  // only: an apply keeps every field they use, while the rules of closed records may name a field
+  // that is gone.
+  public java.util.Set<Integer> openVersionsOf(Model model, Entity entity) {
+    return processVersions.openVersionsOf(model, entity, running.getOrDefault(model.name(), 0));
+  }
+
   // The process rules of a record that carries the version: the process of its entity as it was
   // when that version began, with what applies at once to every record taken from the latest. The
   // model is the one the rules come from, which holds the calendars they use.

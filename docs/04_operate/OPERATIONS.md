@@ -874,14 +874,57 @@ CI chạy một lượt backup và verify trên Postgres thật có một mô h�
 
 #### Khôi phục
 
-Áp dụng cho máy mới hoặc sau khi mất dữ liệu:
+Áp dụng cho máy mới hoặc sau khi mất dữ liệu.
+Chạy các lệnh trong `deploy/`, với cùng `deploy/.env` như lúc chụp bản sao lưu và kho sao lưu đặt ở nơi tệp đó trỏ tới.
 
-1. Dựng lại stack từ repo với cùng `deploy/.env`, giữ Postgres chạy và dừng các dịch vụ còn lại: `docker compose up -d postgres` rồi `docker compose stop` các dịch vụ khác.
-2. Lấy bản sao lưu ra thư mục tạm: `./backup.sh restore /tmp/dxos-restore`.
-3. Nạp Postgres: `gunzip -c /tmp/dxos-restore/stage/postgres.sql.gz | docker compose exec -T postgres psql -U "$POSTGRES_USER" postgres`.
-   Hai dòng lỗi `role "..." already exists` và `database "..." already exists` là bình thường vì tài khoản quản trị và database chính đã có sẵn.
-   Phần còn lại phải nạp không lỗi.
-4. Chép `data/seaweedfs` từ `/tmp/dxos-restore/data/` vào `deploy/data/` (các tệp thuộc root nên dùng `sudo`), rồi `docker compose up -d`.
+> [!WARNING]
+> Chỉ nạp vào một Postgres trống.
+> Stack đã khởi động một lần là Postgres đã có bảng, và nạp vào đó báo hàng nghìn dòng lỗi rồi lẫn hai bộ dữ liệu.
+
+1. Lấy bản sao lưu ra thư mục tạm:
+
+   ```bash
+   ./backup.sh restore /tmp/dxos-restore
+   ```
+
+2. Dừng stack và chuyển dữ liệu cũ đi chỗ khác; máy mới chưa từng khởi động stack thì bỏ qua bước này.
+   Lệnh đọc thư mục của Postgres từ `POSTGRES_DATA_DIR` trong `deploy/.env`, và mỗi lần chạy giữ dữ liệu cũ ở một thư mục mang giờ riêng:
+
+   ```bash
+   ./dxos stop
+   docker compose rm -f postgres seaweedfs
+   pgdata="$(bash -c 'ENV_VALUE_FILE=.env; source lib/env.sh; env_value POSTGRES_DATA_DIR')"
+   old="old-$(date +%Y%m%d-%H%M%S)"
+   sudo test ! -e "${pgdata:?}" || sudo mv "$pgdata" "${pgdata%/}.$old"
+   sudo test ! -e data/seaweedfs || sudo mv data/seaweedfs "data/seaweedfs.$old"
+   ```
+
+   Lệnh nào báo lỗi thì dừng lại, vì nạp tiếp là nạp vào dữ liệu cũ.
+
+3. Khởi động riêng Postgres, rồi nạp bản dump (chỉ người đã chạy sao lưu đọc được tệp này nên dùng `sudo`):
+
+   ```bash
+   docker compose up -d --wait postgres
+   sudo gunzip -c /tmp/dxos-restore/stage/postgres.sql.gz \
+     | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" postgres' > /dev/null
+   ```
+
+   Lệnh in đúng bốn dòng lỗi `already exists`, vì Postgres mới đã tạo sẵn chúng: role và database của `POSTGRES_USER`, `POSTGRES_DB` (mặc định `dxos`), role `keycloak_app` và database `keycloak`.
+   Có dòng lỗi khác thì Postgres chưa trống: làm lại từ bước 2.
+
+4. Chép tệp đính kèm vào `data/` (các tệp thuộc root nên dùng `sudo`), rồi khởi động stack:
+
+   ```bash
+   sudo cp -a /tmp/dxos-restore/data/seaweedfs data/
+   ./dxos start
+   ```
+
+5. Đăng nhập, mở một hồ sơ có tệp đính kèm, tải tệp đó về mở thử, và chạy `./dxos history verify`.
+   Kiểm xong thì xóa thư mục tạm, vì nó chứa toàn bộ dữ liệu không mã hóa; các thư mục `.old-*` của bước 2 xóa khi không cần nữa:
+
+   ```bash
+   sudo rm -rf /tmp/dxos-restore
+   ```
 
 ### Dữ liệu cá nhân ra nước ngoài
 

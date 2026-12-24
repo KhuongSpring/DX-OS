@@ -182,6 +182,7 @@ export interface Waiting {
 export interface RecordEvent {
   id: number;
   action: string;
+  actor: string;
   actor_name: string | null;
   at: string;
   from_status: string | null;

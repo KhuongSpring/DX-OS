@@ -1013,7 +1013,7 @@ public class ApplyService {
       // A handle_by that the rules of the record read from a field is a fixed moment.
       StringBuilder kept = new StringBuilder();
       List<Object> args = new ArrayList<>(List.of(model.name()));
-      for (int version : registry.versionsOf(model, entity)) {
+      for (int version : registry.openVersionsOf(model, entity)) {
         registry
             .rulesOf(model, entity, version)
             .process()

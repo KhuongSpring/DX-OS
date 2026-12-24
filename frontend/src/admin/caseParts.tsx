@@ -397,19 +397,24 @@ export function AssignPanel({ model, entity }: Props) {
   );
 }
 
-const EVENT_LABELS: Record<string, string> = {
+// A label for each line the platform writes itself; the names are HISTORY_NAMES of ProcessSyntax.java.
+export const EVENT_LABELS: Record<string, string> = {
   created: t("Tạo hồ sơ"),
   updated: t("Sửa thông tin"),
   deleted: t("Xóa"),
   assigned: t("Giao việc"),
   file_added: t("Thêm tệp"),
   file_removed: t("Gỡ tệp"),
+  due_soon: t("Sắp đến hạn xử lý"),
   overdue: t("Quá hạn xử lý"),
   completion_skipped: t("Bỏ qua hành động hoàn tất"),
   auto_closed: t("Tự đóng do người nộp chưa xác nhận"),
   escalated: t("Báo leo thang do quá hạn"),
   lines_changed: t("Sửa dòng"),
   approval: t("Đồng ý"),
+  check_denied: t("Dịch vụ kiểm tra từ chối"),
+  check_unavailable: t("Không hỏi được dịch vụ kiểm tra"),
+  check_skipped: t("Đi tiếp không qua dịch vụ kiểm tra"),
 };
 
 const OPERATION_LABEL: Record<string, string> = {
@@ -586,7 +591,9 @@ export function HistoryPanel({ model, entity, lines = [] }: Props & { lines?: En
         <Box sx={{ position: "absolute", left: 7, top: 6, bottom: 6, width: 2, bgcolor: "divider" }} />
         {ordered.map((event, index) => {
           const detail =
-            event.note ??
+            (event.action === "check_denied"
+              ? [event.note, event.detail].filter(Boolean).join("\n") || null
+              : event.note) ??
             (event.action === "updated"
               ? updatedDetail(event.detail, entity.fields, fieldLabel, personNames)
               : event.action === "lines_changed"
@@ -612,7 +619,7 @@ export function HistoryPanel({ model, entity, lines = [] }: Props & { lines?: En
                 )}
               </Box>
               <Typography variant="body2" color="text.secondary">
-                {event.actor_name} · {timeAgo(event.at)}
+                {event.actor === "system" ? t("Hệ thống") : event.actor_name} · {timeAgo(event.at)}
                 <Tooltip title={formatDateTime(event.at)}>
                   <span> · {formatDateTime(event.at)}</span>
                 </Tooltip>
