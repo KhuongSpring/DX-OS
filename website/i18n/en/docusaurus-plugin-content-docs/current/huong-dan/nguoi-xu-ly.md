@@ -50,6 +50,7 @@ The code is at the top of the detail page with a copy button, handy for pasting 
 
 A record that is not assigned can be handled by anyone with the handling role.
 **Take it** or **Assigned** (pick a person in the **Assign to** box) makes only the assigned person able to handle it; **Unassign** returns the record to the whole role.
+For work to handle, clicking **Start handling** on a record that is not assigned also records you as the one who took it, unless a later step is for someone else.
 
 ## Deadline {#hạn-xử-lý}
 
@@ -57,6 +58,7 @@ When the business has a deadline, an overdue record shows the **Overdue** label 
 When the business has a working calendar, the deadline counts only working hours and skips days off, so a record that arrives on Friday afternoon is not overdue over the weekend.
 The history records when a record is about to reach its deadline and when it becomes overdue.
 When the business declares escalation, the history also records each time an overdue record is reported up to another role; this does not change who holds the record.
+The record stays in the Inbox of that role until it gets a new deadline or is decided.
 
 ## Handle many records at once {#xử-lý-nhiều-hồ-sơ-cùng-lúc}
 
@@ -85,7 +87,8 @@ A suggestion can be wrong, so check the content of the record before you confirm
   That report can be filtered by status and by a range of days, for example the approved days off of each person in one month; days and months are in Vietnam time.
 - **Export CSV:** exports the list to a file a spreadsheet can read, with exactly the part you may see.
   For records with lines you can export them with one kind of line, one row per line.
-- **Calendar:** for booking businesses, the bookings by day and by resource.
+- **Calendar:** for booking businesses, the bookings by day.
+  When your role may see the list of rooms or devices, each booking shows the name of its own, and you can choose one room to see it alone.
 
 ## Rules that cannot be bypassed {#quy-tắc-không-lách-được}
 

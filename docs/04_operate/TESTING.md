@@ -93,8 +93,8 @@ Lệnh `python3 .github/scripts/check_coverage.py backend` (chạy ở thư mụ
 | `dx-model` | 72,4% | 59,8% |
 | `dx-engine` | 71,1% | 64,1% |
 | `dx-core` | 52,1% | 46,1% |
-| `dx-monitor` | 64,4% | 47,5% |
-| Toàn backend | 69,2% | 61,1% |
+| `dx-monitor` | 63,2% | 47,5% |
+| Toàn backend | 69,1% | 61,1% |
 | Mã web | 29,3% | 22,5% |
 
 Số đo của backend không gồm các script `e2e/api/check_*.py` và kịch bản trình duyệt.
@@ -128,12 +128,15 @@ Chế độ lõi thì đặt `DXOS_MODE=core` và `COMPOSE_PROFILES=av` trong en
 ## 4. Kiểm API trên stack
 
 Chạy trên stack mới dựng, cơ sở dữ liệu rỗng, vì script áp dụng mô hình mẫu từ trạng thái rỗng.
-Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên chạy đúng thứ tự:
+Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên chạy đúng thứ tự và dừng ở script hỏng đầu tiên:
 
 ```bash
-for c in api recovery case change process booking demo guards users authoring drafts agent chat docs conformance cli browser; do
-  python3 e2e/api/check_$c.py
-done
+(
+  set -e
+  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do
+    python3 e2e/api/check_$c.py
+  done
+)
 ```
 
 `check_events.py` và `check_bootstrap.py` khởi động lại backend nhiều lần, nên chạy ở một stack rỗng khác, theo thứ tự này:

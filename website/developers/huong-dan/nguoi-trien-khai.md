@@ -51,6 +51,8 @@ Thêm một nghiệp vụ mới là thêm một tệp mô hình; cách viết �
    - Lỗi trong tệp được chỉ đúng dòng và cột.
    - Khi một hành động của quy trình đổi, kế hoạch nói hành động nào đổi gì.
    - Nếu hành động đó vừa đòi thêm một trường, kế hoạch cho biết có bao nhiêu hồ sơ đang chờ còn thiếu trường ấy và sẽ bị từ chối cho đến khi được bổ sung.
+   - Luật mới của một trường chỉ xét hồ sơ chưa đóng; hồ sơ đã đóng giữ giá trị cũ và được kế hoạch nêu số lượng.
+     Riêng luật không trùng (`unique`, kể cả khóa ghép nhiều trường) xét cả hồ sơ đã đóng.
 3. Bấm **Áp dụng** khi kế hoạch đúng ý; hệ thống đang chạy không bị dừng.
 4. Muốn quay lại, ở trang **Mô hình** bấm **Lịch sử** của mô hình rồi **Quay về phiên bản trước**; việc quay về cũng có kế hoạch để xem trước.
 

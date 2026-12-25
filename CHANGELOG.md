@@ -7,6 +7,17 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-25
+
+Tệp mô hình khai thêm được ai điền trường nào, người nộp sửa được ở trạng thái nào, hạn riêng cho từng hồ sơ và tệp bắt buộc theo điều kiện; Hộp việc, Thống kê và lịch đặt chỗ cho biết ai nộp, ai xử lý và phòng nào; hồ sơ đã đóng không còn chặn luật mới của một trường, trừ luật không trùng.
+Nâng cấp từ `2.4.0` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
+Bốn hành vi đổi khi nâng cấp:
+
+- Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai, trừ khi một bước sau cần người khác.
+- `report` tính tháng theo giờ Việt Nam.
+- Tìm người không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
+- Tệp PDF, ảnh, Office và ZIP có nội dung không khớp đuôi tệp bị từ chối.
+
 ### Tính năng
 
 - Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai và người đó nhận được hồ sơ, trừ khi một bước xử lý sau đó cần người khác; lịch sử có thêm dòng giao việc.
@@ -76,9 +87,20 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 ### Bảo mật
 
 - Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
-- Tệp đính kèm có các byte đầu không khớp đuôi (ví dụ tệp HTML đặt tên `.pdf`) bị từ chối.
+- Tệp đính kèm PDF, ảnh, Office và ZIP có các byte đầu không khớp đuôi (ví dụ tệp HTML đặt tên `.pdf`) bị từ chối.
 - Trang tài liệu dùng `parse5` 8.1.1 và `postcss-selector-parser` 7.2.1, dịch vụ soạn mô hình dùng `hono` 4.13.28: các bản đã sửa CVE-2026-133245 (mức cao), CVE-2026-144684 và CVE-2026-154431.
 - Trang tài liệu bỏ gói vẽ sơ đồ Mermaid mà không trang nào còn dùng, bớt 116 gói.
+- Backend dùng Spring Boot 4.1.4, mang Tomcat 11.0.30 đã sửa CVE-2026-118028.
+
+### Phát hành
+
+- SBOM và số phiên bản của `backend`, `frontend`, `assistant`, `authoring`, `e2e/web` và `website` theo `2.4.1`.
+- SBOM của `frontend` có mã băm của từng gói npm.
+
+### Phụ thuộc
+
+- Backend: Spring Boot 4.1.4 và AWS SDK 2.60.3; test dùng WireMock 3.13.3.
+- Workflow: `github/codeql-action` 4.39.7 và `actions/upload-pages-artifact` 5.0.1.
 
 ## [2.4.0] - 2026-12-18
 
@@ -931,7 +953,8 @@ Bản phát hành đầu tiên của DX-OS.
 - Backend, Keycloak và frontend không publish cổng, mọi truy cập đi qua gateway; `deploy/demo/seed_demo.py` tạo tài khoản và dữ liệu demo.
 - Tài liệu và nguồn mở: `LICENSE`, `LICENSES.md`, SBOM CycloneDX, `CONTRIBUTING.md`, mẫu issue và pull request.
 
-[Unreleased]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.0...main
+[Unreleased]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.1...main
+[2.4.1]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/KhuongSpring/DX-OS/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/KhuongSpring/DX-OS/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/HaUI-ImplSolution/DX-OS/compare/v2.2.0...v2.2.1

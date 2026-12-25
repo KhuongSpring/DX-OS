@@ -50,6 +50,7 @@ Mã nằm ở đầu trang chi tiết kèm nút sao chép, tiện dán vào trao
 
 Hồ sơ chưa giao thì cả vai xử lý đều làm được.
 **Nhận việc** hoặc **Giao việc** (chọn người ở ô **Giao cho**) khiến chỉ người được giao xử lý được; **Bỏ giao** trả hồ sơ về cho cả vai.
+Với công việc cần xử lý, bấm **Nhận xử lý** trên hồ sơ chưa giao cũng ghi bạn làm người nhận, trừ khi một bước sau đó dành cho người khác.
 
 ## Hạn xử lý
 
@@ -57,6 +58,7 @@ Nghiệp vụ có hạn thì hồ sơ quá hạn hiện nhãn **Quá hạn** và
 Nghiệp vụ có lịch làm việc thì hạn chỉ đếm trong giờ làm và bỏ qua ngày nghỉ, nên hồ sơ đến chiều thứ Sáu không quá hạn trong ngày cuối tuần.
 Lịch sử ghi lúc hồ sơ sắp tới hạn và lúc quá hạn.
 Nghiệp vụ có khai leo thang thì lịch sử ghi thêm mỗi lần hồ sơ quá hạn được báo lên vai khác; việc này không đổi người giữ hồ sơ.
+Hồ sơ đó nằm trong Hộp việc của vai được báo đến khi có hạn mới hoặc được quyết định.
 
 ## Xử lý nhiều hồ sơ cùng lúc
 
@@ -85,7 +87,8 @@ Gợi ý có thể sai, nên đối chiếu nội dung hồ sơ trước khi xá
   Báo cáo này lọc được theo trạng thái và khoảng ngày, ví dụ tổng ngày nghỉ đã duyệt của từng người trong một tháng; ngày và tháng tính theo giờ Việt Nam.
 - **Xuất CSV:** xuất danh sách ra tệp mà bảng tính đọc được, đúng phần bạn được quyền thấy.
   Hồ sơ có bảng dòng thì chọn được xuất kèm dòng, mỗi dòng một hàng.
-- **Lịch:** với nghiệp vụ đặt chỗ, các lượt đặt theo ngày và theo tài nguyên.
+- **Lịch:** với nghiệp vụ đặt chỗ, các lượt đặt theo ngày.
+  Vai của bạn được xem danh mục phòng hoặc thiết bị thì mỗi lượt ghi tên của nó, và bạn chọn được một phòng để xem riêng.
 
 ## Quy tắc không lách được
 

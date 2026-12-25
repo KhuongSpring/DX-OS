@@ -23,7 +23,7 @@ const TILE_ICONS = [
   <g key="g"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></g>,
 ];
 const TILE_WIDE = [true, false, false, true, false, false, false];
-const NUMBERS = [16, 10, 6, 40];
+const NUMBERS = [17, 10, 6, 40];
 
 function Arrow() {
   return (

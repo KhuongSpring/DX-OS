@@ -57,7 +57,8 @@ Phép lọc theo kiểu trường:
 - Sửa nhận `version` và `modelVersion` đã đọc.
 - Hồ sơ đã đổi thì `409` với `ERR_CONCURRENT_MODIFICATION`, kể cả khi giá trị không đổi.
 - Mô hình đã đổi thì `409` với `data.reason` là `MODEL_VERSION_CHANGED`.
-- Gặp `409` thì đọc lại hồ sơ rồi sửa tiếp.
+- Gặp một trong hai lỗi trên thì đọc lại hồ sơ rồi sửa tiếp.
+- Mô hình có thể giới hạn trạng thái người nộp được sửa (`409` với `RECORD_LOCKED`) và vai được điền một trường (`403` với `FIELD_ROLE_ONLY`); đọc lại hồ sơ không làm hai lỗi này hết.
 
 > [!WARNING]
 > Trạng thái chỉ đổi qua hành động của quy trình (`.../{id}/actions/<tên>`), không sửa trực tiếp trường `status`.

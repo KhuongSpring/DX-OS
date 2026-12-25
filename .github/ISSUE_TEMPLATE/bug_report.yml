@@ -43,7 +43,7 @@ body:
     attributes:
       label: Phiên bản
       description: "Kết quả của lệnh: dxos version (chạy từ mã nguồn: git describe --tags --always)"
-      placeholder: v2.4.0
+      placeholder: v2.4.1
     validations:
       required: true
   - type: dropdown

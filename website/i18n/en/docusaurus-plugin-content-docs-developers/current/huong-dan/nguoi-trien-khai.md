@@ -51,6 +51,8 @@ Adding a new business means adding a model file; how to write it is in [Writing 
    - An error in the file is pointed at by line and column.
    - When an action of the workflow changes, the plan says which action changes what.
    - If that action now requires one more field, the plan says how many waiting records still lack that field and will be refused until it is filled in.
+   - A new rule of a field is checked only against records that are not closed; closed records keep their old values and the plan tells how many there are.
+     A rule against repeats (`unique`, a key of several fields included) is checked against closed records too.
 3. Click **Apply** when the plan is what you want; the running system is not stopped.
 4. To go back, on the **Model** page click **History** of the model and then **Go back to the previous version**; going back also has a plan to preview.
 
