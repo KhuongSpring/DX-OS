@@ -27,7 +27,7 @@ export function mcpEndpoint(tools: Tool[], core: CoreClient, publicUrl: URL) {
     ? { ...value, reviewUrl: new URL(String(value.reviewPath), publicUrl).toString() } : value;
   const handler = createMcpHandler(context => {
     const caller = context.authInfo?.extra?.caller as Caller;
-    const server = new McpServer({ name: 'dxos-authoring', title: 'DX-OS model authoring', version: '2.4.0' },
+    const server = new McpServer({ name: 'dxos-authoring', title: 'DX-OS model authoring', version: '2.4.1' },
       { instructions });
     for (const tool of tools) server.registerTool(tool.name, { description: tool.description,
       inputSchema: fromJsonSchema<Record<string, unknown>>(tool.input),
