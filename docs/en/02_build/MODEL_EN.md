@@ -676,7 +676,7 @@ reject: {by_field: manager, needs_note: true}
 - Changing the person in the field of a `field:` party clears the agreement of that party; the new person agrees again.
 - A person who fits several parties agrees for the party named by the field first, so the others can still be met by other people.
 - Another action of the same state, such as reject, takes effect at once and clears the agreements given; the agreements are also cleared when the record leaves the state.
-- The record page has a **Parties that must agree** section (`GET .../{id}/approvals`).
+- The record page has a **Parties that must agree** section (`GET .../{id}/approvals`), and the button of the action shows only to the people still awaited, except while Keycloak cannot be asked whether the person named in the field still holds the role.
 - A person who has agreed does not have the record in the Inbox because of this action.
 - The deadline and escalation work by role.
 

@@ -179,7 +179,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | `GET /api/v1/data/{model}/{entity}/quality` | Số đo chất lượng của các dòng | Theo vai |
 | `POST /api/v1/data/{model}/{entity}/{id}/actions/{action}` | Hành động của quy trình | Theo vai |
 | `POST .../{id}/assign`, `GET .../{id}/handlers` | Giao việc; danh sách người giao được | Theo vai |
-| `GET .../{id}/approvals` | Các bên một hành động của trạng thái hiện tại còn chờ, bên nào đã đồng ý | Theo vai |
+| `GET .../{id}/approvals` | Các bên một hành động của trạng thái hiện tại còn chờ, bên nào đã đồng ý; `awaitsCaller` là `false` khi hành động sẽ từ chối lượt đồng ý của người gọi, `true` thì điều kiện và trường bắt buộc của hành động vẫn chưa xét, và đó cũng là câu trả lời khi cần hỏi Keycloak mà chưa hỏi được | Theo vai |
 | `GET .../{id}/designation` | Với mỗi hành động của trạng thái hiện tại có `by_field`, người gọi có đúng là người được chỉ định không (chỉ điều kiện `by_field`, quyền và điều kiện khác của hành động vẫn phải kiểm) | Theo vai |
 | `GET .../{id}/events` | Dòng lịch sử của bản ghi | Theo vai |
 | `.../{id}/files` | Tải lên, liệt kê, lấy link tải có hạn (`/{fileId}/link`) và gỡ tệp đính kèm | Theo vai |
@@ -286,7 +286,9 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 - Sau khi một dòng lịch sử hồ sơ ghi xong ở bất kỳ mô hình nào, kênh gửi khung `event: changed` với dữ liệu `{}`, không kèm nội dung và giống nhau với mọi người.
 - Dòng chú thích `: ping` mỗi 20 giây.
 - Server đóng kênh sau 10 phút nên client nối lại với token mới.
-- Một người giữ tối đa 8 kênh; mở thêm thì kênh cũ nhất bị đóng.
+- Thay đổi xảy ra lúc không có kênh không được gửi lại, nên sau khi nối lại client đọc lại dữ liệu một lần.
+- Một người giữ tối đa 8 kênh; mở thêm thì kênh cũ nhất bị đóng, nên kênh nào bị đóng ngay sau khi mở thì client chờ lâu dần trước khi nối lại.
+- Trang web nên đóng kênh khi tab bị ẩn: không có HTTP/2 thì trình duyệt chỉ mở sáu kết nối tới một địa chỉ.
 - 503 khi server đã giữ hết số kênh phục vụ được.
 - Kênh nằm trong bộ giới hạn 300 lượt mở mỗi phút mỗi người.
 

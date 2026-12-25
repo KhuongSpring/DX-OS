@@ -21,6 +21,7 @@ import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.core.api.scheduling.JobLock;
 import HaUI.ImplSolution.dxos.core.api.time.BusinessTime;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
@@ -198,6 +199,7 @@ class WorkflowIntegrationTest {
             actions:
               pick: {from: todo, to: done, role: OFFICER, by_field: manager}
               sign: {from: todo, to: done, approvals: [OFFICER, SUPERVISOR]}
+              settle: {from: todo, to: done, role: OFFICER, approvals: ["field:manager", SUPERVISOR]}
       """;
 
   @Container
@@ -221,6 +223,7 @@ class WorkflowIntegrationTest {
   private static ModelRegistry registry;
   private static OverdueSweep overdue;
   private static AutoCloseSweep autoClose;
+  private static boolean accountsAnswer;
 
   private static final class Person implements UserContext {
     String id = "stu";
@@ -369,10 +372,15 @@ class WorkflowIntegrationTest {
     KeycloakAdminClient keycloak = mock(KeycloakAdminClient.class);
     when(keycloak.userExists(anyString())).thenReturn(true);
     when(keycloak.enabledUsersWithClientRole(anyString(), anyString()))
-        .thenReturn(
-            List.of(
-                new KeycloakAdminClient.Person("boss", "Boss"),
-                new KeycloakAdminClient.Person("first", "First")));
+        .thenAnswer(
+            call -> {
+              if (!accountsAnswer) {
+                throw new KeycloakAdminException("Keycloak is unreachable");
+              }
+              return List.of(
+                  new KeycloakAdminClient.Person("boss", "Boss"),
+                  new KeycloakAdminClient.Person("first", "First"));
+            });
     data =
         new DataService(
             new NamedParameterJdbcTemplate(source),
@@ -408,7 +416,8 @@ class WorkflowIntegrationTest {
           .forEach(i -> engine.getRuntimeService().deleteProcessInstance(i.getId(), "reset"));
       jdbc.execute("TRUNCATE " + table(entity) + " RESTART IDENTITY CASCADE");
     }
-    jdbc.execute("TRUNCATE engine.record_event RESTART IDENTITY CASCADE");
+    jdbc.execute("TRUNCATE engine.record_event, engine.record_approval RESTART IDENTITY CASCADE");
+    accountsAnswer = true;
     student("stu");
   }
 
@@ -952,6 +961,39 @@ class WorkflowIntegrationTest {
     signIn("chief", Set.of("SUPERVISOR"), Set.of());
     assertEquals("done", act(memo, id, "sign", null).get("status"));
     assertEquals(2, actions(memo, id).stream().filter("approval"::equals).count());
+  }
+
+  @Test
+  void anActionOfSeveralPartiesAwaitsOnlyThoseWhoseAgreementStillCounts() {
+    long id = openMemo("boss");
+    officer("first", "NORTH");
+    assertEquals(Map.of("sign", true, "settle", false), awaited(id));
+    officer("boss", "NORTH");
+    assertEquals(Map.of("sign", true, "settle", true), awaited(id));
+    signIn("stu", Set.of("OFFICER", "SUPERVISOR"), Set.of());
+    assertEquals(Map.of("sign", false, "settle", false), awaited(id));
+
+    signIn("both", Set.of("OFFICER", "SUPERVISOR"), Set.of());
+    act(memo, id, "sign", null);
+    assertEquals(Map.of("sign", false, "settle", true), awaited(id));
+    officer("first", "NORTH");
+    assertEquals(Map.of("sign", false, "settle", false), awaited(id));
+    assertEquals("NOT_A_PARTY", refusal(memo, id, "sign", null));
+  }
+
+  @Test
+  void whoHasAgreedIsToldWhileTheAccountsCannotBeAsked() {
+    long id = openMemo("boss");
+    accountsAnswer = false;
+    officer("first", "NORTH");
+    assertEquals(Map.of("sign", true, "settle", true), awaited(id));
+  }
+
+  private static Map<String, Boolean> awaited(long id) {
+    return tx(() -> data.waiting(model, memo, id)).stream()
+        .collect(
+            java.util.stream.Collectors.toMap(
+                DataService.AwaitedAction::action, DataService.AwaitedAction::awaitsCaller));
   }
 
   private static long openMemo(String manager) {

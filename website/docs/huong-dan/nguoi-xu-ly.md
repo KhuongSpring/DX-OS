@@ -27,7 +27,12 @@ Một số hành động có thêm điều kiện:
 
 - Nút mờ kèm chú thích nghĩa là hồ sơ còn thiếu trường mà hành động đòi; bấm **Điền trường còn thiếu** để mở form sửa, nếu bạn được sửa hồ sơ.
 - Hành động dành cho người được ghi trong hồ sơ, ví dụ quản lý trực tiếp: người khác cùng vai bị từ chối, và hồ sơ chỉ hiện ở Hộp việc của họ khi trạng thái đó còn hành động khác dành cho họ; để trống trường thì mọi người giữ vai đều làm được.
-- Hành động cần nhiều bên đồng ý: mỗi bên bấm một lần, hồ sơ chuyển khi đủ các bên; mục **Các bên cần đồng ý** trên trang hồ sơ cho biết bên nào đã đồng ý.
+- Hành động cần nhiều bên đồng ý: mỗi bên bấm một lần, hồ sơ chuyển khi đủ các bên; mục **Các bên cần đồng ý** trên trang hồ sơ cho biết bên nào đã đồng ý và tự cập nhật khi trang đang mở.
+  Nút hiện với người còn được chờ; bạn đã đồng ý rồi thì không còn nút.
+
+Hồ sơ vừa được người khác thay đổi thì hành động bị từ chối và trang hiện bản mới để bạn xem lại.
+Trang báo **Chưa đọc lại được hồ sơ** khi hệ thống bận hoặc mất kết nối; bấm **Thử lại** để đọc bản mới.
+Ghi chú đang gõ còn nguyên khi bạn đóng hộp thoại rồi bấm lại hành động, miễn là trang hồ sơ vẫn mở.
 
 ## In giấy tờ
 
@@ -56,7 +61,7 @@ Nghiệp vụ có khai leo thang thì lịch sử ghi thêm mỗi lần hồ sơ
 ## Xử lý nhiều hồ sơ cùng lúc
 
 Chọn nhiều hồ sơ trong danh sách rồi bấm hành động; mỗi lần tối đa 50 hồ sơ.
-Mỗi hồ sơ vẫn đi qua đủ luật của nó: hồ sơ không làm được thì được báo kèm lý do, các hồ sơ còn lại vẫn chạy.
+Mỗi hồ sơ vẫn đi qua đủ luật của nó: hồ sơ không làm được, hoặc đã khác bản mà danh sách hiện cho bạn, thì được báo kèm lý do, các hồ sơ còn lại vẫn chạy.
 Không có nút hoàn tác; hồ sơ xử lý nhầm thì xử lý tiếp theo đường quy trình, ví dụ mở lại hoặc trả lại nếu quy trình có.
 
 ## Trợ lý nghiệp vụ

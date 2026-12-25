@@ -172,10 +172,11 @@ export interface Designation {
   allowed: boolean;
 }
 
-// An action of the state of a record that needs several parties.
+// An action of the state of a record that needs several parties, and whether it still awaits the signed-in user.
 export interface Waiting {
   action: string;
   label: string;
+  awaitsCaller: boolean;
   parties: WaitingParty[];
 }
 
