@@ -9,14 +9,14 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [2.4.1] - 2026-12-25
 
-Tệp mô hình khai thêm được ai điền trường nào, người nộp sửa được ở trạng thái nào, hạn riêng cho từng hồ sơ và tệp bắt buộc theo điều kiện; Hộp việc, Thống kê và lịch đặt chỗ cho biết ai nộp, ai xử lý và phòng nào; hồ sơ đã đóng không còn cản việc đổi mô hình.
+Tệp mô hình khai thêm được ai điền trường nào, người nộp sửa được ở trạng thái nào, hạn riêng cho từng hồ sơ và tệp bắt buộc theo điều kiện; Hộp việc, Thống kê và lịch đặt chỗ cho biết ai nộp, ai xử lý và phòng nào; hồ sơ đã đóng không còn chặn luật mới của một trường, trừ luật không trùng.
 Nâng cấp từ `2.4.0` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
 Bốn hành vi đổi khi nâng cấp:
 
-- Hành động `start` của họ `work_item` ghi người bấm làm người nhận.
+- Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai, trừ khi một bước sau cần người khác.
 - `report` tính tháng theo giờ Việt Nam.
 - Tìm người không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
-- Tệp có nội dung không khớp đuôi tệp bị từ chối.
+- Tệp PDF, ảnh, Office và ZIP có nội dung không khớp đuôi tệp bị từ chối.
 
 ### Tính năng
 
@@ -87,7 +87,7 @@ Bốn hành vi đổi khi nâng cấp:
 ### Bảo mật
 
 - Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
-- Tệp đính kèm có các byte đầu không khớp đuôi (ví dụ tệp HTML đặt tên `.pdf`) bị từ chối.
+- Tệp đính kèm PDF, ảnh, Office và ZIP có các byte đầu không khớp đuôi (ví dụ tệp HTML đặt tên `.pdf`) bị từ chối.
 - Trang tài liệu dùng `parse5` 8.1.1 và `postcss-selector-parser` 7.2.1, dịch vụ soạn mô hình dùng `hono` 4.13.28: các bản đã sửa CVE-2026-133245 (mức cao), CVE-2026-144684 và CVE-2026-154431.
 - Trang tài liệu bỏ gói vẽ sơ đồ Mermaid mà không trang nào còn dùng, bớt 116 gói.
 - Backend dùng Spring Boot 4.1.4, mang Tomcat 11.0.30 đã sửa CVE-2026-118028.

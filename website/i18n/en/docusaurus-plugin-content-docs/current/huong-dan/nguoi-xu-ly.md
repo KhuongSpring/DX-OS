@@ -87,7 +87,8 @@ A suggestion can be wrong, so check the content of the record before you confirm
   That report can be filtered by status and by a range of days, for example the approved days off of each person in one month; days and months are in Vietnam time.
 - **Export CSV:** exports the list to a file a spreadsheet can read, with exactly the part you may see.
   For records with lines you can export them with one kind of line, one row per line.
-- **Calendar:** for booking businesses, the bookings by day, each with the name of its room or device; choose a room to see it alone.
+- **Calendar:** for booking businesses, the bookings by day.
+  When your role may see the list of rooms or devices, each booking shows the name of its own, and you can choose one room to see it alone.
 
 ## Rules that cannot be bypassed {#quy-tắc-không-lách-được}
 

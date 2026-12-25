@@ -128,12 +128,15 @@ Chế độ lõi thì đặt `DXOS_MODE=core` và `COMPOSE_PROFILES=av` trong en
 ## 4. Kiểm API trên stack
 
 Chạy trên stack mới dựng, cơ sở dữ liệu rỗng, vì script áp dụng mô hình mẫu từ trạng thái rỗng.
-Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên chạy đúng thứ tự:
+Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên chạy đúng thứ tự và dừng ở script hỏng đầu tiên:
 
 ```bash
-for c in api recovery case change process booking demo guards users authoring drafts agent chat docs conformance cli browser; do
-  python3 e2e/api/check_$c.py
-done
+(
+  set -e
+  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do
+    python3 e2e/api/check_$c.py
+  done
+)
 ```
 
 `check_events.py` và `check_bootstrap.py` khởi động lại backend nhiều lần, nên chạy ở một stack rỗng khác, theo thứ tự này:

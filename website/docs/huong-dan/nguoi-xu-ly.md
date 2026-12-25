@@ -87,7 +87,8 @@ Gợi ý có thể sai, nên đối chiếu nội dung hồ sơ trước khi xá
   Báo cáo này lọc được theo trạng thái và khoảng ngày, ví dụ tổng ngày nghỉ đã duyệt của từng người trong một tháng; ngày và tháng tính theo giờ Việt Nam.
 - **Xuất CSV:** xuất danh sách ra tệp mà bảng tính đọc được, đúng phần bạn được quyền thấy.
   Hồ sơ có bảng dòng thì chọn được xuất kèm dòng, mỗi dòng một hàng.
-- **Lịch:** với nghiệp vụ đặt chỗ, các lượt đặt theo ngày, mỗi lượt ghi tên phòng hoặc thiết bị; chọn một phòng để xem riêng.
+- **Lịch:** với nghiệp vụ đặt chỗ, các lượt đặt theo ngày.
+  Vai của bạn được xem danh mục phòng hoặc thiết bị thì mỗi lượt ghi tên của nó, và bạn chọn được một phòng để xem riêng.
 
 ## Quy tắc không lách được
 

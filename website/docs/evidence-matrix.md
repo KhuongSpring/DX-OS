@@ -24,6 +24,7 @@ Việc chưa làm và giới hạn chấp nhận ở [Việc tồn đọng](http
 | Script kiểm trên stack thật | `python3 e2e/api/check_<tên>.py` trên stack rỗng dựng bằng `docker compose up -d --build` | Có, job `Test the API` của workflow `Platform` trên mọi pull request |
 | Kiểm bằng trình duyệt | Tám kịch bản Playwright ở `e2e/web/tests/` (bảng điều khiển, trợ lý, bản nháp của trình dựng mô hình, sửa hồ sơ, quyết định trên hồ sơ đã đổi, trang hồ sơ đang mở, bảng theo trạng thái và thống kê, cỡ điện thoại); các màn hình còn lại kiểm tay theo `docs/04_operate/TESTING.md`, mục 6 | Kịch bản Playwright có, job `Test in a browser` của workflow `Platform`; kiểm tay không |
 
+"Pull request" ở trang này là pull request vào `main` hoặc `Khuong/main`.
 Dữ liệu của hai loại đầu do chính các script tạo ra trên stack rỗng; chưa có tổ chức nào dùng lõi với dữ liệu thật.
 Job `Test the API` của workflow `Platform` chia ba nhóm, mỗi nhóm một stack rỗng: `model and process`, `events and bootstrap` và `core mode` (chỉ Tầng 1); script của từng nhóm khai ở `.github/workflows/ci-platform.yml`.
 Mỗi script in `N/M passed` và thoát với mã 1 khi có kiểm hỏng; số kiểm của từng script xem ở kết quả của lượt CI.
@@ -111,12 +112,12 @@ Mỗi script in `N/M passed` và thoát với mã 1 khi có kiểm hỏng; số 
 | Hồ sơ có dòng (`owner_via`, `_lines`), trường tính (`formula`, `rollup`, `copy`) và điều kiện so hai trường (`valid_when`) | `DataServiceIntegrationTest` (hồ sơ ghi cùng dòng và tệp hoặc không ghi gì, lịch sử `lines_changed`, hồ sơ cha đã đóng, tổng theo các dòng, giá trị sao chép, kiểm chéo giữa hai trường, trường tính không ghi được), `FormulaTest`, `ConditionTextTest`, `lines.test.ts`, `condition.test.ts`; kiểm tay theo `docs/04_operate/TESTING.md` mục 6, «Hồ sơ có dòng, trường tính và điều kiện so hai trường» | `cd backend && ./mvnw verify`; `cd frontend && npm test` | Hoàn thiện | Bảng nhập dòng, xuất CSV kèm dòng và khối `lines` của mẫu in kiểm tay |
 | Người xử lý theo trường (`by_field`) và nhiều bên đồng ý (`approvals`) | `ProcessPartiesTest` (khai sai bị từ chối), `WorkflowIntegrationTest` (người khác cùng vai bị từ chối, chỉ đủ các bên mới chuyển, một người đồng ý một lần, ai còn được chờ đồng ý), `e2e/web/tests/live-record.spec.ts` (mục Các bên cần đồng ý trên trang hồ sơ); kiểm tay theo `docs/04_operate/TESTING.md` mục 6, «Người xử lý theo trường và nhiều bên đồng ý» | `cd backend && ./mvnw verify` | Hoàn thiện | Tài khoản bị khóa và Hộp việc kiểm tay |
 | Trạng thái người nộp được sửa (`editable_in`) và trường chỉ một số vai điền (`filled_by`) | `WorkflowIntegrationTest` (người nộp chỉ sửa ở trạng thái đã khai, người xử lý vẫn sửa; vai khác gửi lại đúng giá trị cũ thì không bị từ chối), `ProcessAtOnceTest`, `ModelLintTest`, `ModelDiffTest` | `cd backend && ./mvnw verify` | Hoàn thiện | Nút Sửa và ô khóa trên giao diện kiểm tay |
-| Đơn vị lấy từ các đơn vị của người nộp (`from_my_units`) | `WorkflowIntegrationTest` (chỉ nhận đơn vị của người gọi, điền sẵn khi chỉ có một), `ModelParserTest`, `ModelDiffTest` | `cd backend && ./mvnw verify` | Hoàn thiện | |
+| Đơn vị lấy từ các đơn vị của người nộp (`from_my_units`) | `WorkflowIntegrationTest` (chỉ nhận đơn vị của người gọi, điền sẵn khi chỉ có một), `ModelParserTest`, `ModelDiffTest` | `cd backend && ./mvnw verify` | Hoàn thiện | Vai ghi được mọi hồ sơ thì chọn được mọi đơn vị |
 | Hạn theo giá trị của trường (`deadline: {by, values}`) và theo ngày giờ trong hồ sơ (`due_at`) | `WorkflowIntegrationTest` (đổi trường thì hạn tính lại từ lúc vào trạng thái), `ApplyIntegrationTest` (trường quyết định hạn chưa xóa được khi hồ sơ đang mở còn dùng) | `cd backend && ./mvnw verify` | Hoàn thiện | |
-| Tệp bắt buộc theo điều kiện | `DataServiceIntegrationTest` (đòi tệp ở mọi lần ghi, không gỡ được khi điều kiện còn đúng) | `cd backend && ./mvnw verify` | Hoàn thiện | Dấu bắt buộc trên form kiểm tay |
-| Nội dung tệp khớp đuôi tệp | `AttachmentProcessorTest` (tệp có phần đầu khác đuôi bị từ chối) | `cd backend && ./mvnw verify` | Hoàn thiện | So phần đầu của tệp, chỉ với các đuôi có dấu nhận biết |
-| Hộp việc chỉ có hồ sơ vai đó còn làm được | `WorkflowIntegrationTest` (bỏ hồ sơ mà không hành động nào của vai đủ điều kiện `when`, giữ hồ sơ mà vai tự điền được điều kiện) | `cd backend && ./mvnw verify` | Hoàn thiện | |
-| Hồ sơ đã đóng không cản luật mới, giữ giá trị và nhãn cũ | `ApplyIntegrationTest`, `check_change.py` | `python3 e2e/api/check_change.py` | Hoàn thiện | |
+| Tệp bắt buộc theo điều kiện | `DataServiceIntegrationTest` (đòi tệp ở mọi lần ghi, không gỡ được tệp cuối cùng khi điều kiện còn đúng) | `cd backend && ./mvnw verify` | Hoàn thiện | Dấu bắt buộc trên form kiểm tay |
+| Nội dung tệp PDF, ảnh, Office và ZIP khớp đuôi tệp | `AttachmentProcessorTest` (tệp có phần đầu khác đuôi bị từ chối) | `cd backend && ./mvnw verify` | Hoàn thiện | Chỉ so phần đầu của tệp; tệp txt, csv và md không so |
+| Hộp việc bỏ hồ sơ mà điều kiện `when` chặn mọi hành động của người xem | `WorkflowIntegrationTest` (giữ hồ sơ mà vai tự điền được điều kiện) | `cd backend && ./mvnw verify` | Hoàn thiện | Hồ sơ đã leo thang tới vai của người xem vẫn hiện |
+| Hồ sơ đã đóng giữ giá trị cũ khi một trường có luật mới, và vẫn hiện nhãn của lựa chọn hay đơn vị đã bỏ | `ApplyIntegrationTest`, `check_change.py` | `python3 e2e/api/check_change.py` | Hoàn thiện | Luật không trùng (`unique`, kể cả khóa ghép nhiều trường) vẫn xét cả hồ sơ đã đóng |
 | Lịch đặt chỗ theo phòng hoặc thiết bị | Kiểm tay theo `docs/04_operate/TESTING.md` mục 6, «Lịch đặt chỗ»; `npx tsc --noEmit` | Mở trang Lịch của Đặt phòng họp, chọn một phòng | Dùng được | Không có kiểm tự động của giao diện |
 
 ## 3. Giấy phép, chuỗi cung ứng, phát hành
@@ -152,7 +153,7 @@ Chạy ở gốc repository, trên stack rỗng:
 ```bash
 deploy/make_env.sh
 cd deploy && docker compose up -d --build && cd ..
-for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do python3 e2e/api/check_$c.py; done
+(set -e; for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do python3 e2e/api/check_$c.py; done)
 python3 e2e/api/check_events.py
 python3 e2e/api/check_bootstrap.py
 ```

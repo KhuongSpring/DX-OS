@@ -31,7 +31,7 @@ The record enters the first status of the workflow, usually **Waiting**, and the
 
 Choose files on the create form, or open the record and add them in the attachment section.
 The last file of a required field cannot be removed: upload the new one first.
-Some kinds of file are refused, for example HTML files, RAR files and a file whose content does not match its extension.
+Some kinds of file are refused, for example HTML files, RAR files, and a PDF, image, Office or ZIP file whose content does not match its extension.
 Only the person who added a file can remove it.
 
 ## Print documents {#in-giấy-tờ}
@@ -60,7 +60,7 @@ Type part of the code in the **Search by words** box of the list and only the re
 
 The status **Needs more information** means the handler needs more information; their reason is in the history.
 Edit the record and click **Submit again**.
-Some businesses lock editing while a record is being handled: the **Edit** button is hidden and comes back when the record is returned to you.
+Some businesses lock editing while a record is being handled: the **Edit** button is hidden and comes back when the record reaches a status you may edit in, usually when it is returned.
 A record that is **Rejected** or **Approved** is final and cannot be edited.
 The lines and files that go with it are final too; some kinds, such as notes, still take new entries.
 
