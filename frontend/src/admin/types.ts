@@ -28,6 +28,17 @@ export interface FieldMeta {
   rollup?: string | null;
   // A value the server copies once from a field of the record a reference names, as item.unit_price.
   copy?: string | null;
+  // The roles that fill the field, and whether the caller holds one; a form has no input for a field the caller cannot fill.
+  filledBy?: string[];
+  writable?: boolean;
+  // The units the caller may give for a unit field that takes only the units of its writer; null when any unit may be given.
+  writableUnits?: string[] | null;
+  // The choices or units that closed records still hold though the model no longer offers them.
+  formerOptions?: UnitMeta[];
+  // What a new record holds when the field is not given: a value of the field, a number as text, or today, now or me.
+  defaultValue?: unknown;
+  // A write may not leave it empty; required is false for such a field when a default fills it.
+  mandatory?: boolean;
 }
 
 // A field the server fills: a form shows it and never sends it.
@@ -82,11 +93,16 @@ export interface ProcessInfo {
   family: string;
   handlers: string[];
   allowSelfDecision: boolean;
+  // The states in which a person who writes only their own records may edit; empty when no state is held back.
+  editableIn?: string[];
   deadlineSeconds: number | null;
+  deadlineRules?: DeadlineRules | null;
   escalations: EscalationLevel[];
   booking: { resource: string; starts: string; ends: string; capacity: number } | null;
   states: ProcessState[];
   actions: ProcessAction[];
+  // The actions of a booking taken only once its time has started.
+  afterStart?: string[];
 }
 
 export interface AiTask {
@@ -107,6 +123,8 @@ export interface EntityMeta {
   unitField: string | null;
   canRead: boolean;
   canWrite: boolean;
+  // Whether the person writes only the records they own, so editableIn holds them.
+  writesOwnOnly?: boolean;
   canHandle: boolean;
   canAssign: boolean;
   // The applied version of the model, sent with a decision so a changed model is refused.
@@ -129,6 +147,7 @@ export interface UnitMeta {
 
 export interface ModelMeta {
   name: string;
+  label?: string | null;
   units: UnitMeta[];
   entities: EntityMeta[];
   // True while the model is being applied or needs reconciliation; it has no entities then.
@@ -159,16 +178,18 @@ export interface Designation {
   allowed: boolean;
 }
 
-// An action of the state of a record that needs several parties.
+// An action of the state of a record that needs several parties, and whether it still awaits the signed-in user.
 export interface Waiting {
   action: string;
   label: string;
+  awaitsCaller: boolean;
   parties: WaitingParty[];
 }
 
 export interface RecordEvent {
   id: number;
   action: string;
+  actor: string;
   actor_name: string | null;
   at: string;
   from_status: string | null;
@@ -201,6 +222,7 @@ export interface InboxItem {
   id: number;
   title: string | null;
   status: string;
+  createdBy: string;
   assignee: string | null;
   overdue: boolean;
   createdAt: string;
@@ -224,7 +246,20 @@ export function splitResource(resource: string): { model: string; entity: string
   return { model: resource.slice(0, at), entity: resource.slice(at + 1) };
 }
 
-export const modelTitle = (name: string) => name.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
+// The label of a model, or its name made readable when it has none.
+export const modelTitle = (name: string, label?: string | null) => label || name.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
+
+// The titles of models listed together: two that read the same also show their names.
+export function modelTitles(models: { name: string; label?: string | null }[]) {
+  const titles = new Map(models.map((model) => [model.name, modelTitle(model.name, model.label)]));
+  const read = (title: string) => title.toLocaleLowerCase("vi");
+  const times = new Map<string, number>();
+  for (const title of titles.values()) times.set(read(title), (times.get(read(title)) ?? 0) + 1);
+  return (name: string) => {
+    const title = titles.get(name) ?? modelTitle(name);
+    return (times.get(read(title)) ?? 0) > 1 ? `${title} (${name})` : title;
+  };
+}
 
 // The entities a person can see counts of: those with a process that they may read.
 export const statsTargets = (models: ModelMeta[]) =>
@@ -240,10 +275,38 @@ export function processOf(entity: EntityMeta, record?: RuledRecord): ProcessInfo
   return earlier ?? entity.process;
 }
 
+// When the action opens on the record, for one that waits for the start of a booking; NaN for any other. The rules name
+// the action, and the fields of the booking are those the entity has now.
+export function opensAt(entity: EntityMeta, action: ProcessAction, record?: RuledRecord): number {
+  const waits = processOf(entity, record)?.afterStart?.includes(action.name);
+  return waits ? Date.parse(String(record?.[entity.process?.booking?.starts ?? ""])) : Number.NaN;
+}
+
 // Whether the state is final in the rules the record runs.
 export function isClosed(entity: EntityMeta, record?: RuledRecord): boolean {
   return processOf(entity, record)?.states.find((state) => state.name === record?.status)?.terminal ?? false;
 }
+
+// Whether the person may not edit the record in its state: one who writes with this entity only their own records,
+// or the one who created it when the process does not let them decide it. A person not yet known is held.
+export function isEditLocked(entity: EntityMeta, record?: RuledRecord, writer: EntityMeta = entity, me?: string): boolean {
+  const rules = processOf(entity, record);
+  const editable = rules?.editableIn ?? [];
+  if (editable.length === 0 || editable.includes(record?.status as string)) return false;
+  return !!writer.writesOwnOnly || (!rules?.allowSelfDecision && (me === undefined || record?.created_by === me));
+}
+
+// The labels of the units by name, those that only closed records still hold included.
+export const unitLabels = (model: ModelMeta): Record<string, string> =>
+  Object.fromEntries(
+    [...model.entities.flatMap((entity) => entity.fields.filter((field) => field.type === "unit").flatMap((field) => field.formerOptions ?? [])), ...model.units].map(
+      (unit) => [unit.name, unit.label],
+    ),
+  );
+
+// What people read for an option a record holds: the label of a unit, the text of a choice as it is.
+export const optionLabel = (field: Pick<FieldMeta, "type"> | undefined, value: unknown, units: Record<string, string>): string =>
+  (field?.type === "unit" ? units[String(value)] : undefined) ?? String(value);
 
 // Every state records can be in: those of the latest rules, then those only an earlier version has.
 export function allStates(entity: EntityMeta): ProcessState[] {
@@ -255,3 +318,20 @@ export function allStates(entity: EntityMeta): ProcessState[] {
   }
   return states;
 }
+
+// The states a record is still open in, under the latest rules or under those an earlier version left on records.
+export function openStates(entity: EntityMeta): string[] {
+  const rules = [entity.process, ...Object.values(entity.processVersions ?? {})];
+  return [...new Set(rules.flatMap((each) => each?.states ?? []).filter((state) => !state.terminal).map((state) => state.name))];
+}
+
+// How the time differs between records: by is the choice field whose value picks the seconds of values, days lists the values written in days, and at names the datetime field that is the deadline in a waiting state.
+export interface DeadlineRules {
+  by: string | null;
+  values: Record<string, number>;
+  days: string[];
+  at: Record<string, string>;
+}
+
+export const hasDeadline = (process: { deadlineSeconds: number | null; deadlineRules?: DeadlineRules | null } | null | undefined): boolean =>
+  process != null && (process.deadlineSeconds != null || process.deadlineRules != null);

@@ -132,7 +132,24 @@ export default function ProcessEditor({
   const initial = text(process.initial) || family?.initial || live.find((state) => !state.terminal)?.name || "";
   const stateName = (name: string) => states.find((state) => state.name === name)?.label || name;
 
-  const setProcess = (changes: Rec) => setEntity({ process: compact({ ...process, ...changes }) });
+  // A state that the process no longer has is dropped from editable_in, so a change of template or of states never leaves a name the parser refuses.
+  const setProcess = (changes: Rec) => {
+    const next: Rec = { ...process, ...changes };
+    const chosen = families.find((item) => item.name === text(next.family));
+    // Until the template is loaded its states are unknown, so nothing is dropped.
+    const known = chosen !== undefined || !text(next.family);
+    if (known && next.editable_in !== undefined) {
+      const open = processRows(next, chosen).live.filter((state) => !state.terminal).map((state) => state.name);
+      const kept = asList(next.editable_in).filter((name) => open.includes(name));
+      next.editable_in = kept.length > 0 ? kept : undefined;
+    }
+    if (known && next.due_at !== undefined) {
+      const waiting = waitingStates(next, chosen);
+      const kept = Object.entries(rec(next.due_at)).filter(([name]) => waiting.includes(name));
+      next.due_at = kept.length > 0 ? Object.fromEntries(kept) : undefined;
+    }
+    setEntity({ process: compact(next) });
+  };
   const handlers = asList(process.handler);
   const setHandlers = (names: string[]) => setProcess({ handler: names.length === 1 ? names[0] : names.length === 0 ? undefined : names });
 
@@ -164,6 +181,8 @@ export default function ProcessEditor({
       });
       changes.actions = Object.keys(next).length > 0 ? next : undefined;
       if (process.initial === from) changes.initial = to;
+      if (process.editable_in !== undefined) changes.editable_in = asList(process.editable_in).map((item) => (item === from ? to : item));
+      if (process.due_at !== undefined) changes.due_at = renameKey(rec(process.due_at), from, to);
       onSelectState(to);
     } else onSelectAction(to);
     setProcess(changes);
@@ -259,6 +278,29 @@ export default function ProcessEditor({
                   onChange={(event) => setProcess({ initial: event.target.value })}
                 >
                   <MenuItem value="">{family ? t("(theo mẫu)") : t("(trạng thái đầu tiên)")}</MenuItem>
+                  {live
+                    .filter((state) => !state.terminal)
+                    .map((state) => (
+                      <MenuItem key={state.name} value={state.name}>
+                        {t(state.label || state.name)}
+                      </MenuItem>
+                    ))}
+                </TextField>
+                <TextField
+                  variant="outlined"
+                  select
+                  size="small"
+                  fullWidth
+                  label={t("Người nộp sửa ở")}
+                  helperText={t("Bỏ trống thì sửa được đến khi hồ sơ đóng")}
+                  value={asList(process.editable_in)}
+                  sx={DENSE}
+                  slotProps={{ select: { multiple: true, displayEmpty: true, renderValue: (selected) => ((selected as string[]).length ? (selected as string[]).join(", ") : t("(mọi trạng thái)")) }, inputLabel: { shrink: true } }}
+                  onChange={(event) => {
+                    const names = (typeof event.target.value === "string" ? event.target.value.split(",") : event.target.value).filter(Boolean);
+                    setProcess({ editable_in: names.length ? names : undefined });
+                  }}
+                >
                   {live
                     .filter((state) => !state.terminal)
                     .map((state) => (
@@ -473,7 +515,7 @@ export default function ProcessEditor({
       <>
         <Group title={t("Hạn xử lý")} hint={`${PARAM_HELP.deadline}. ${PARAM_HELP.calendar}.`}>
           <FormGrid>
-            <DurationInput label={t("Hạn xử lý")} value={text(process.deadline)} onChange={(deadline) => setProcess({ deadline })} />
+            {typeof process.deadline !== "object" && <DurationInput label={t("Hạn xử lý")} value={text(process.deadline)} onChange={(deadline) => setProcess({ deadline })} />}
             {(calendarNames.length > 0 || process.calendar !== undefined) && (
               <TextField
                 variant="outlined"
@@ -502,6 +544,8 @@ export default function ProcessEditor({
               </TextField>
             )}
           </FormGrid>
+          <DeadlineByChoice process={process} fields={fields} setProcess={setProcess} />
+          <DueAt process={process} fields={fields} states={waitingStates(process, family)} stateName={stateName} setProcess={setProcess} />
           <Typography variant="body2" color="text.secondary">
             {levels > 0 ? t("Tệp đang khai {n} cấp báo khi quá hạn; sửa các cấp này ở chế độ YAML.", { n: levels }) : `${PARAM_HELP.escalate}.`}
           </Typography>
@@ -614,6 +658,110 @@ export default function ProcessEditor({
         );
       })}
     </Group>
+  );
+}
+
+// The open states where a handler takes an action, which are where a deadline runs.
+function waitingStates(process: Rec, family: Family | undefined): string[] {
+  const { live, actions } = processRows(process, family);
+  return live.filter((state) => !state.terminal && actions.some((action) => !action.removed && action.by === "handler" && action.from.includes(state.name))).map((state) => state.name);
+}
+
+// One deadline, or one per value of a choice field with another for the rest.
+function DeadlineByChoice({ process, fields, setProcess }: { process: Rec; fields: Rec; setProcess: (changes: Rec) => void }) {
+  const byChoice = typeof process.deadline === "object" && process.deadline !== null;
+  const spec = rec(process.deadline);
+  const values = rec(spec.values);
+  const choices = Object.keys(fields).filter((key) => rec(fields[key]).type === "choice" && rec(fields[key]).multiple !== true);
+  if (!byChoice && choices.length === 0) return null;
+  const by = text(spec.by);
+  const set = (changes: Rec) => setProcess({ deadline: compact({ ...spec, ...changes }) });
+  // Every option starts with the time used for the rest, so the file stays valid while it is edited.
+  const starting = (key: string, time: string) => ({ by: key, values: Object.fromEntries(asList(rec(fields[key]).options).map((option) => [option, time])), otherwise: time });
+  return (
+    <>
+      <FormControlLabel
+        control={
+          <Checkbox
+            size="small"
+            checked={byChoice}
+            onChange={(event) =>
+              setProcess({ deadline: event.target.checked ? starting(choices[0], text(process.deadline) || "1d") : text(spec.otherwise) || undefined })
+            }
+          />
+        }
+        label={t("Hạn khác nhau theo một trường lựa chọn")}
+      />
+      {byChoice && (
+        <FormGrid>
+          <TextField variant="outlined" select required size="small" fullWidth label={t("Theo trường")} value={by} sx={DENSE} onChange={(event) => set(starting(event.target.value, text(spec.otherwise) || "1d"))}>
+            {[...new Set([...choices, ...(by ? [by] : [])])].map((key) => (
+              <MenuItem key={key} value={key}>
+                {text(rec(fields[key]).label) || key} ({key})
+              </MenuItem>
+            ))}
+          </TextField>
+          {asList(rec(fields[by]).options).map((option) => (
+            <DurationInput
+              key={option}
+              label={t("Hạn khi là {value}", { value: option })}
+              value={text(values[option])}
+              onChange={(value) => {
+                const next = compact({ ...values, [option]: value });
+                set({ values: Object.keys(next).length > 0 ? next : undefined });
+              }}
+            />
+          ))}
+          <DurationInput label={t("Hạn cho giá trị khác")} value={text(spec.otherwise)} onChange={(otherwise) => set({ otherwise })} />
+        </FormGrid>
+      )}
+    </>
+  );
+}
+
+// The datetime field that is the deadline while a record waits in a state.
+function DueAt({
+  process,
+  fields,
+  states,
+  stateName,
+  setProcess,
+}: {
+  process: Rec;
+  fields: Rec;
+  states: string[];
+  stateName: (name: string) => string;
+  setProcess: (changes: Rec) => void;
+}) {
+  const dueAt = rec(process.due_at);
+  const dates = Object.keys(fields).filter((key) => rec(fields[key]).type === "datetime");
+  if (dates.length === 0 && process.due_at === undefined) return null;
+  return (
+    <FormGrid>
+      {states.map((state) => (
+        <TextField
+          key={state}
+          variant="outlined"
+          select
+          size="small"
+          fullWidth
+          label={t("Giờ hạn ở “{state}”", { state: stateName(state) })}
+          value={text(dueAt[state])}
+          sx={DENSE}
+          onChange={(event) => {
+            const next = compact({ ...dueAt, [state]: event.target.value || undefined });
+            setProcess({ due_at: Object.keys(next).length > 0 ? next : undefined });
+          }}
+        >
+          <MenuItem value="">{t("Không (đếm theo hạn xử lý)")}</MenuItem>
+          {[...new Set([...dates, ...(dueAt[state] !== undefined ? [text(dueAt[state])] : [])])].map((key) => (
+            <MenuItem key={key} value={key}>
+              {text(rec(fields[key]).label) || key} ({key})
+            </MenuItem>
+          ))}
+        </TextField>
+      ))}
+    </FormGrid>
   );
 }
 

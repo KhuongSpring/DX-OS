@@ -10,7 +10,7 @@ import java.util.Map;
 // What a model file declares, in the terms a person checks before applying it: roles, units, and
 // for every entity its fields and who reaches it. The steps of a process are read beside it.
 public record ModelFacts(
-    List<Model.Role> roles, List<Model.Unit> units, List<EntityFacts> entities) {
+    String label, List<Model.Role> roles, List<Model.Unit> units, List<EntityFacts> entities) {
 
   // access maps a role to its scope. calendar is the working calendar the deadline of the process
   // is counted in, null for round the clock; workingDays is true for a deadline in its days.
@@ -46,10 +46,13 @@ public record ModelFacts(
       String validWhen,
       String formula,
       String rollup,
-      String copy) {}
+      String copy,
+      List<String> filledBy,
+      boolean fromMyUnits) {}
 
   public static ModelFacts of(Model model) {
     return new ModelFacts(
+        model.label(),
         model.roles(),
         model.units(),
         model.entities().values().stream().map(ModelFacts::entity).toList());
@@ -92,6 +95,8 @@ public record ModelFacts(
         field.validWhen() == null ? null : field.validWhen().text(),
         field.formula() == null ? null : field.formula().text(),
         field.rollup() == null ? null : field.rollup().text(),
-        field.copy() == null ? null : field.copy().text());
+        field.copy() == null ? null : field.copy().text(),
+        field.filledBy(),
+        field.fromMyUnits());
   }
 }

@@ -167,8 +167,8 @@ CPU lấy từ `cpu.stat` của cgroup, tính bằng số nhân trung bình dùn
 - Thông lượng vẫn đứng dưới khoảng 1000 yêu cầu mỗi giây dù chỉ dùng 6 đến 7 trên 12 nhân; nguyên nhân còn lại chưa được kiểm chứng.
 
 > [!NOTE]
-> Giả thuyết chưa kiểm chứng: mọi lần ghi dòng lịch sử lấy cùng một khóa tư vấn toàn cục của PostgreSQL (`HistoryChain.lock()`) để xếp hàng chuỗi hash, nên các lần ghi nối tiếp nhau.
-> Ghi là ba trên năm bước của vòng đo.
+> Khóa tư vấn toàn cục của PostgreSQL mà mọi lần ghi dòng lịch sử lấy (`HistoryChain.lock()`) để xếp hàng chuỗi hash không phải nguyên nhân.
+> Ở 6 nhân và 100 người dùng đồng thời, bỏ khóa thì không còn chờ khóa nhưng thông lượng không tăng: khoảng 520 đến 750 yêu cầu mỗi giây ở cả hai bản, và chỗ chờ chuyển sang ghi WAL.
 
 ## Đăng nhập
 
@@ -209,7 +209,6 @@ Cùng 12 nhân và 10 người dùng đồng thời:
 - Cấu hình 1 nhân.
 - Các mức đồng thời mịn hơn giữa 75 và 200.
 - Giới hạn bộ nhớ nhỏ hơn cấu hình 3,06 GB ở trên; heap JVM mặc định bằng một phần tư giới hạn của container, nên backend dưới khoảng 640 MB chưa được thử.
-- Kiểm chứng giả thuyết khóa tư vấn của chuỗi hash lịch sử: đo lại với việc ghi lịch sử không xếp hàng, hoặc với vòng đo ít bước ghi hơn.
 - Pool kết nối lớn hơn 30.
 - Bảng dữ liệu lớn hơn 10.000 hồ sơ.
 - Tải qua một cổng API còn bật giới hạn tốc độ: một địa chỉ IP bị giới hạn 600 yêu cầu mỗi phút ở `/api/*` và 120 mỗi phút ở `/token`.

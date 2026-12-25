@@ -24,14 +24,42 @@
 |---|---|
 | `page`, `size` | Trang đếm từ 0; `size` tối đa 200, vượt thì lấy 200 |
 | `sort`, `order` | Trường sắp xếp và `asc` hoặc `desc` |
-| `filter.<trường>[.<phép>]` | Lọc theo một trường, ví dụ `filter.status=approved` |
+| `filter.<trường>[.<phép>]` | Lọc theo một trường, ví dụ `filter.status=approved`; nhiều bộ lọc thì hồ sơ phải khớp tất cả |
 | `q` | Các từ cần tìm |
 
-Phép lọc theo kiểu trường:
+**Phép lọc**
 
-- Trường `boolean` chỉ so bằng.
-- Trường `date` so bằng và có `gte`, `lte`, ví dụ `filter.date.gte=2026-01-01`.
-- Trường nhiều lựa chọn và trường `reference` nhiều hồ sơ chỉ nhận `contains`, ví dụ `filter.friends.contains=12` với id của một hồ sơ.
+| Phép | Tìm hồ sơ có trường | Dùng cho | Ví dụ |
+|---|---|---|---|
+| `eq`, hoặc không ghi phép | Bằng giá trị | Trường một giá trị | `filter.level=Cao` |
+| `ne` | Khác giá trị | Trường một giá trị | `filter.status.ne=approved` |
+| `lt`, `lte`, `gt`, `gte` | Nhỏ hơn, nhỏ hơn hoặc bằng, lớn hơn, lớn hơn hoặc bằng | Trường một giá trị | `filter.date.gte=2026-01-01` |
+| `in` | Bằng một trong các giá trị, cách nhau bằng dấu phẩy | Trường một giá trị | `filter.status.in=submitted,returned` |
+| `like` | Chứa đoạn chữ, không phân biệt hoa thường nhưng phân biệt dấu | Trường `text`, `code`, `choice`, `unit`, `user` | `filter.title.like=máy in` |
+| `contains` | Có giá trị đó trong danh sách | Trường nhiều giá trị, và chỉ nhận phép này | `filter.friends.contains=12` |
+
+- Trường không có giá trị (`null`) thì không khớp phép nào, kể cả `ne`; chuỗi rỗng `""` của trường `text` là một giá trị và vẫn được so như mọi chuỗi khác.
+- Hai phép trên cùng một trường tạo thành khoảng, ví dụ `filter.amount.gte=1000&filter.amount.lt=2000`.
+- Phép hoặc trường không có, hay giá trị sai kiểu thì trả `400`; `data` nêu tên trường hoặc bộ lọc sai.
+- Trường `file` không giữ giá trị để lọc.
+
+**Giá trị theo kiểu trường**
+
+| Kiểu | Giá trị |
+|---|---|
+| `number` | Số, dấu chấm trước phần lẻ, ví dụ `1500.5` |
+| `boolean` | `true` hoặc `false` |
+| `date` | `YYYY-MM-DD` |
+| `datetime` | Ngày giờ ISO 8601 có múi giờ, ví dụ `2026-12-14T07:50:00Z`; dấu `+` của múi giờ viết là `%2B` |
+| `choice` | Đúng lựa chọn khai trong mô hình |
+| `unit` | Tên đơn vị (`name`), không phải nhãn |
+| `user` | Mã tài khoản |
+| `reference` | `id` của hồ sơ được tham chiếu |
+
+**Cột có sẵn**
+
+- Mọi loại hồ sơ lọc được theo `id`, `version`, `created_by`, `created_at`, `updated_at`.
+- Loại hồ sơ có quy trình lọc được thêm theo `status`, `assignee`, `decided_by`, `decided_at` và `handle_by` (hạn xử lý).
 
 `q` là các từ cần tìm:
 
@@ -57,7 +85,8 @@ Phép lọc theo kiểu trường:
 - Sửa nhận `version` và `modelVersion` đã đọc.
 - Hồ sơ đã đổi thì `409` với `ERR_CONCURRENT_MODIFICATION`, kể cả khi giá trị không đổi.
 - Mô hình đã đổi thì `409` với `data.reason` là `MODEL_VERSION_CHANGED`.
-- Gặp `409` thì đọc lại hồ sơ rồi sửa tiếp.
+- Gặp một trong hai lỗi trên thì đọc lại hồ sơ rồi sửa tiếp.
+- Mô hình có thể giới hạn trạng thái người nộp được sửa (`409` với `RECORD_LOCKED`) và vai được điền một trường (`403` với `FIELD_ROLE_ONLY`); đọc lại hồ sơ không làm hai lỗi này hết.
 
 > [!WARNING]
 > Trạng thái chỉ đổi qua hành động của quy trình (`.../{id}/actions/<tên>`), không sửa trực tiếp trường `status`.

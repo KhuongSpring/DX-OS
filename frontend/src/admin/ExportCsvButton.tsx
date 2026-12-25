@@ -6,7 +6,7 @@ import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import { Button, useDataProvider, useListContext, useNotify, useResourceContext } from "react-admin";
 import { peopleByIds } from "./api";
 import { download, toCsv } from "./csvExport";
-import { resourceName, splitResource, type EntityMeta, type FieldMeta } from "./types";
+import { allStates, optionLabel, resourceName, splitResource, type EntityMeta, type FieldMeta } from "./types";
 import { formatDateTime } from "../shell/format";
 import { t } from "../shell/t";
 
@@ -78,8 +78,10 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
       const childFields = child?.fields.filter((field) => field.type !== "file" && field.name !== child.ownerVia) ?? [];
       const people = (list: FieldMeta[]) => list.filter((field) => field.type === "user").map((field) => field.name);
       const { names, missing } = await personNames(
-        [...records, ...kept.flatMap(({ line }) => (line ? [line] : []))],
-        [...people(fields), ...people(childFields)],
+        [
+          ...records.flatMap((row) => ["created_by", ...people(fields)].map((name) => row[name])),
+          ...kept.flatMap(({ line }) => people(childFields).map((name) => line?.[name])),
+        ],
         waiting,
       );
       const referred = await recordNames(
@@ -89,11 +91,12 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
         ],
         waiting,
       );
-      const stateLabel = (status: unknown) => t(entity.process?.states.find((state) => state.name === status)?.label ?? String(status ?? ""));
+      const stateLabel = (status: unknown) => t(allStates(entity).find((state) => state.name === status)?.label ?? String(status ?? ""));
       const header = [
         t("Mã"),
         ...fields.map((field) => field.label),
         ...(entity.hasProcess ? [t("Trạng thái")] : []),
+        t("Người tạo"),
         t("Tạo lúc"),
         t("Cập nhật lúc"),
         ...childFields.map((field) => `${child?.label}: ${field.label}`),
@@ -101,7 +104,7 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
       const cell = (field: FieldMeta, value: unknown): { text: string; keepAsIs?: boolean } => {
         if (value === null || value === undefined) return { text: "" };
         if (field.multiple && Array.isArray(value)) {
-          const name = (item: unknown) => (field.type === "reference" ? referred[`${field.reference}/${item}`] : units[String(item)]) ?? String(item);
+          const name = (item: unknown) => (field.type === "reference" ? (referred[`${field.reference}/${item}`] ?? String(item)) : optionLabel(field, item, units));
           return { text: value.map(name).join("; ") };
         }
         switch (field.type) {
@@ -112,7 +115,7 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
           case "number":
             return { text: String(value), keepAsIs: true };
           case "unit":
-            return { text: units[String(value)] ?? String(value) };
+            return { text: optionLabel(field, value, units) };
           case "user":
             return { text: names[String(value)] ?? String(value) };
           case "reference":
@@ -125,6 +128,7 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
         { text: String(row.id ?? ""), keepAsIs: true },
         ...fields.map((field) => cell(field, row[field.name])),
         ...(entity.hasProcess ? [{ text: stateLabel(row.status) }] : []),
+        { text: row.created_by ? (names[String(row.created_by)] ?? String(row.created_by)) : "" },
         { text: row.created_at ? formatDateTime(String(row.created_at)) : "" },
         { text: row.updated_at ? formatDateTime(String(row.updated_at)) : "" },
         ...childFields.map((field) => cell(field, line?.[field.name])),
@@ -216,8 +220,8 @@ export default function ExportCsvButton({ entity, units, lines = [], titleOf }: 
 
 // The names of the people a user field holds, looked up fifty at a time. A lookup that still fails leaves those people
 // written as their ids, and the export says so.
-async function personNames(rows: Row[], userFields: string[], waiting: () => void): Promise<{ names: Record<string, string>; missing: boolean }> {
-  const ids = [...new Set(rows.flatMap((row) => userFields.map((name) => row[name]).filter((id): id is string => typeof id === "string" && id !== "")))];
+async function personNames(held: unknown[], waiting: () => void): Promise<{ names: Record<string, string>; missing: boolean }> {
+  const ids = [...new Set(held.filter((id): id is string => typeof id === "string" && id !== ""))];
   const names: Record<string, string> = {};
   let missing = false;
   for (let start = 0; start < ids.length; start += 50) {

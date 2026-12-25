@@ -28,10 +28,12 @@ import HaUI.ImplSolution.dxos.engine.event.RecordEventPublisher;
 import HaUI.ImplSolution.dxos.engine.exception.ModelValidationException;
 import HaUI.ImplSolution.dxos.engine.files.AttachmentCleaner;
 import HaUI.ImplSolution.dxos.engine.files.AttachmentService;
+import HaUI.ImplSolution.dxos.engine.meta.MetaController;
 import HaUI.ImplSolution.dxos.engine.process.BookingGuard;
 import HaUI.ImplSolution.dxos.engine.process.Deadlines;
 import HaUI.ImplSolution.dxos.engine.process.ProcessRules;
 import HaUI.ImplSolution.dxos.engine.process.ProcessService;
+import HaUI.ImplSolution.dxos.engine.process.RecordStatus;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.engine.registry.RecordRules;
 import HaUI.ImplSolution.dxos.engine.write.RecordWriter;
@@ -45,6 +47,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.awaitility.Awaitility;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -120,6 +125,28 @@ class DataServiceIntegrationTest {
             purchase: {type: reference, to: purchase, required: true}
             item: {type: text, required: true}
           access: {STAFF: all}
+        receipt:
+          fields:
+            kind: {type: choice, options: [cash, bank]}
+            proof: {type: file, required_when: "kind == bank"}
+            total: {type: number, rollup: "sum(receipt_line.amount)"}
+            invoice: {type: file, required_when: "total > 100"}
+          access: {STAFF: all}
+        receipt_line:
+          owner_via: receipt
+          fields:
+            receipt: {type: reference, to: receipt, required: true}
+            amount: {type: number}
+          access: {STAFF: all}
+        fund:
+          fields:
+            name: {type: text}
+          access: {STAFF: all, BUYER: own}
+        spend:
+          fields:
+            fund: {type: reference, to: fund}
+            amount: {type: number}
+          access: {STAFF: all, BUYER: read, AUDITOR: read}
         tariff:
           fields:
             rate: {type: number}
@@ -130,6 +157,8 @@ class DataServiceIntegrationTest {
             ends: {type: date, valid_when: "ends >= starts"}
             days: {type: number, formula: "ends - starts"}
             total: {type: number, rollup: "sum(bill_line.amount)"}
+            reason: {type: text, required_when: "total > 100"}
+            deposit: {type: number, valid_when: "deposit <= total"}
           access: {STAFF: all}
         bill_line:
           owner_via: bill
@@ -137,7 +166,14 @@ class DataServiceIntegrationTest {
             bill: {type: reference, to: bill, required: true}
             tariff: {type: reference, to: tariff}
             rate: {type: number, copy: "tariff.rate"}
+            total_then: {type: number, copy: "bill.total"}
             amount: {type: number}
+          access: {STAFF: all}
+        bill_note:
+          owner_via: bill
+          fields:
+            bill: {type: reference, to: bill, required: true}
+            note: {type: text}
           access: {STAFF: all}
       """;
 
@@ -149,7 +185,9 @@ class DataServiceIntegrationTest {
   private static Model.Entity order;
   private static HistoryChain chain;
   private static DataService data;
+  private static ModelRegistry registry;
   private static RecordWriter writer;
+  private static AttachmentService attachments;
   private static TransactionTemplate tx;
   private static final TestUser USER = new TestUser();
 
@@ -224,13 +262,14 @@ class DataServiceIntegrationTest {
             POSTGRES.getUsername(),
             POSTGRES.getPassword());
     new JdbcTemplate(inSchema).execute(DdlGenerator.desiredState(model, Map.of()));
-    ModelRegistry registry = mock(ModelRegistry.class);
+    registry = mock(ModelRegistry.class);
     when(registry.rulesOf(any(), any(), anyInt()))
         .thenAnswer(
             call ->
                 new RecordRules(
                     call.getArgument(0), ((Model.Entity) call.getArgument(1)).process()));
     when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
     DataSourceTransactionManager transactions = new DataSourceTransactionManager(source);
     chain = new HistoryChain(jdbc, transactions);
     EventLog events =
@@ -249,23 +288,23 @@ class DataServiceIntegrationTest {
             mock(ActionCheck.class),
             new RecordCodes(new NamedParameterJdbcTemplate(source), clock),
             new Deadlines(clock),
+            mock(RecordStatus.class),
             new WebLinks("", "core"),
             registry,
             transactions);
     FileStore files = mock(FileStore.class);
     when(files.store(any(), any(), any(), any())).thenAnswer(call -> UUID.randomUUID().toString());
-    writer =
-        new RecordWriter(
+    attachments =
+        new AttachmentService(
+            jdbc,
             data,
-            new AttachmentService(
-                jdbc,
-                data,
-                files,
-                mock(ObjectStorage.class),
-                events,
-                USER,
-                mock(AttachmentCleaner.class),
-                20));
+            files,
+            mock(ObjectStorage.class),
+            events,
+            USER,
+            mock(AttachmentCleaner.class),
+            20);
+    writer = new RecordWriter(data, attachments);
     // Outside Spring the annotations of a transaction do nothing, so the tests open one.
     tx = new TransactionTemplate(transactions);
   }
@@ -376,6 +415,10 @@ class DataServiceIntegrationTest {
   void aValueOfTheWrongTypeOrOutsideTheBoundsIsRefused() {
     assertEquals(
         "must be a number", errors(() -> create("title", "A", "amount", "many")).get("amount"));
+    // One digit and a thousand zeros.
+    assertEquals(
+        "must have at most 1000 digits",
+        errors(() -> create("title", "A", "amount", "1e1000")).get("amount"));
     assertTrue(errors(() -> create("title", "A", "amount", -1)).containsKey("amount"));
     assertTrue(errors(() -> create("title", "A", "amount", 1001)).containsKey("amount"));
     assertTrue(errors(() -> create("title", "A", "kind", "Khác")).containsKey("kind"));
@@ -400,6 +443,13 @@ class DataServiceIntegrationTest {
         "NO_ROLE_FOR_ENTITY",
         assertThrows(ActionNotAllowedException.class, () -> data.list(model, order, Map.of()))
             .getReason());
+    // Nor learn how the entity is set up.
+    when(registry.require(model.name())).thenReturn(model);
+    MetaController meta = new MetaController(registry, data, USER);
+    assertEquals(
+        "NO_ROLE_FOR_ENTITY",
+        assertThrows(ActionNotAllowedException.class, () -> meta.entity(model.name(), order.name()))
+            .getReason());
   }
 
   // --- reading ------------------------------------------------------------------------------
@@ -421,6 +471,25 @@ class DataServiceIntegrationTest {
     assertThrows(
         ResourceNotFoundException.class,
         () -> data.get(model, order, ((Number) mine.get("id")).longValue()));
+  }
+
+  // The list of dropped options comes from the records, so it says no more than the list does.
+  @Test
+  void theDroppedOptionsACallerIsToldAreThoseOfTheRecordsTheyRead() {
+    Model.Field kind = order.fields().get("kind");
+    List<Model.Unit> former = List.of(new Model.Unit("Lẻ", "Lẻ"), new Model.Unit("Sỉ", "Sỉ"));
+    when(registry.formerOptions(model, order, kind)).thenReturn(former);
+    create("title", "Của nhân viên", "kind", "Lẻ");
+    signIn("u-ann", "BUYER");
+    create("title", "Của Ann", "kind", "Sỉ");
+
+    assertEquals(List.of(former.get(1)), data.formerOptions(model, order, kind));
+    signIn("u-bob", "BUYER");
+    assertEquals(List.of(), data.formerOptions(model, order, kind));
+    signIn("u-none");
+    assertEquals(List.of(), data.formerOptions(model, order, kind));
+    signIn("u-staff", "STAFF");
+    assertEquals(former, data.formerOptions(model, order, kind));
   }
 
   @Test
@@ -770,6 +839,39 @@ class DataServiceIntegrationTest {
     assertTrue(detail.contains("[\"A\",\"A2\"]"), detail);
   }
 
+  @Test
+  void aFileRequiredByAConditionIsAskedForAtEveryWriteAndKeptWhileItHolds() {
+    Model.Entity receipt = model.entities().get("receipt");
+    List<MultipartFile> pdf = List.of(new MockMultipartFile("f", "f.pdf", null, new byte[] {1}));
+    assertEquals(
+        "is required when kind == bank",
+        errors(() -> make("receipt", "kind", "bank")).get("proof"));
+
+    long id = ((Number) make("receipt", "kind", "cash").get("id")).longValue();
+    Map<String, Object> bank = body("kind", "bank");
+    assertEquals(
+        "is required when kind == bank",
+        errors(() -> tx.execute(status -> writer.update(model, receipt, id, bank, Map.of())))
+            .get("proof"));
+    tx.execute(status -> writer.update(model, receipt, id, bank, Map.of("proof", pdf)));
+
+    long file = ((Number) attachments.list(model, receipt, id).get(0).get("id")).longValue();
+    Runnable remove =
+        () -> tx.executeWithoutResult(status -> attachments.remove(model, receipt, id, file));
+    assertEquals(
+        "FILE_REQUIRED", assertThrows(InvalidStateException.class, remove::run).getReason());
+    data.update(model, receipt, id, body("kind", "cash"));
+    remove.run();
+
+    // A total of the lines asks for the file once the lines take it over the limit, and the refused
+    // line leaves nothing behind.
+    assertEquals(
+        "is required when total > 100",
+        errors(() -> tx.execute(status -> make("receipt_line", "receipt", id, "amount", 150)))
+            .get("invoice"));
+    assertEquals(0, ((Number) read("receipt", id).get("total")).intValue());
+  }
+
   private static Map<String, Object> line(String item) {
     return body("item", item);
   }
@@ -823,6 +925,165 @@ class DataServiceIntegrationTest {
         0,
         new java.math.BigDecimal("7")
             .compareTo((java.math.BigDecimal) read("bill_line", line).get("rate")));
+  }
+
+  @Test
+  void aRecordWrittenWithItsLinesIsJudgedOnTheTotalOfAllOfThem() {
+    Model.Entity bill = model.entities().get("bill");
+    // Neither line needs a reason alone; the two together do, and the problem is the record's.
+    assertEquals("is required when total > 100", errors(() -> bill(body(), 60, 60)).get("reason"));
+    // A deposit within the total holds, although the record is stored before its lines.
+    long id = ((Number) bill(body("deposit", 30), 80, 10).get("id")).longValue();
+    List<Long> lines =
+        jdbc.queryForList(
+            "SELECT id FROM \"" + model.schema() + "\".bill_line WHERE bill = ? ORDER BY id",
+            Long.class,
+            id);
+
+    // Money moved between lines passes 100 halfway and ends at 90.
+    change(
+        bill,
+        id,
+        body(),
+        Map.of(
+            "update",
+            List.of(
+                body("id", lines.get(1).intValue(), "amount", 70),
+                body("id", lines.get(0).intValue(), "amount", 20))));
+    Map<String, Object> more = Map.of("create", List.of(body("amount", 40)));
+    assertEquals(
+        "is required when total > 100", errors(() -> change(bill, id, body(), more)).get("reason"));
+    change(bill, id, body("reason", "big"), more);
+    // A line and the reason it needed go in one save.
+    change(bill, id, body("reason", null), Map.of("delete", List.of(lines.get(1).intValue())));
+
+    Map<String, Object> left = read("bill", id);
+    assertEquals(
+        0, new java.math.BigDecimal("60").compareTo((java.math.BigDecimal) left.get("total")));
+  }
+
+  @Test
+  void aLineCreatedWithItsRecordCopiesTheTotalTheRecordStartsWith() {
+    long id = ((Number) bill(body(), 80).get("id")).longValue();
+    assertEquals(
+        java.math.BigDecimal.ZERO,
+        jdbc.queryForObject(
+                "SELECT total_then FROM \"" + model.schema() + "\".bill_line WHERE bill = ?",
+                java.math.BigDecimal.class,
+                id)
+            .stripTrailingZeros());
+  }
+
+  @Test
+  void savingLinesThatAreNotAddedUpDoesNotDeadlockWithAnotherSave() throws Exception {
+    long id = ((Number) make("bill").get("id")).longValue();
+    Map<String, Object> lines = Map.of("bill_note", Map.of("create", List.of(body("note", "x"))));
+    // Another writer holds the record shared, as a line it does not add up does.
+    saveDuring(id, lines, lock("bill", "SHARE", id), lock("bill", "NO KEY UPDATE", id));
+  }
+
+  @Test
+  void savingARecordWithItsLinesDoesNotDeadlockWithAChangeOfOneLine() throws Exception {
+    long id = ((Number) make("bill").get("id")).longValue();
+    long line = ((Number) make("bill_line", "bill", id, "amount", 1).get("id")).longValue();
+    Map<String, Object> lines =
+        Map.of("bill_line", Map.of("update", List.of(body("id", line, "amount", 2))));
+    // A change of the line alone holds the line first and then the record.
+    saveDuring(id, lines, lock("bill_line", "UPDATE", line), lock("bill", "NO KEY UPDATE", id));
+  }
+
+  private static Runnable lock(String table, String strength, long id) {
+    return () ->
+        jdbc.queryForList(
+            "SELECT id FROM \"" + model.schema() + "\"." + table + " WHERE id = ? FOR " + strength,
+            Long.class,
+            id);
+  }
+
+  // Saves lines of a bill while another transaction holds its first lock and then takes the next.
+  private static void saveDuring(long id, Map<String, Object> lines, Runnable first, Runnable next)
+      throws Exception {
+    Model.Entity bill = model.entities().get("bill");
+    CompletableFuture<Void> save =
+        tx.execute(
+            status -> {
+              first.run();
+              CompletableFuture<Void> saving =
+                  CompletableFuture.runAsync(
+                      () ->
+                          tx.executeWithoutResult(
+                              other ->
+                                  writer.update(model, bill, id, body("_lines", lines), Map.of())));
+              Awaitility.await()
+                  .until(
+                      () ->
+                          jdbc.queryForObject(
+                                  "SELECT count(*) FROM pg_locks WHERE NOT granted", Long.class)
+                              > 0);
+              next.run();
+              return saving;
+            });
+    save.get(10, TimeUnit.SECONDS);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void aReportByReferenceNamesOnlyTheRecordsTheCallerMayRead() {
+    Model.Entity fund = model.entities().get("fund");
+    Model.Entity spend = model.entities().get("spend");
+    Object theirs = data.create(model, fund, body("name", "Của phòng khác")).get("id");
+    signIn("u-buyer", "STAFF", "BUYER");
+    Object mine = data.create(model, fund, body("name", "Của mình")).get("id");
+    data.create(model, spend, body("fund", theirs, "amount", 5));
+    data.create(model, spend, body("fund", theirs, "amount", 7));
+    data.create(model, spend, body("fund", mine, "amount", 1));
+    data.create(model, spend, body("amount", 2));
+    ReportService reports =
+        new ReportService(
+            data,
+            new NamedParameterJdbcTemplate(jdbc),
+            mock(KeycloakAdminClient.class),
+            tx.getTransactionManager());
+    signIn("u-buyer", "BUYER");
+
+    Map<String, Object> report =
+        reports.report(model, spend, params("groupBy", "fund", "metrics", "sum(amount)"));
+
+    List<Map<String, Object>> groups = (List<Map<String, Object>>) report.get("groups");
+    assertEquals(
+        java.util.Arrays.asList(theirs, mine, null),
+        groups.stream().map(g -> g.get("key")).toList());
+    assertEquals(
+        java.util.Arrays.asList(null, "Của mình", null),
+        groups.stream().map(g -> g.get("name")).toList());
+
+    signIn("u-auditor", "AUDITOR");
+    groups =
+        (List<Map<String, Object>>)
+            reports.report(model, spend, params("groupBy", "fund")).get("groups");
+    assertEquals(
+        java.util.Arrays.asList(null, null, null),
+        groups.stream().map(g -> g.get("name")).toList());
+  }
+
+  private static Map<String, Object> bill(Map<String, Object> fields, int... amounts) {
+    fields.put(
+        "_lines",
+        Map.of(
+            "bill_line",
+            Map.of(
+                "create",
+                java.util.Arrays.stream(amounts)
+                    .mapToObj(amount -> body("amount", amount))
+                    .toList())));
+    return tx.execute(
+        status -> writer.create(model, model.entities().get("bill"), fields, Map.of()));
+  }
+
+  private static void change(
+      Model.Entity entity, long id, Map<String, Object> fields, Map<String, Object> lines) {
+    fields.put("_lines", Map.of("bill_line", lines));
+    tx.executeWithoutResult(status -> writer.update(model, entity, id, fields, Map.of()));
   }
 
   private static long count(String table) {

@@ -33,6 +33,7 @@ import { FIELD_TYPE_LABEL } from "./formGuide";
 import {
   Advanced,
   ConfirmRemove,
+  asList,
   DENSE,
   Empty,
   FormGrid,
@@ -48,13 +49,14 @@ import {
   compact,
   type Rec,
 } from "./formParts";
-import { fieldUses } from "./modelRefs";
+import { fieldUsesAcross } from "./modelRefs";
 import { t } from "../shell/t";
 
 // The fields of an entity as a table; the field picked in it opens below with every setting its type takes.
 export default function FieldsEditor({
   entity,
   entities,
+  entityKey,
   fieldTypes,
   family,
   selected,
@@ -62,10 +64,13 @@ export default function FieldsEditor({
   onSelect,
   setEntity,
   renameAcross,
+  roleNames,
 }: {
   entity: Rec;
   entities: Rec;
+  entityKey: string;
   fieldTypes: string[];
+  roleNames: string[];
   family: Family | undefined;
   selected: string;
   // Fields with a problem the builder found, marked on their rows.
@@ -175,7 +180,7 @@ export default function FieldsEditor({
                             aria-label={t("Xóa trường dữ liệu")}
                             onClick={(event) => {
                               event.stopPropagation();
-                              if (fieldUses(entity, key, family).length > 0) setRemoving(key);
+                              if (fieldUsesAcross(entities, entityKey, key, family).length > 0) setRemoving(key);
                               else remove(key);
                             }}
                           >
@@ -206,7 +211,8 @@ export default function FieldsEditor({
             fieldKeys={fieldKeys}
             entities={entities}
             fieldTypes={fieldTypes}
-            uses={fieldUses(entity, current, family)}
+            roleNames={roleNames}
+            uses={fieldUsesAcross(entities, entityKey, current, family)}
             onChange={(changes) => setField(current, changes)}
             onRename={(to) => renameField(current, to)}
             onClose={() => onSelect("")}
@@ -216,7 +222,7 @@ export default function FieldsEditor({
       {removing && (
         <ConfirmRemove
           what={t("trường {name}", { name: removing })}
-          uses={fieldUses(entity, removing, family)}
+          uses={fieldUsesAcross(entities, entityKey, removing, family)}
           onConfirm={() => remove(removing)}
           onClose={() => setRemoving(null)}
         />
@@ -231,6 +237,7 @@ function FieldDetail({
   fieldKeys,
   entities,
   fieldTypes,
+  roleNames,
   uses,
   onChange,
   onRename,
@@ -241,6 +248,7 @@ function FieldDetail({
   fieldKeys: string[];
   entities: Rec;
   fieldTypes: string[];
+  roleNames: string[];
   uses: string[];
   onChange: (changes: Rec) => void;
   onRename: (to: string) => void;
@@ -270,7 +278,7 @@ function FieldDetail({
       <FormGrid>
         <TextField variant="outlined" size="small" fullWidth label={t("Tên hiển thị")} value={text(field.label)} sx={DENSE} onChange={(event) => onChange({ label: event.target.value })} />
         <NameInput label={t("Định danh")} value={name} pattern={NAME} taken={fieldKeys} onCommit={onRename} help={t("Mã lâu dài: chữ thường, số, gạch dưới. Đổi mã khi đã có dữ liệu thì điền \"Tên cũ của trường\" để giữ dữ liệu")} />
-        <TextField variant="outlined" select required size="small" fullWidth label={t("Kiểu dữ liệu")} value={type} sx={DENSE} onChange={(event) => onChange({ type: event.target.value })}>
+        <TextField variant="outlined" select required size="small" fullWidth label={t("Kiểu dữ liệu")} value={type} sx={DENSE} onChange={(event) => onChange({ type: event.target.value, ...(event.target.value === "code" ? { filled_by: undefined } : {}), ...(event.target.value === "unit" ? {} : { from_my_units: undefined }) })}>
           {fieldTypes.map((item) => (
             <MenuItem key={item} value={item}>
               {FIELD_TYPE_LABEL[item] ?? item}
@@ -314,6 +322,14 @@ function FieldDetail({
                 />
               </Tooltip>
             )}
+            {type === "unit" && (
+              <Tooltip title={t("Người nộp chỉ chọn được đơn vị họ thuộc về; chỉ thuộc một đơn vị thì tự điền")}>
+                <FormControlLabel
+                  control={<Checkbox size="small" checked={field.from_my_units === true} onChange={(event) => onChange({ from_my_units: event.target.checked ? true : undefined })} />}
+                  label={<Typography variant="body2">{t("Chỉ đơn vị của người nộp")}</Typography>}
+                />
+              </Tooltip>
+            )}
             {(type === "choice" || type === "unit" || type === "reference") && (
               <FormControlLabel
                 control={<Checkbox size="small" checked={field.multiple === true} onChange={(event) => onChange({ multiple: event.target.checked ? true : undefined, default: undefined, unique: undefined })} />}
@@ -323,7 +339,7 @@ function FieldDetail({
           </Box>
         </Wide>
       </FormGrid>
-      <Advanced key={name} open={["default", "renamed_from", "min", "max", "pattern", "required_when", "valid_when", "formula", "rollup", "copy"].some((key) => field[key] !== undefined)}>
+      <Advanced key={name} open={["default", "renamed_from", "min", "max", "pattern", "required_when", "valid_when", "formula", "rollup", "copy", "filled_by"].some((key) => field[key] !== undefined)}>
         <FormGrid>
           {type === "choice" && field.multiple === true ? (
             <Autocomplete
@@ -393,7 +409,32 @@ function FieldDetail({
               onChange={(event) => onChange({ pattern: event.target.value === "" ? undefined : event.target.value })}
             />
           )}
-          {type !== "boolean" && type !== "file" && (
+          {type !== "code" && field.formula === undefined && field.rollup === undefined && field.copy === undefined && (
+            <Wide>
+              <TextField
+                variant="outlined"
+                select
+                size="small"
+                fullWidth
+                label={t("Chỉ vai này điền")}
+                helperText={t("Vai khác chỉ đọc và biểu mẫu của họ không có ô nhập; bỏ trống thì mọi vai ghi được loại hồ sơ đều điền")}
+                value={asList(field.filled_by)}
+                sx={DENSE}
+                slotProps={{ select: { multiple: true, displayEmpty: true, renderValue: (selected) => ((selected as string[]).length ? (selected as string[]).join(", ") : t("(mọi vai)")) }, inputLabel: { shrink: true } }}
+                onChange={(event) => {
+                  const names = (typeof event.target.value === "string" ? event.target.value.split(",") : event.target.value).filter(Boolean);
+                  onChange({ filled_by: names.length ? names : undefined, ...(names.length ? { required: undefined, required_when: undefined } : {}) });
+                }}
+              >
+                {roleNames.map((role) => (
+                  <MenuItem key={role} value={role}>
+                    {role}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Wide>
+          )}
+          {type !== "boolean" && (
             <Wide>
               <TextField
                 variant="outlined"
@@ -431,7 +472,7 @@ function FieldDetail({
                 value={text(field.rollup)}
                 helperText={t("Cộng hoặc đếm các hồ sơ thuộc hồ sơ này qua owner_via; ví dụ sum(dong_phieu.thanh_tien) hoặc count(dong_phieu); người dùng không nhập")}
                 sx={DENSE}
-                onChange={(event) => onChange({ rollup: event.target.value === "" ? undefined : event.target.value })}
+                onChange={(event) => onChange({ rollup: event.target.value === "" ? undefined : event.target.value, ...(event.target.value === "" ? {} : { filled_by: undefined }) })}
               />
             </Wide>
           )}
@@ -445,7 +486,7 @@ function FieldDetail({
                 value={text(field.copy)}
                 helperText={t("Chép một lần từ hồ sơ mà trường tham chiếu trỏ tới, rồi giữ nguyên dù nguồn đổi; ví dụ vat_tu.don_gia")}
                 sx={DENSE}
-                onChange={(event) => onChange({ copy: event.target.value === "" ? undefined : event.target.value })}
+                onChange={(event) => onChange({ copy: event.target.value === "" ? undefined : event.target.value, ...(event.target.value === "" ? {} : { filled_by: undefined }) })}
               />
             </Wide>
           )}
@@ -459,7 +500,7 @@ function FieldDetail({
                 value={text(field.formula)}
                 helperText={t("Máy chủ tự tính từ trường số hoặc ngày khác: + - * /, ngoặc, round(x, 2), và ngay_ket_thuc - ngay_bat_dau cho số ngày; người dùng không nhập")}
                 sx={DENSE}
-                onChange={(event) => onChange({ formula: event.target.value === "" ? undefined : event.target.value })}
+                onChange={(event) => onChange({ formula: event.target.value === "" ? undefined : event.target.value, ...(event.target.value === "" ? {} : { filled_by: undefined }) })}
               />
             </Wide>
           )}

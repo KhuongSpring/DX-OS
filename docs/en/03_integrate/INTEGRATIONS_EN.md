@@ -53,7 +53,7 @@ The backend sends a JSON `POST` with these fields:
 | `webUrl` | The page of the record in the web interface, see [Links to the web interface](./EXTENSIONS_EN.md#links-to-the-dx-os-web-interface); absent when you run `dxos start --core` |
 | `action` | The action, for example `created`, `updated`, `deleted`, `assigned`, `due_soon`, `overdue`, `file_added`, `lines_changed`, `completion_skipped`, `auto_closed`, or the name of a workflow action |
 | `fromStatus`, `toStatus` | The status before and after |
-| `actor`, `actorName` | The user id and the name of the person who acted, sent outside the system; `system` for an overdue row |
+| `actor`, `actorName` | The user id and the name of the person who acted, sent outside the system; `actor` is `system` and `actorName` is `System` for the rows the platform writes by itself: `due_soon`, `overdue`, `escalated`, `auto_closed`, and `completion_skipped` of a record that closed by itself |
 | `at` | The time, in UTC |
 | `schemaVersion` | The version of the message format, currently 1 |
 | `hash` | The hash of the row in the history chain (see "Tamper-evident history"); a receiver that keeps it has an anchor outside the database |
@@ -93,7 +93,9 @@ Both:
 
 - A record whose deadline is longer than `DXOS_DUE_SOON_BEFORE` (`24h` by default, `0` to switch off) gets one `due_soon` row when that much time is left before the deadline, exactly once for each deadline.
 - A deadline no longer than this interval has no `due_soon` row.
-- This interval is compared with the declared `deadline`, even when the workflow has a working calendar, and counts in ordinary hours from the deadline of the record.
+- This interval is compared with the declared `deadline`, even when the workflow has a working calendar (`1d` counts as 24 hours), and counts in ordinary hours from the deadline of the record.
+- With a deadline by choice field, it is compared with the time declared for the value of the record.
+- With `due_at`, it is compared with the time from the moment the record enters the state to its deadline.
 - A workflow that declares `escalate` gives an overdue record further `escalated` rows, one for each level that falls due or each repeated reminder, with `level` (the level, from 1) and `round` (the reminder, from 0) in the message.
 - An `escalated` row does not change the status of the record, and the other fields of the message have the same form as for any other history row.
 

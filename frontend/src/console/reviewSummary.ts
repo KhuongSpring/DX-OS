@@ -37,6 +37,7 @@ export interface AccessRow {
 }
 
 export interface Summary {
+  label: Line[];
   units: Line[];
   columns: { name: string; label: string; mark: Mark }[];
   rows: AccessRow[];
@@ -67,6 +68,8 @@ export function fieldText(field: FieldFacts): string {
     ...(field.formula ? [t("tự tính: {formula}", { formula: field.formula })] : []),
     ...(field.rollup ? [t("tự cộng: {rollup}", { rollup: field.rollup })] : []),
     ...(field.copy ? [t("chép từ {copy}", { copy: field.copy })] : []),
+    ...(field.filledBy?.length ? [t("chỉ vai {roles} điền", { roles: field.filledBy.join(", ") })] : []),
+    ...(field.fromMyUnits ? [t("chỉ nhận đơn vị của người nộp")] : []),
     ...(field.unique ? [t("không trùng")] : []),
     ...(field.options?.length ? [t("lựa chọn: {list}", { list: field.options.join(", ") })] : []),
     ...(field.defaultValue ? [t("mặc định {value}", { value: field.defaultValue })] : []),
@@ -109,6 +112,14 @@ export function processSteps(process: ProcessView, entity: EntityFacts): Sentenc
 
   const deadline = deadlineText(process, entity);
   if (deadline) steps.push({ key: "deadline", text: deadline });
+  const rules = process.deadlineRules;
+  if (rules?.by) {
+    const values = Object.entries(rules.values).map(([option, seconds]) => `${option}: ${entity.calendar && rules.days.includes(option) ? t("{n} ngày làm việc", { n: Math.round(seconds / 86400) }) : formatDuration(seconds)}`);
+    steps.push({ key: "deadlineBy", text: t("Hạn theo trường {field} ({values}); giá trị khác dùng hạn trên.", { field: rules.by, values: values.join(", ") }) });
+  }
+  Object.entries(rules?.at ?? {}).forEach(([name, field]) => {
+    steps.push({ key: `dueAt:${name}`, text: t("Ở trạng thái “{state}”, hạn là giờ ghi ở trường {field}.", { state: state(name), field }) });
+  });
   process.escalations.forEach((level, index) => {
     const notice = t("Quá hạn thêm {time}: báo {roles}.", { time: formatDuration(level.afterSeconds), roles: level.to.join(", ") });
     const repeat = level.everySeconds === null ? "" : ` ${t("Nhắc lại mỗi {time}, tổng {n} lần.", { time: formatDuration(level.everySeconds), n: level.times })}`;
@@ -136,6 +147,9 @@ export function processSteps(process: ProcessView, entity: EntityFacts): Sentenc
             : t("Khi tới “{state}”: thêm {user} vào nhóm {group}.", params),
       });
     });
+  }
+  if (process.editableIn?.length) {
+    steps.push({ key: "editableIn", text: t("Người nộp chỉ sửa được hồ sơ ở: {states}.", { states: process.editableIn.map((name) => `“${state(name)}”`).join(", ") }) });
   }
   steps.push({ key: "selfDecision", text: process.allowSelfDecision ? t("Người tạo được tự xử lý hồ sơ của mình.") : t("Người tạo không được tự xử lý hồ sơ của mình.") });
   return steps;
@@ -186,6 +200,8 @@ function stepSentences(side: Side, entity: EntityFacts): Sentence[] {
 
 const unitSentences = (facts: ModelFacts): Sentence[] => facts.units.map((unit) => ({ key: unit.name, text: `${unit.label} (${unit.name})` }));
 
+const labelSentences = (facts: ModelFacts): Sentence[] => (facts.label ? [{ key: "label", text: facts.label }] : []);
+
 const title = (entity: EntityFacts) => (entity.label === entity.name ? entity.name : `${entity.label} (${entity.name})`);
 
 const scope = (entity: EntityFacts | undefined, role: string) => {
@@ -228,6 +244,7 @@ export function summarize(before: Side | null, after: Side): Summary {
   });
 
   const units = lines(before ? unitSentences(before.facts) : null, unitSentences(after.facts));
+  const label = lines(before ? labelSentences(before.facts) : null, labelSentences(after.facts));
   const columns = entityPairs.map((pair) => {
     const entity = (pair.after ?? pair.before)?.item as EntityFacts;
     return { name: entity.name, label: entity.label, mark: markOf(pair) };
@@ -238,6 +255,7 @@ export function summarize(before: Side | null, after: Side): Summary {
     if (mark !== "same") counts[mark] += 1;
   };
   const marks = [
+    ...label.map((line) => line.mark),
     ...units.map((line) => line.mark),
     ...rolePairs.map(markOf),
     // The access of a new or removed role is counted with the role.
@@ -246,5 +264,5 @@ export function summarize(before: Side | null, after: Side): Summary {
     ...entities.flatMap((entity) => (entity.mark === "added" || entity.mark === "removed" ? [entity.mark] : [...entity.fields, ...entity.steps].map((line) => line.mark))),
   ];
   for (const mark of marks) count(mark);
-  return { units, columns, rows, entities, counts };
+  return { label, units, columns, rows, entities, counts };
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { translateBackend } from "../shell/backendMessages";
 import { API_BASE, json, queryString, request } from "../shell/api";
-import type { ProcessCondition } from "../admin/types";
+import type { DeadlineRules, ProcessCondition } from "../admin/types";
 
 export interface Change {
   level: string;
@@ -39,6 +39,8 @@ export interface Plan {
   rejections: string[];
   questions: string[];
   violations: Violation[];
+  // Closed records that do not meet a rule of the model; they keep their values and do not stop the change.
+  closedRows: Violation[];
   openRecords: Record<string, number>;
   labels: Record<string, string>;
   impacts: Impact[];
@@ -52,8 +54,19 @@ export interface Applied {
   runId: number;
 }
 
+// The family is custom when the file declares the process itself, null without a process.
+export interface ModelSummary {
+  entities: { name: string; label: string; family: string | null }[];
+  roles: number;
+  units: number;
+}
+
 export interface AppliedModel {
   model: string;
+  // Null when the model gives none, is left out or has no version yet.
+  label?: string | null;
+  // What the version declares, when asked for; null when the model is left out or has no version yet.
+  summary?: ModelSummary | null;
   version: number;
   hash: string;
   applied_by: string;
@@ -136,6 +149,8 @@ export interface Completion {
 export interface EscalationLevel {
   afterSeconds: number;
   to: string[];
+  // What people read for each role of to.
+  toLabels?: string[];
   everySeconds: number | null;
   times: number;
 }
@@ -153,7 +168,9 @@ export interface ProcessView {
   initial: string;
   handlers: string[];
   allowSelfDecision: boolean;
+  editableIn?: string[];
   deadlineSeconds: number | null;
+  deadlineRules?: DeadlineRules | null;
   escalations: EscalationLevel[];
   autoCloseSeconds: number | null;
   autoCloseAction: string | null;
@@ -280,7 +297,7 @@ const query = (params: Record<string, string | number | undefined>) => {
   return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString()}` : "";
 };
 
-export const listApplied = () => request<AppliedModel[]>("/models");
+export const listApplied = (summary = false) => request<AppliedModel[]>(summary ? "/models?summary=true" : "/models");
 export const getSchema = () => request<Record<string, unknown>>("/models/schema");
 export const getDataCatalog = (model: string) => request<DataCatalog>(`/models/${model}/data-catalog`);
 export const getDataLineage = (model: string) => request<DataLineage>(`/models/${model}/data-lineage`);
@@ -377,7 +394,7 @@ export interface UserDetail {
 
 export interface UserOptions {
   // unitScoped: the role reaches only the rows of the units the person belongs to; units: the units the model declares.
-  models: { model: string; roles: { name: string; description: string; unitScoped: boolean }[]; units: string[] }[];
+  models: { model: string; label?: string | null; roles: { name: string; description: string; unitScoped: boolean }[]; units: string[] }[];
   units: { name: string; label: string }[];
 }
 
@@ -546,6 +563,10 @@ export interface FieldFacts {
   // What a field adds up or counts from the records that belong to this one, and where a field copies from.
   rollup: string | null;
   copy: string | null;
+  // The roles that fill the field; empty when every role that writes the entity does.
+  filledBy?: string[];
+  // The unit field takes only the units of the person who writes it.
+  fromMyUnits?: boolean;
 }
 
 export interface EntityFacts {
@@ -563,6 +584,7 @@ export interface EntityFacts {
 }
 
 export interface ModelFacts {
+  label?: string | null;
   roles: { name: string; description: string | null; staff: boolean }[];
   units: { name: string; label: string }[];
   entities: EntityFacts[];

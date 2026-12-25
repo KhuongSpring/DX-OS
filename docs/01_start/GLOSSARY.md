@@ -57,7 +57,7 @@ Mỗi từ được giải thích trong một hoặc hai dòng, kèm tài liệu
 | Hộp việc | Danh sách việc đang chờ của một người; tự làm mới khi hồ sơ đổi | [`TESTING.md`](../04_operate/TESTING.md#giao-diện-web) |
 | Hạn xử lý | Thời gian một hồ sơ được xử lý (`deadline`); quá hạn thì ghi vào lịch sử và nhắc | [`MODEL.md`](../02_build/MODEL.md#quy-trình) |
 | Lịch làm việc | Ngày làm, giờ làm và ngày nghỉ khai ở `calendars`; quy trình chọn một lịch bằng `calendar` để hạn xử lý chỉ đếm trong giờ làm | [`MODEL.md`](../02_build/MODEL.md#lịch-làm-việc) |
-| Leo thang | Các mức báo tiếp cho vai khác khi hồ sơ quá hạn lâu; chỉ thông báo, không đổi trạng thái hay người giữ hồ sơ | [`MODEL.md`](../02_build/MODEL.md#quy-trình) |
+| Leo thang | Các mức báo tiếp cho vai khác khi hồ sơ quá hạn lâu; chỉ báo qua webhook và Hộp việc của vai nhận, không đổi trạng thái hay người giữ hồ sơ | [`MODEL.md`](../02_build/MODEL.md#quy-trình) |
 | Hành động hoàn tất | Thao tác chạy sau khi hồ sơ đến một trạng thái cuối, như thêm người vào nhóm Keycloak; chạy sau giao dịch và thử lại nếu lỗi | [`MODEL.md`](../02_build/MODEL.md#hành-động-hoàn-tất) |
 | `check` | Khóa của một hành động cho một dịch vụ riêng quyết định trước khi trạng thái đổi; bị từ chối thì trả 403 | [`MODEL.md`](../02_build/MODEL.md#tự-khai-báo-hoặc-mở-rộng-quy-trình) |
 | Rút lại | Người nộp lấy lại hồ sơ ở các trạng thái khai trong `withdraw` | [`MODEL.md`](../02_build/MODEL.md#quy-trình) |
@@ -68,9 +68,9 @@ Mỗi từ được giải thích trong một hoặc hai dòng, kèm tài liệu
 
 | Thuật ngữ | Nghĩa | Xem thêm |
 |---|---|---|
-| Kế hoạch (`plan`) | Kết quả xem trước một lần đổi: những gì sẽ đổi (với hành động của quy trình, hành động nào và thuộc tính nào), mức rủi ro, dòng đang vi phạm và số hồ sơ đang chờ sẽ bị một `require` mới chặn (`impacts`); chưa đổi gì | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#4-áp-dụng-một-mô-hình) |
+| Kế hoạch (`plan`) | Kết quả xem trước một lần đổi: những gì sẽ đổi (với hành động của quy trình, hành động nào và thuộc tính nào), mức rủi ro, dòng đang vi phạm, hồ sơ đã đóng được giữ nguyên (`closedRows`) và số hồ sơ đang chờ sẽ bị một `require` mới chặn (`impacts`); chưa đổi gì | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#4-áp-dụng-một-mô-hình) |
 | Áp dụng (`apply`) | Đưa hệ thống về đúng tệp mô hình, từng bước một và ghi lại từng bước | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#4-áp-dụng-một-mô-hình) |
-| `SAFE`, `MIGRATION`, `LOSS` | Ba mức rủi ro của kế hoạch: áp dụng được ngay; cần chuyển dữ liệu (dòng vi phạm thì dừng); mất dữ liệu nên cần xác nhận riêng | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#4-áp-dụng-một-mô-hình) |
+| `SAFE`, `MIGRATION`, `LOSS` | Ba mức rủi ro của kế hoạch: áp dụng được ngay; cần chuyển dữ liệu (hồ sơ chưa đóng mà vi phạm thì dừng); mất dữ liệu nên cần xác nhận riêng | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#4-áp-dụng-một-mô-hình) |
 | Ngừng dùng | Mô hình vẫn đọc được nhưng không ghi, không xử lý, không nhận phiên bản mới và các tác vụ nền bỏ qua; mở lại thì dùng tiếp | [`MODEL.md`](../02_build/MODEL.md#ngừng-dùng-và-gỡ-mô-hình) |
 | Áp dụng dở | Một bước lỗi làm lần áp dụng dừng; mô hình bị giữ cho tới khi quản trị viên chọn tiếp tục (`resume`) hoặc hủy bỏ (`abandon`) | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#giữ-mô-hình-và-áp-dụng-dở) |
 | Sửa chữa (`repair`) | Áp dụng lại tệp không đổi để dựng lại thứ bị mất ở bảng hay Keycloak, không tăng phiên bản | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#4-áp-dụng-một-mô-hình) |
@@ -109,4 +109,4 @@ Mỗi từ được giải thích trong một hoặc hai dòng, kèm tài liệu
 | ClamAV | Dịch vụ quét mã độc tệp tải lên; tệp chưa quét được thì bị từ chối | [`OPERATIONS.md`](../04_operate/OPERATIONS.md#quét-mã-độc-tệp-tải-lên) |
 | SPDX, REUSE | Hai dòng `SPDX-FileCopyrightText` và `SPDX-License-Identifier` ở đầu mỗi tệp mã và `REUSE.toml` cho tệp không chèn được; `reuse lint` kiểm cả cây | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) |
 | SBOM | Danh mục thành phần (CycloneDX) của backend, web và trang docs, ở `sbom/` | [`sbom/README.md`](../../sbom/README.md) |
-| OSI | Tổ chức công nhận giấy phép nguồn mở; mọi thành phần của DX-OS dùng giấy phép được OSI công nhận | [`DEPENDENCIES.txt`](../../DEPENDENCIES.txt) |
+| OSI | Tổ chức công nhận giấy phép nguồn mở; DX-OS dùng thành phần có giấy phép được OSI công nhận, trừ vài ngoại lệ có nêu lý do | [`DEPENDENCIES.txt`](../../DEPENDENCIES.txt) |

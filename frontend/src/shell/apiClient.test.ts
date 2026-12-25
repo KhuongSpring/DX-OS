@@ -67,6 +67,7 @@ describe("a call of the API", () => {
 // Each function with the method and path the backend serves it on.
 const consoleCalls: [() => Promise<unknown>, string, string][] = [
   [() => console_.listApplied(), "GET", "/models"],
+  [() => console_.listApplied(true), "GET", "/models?summary=true"],
   [() => console_.getSchema(), "GET", "/models/schema"],
   [() => console_.getDataCatalog("m"), "GET", "/models/m/data-catalog"],
   [() => console_.getDataLineage("m"), "GET", "/models/m/data-lineage"],
@@ -123,7 +124,7 @@ const adminCalls: [() => Promise<unknown>, string, string][] = [
   [() => admin.getEntityMeta("m", "e"), "GET", "/meta/models/m/entities/e"],
   [() => admin.listInbox(1, 5), "GET", "/inbox?page=1&size=5"],
   [() => admin.listMine(1, 5), "GET", "/inbox/mine?page=1&size=5"],
-  [() => admin.getReport("m", "e", "status", ["count", "sum:a"]), "GET", "/data/m/e/report?groupBy=status&metrics=count%2Csum%3Aa"],
+  [() => admin.getReport("m", "e", "status", ["count", "sum:a"]), "GET", "/data/m/e/report?groupBy=status&metrics=count%2Csum%3Aa&limit=200"],
   [() => admin.getStats("m", "e"), "GET", "/data/m/e/stats"],
   [() => admin.takeAction("m", "e", 1, "approve", "ok", { version: 2 }), "POST", "/data/m/e/1/actions/approve"],
   [() => admin.assignRecord("m", "e", 1, null, {}), "POST", "/data/m/e/1/assign"],
@@ -136,6 +137,7 @@ const adminCalls: [() => Promise<unknown>, string, string][] = [
   [() => admin.removeFile("m", "e", 1, 9), "DELETE", "/data/m/e/1/files/9"],
   [() => admin.listEvents("m", "e", 1), "GET", "/data/m/e/1/events"],
   [() => admin.searchPeople("an b"), "GET", "/people?q=an%20b"],
+  [() => admin.searchPeople("an b", "leave"), "GET", "/people?q=an%20b&model=leave"],
   [() => admin.peopleByIds(["a", "b"]), "GET", "/people?ids=a,b"],
 ];
 

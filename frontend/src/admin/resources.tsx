@@ -48,30 +48,35 @@ import {
   required,
   type Validator,
   useRecordContext,
+  useSaveContext,
+  useShowContext,
 } from "react-admin";
 import { Alert, Box, Card, TextField as MuiTextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, type Theme } from "@mui/material";
 import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
 import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import EventIcon from "@mui/icons-material/Event";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
-import { Labeled, useNotify } from "react-admin";
-import { Link } from "react-router-dom";
+import { Labeled, useGetIdentity, useNotify } from "react-admin";
+import { Link, useParams } from "react-router-dom";
 import { BulkBar } from "./BulkActions";
-import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel } from "./caseParts";
+import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel, type Loaded, useApprovals, useHistory } from "./caseParts";
 import CodeField from "./CodeField";
 import DateTimeViInput from "./DateTimeViInput";
 import NumberViInput from "./NumberViInput";
 import ExportCsvButton from "./ExportCsvButton";
 import KanbanBoard from "./KanbanBoard";
 import PrintButton from "./PrintButton";
+import { EditReadFailed, ReadFailed, useRecordRead } from "./RecordRead";
 import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
-import { ChildPanels, childEntities, LineFileInput, LineInputs, lineEntities, lineSource, prepareWrite, useLines, useParentClosed } from "./lines";
-import { conditionFields, conditionMet, conditionText } from "./condition";
-import { evaluateFormula } from "./formula";
-import { PersonField, PersonInput } from "./people";
+import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
+import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
+import { leftToServer, newValues, startingValues } from "./defaults";
+import { addedUp, copied, howCalculated, withCalculated } from "./formula";
+import { useModelColumns } from "./listColumns";
+import { PersonField, PersonInput, PersonName } from "./people";
 import { StatusChip } from "./StatusChip";
-import { isCalculated, isClosed, modelTitle, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
+import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition, type Waiting } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -84,16 +89,14 @@ interface Catalog {
 }
 
 // The value of a field on a phone list card, formatted as the detail page shows it.
-function mobileFieldValue(type: FieldMeta["type"], value: unknown, units: Catalog["units"]): string {
-  switch (type) {
+function mobileFieldValue(field: FieldMeta, value: unknown, units: Catalog["units"]): string {
+  switch (field.type) {
     case "number":
       return formatNumber(value);
     case "date":
       return formatDate(value);
-    case "unit":
-      return units[String(value)] ?? String(value);
     default:
-      return String(value);
+      return optionLabel(field, value, units);
   }
 }
 
@@ -105,7 +108,7 @@ export function displayField(entity: EntityMeta | undefined): string {
 }
 
 // The filter a typed text puts on the records a reference input offers: a part of the name that shows them.
-function searchOf(field: string) {
+export function searchOf(field: string) {
   return (text: string) => {
     if (text === "") return {};
     if (field !== "id") return { [field]: { like: text } };
@@ -154,7 +157,7 @@ function outputField(field: FieldMeta, catalog: Catalog) {
         label={field.label}
         render={(record: Record<string, unknown>) => {
           const values = record[field.name];
-          return Array.isArray(values) && values.length > 0 ? (values as string[]).map((value) => catalog.units[value] ?? value).join(", ") : "—";
+          return Array.isArray(values) && values.length > 0 ? values.map((value) => optionLabel(field, value, catalog.units)).join(", ") : "—";
         }}
       />
     );
@@ -208,21 +211,31 @@ function outputField(field: FieldMeta, catalog: Catalog) {
 }
 
 // Columns a list has but hides until the model file or the person asks for them.
-const EXTRA_COLUMNS = ["assignee", "created_at", "updated_at"];
+const EXTRA_COLUMNS = ["created_by", "assignee", "created_at", "updated_at"];
 
 // A file chosen on the form is sent with the record.
-function fileInput(field: FieldMeta, hint: string | undefined) {
+function fileInput(field: FieldMeta, fields: FieldMeta[], hint: string | undefined, required = field.required) {
   return (
     <FileInput
       key={field.name}
       source={field.name}
-      label={field.label}
+      label={required && !field.required ? `${field.label} *` : field.label}
       maxSize={MAX_UPLOAD_BYTES}
-      validate={field.required ? required() : undefined}
-      helperText={hint}
+      validate={rules(field, fields)}
+      helperText={[hint, limitHint(field, fields)].filter(Boolean).join(" · ") || undefined}
     >
       <FileField source="src" title="title" />
     </FileInput>
+  );
+}
+
+// An existing record without a file that has a condition keeps its input: the condition may read a copy or a
+// total the form cannot work out, so the answer of the API needs a place to show.
+function MissingFileInput({ field, fields, hint }: { field: FieldMeta; fields: FieldMeta[]; hint?: string }) {
+  const record = useRecordContext();
+  if (record?.[field.name]) return null;
+  return (
+    <RequiredWhenInput field={field} fields={fields} build={(required) => fileInput(field, fields, hint, required)} />
   );
 }
 
@@ -231,38 +244,63 @@ function fileInput(field: FieldMeta, hint: string | undefined) {
 type FileMode = "all" | "none" | "line";
 
 // The inputs of a form: in the groups the model file declares, with the fields it did not list last.
-function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "none") {
+function formInputs(given: EntityMeta, catalog: Catalog, files: FileMode = "none") {
+  // An input shows the default, so emptying one that may not be empty is refused at once. A default the server fills is
+  // only named, so its input on a new record may stay empty.
+  const entity = { ...given, fields: given.fields.map((field) => (field.mandatory && (files === "none" || !leftToServer(field)) ? { ...field, required: true } : field)) };
+  const filled = (field: FieldMeta) =>
+    field.type === "datetime" ? t("Để trống thì lấy lúc tạo hồ sơ") : t("Để trống thì lấy {value}", { value: String(field.defaultValue) });
+  const hintOf = (field: FieldMeta, fresh: boolean) =>
+    [entity.ui?.hints?.[field.name], fresh && leftToServer(field) && filled(field)].filter(Boolean).join(" · ") || undefined;
   // A code is made when the record is created and cannot be typed or changed. The record a line
   // belongs to is the one of the form.
-  const fields = entity.fields.filter((field) => field.type !== "code" && !(files === "line" && field.name === entity.ownerVia));
+  const fields = entity.fields.filter((field) => field.type !== "code" && field.writable !== false && !(files === "line" && field.name === entity.ownerVia));
   const input = (field: FieldMeta) =>
     field.type === "file" ? (
-      files === "all" ? (
-        fileInput(field, entity.ui?.hints?.[field.name])
-      ) : files === "line" ? (
-        <FormDataConsumer key={field.name}>
-          {({ scopedFormData }) =>
-            scopedFormData?.id ? null : (
+      files === "line" ? (
+        <RequiredWhenInput
+          key={field.name}
+          field={field}
+          fields={entity.fields}
+          // row is the line itself; without it the values are those of the record the lines belong to.
+          build={(needed, row) =>
+            row?.id ? (
+              field.requiredWhen && !row[field.name] ? <LineFileMissing source={field.name} label={field.label} needed={needed} /> : null
+            ) : (
               <LineFileInput
                 source={field.name}
-                label={field.label}
+                label={needed && !field.required ? `${field.label} *` : field.label}
                 hint={entity.ui?.hints?.[field.name]}
                 validate={field.required ? required() : undefined}
               />
             )
           }
-        </FormDataConsumer>
+        />
+      ) : field.requiredWhen ? (
+        files === "all" ? (
+          <RequiredWhenInput
+            key={field.name}
+            field={field}
+            fields={entity.fields}
+            build={(needed) => fileInput(field, entity.fields, entity.ui?.hints?.[field.name], needed)}
+          />
+        ) : (
+          <MissingFileInput key={field.name} field={field} fields={entity.fields} hint={entity.ui?.hints?.[field.name]} />
+        )
+      ) : files === "all" ? (
+        fileInput(field, entity.fields, entity.ui?.hints?.[field.name])
       ) : null
     ) : isCalculated(field) ? (
-      <CalculatedInput key={field.name} field={field} fields={entity.fields} hint={entity.ui?.hints?.[field.name]} />
-    ) : field.requiredWhen ? (
+      <CalculatedInput key={field.name} field={field} fields={entity.fields} entities={catalog.entities} hint={entity.ui?.hints?.[field.name]} />
+    ) : field.requiredWhen || leftToServer(field) ? (
       <RequiredWhenInput
         key={field.name}
         field={field}
-        build={(required) => inputField(field, catalog, entity.fields, entity.ui?.hints?.[field.name], required)}
+        fields={entity.fields}
+        build={(required, row) => inputField(field, catalog, entity.fields, hintOf(field, files === "all" || (files === "line" && !row?.id)), required)}
       />
     ) : (
-      inputField(field, catalog, entity.fields, entity.ui?.hints?.[field.name])
+      inputField(field, catalog, entity.fields, hintOf(field, false))
     );
   const groups = files === "line" ? undefined : entity.ui?.form?.groups;
   if (!groups || groups.length === 0) return fields.map(input);
@@ -290,34 +328,36 @@ function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "non
   return sections;
 }
 
-// The record with its formulas worked out in declaration order, as the server judges it.
-function withCalculated(all: Record<string, unknown>, fields: FieldMeta[]): Record<string, unknown> {
-  const now = { ...all };
-  fields.forEach((field) => {
-    if (field.formula) now[field.name] = evaluateFormula(field.formula, now, fields);
-  });
-  return now;
+// A validator is handed the values of the whole form; an input of a line is judged on those of its line.
+function rowOf(given: Record<string, unknown>, source = ""): Record<string, unknown> {
+  return source
+    .split(".")
+    .slice(0, -1)
+    .reduce<Record<string, unknown>>((values, key) => (values?.[key] ?? {}) as Record<string, unknown>, given);
 }
 
 // The rules the API checks, so a form reports a problem before it sends the record.
 function rules(field: FieldMeta, fields: FieldMeta[]) {
   const checks: Validator[] = [];
   if (field.required) checks.push(required());
+  // A condition on a total of the lines or on a copy is left to the API, which holds every line and copies.
+  const unseen = new Set([...addedUp(fields), ...copied(fields)]);
+  const known = (condition: ProcessCondition) => !conditionFields(condition).some((name) => unseen.has(name));
   const when = field.requiredWhen;
   if (when) {
-    checks.push((value: unknown, given: Record<string, unknown>) => {
-      const all = withCalculated(given, fields);
-      return conditionMet(when, all) && (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0))
+    checks.push((value: unknown, given: Record<string, unknown>, props?: { finalSource?: string }) => {
+      const all = withCalculated(rowOf(given, props?.finalSource), fields);
+      return surelyMet(when, all, unseen) && (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0))
         ? t("Bắt buộc nhập khi {condition}", { condition: conditionText(when, fields) })
         : undefined;
     });
   }
   const valid = field.validWhen;
-  if (valid) {
+  if (valid && known(valid)) {
     // A record in which a field the condition reads is empty is not judged, as the server does.
     const read = conditionFields(valid);
-    checks.push((value: unknown, given: Record<string, unknown>) => {
-      const all = withCalculated(given, fields);
+    checks.push((value: unknown, given: Record<string, unknown>, props?: { finalSource?: string }) => {
+      const all = withCalculated(rowOf(given, props?.finalSource), fields);
       return isEmptyValue(value) || read.some((name) => isEmptyValue(all[name])) || conditionMet(valid, all)
         ? undefined
         : t("Phải thỏa: {condition}", { condition: conditionText(valid, fields) });
@@ -357,18 +397,15 @@ function limitHint(field: FieldMeta, fields: FieldMeta[]): string | undefined {
 const isEmptyValue = (value: unknown) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
 // A calculated field is shown while the form is filled and is never sent: the server works the value out.
-function CalculatedInput({ field, fields, hint }: { field: FieldMeta; fields: FieldMeta[]; hint?: string }) {
+function CalculatedInput({ field, fields, entities, hint }: { field: FieldMeta; fields: FieldMeta[]; entities: Catalog["entities"]; hint?: string }) {
+  const totals = useTotals(fields);
   return (
     <FormDataConsumer>
       {({ formData, scopedFormData }) => {
-        const record = scopedFormData ?? formData;
-        // A formula is shown as it is worked out while the form is filled; a rollup or a copy is the number the record holds.
+        const record = scopedFormData ?? totals(formData);
+        // A formula and a total of the lines are shown as they are worked out while the form is filled; a copy is what the record holds.
         const value = field.formula ? (withCalculated(record ?? {}, fields)[field.name] ?? null) : (record?.[field.name] ?? null);
-        const how = field.formula
-          ? t("Tự tính: {formula}", { formula: field.formula })
-          : field.rollup
-            ? t("Tự cộng từ các dòng: {rollup}", { rollup: field.rollup })
-            : t("Chép từ {copy} khi nộp", { copy: field.copy ?? "" });
+        const how = howCalculated(field, fields, entities);
         return (
           <MuiTextField
             label={field.label}
@@ -396,10 +433,24 @@ function CalculatedInput({ field, fields, hint }: { field: FieldMeta; fields: Fi
 }
 
 // A field whose requirement depends on another one is marked required while its condition holds.
-function RequiredWhenInput({ field, build }: { field: FieldMeta; build: (required: boolean) => JSX.Element | null }) {
+function RequiredWhenInput({
+  field,
+  fields,
+  build,
+}: {
+  field: FieldMeta;
+  fields: FieldMeta[];
+  // row is the line the input is on, undefined outside the lines.
+  build: (required: boolean, row: Record<string, unknown> | undefined) => JSX.Element | null;
+}) {
+  const totals = useTotals(fields);
   return (
     <FormDataConsumer>
-      {({ formData, scopedFormData }) => build(field.requiredWhen != null && conditionMet(field.requiredWhen, scopedFormData ?? formData))}
+      {({ formData, scopedFormData }) => {
+        const values = scopedFormData ?? totals(formData);
+        const held = field.requiredWhen != null && surelyMet(field.requiredWhen, withCalculated(values, fields), copied(fields));
+        return build(field.required || held, scopedFormData);
+      }}
     </FormDataConsumer>
   );
 }
@@ -416,14 +467,23 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
     case "date":
       return <DateInput key={field.name} source={field.name} label={mark(field.label)} validate={validate} helperText={helperText} />;
     case "datetime":
-      return <DateTimeViInput key={field.name} source={field.name} label={mark(field.label)} isRequired={field.required} />;
+      return <DateTimeViInput key={field.name} source={field.name} label={mark(field.label)} isRequired={field.required} helperText={helperText} />;
     case "choice":
     case "unit": {
-      const choices = field.options.map((option) => ({ id: option, name: catalog.units[option] ?? option }));
+      const given = field.writableUnits ?? field.options;
+      const choices = given.map((option) => ({ id: option, name: optionLabel(field, option, catalog.units) }));
       return field.multiple ? (
         <SelectArrayInput key={field.name} source={field.name} label={mark(field.label)} choices={choices} validate={validate} helperText={helperText} />
       ) : (
-        <SelectInput key={field.name} source={field.name} label={mark(field.label)} choices={choices} validate={validate} helperText={helperText} />
+        <SelectInput
+          key={field.name}
+          source={field.name}
+          label={mark(field.label)}
+          choices={choices}
+          validate={validate}
+          helperText={helperText}
+          defaultValue={field.writableUnits?.length === 1 ? field.writableUnits[0] : undefined}
+        />
       );
     }
     case "reference": {
@@ -442,6 +502,7 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
               filterToQuery={searchOf(displayField(target))}
               noOptionsText={t("Không có kết quả khớp")}
               validate={validate}
+              helperText={helperText}
             />
           </ReferenceArrayInput>
         );
@@ -459,12 +520,13 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
             filterToQuery={searchOf(displayField(target))}
             noOptionsText={t("Không có kết quả khớp")}
             validate={validate}
+            helperText={helperText}
           />
         </ReferenceInput>
       );
     }
     case "user":
-      return <PersonInput key={field.name} source={field.name} label={mark(field.label)} required={field.required} />;
+      return <PersonInput key={field.name} source={field.name} label={mark(field.label)} required={field.required} model={catalog.model} helperText={helperText} />;
     case "file":
       return null;
     default:
@@ -479,13 +541,14 @@ function codeOf(entity: EntityMeta, record: Record<string, unknown>): string | n
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-function ShowActions({ model, entity, parentClosed }: { model: string; entity: EntityMeta; parentClosed: boolean }) {
+function ShowActions({ model, entity, approvals, parentClosed }: { model: string; entity: EntityMeta; approvals: Loaded<Waiting[]>; parentClosed: boolean }) {
   const record = useRecordContext();
-  const closed = isClosed(entity, record) || parentClosed;
+  const { data: identity } = useGetIdentity();
+  const closed = isClosed(entity, record) || isEditLocked(entity, record, entity, identity?.id as string | undefined) || parentClosed;
   return (
     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
       {entity.canWrite && !closed && <EditButton label={t("Sửa")} />}
-      <ActionButtons model={model} entity={entity} canFill={entity.canWrite && !closed} />
+      <ActionButtons model={model} entity={entity} approvals={approvals} canFill={entity.canWrite && !closed} />
       <PrintButton model={model} entity={entity} />
     </Box>
   );
@@ -495,13 +558,19 @@ function ShowActions({ model, entity, parentClosed }: { model: string; entity: E
 function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMeta; catalog: Catalog }) {
   const record = useRecordContext();
   // Hidden until it is known, so a button of a closed record never shows up first.
-  const parentClosed = useParentClosed(meta, entity, record) !== false;
+  const above = useRecordsAbove(meta, entity, record);
+  const parentClosed = !above || above.final || above.holds(entity);
   const model = meta.name;
-  if (!record) return null;
+  const history = useHistory(model, entity);
+  const approvals = useApprovals(model, entity, history.data?.length);
+  const { error, refetch } = useShowContext();
+  const failed = <ReadFailed error={error} retry={refetch} />;
+  if (!record) return failed;
   const title = record[displayField(entity)] ?? `#${record.id}`;
-  const hasDeadline = entity.process?.deadlineSeconds != null;
+  const overdueShown = hasDeadline(entity.process);
   return (
     <Box>
+      {failed}
       <Card sx={{ p: 2.5, mb: 2, display: "flex", gap: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="caption" color="text.secondary">
@@ -517,7 +586,7 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
             </Typography>
           </Box>
         </Box>
-        <ShowActions model={model} entity={entity} parentClosed={parentClosed} />
+        <ShowActions model={model} entity={entity} approvals={approvals} parentClosed={parentClosed} />
       </Card>
       <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 2fr) minmax(0, 1fr)" } }}>
         <Box sx={{ display: "grid", gap: 2 }}>
@@ -533,10 +602,13 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
                     {field.type === "code" ? <CodeField source={field.name} /> : outputField(field, catalog)}
                   </Labeled>
                 ))}
+              <Labeled label={t("Người tạo")} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                <PersonField source="created_by" />
+              </Labeled>
               <Labeled label={t("Tạo lúc")}>
                 <DateField source="created_at" locales={intlLocale()} showTime options={DATE_OPTIONS} />
               </Labeled>
-              {hasDeadline && (
+              {overdueShown && (
                 <Labeled label={t("Hạn xử lý")}>
                   <DateField source="handle_by" locales={intlLocale()} showTime options={DATE_OPTIONS} emptyText="—" />
                 </Labeled>
@@ -549,10 +621,10 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
             </Box>
           </Card>
           <ChildPanels model={meta} entity={entity} columns={(child) => lineColumns(child, catalog)} />
-          <HistoryPanel model={model} entity={entity} lines={childEntities(meta, entity)} />
+          <HistoryPanel entity={entity} history={history} lines={childEntities(meta, entity)} />
         </Box>
         <Box sx={{ display: "grid", gap: 2 }}>
-          {entity.hasProcess && <ApprovalsPanel model={model} entity={entity} />}
+          {entity.hasProcess && <ApprovalsPanel approvals={approvals} />}
           {entity.hasProcess && <AssignPanel model={model} entity={entity} />}
           <RecordAssistant key={`${model}/${entity.name}/${record.id}`} model={model} entity={entity} />
           <FilesPanel model={model} entity={entity} parentClosed={parentClosed} />
@@ -575,25 +647,58 @@ function lineInputs(lines: EntityMeta[], catalog: Catalog) {
   return lines.map((child) => <LineInputs key={child.name} child={child} inputs={formInputs(child, catalog, "line")} />);
 }
 
-// The form of an existing record, shown once its lines are read.
-function EditForm({ entity, catalog, lines, loaded }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
-  const record = useRecordContext();
-  const found = useLines(catalog.model, lines, record?.id);
-  if (lines.length > 0 && !found) return null;
-  loaded.current = found ?? {};
+// A new record can be saved as it opens, since its defaults may be all it needs; an empty required field is
+// pointed out on saving.
+function CreateToolbar() {
+  const { saving } = useSaveContext();
   return (
-    <SimpleForm
-      sx={FORM_SX}
-      toolbar={entity.hasProcess ? SAVE_ONLY : undefined}
-      defaultValues={Object.fromEntries(Object.entries(loaded.current).map(([name, rows]) => [lineSource(name), rows]))}
-    >
-      {formInputs(entity, catalog)}
+    <Toolbar>
+      <SaveButton alwaysEnable={!saving} />
+    </Toolbar>
+  );
+}
+
+// The form of a new record, shown once the signed-in person is known, as a default may be them.
+function CreateForm({ entity, catalog, lines }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[] }) {
+  const { data: identity, isPending } = useGetIdentity();
+  // Taken once: the form starts over when these change, which would drop what was typed.
+  const starting = useRef<Record<string, unknown>>(undefined);
+  if (isPending) return null;
+  starting.current ??= startingValues(entity.fields, identity?.id as string | undefined);
+  return (
+    <SimpleForm sx={FORM_SX} toolbar={<CreateToolbar />} defaultValues={starting.current}>
+      {formInputs(entity, catalog, "all")}
       {lineInputs(lines, catalog)}
     </SimpleForm>
   );
 }
 
+// The form of an existing record, shown once its lines are read.
+function EditForm({ entity, catalog, lines: allLines, loaded }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
+  const record = useRecordContext();
+  const { data: identity, isPending } = useGetIdentity();
+  // The lines that a person held by the lock cannot change stay off the form, so saving the record never carries one.
+  const lines = allLines.filter((child) => !isEditLocked(entity, record, child, identity?.id as string | undefined));
+  const found = useLines(catalog.model, lines, record?.id);
+  if (isPending || (lines.length > 0 && !found)) return null;
+  loaded.current = found ?? {};
+  return (
+    <LineValues value={{ lines, before: loaded.current }}>
+      <SimpleForm
+        sx={FORM_SX}
+        toolbar={entity.hasProcess ? SAVE_ONLY : undefined}
+        defaultValues={Object.fromEntries(Object.entries(loaded.current).map(([name, rows]) => [lineSource(name), rows]))}
+      >
+        {formInputs(entity, catalog)}
+        {lineInputs(lines, catalog)}
+      </SimpleForm>
+    </LineValues>
+  );
+}
+
 // Inputs fill the card, so a long text or a list of choices is as wide as the form.
+// Room for the name of a person in the filter bar, which sizes an input by its content.
+const FILTER_WIDTH = 220;
 const FORM_SX = { "& .MuiFormControl-root, & .RaInput-input": { width: "100%" } };
 // A record with a process is withdrawn by its owner, never deleted.
 const SAVE_ONLY = (
@@ -606,10 +711,10 @@ const SAVE_ONLY = (
 const FORM_PAGE = { width: "100%", maxWidth: 760, mx: "auto", pt: 1 };
 
 // The screens of one entity, built from its metadata.
-export function screens(model: ModelMeta, entity: EntityMeta) {
+export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const catalog: Catalog = {
     model: model.name,
-    units: Object.fromEntries(model.units.map((unit) => [unit.name, unit.label])),
+    units: unitLabels(model),
     entities: Object.fromEntries(model.entities.map((e) => [e.name, e])),
   };
   // Words typed here match, ignoring case and diacritics, any text, code or single-choice field.
@@ -625,12 +730,15 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
             source="status"
             alwaysOn
             label={t("Trạng thái")}
-            choices={(entity.process?.states ?? []).map((state) => ({ id: state.name, name: t(state.label) }))}
+            choices={allStates(entity).map((state) => ({ id: state.name, name: t(state.label) }))}
           />,
         ]
       : []),
     ...entity.fields.flatMap((field) => {
-      const choices = field.options.map((option) => ({ id: option, name: catalog.units[option] ?? option }));
+      const choices = [
+        ...field.options.map((option) => ({ id: option, name: optionLabel(field, option, catalog.units) })),
+        ...(field.formerOptions ?? []).map((option) => ({ id: option.name, name: t("{label} (đã bỏ)", { label: option.label }) })),
+      ];
       if (field.type === "boolean") {
         return [
           <SelectInput
@@ -650,6 +758,23 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
           <DateInput key={`${field.name}.lte`} source={`${field.name}.lte`} label={t("{label} đến", { label: field.label })} />,
         ];
       }
+      if (field.type === "user") return [<PersonInput key={field.name} source={field.name} label={field.label} model={model.name} minWidth={FILTER_WIDTH} />];
+      if (field.type === "reference") {
+        // The records of an entity the person cannot read are not there to choose from.
+        const target = catalog.entities[field.reference ?? ""];
+        if (!target) return [];
+        const source = field.multiple ? `${field.name}.contains` : field.name;
+        return [
+          <ReferenceInput key={field.name} source={source} label={field.label} reference={resourceName(model.name, target.name)}>
+            <AutocompleteInput
+              label={field.label}
+              optionText={displayField(target)}
+              filterToQuery={searchOf(displayField(target))}
+              noOptionsText={t("Không có kết quả khớp")}
+            />
+          </ReferenceInput>,
+        ];
+      }
       // A field with several values is filtered by one option it holds.
       if ((field.type === "choice" || field.type === "unit") && field.multiple) {
         return [<SelectInput key={field.name} source={`${field.name}.contains`} label={field.label} choices={choices} />];
@@ -658,6 +783,8 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
         ? [<SelectInput key={field.name} source={field.name} label={field.label} choices={choices} />]
         : [];
     }),
+    ...(entity.hasProcess ? [<PersonInput key="assignee" source="assignee" label={t("Người xử lý")} model={model.name} minWidth={FILTER_WIDTH} />] : []),
+    <PersonInput key="created_by" source="created_by" label={t("Người tạo")} model={model.name} minWidth={FILTER_WIDTH} />,
   ];
 
   // A person who handles records can take one action on several of them at once.
@@ -709,13 +836,15 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
 
   // The model file may choose the columns and the sort a list opens with; what a person picks later with
   // the Columns button is kept in the browser and wins over it.
-  // Without a choice, a record with a process opens by the latest change, so a record just resubmitted comes first.
+  // Without a choice, a record with a process opens by the latest change, so a record just resubmitted comes first,
+  // and a work item also names its holder.
   const listUi = entity.ui?.list;
   const shown = listUi?.columns ?? null;
   const known = [...entity.fields.filter((field) => field.type !== "file").map((field) => field.name), ...(entity.hasProcess ? ["status"] : [])];
+  const usual = entity.process?.family === "work_item" ? ["assignee", "updated_at"] : entity.hasProcess ? ["updated_at"] : [];
   const omit = [
     ...known.filter((name) => shown !== null && !shown.includes(name)),
-    ...EXTRA_COLUMNS.filter((name) => !(shown ?? (entity.hasProcess ? ["updated_at"] : [])).includes(name)),
+    ...EXTRA_COLUMNS.filter((name) => !(shown ?? usual).includes(name)),
   ];
   const defaultSort = listUi?.sort
     ? { field: listUi.sort.replace(/^-/, ""), order: listUi.sort.startsWith("-") ? ("DESC" as const) : ("ASC" as const) }
@@ -727,6 +856,7 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
   const ListBody = () => {
     const [view, setView] = useStore<"list" | "board">(viewKey, "list");
     const { setFilters } = useListContext();
+    useModelColumns(resourceName(model.name, entity.name), shown, omit);
     // A phone shows each record as a row of text, not a table that needs sideways scrolling.
     const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down("sm"));
     if (view === "board" && entity.hasProcess) {
@@ -756,9 +886,14 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
                 .slice(0, 2)
                 .map((field) => (
                   <Box component="span" key={field.name} sx={{ fontSize: 13 }}>
-                    {field.label}: {mobileFieldValue(field.type, record[field.name], catalog.units)}
+                    {field.label}: {mobileFieldValue(field, record[field.name], catalog.units)}
                   </Box>
                 ))}
+              {shown?.includes("created_by") && (
+                <Box component="span" sx={{ fontSize: 13, overflowWrap: "anywhere" }}>
+                  {t("Người tạo")}: <PersonName id={String(record.created_by)} />
+                </Box>
+              )}
             </Box>
           )}
           tertiaryText={(record: Record<string, unknown>) => (typeof record.updated_at === "string" ? timeAgo(record.updated_at) : "")}
@@ -779,6 +914,8 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
         {entity.hasProcess && <PersonField source="assignee" label={t("Người xử lý")} />}
         <DateField source="created_at" label={t("Tạo lúc")} locales={intlLocale()} showTime options={DATE_OPTIONS} />
         <DateField source="updated_at" label={t("Cập nhật lúc")} locales={intlLocale()} showTime options={DATE_OPTIONS} />
+        {/* Last: the columns a person picked are kept in the browser by position. */}
+        <PersonField source="created_by" label={t("Người tạo")} />
       </DatagridConfigurable>
     );
   };
@@ -793,7 +930,7 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
     const [view] = useStore<"list" | "board">(viewKey, "list");
     return (
       <Box sx={{ pt: 1 }}>
-        <PageHeader title={entity.label} subtitle={modelTitle(model.name)} actions={entity.canWrite ? <CreateButton variant="contained" /> : undefined} />
+        <PageHeader title={entity.label} subtitle={title} actions={entity.canWrite ? <CreateButton variant="contained" /> : undefined} />
         {retiredNote}
         <List
           filters={view === "board" && entity.hasProcess ? undefined : filters}
@@ -811,15 +948,20 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
   const back = `/${resourceName(model.name, entity.name)}`;
   const shownAt = (id: unknown) => `${back}/${encodeURIComponent(String(id))}/show`;
 
-  const EntityShow = () => (
-    <Box sx={{ pt: 1 }}>
-      <BackLink to={back} />
-      {retiredNote}
-      <Show actions={false} component="div">
-        <ShowBody meta={model} entity={entity} catalog={catalog} />
-      </Show>
-    </Box>
-  );
+  // Keyed by the record, so one reached from another of the same kind starts its panels afresh.
+  const EntityShow = () => {
+    const { id } = useParams();
+    const reading = useRecordRead(back);
+    return (
+      <Box sx={{ pt: 1 }}>
+        <BackLink to={back} />
+        {retiredNote}
+        <Show key={id} actions={false} component="div" queryOptions={reading}>
+          <ShowBody meta={model} entity={entity} catalog={catalog} />
+        </Show>
+      </Box>
+    );
+  };
 
   // A saved form leaves the history, so the way back from the record does not open the form again.
   const lines = lineEntities(model, entity);
@@ -831,7 +973,7 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
       <Box sx={FORM_PAGE}>
         <PageHeader title={t("Tạo {what}", { what: entity.label })} back={back} />
         <Create
-          transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, data)}
+          transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, newValues(entity.fields, data))}
           mutationOptions={{
             onSuccess: (record: { id: unknown }) => {
               notify("ra.notification.created", { type: "info", messageArgs: { smart_count: 1 } });
@@ -839,26 +981,30 @@ export function screens(model: ModelMeta, entity: EntityMeta) {
             },
           }}
         >
-          <SimpleForm sx={FORM_SX}>
-            {formInputs(entity, catalog, "all")}
-            {lineInputs(lines, catalog)}
-          </SimpleForm>
+          <LineValues value={{ lines, before: {} }}>
+            <CreateForm entity={entity} catalog={catalog} lines={lines} />
+          </LineValues>
         </Create>
       </Box>
     );
   };
 
   const EntityEdit = () => {
+    const { id } = useParams();
     const leave = useLeave();
     const notify = useNotify();
+    const reading = useRecordRead(back);
     // The lines the form was opened with, to tell which ones were changed or removed.
     const loaded = useRef<Record<string, Record<string, unknown>[]>>({});
     return (
       <Box sx={FORM_PAGE}>
         <PageHeader title={t("Sửa {what}", { what: entity.label })} back={back} />
         <Edit
+          key={id}
           mutationMode="pessimistic"
           actions={false}
+          queryOptions={reading}
+          error={<EditReadFailed />}
           transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, data, loaded.current)}
           mutationOptions={{
             onSuccess: (record: { id: unknown }) => {

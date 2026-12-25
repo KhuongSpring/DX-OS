@@ -448,6 +448,30 @@
         },
         "type": "object"
       },
+      "ApiResponseListAwaitedAction": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AwaitedAction"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseListDesignation": {
         "properties": {
           "data": {
@@ -574,30 +598,6 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/ProjectView"
-            },
-            "type": "array"
-          },
-          "errorCode": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "success": {
-            "type": "boolean"
-          },
-          "timestamp": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ApiResponseListWaiting": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/Waiting"
             },
             "type": "array"
           },
@@ -1229,6 +1229,26 @@
         },
         "type": "object"
       },
+      "AwaitedAction": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "awaitsCaller": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "parties": {
+            "items": {
+              "$ref": "#/components/schemas/Party"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "Booking": {
         "properties": {
           "capacity": {
@@ -1472,6 +1492,33 @@
           },
           "username": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeadlineRules": {
+        "properties": {
+          "at": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "by": {
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
           }
         },
         "type": "object"
@@ -1795,6 +1842,9 @@
           },
           "unitField": {
             "type": "string"
+          },
+          "writesOwnOnly": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -1814,6 +1864,12 @@
             "type": "integer"
           },
           "to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "toLabels": {
             "items": {
               "type": "string"
             },
@@ -1856,11 +1912,20 @@
           "defaultValue": {
             "type": "string"
           },
+          "filledBy": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "format": {
             "type": "string"
           },
           "formula": {
             "type": "string"
+          },
+          "fromMyUnits": {
+            "type": "boolean"
           },
           "label": {
             "type": "string"
@@ -1953,14 +2018,30 @@
           "copy": {
             "type": "string"
           },
+          "defaultValue": {},
+          "filledBy": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "format": {
             "type": "string"
+          },
+          "formerOptions": {
+            "items": {
+              "$ref": "#/components/schemas/Unit"
+            },
+            "type": "array"
           },
           "formula": {
             "type": "string"
           },
           "label": {
             "type": "string"
+          },
+          "mandatory": {
+            "type": "boolean"
           },
           "max": {
             "type": "string"
@@ -2017,6 +2098,15 @@
                 "$ref": "#/components/schemas/Group"
               }
             ]
+          },
+          "writable": {
+            "type": "boolean"
+          },
+          "writableUnits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -2122,6 +2212,9 @@
           },
           "createdAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
             "type": "string"
           },
           "entity": {
@@ -2279,6 +2372,9 @@
             },
             "type": "array"
           },
+          "label": {
+            "type": "string"
+          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/Role"
@@ -2316,6 +2412,9 @@
           "held": {
             "type": "boolean"
           },
+          "label": {
+            "type": "string"
+          },
           "modelVersion": {
             "format": "int64",
             "type": "integer"
@@ -2337,6 +2436,9 @@
       },
       "ModelRoles": {
         "properties": {
+          "label": {
+            "type": "string"
+          },
           "model": {
             "type": "string"
           },
@@ -2599,6 +2701,33 @@
         },
         "type": "object"
       },
+      "Party": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "party": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Person": {
         "properties": {
           "id": {
@@ -2618,6 +2747,12 @@
           "changes": {
             "items": {
               "$ref": "#/components/schemas/Change"
+            },
+            "type": "array"
+          },
+          "closedRows": {
+            "items": {
+              "$ref": "#/components/schemas/Violation"
             },
             "type": "array"
           },
@@ -2738,15 +2873,30 @@
             },
             "type": "array"
           },
+          "afterStart": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "allowSelfDecision": {
             "type": "boolean"
           },
           "booking": {
             "$ref": "#/components/schemas/Booking"
           },
+          "deadlineRules": {
+            "$ref": "#/components/schemas/DeadlineRules"
+          },
           "deadlineSeconds": {
             "format": "int64",
             "type": "integer"
+          },
+          "editableIn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "effects": {
             "additionalProperties": {
@@ -2808,9 +2958,18 @@
           "booking": {
             "$ref": "#/components/schemas/Booking"
           },
+          "deadlineRules": {
+            "$ref": "#/components/schemas/DeadlineRules"
+          },
           "deadlineSeconds": {
             "format": "int64",
             "type": "integer"
+          },
+          "editableIn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "entity": {
             "type": "string"
@@ -3874,7 +4033,7 @@
     },
     "/api/v1/data/{model}/{entity}": {
       "get": {
-        "description": "filter.<field>=<value> (also filter.<field>.<op> with op eq, ne, lt, lte, gt, gte, like or in; in takes at least one comma-separated value), q=<words> (every word, ignoring case and diacritics, in a text, code or single-choice field; at most 8 words and 200 characters; stats, report and quality take it too), sort=<field>, order=asc|desc, page (from 0) and size (at most 200). A role sees only the rows its access reaches; 403 when no role of the caller reaches the entity.",
+        "description": "filter.<field>=<value> (also filter.<field>.<op> with op eq, ne, lt, lte, gt, gte, like or in; in takes at least one comma-separated value; like finds a part of a text, code, choice, unit or user field; a field with several values takes only the op contains, with one value), q=<words> (every word, ignoring case and diacritics, in a text, code or single-choice field; at most 8 words and 200 characters; stats, report and quality take it too), sort=<field>, order=asc|desc, page (from 0) and size (at most 200). A role sees only the rows its access reaches; 403 when no role of the caller reaches the entity.",
         "operationId": "list_3",
         "parameters": [
           {
@@ -4041,7 +4200,7 @@
     },
     "/api/v1/data/{model}/{entity}/report": {
       "get": {
-        "description": "Takes the filter.<field> parameters of the list, and groupBy, metrics and limit. groupBy is one field: a choice, unit or boolean field (not one with several values), status for an entity with a process, or a date or datetime field and created_at by month as field:month (months are in UTC). metrics is a comma separated list of count, sum(field), avg(field), min(field) and max(field) over number fields, count by default and at most 6. limit is the number of groups, 50 by default and at most 200; truncated is true when there are more. Each group has its key (null for the rows with no value) and a value per metric, ordered by key; totals has the same values over all the rows. A sum, avg, min or max ignores empty values and is null when a group has none; count counts rows. With no groupBy only totals is given. The same rows as the list with the same filters: a role sees figures of the rows its access reaches only, and 403 when no role of the caller reaches the entity. Nothing of the request becomes SQL as written; a field or figure the model does not allow is 400. A query that runs longer than 10 seconds is cut.",
+        "description": "Takes the filter.<field> parameters of the list, and groupBy, metrics and limit. groupBy is one field: a choice, unit, boolean, user or reference field (not one with several values), created_by, status, assignee or decided_by for an entity with a process (assignee is empty unless the record was assigned; decided_by is who closed it, system for an automatic close), or a date or datetime field and created_at by month as field:month (months are in Vietnam time). metrics is a comma separated list of count, sum(field), avg(field), min(field) and max(field) over number fields, count by default and at most 6. limit is the number of groups, 50 by default and at most 200; truncated is true when there are more. Each group has its key (null for the rows with no value) and a value per metric, ordered by key; a group of people also has name, the display name or null when no account has that id or Keycloak does not answer in time (the names of one report get 5 seconds); a group by a reference has the id as key and name, the text field that names the record or null when it has none or the caller may not read it; in both the groups with the most rows come first. totals has the same values over all the rows. A sum, avg, min or max ignores empty values and is null when a group has none; count counts rows. With no groupBy only totals is given. The same rows as the list with the same filters: a role sees figures of the rows its access reaches only, and 403 when no role of the caller reaches the entity. Nothing of the request becomes SQL as written; a field or figure the model does not allow is 400. A query that runs longer than 10 seconds is cut.",
         "operationId": "report",
         "parameters": [
           {
@@ -4370,7 +4529,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/actions/{action}": {
       "post": {
-        "description": "The metadata lists the actions of an entity, the state each one starts from and who may take it. The body may carry {\"note\": \"...\"}, required by the actions that say so. 403 when the caller may not take it, or when the record is assigned to someone else, with data.reason naming why (for example SELF_DECISION, OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another state, with data.reason WRONG_STATE or RECORD_CLOSED. An action that names a check target is first sent to that service: 403 with data.reason CHECK_DENIED and the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE when it cannot be asked and the target does not allow the action then, the record left as it was. A terminal state stores decided_by and decided_at. The owner can take the action withdraw from any state that is not final. Optional version and modelVersion reject a changed record or model with 409; a changed model has data.reason MODEL_VERSION_CHANGED. An Idempotency-Key repeat returns the first answer without executing the action again.",
+        "description": "The metadata lists the actions of an entity, the state each one starts from and who may take it. The body may carry {\"note\": \"...\"}, required by the actions that say so. 403 when the caller may not take it, or when the record is assigned to someone else, with data.reason naming why (for example SELF_DECISION, OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has not reached the start its action waits for (NOT_STARTED). An action that names a check target is first sent to that service: 403 with data.reason CHECK_DENIED and the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE when it cannot be asked and the target does not allow the action then, the record left as it was. A terminal state stores decided_by and decided_at. The owner can take the action withdraw from any state that is not final. Optional version and modelVersion reject a changed record or model with 409; a changed model has data.reason MODEL_VERSION_CHANGED. An Idempotency-Key repeat returns the first answer without executing the action again.",
         "operationId": "act",
         "parameters": [
           {
@@ -4447,7 +4606,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/approvals": {
       "get": {
-        "description": "For each action of the state that needs several parties, the parties with whether each has agreed, who agreed and when, and for a user field of the record who is expected. Empty when no action of the state needs several parties.",
+        "description": "For each action of the state that needs several parties, the parties with whether each has agreed, who agreed and when, and for a user field of the record who is expected. awaitsCaller is false when the action would refuse an agreement of the caller; true says nothing about the condition and the required fields of the action, and is also the answer when the accounts have to be asked and cannot be. Empty when no action of the state needs several parties.",
         "operationId": "approvals",
         "parameters": [
           {
@@ -4481,7 +4640,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseListWaiting"
+                  "$ref": "#/components/schemas/ApiResponseListAwaitedAction"
                 }
               }
             },
@@ -4884,7 +5043,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/files/{fileId}": {
       "delete": {
-        "description": "Only the user who added the file, while the record is not in a final state.",
+        "description": "Only the user who added the file; for a field with filled_by, the holders of those roles and nobody else. Not while the record is in a final state. The last file of a field that is required, or whose required_when holds, stays (409 FILE_REQUIRED).",
         "operationId": "remove_3",
         "parameters": [
           {
@@ -5196,7 +5355,7 @@
     },
     "/api/v1/inbox": {
       "get": {
-        "description": "Records in a state the handler role of the caller can act on, within the rows it reaches and held by nobody else, and the caller's own records waiting for them, on every applied model that is not retired. A record that was just created, resubmitted or reopened comes before one that has waited unchanged. page starts at 0 and size is at most 100. overdue counts every waiting record past its deadline, whatever the page.",
+        "description": "Records in a state the handler role of the caller can act on, the when condition of the action met or reading a field that role fills, within the rows it reaches and held by nobody else, and the caller's own records waiting for them, and the records escalated to a role of the caller until their deadline is renewed or they are decided, on every applied model that is not retired. A record that was just created, resubmitted or reopened comes before one that has waited unchanged. page starts at 0 and size is at most 100. overdue counts every waiting record past its deadline, whatever the page. createdBy and assignee are account ids; GET /api/v1/people?ids= names them.",
         "operationId": "inbox",
         "parameters": [
           {
@@ -5232,7 +5391,7 @@
             "description": "OK"
           }
         },
-        "summary": "The records the caller can act on now, overdue first and then the most recently changed",
+        "summary": "The records waiting for the caller, overdue first and then the most recently changed",
         "tags": [
           "Inbox"
         ]
@@ -5284,7 +5443,7 @@
     },
     "/api/v1/inbox/stream": {
       "get": {
-        "description": "Server-sent events for any signed-in user. After a change to any record the stream sends the frame \"event: changed\" with the data {}, which holds no content and is the same for everyone; read the inbox again to see what changed. A comment line \": ping\" comes every 20 seconds, and the server closes the stream after 10 minutes, so connect again with a fresh token. A person holds up to 8 streams, and opening another closes the oldest. 503 when the server already holds as many streams as it serves.",
+        "description": "Server-sent events for any signed-in user. After a change to any record the stream sends the frame \"event: changed\" with the data {}, which holds no content and is the same for everyone; read the inbox again to see what changed. A comment line \": ping\" comes every 20 seconds, and the server closes the stream after 10 minutes, so connect again with a fresh token. A change made while no stream is open is not sent later, so read again once after connecting again. A person holds up to 8 streams, and opening another closes the oldest, so wait longer each time a stream ends soon after it opened. 503 when the server already holds as many streams as it serves.",
         "operationId": "stream",
         "responses": {
           "200": {
@@ -5328,7 +5487,7 @@
     },
     "/api/v1/meta/models/{model}/entities/{entity}": {
       "get": {
-        "description": "modelVersion identifies the applied model. In a retired model canWrite, canHandle and canAssign are false and handlerActions is empty. process.effects maps destination states to queued effects; asynchronous effects may still be pending after an action. handlerActions lists the process actions the roles of the caller may take, so a client shows only the buttons that can work. process.actions[].when, when not null, is {field, op, value}: the action is taken only on a record whose field meets the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET.",
+        "description": "modelVersion identifies the applied model. In a retired model canWrite, canHandle and canAssign are false and handlerActions is empty. process.effects maps destination states to queued effects; asynchronous effects may still be pending after an action. handlerActions lists the process actions the roles of the caller may take, so a client shows only the buttons that can work. fields[].formerOptions are the choices or units the model no longer offers that closed records the caller reads still hold; no write takes one. process.actions[].when, when not null, is {field, op, value}: the action is taken only on a record whose field meets the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET. process.afterStart lists the actions of a booking taken only once its time has started, refused with 409 and data.reason NOT_STARTED before. process.escalations[].toLabels is what people read for the roles in to. fields[].defaultValue is what a new record holds when the field is not sent: a value of the field, a number as text like min and max, or today, now or me for the day, the moment or the person of the request. fields[].mandatory is true when a write may not leave the field empty; required is false for such a field with a default, which a new record may leave out. A record closed before the field became mandatory may still hold no value. 403 with data.reason NO_ROLE_FOR_ENTITY when no role of the caller reaches the entity; an ADMIN reads the description of every entity.",
         "operationId": "entity",
         "parameters": [
           {
@@ -5903,8 +6062,19 @@
     },
     "/api/v1/models": {
       "get": {
-        "description": "applied_by is the user id of who applied the version, applied_by_name the name the token gave then; it is empty for versions saved without one. held is true while an apply of the model runs or stopped before it finished; the model is then closed to its users. A model whose first apply stopped is listed with version 0. project is the project the model belongs to, null while it is unclassified. leftOut is true when the stored version fails the checks of this release, so the model is not running; problems lists why, and its data and stored versions are kept. warnings lists what a running model was read without, for a check made stricter after the version was stored; applying a corrected file clears it.",
+        "description": "applied_by is the user id of who applied the version, applied_by_name the name the token gave then; it is empty for versions saved without one. held is true while an apply of the model runs or stopped before it finished; the model is then closed to its users. A model whose first apply stopped is listed with version 0. project is the project the model belongs to, null while it is unclassified. leftOut is true when the stored version fails the checks of this release, so the model is not running; problems lists why, and its data and stored versions are kept. warnings lists what a running model was read without, for a check made stricter after the version was stored; applying a corrected file clears it. summary=true adds the summary of each model, what its version declares: its record types in the order of the file, each with its name, label and the family of its process (custom when the file declares the process itself, null without a process), and how many roles and units it has. The summary is null for a model that is left out or has no version yet.",
         "operationId": "list_7",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "summary",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -5986,7 +6156,7 @@
     },
     "/api/v1/models/diagram": {
       "post": {
-        "description": "The body is the model file; it is only read, never compared with the running model. Answers 200 with valid false and every problem with its line and column (line 0 for a problem without one) when the file is not a model. Otherwise one entry per entity that has a process: the states and actions of its family, the completions of each final state, the handler, the deadline and auto_close in seconds (null when not set), the escalations, the booking, and the states where the deadline runs.",
+        "description": "The body is the model file; it is only read, never compared with the running model. Answers 200 with valid false and every problem with its line and column (line 0 for a problem without one) when the file is not a model. Otherwise one entry per entity that has a process: the states and actions of its family, the completions of each final state, the handler, the deadline and auto_close in seconds (null when not set), deadlineRules (the deadline by a choice field and due_at, null when every record has the same), the escalations, the booking, and the states where the deadline runs.",
         "operationId": "diagram",
         "requestBody": {
           "content": {
@@ -6081,7 +6251,7 @@
     },
     "/api/v1/models/plan": {
       "post": {
-        "description": "The body is the model file. 400 lists every problem with its line and column. The answer compares it with the running version: the changes by level (SAFE, MIGRATION, LOSS), what is refused, existing rows that break a new rule, open records of the touched processes and the statements to run. Changes that collide with another model, affect open process records, or have attachments or executions are refused. impacts names each action that now requires fields and counts the records in its source states that lack one of them; the action refuses those records until the field is filled in, and the plan stays SAFE. A file that did not change but whose tables, client, roles or unit groups no longer match it has action repair, with the changes REPAIR_SCHEMA, REPAIR_CLIENT, REPAIR_ROLE and REPAIR_UNIT. No record or table changes.",
+        "description": "The body is the model file. 400 lists every problem with its line and column. The answer compares it with the running version: the changes by level (SAFE, MIGRATION, LOSS), what is refused, existing rows that break a new rule, closed records that do not meet it and keep their values (closedRows, which stops nothing), open records of the touched processes and the statements to run. Changes that collide with another model, affect open process records, or have attachments or executions are refused. impacts names each action that now requires fields and counts the records in its source states that lack one of them; the action refuses those records until the field is filled in, and the plan stays SAFE. A file that did not change but whose tables, client, roles or unit groups no longer match it has action repair, with the changes REPAIR_SCHEMA, REPAIR_CLIENT, REPAIR_ROLE and REPAIR_UNIT. No record or table changes.",
         "operationId": "plan",
         "requestBody": {
           "content": {
@@ -6887,7 +7057,7 @@
     },
     "/api/v1/people": {
       "get": {
-        "description": "q finds up to 20 accounts whose name, username or email contains the text; it is empty for text shorter than 2 characters. ids is a comma-separated list of at most 50 account ids and returns the accounts that exist. Any signed-in user may call it; nothing but id and display name is returned.",
+        "description": "q finds up to 20 accounts whose name, username or email contains the text; it is empty for text shorter than 2 characters. With model, q finds only the enabled accounts that hold a role of that model, and the caller must hold a role of it (or be ADMIN); without model, q is for ADMIN and project administrators. ids is a comma-separated list of at most 50 account ids and returns the accounts that exist, for any signed-in user; no lookup starts after 5 seconds, and the request answers 502 when ids are still left. Nothing but id and display name is returned.",
         "operationId": "people",
         "parameters": [
           {
@@ -6901,6 +7071,14 @@
           {
             "in": "query",
             "name": "ids",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model",
             "required": false,
             "schema": {
               "type": "string"

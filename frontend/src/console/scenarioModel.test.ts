@@ -62,6 +62,27 @@ describe("scenarios made from the process", () => {
   });
 });
 
+describe("scenarios of a booking", () => {
+  it("book a time gone by, as marking a no-show is refused before the start", () => {
+    const booking = structuredClone(context);
+    booking.entities[1]?.fields.push(field("starts", "datetime") as never, field("ends", "datetime") as never);
+    const made = generateFlows(booking, []).flows[0]?.steps.find((step) => step.operationId === "createAsk");
+    expect(made?.values).toMatchObject({ starts: "2026-01-15T09:00:00+07:00", ends: "2026-01-15T10:00:00+07:00" });
+  });
+
+  it("write the times that have a default too, so they go with the others, and keep a day inside its bounds", () => {
+    const booking = structuredClone(context);
+    booking.entities[1]?.fields.push(
+      field("starts", "datetime", { defaultValue: "now" }) as never,
+      field("ends", "datetime") as never,
+      field("asked", "date", { required: false, defaultValue: "today" }) as never,
+      field("due", "date", { min: "2026-06-01" }) as never,
+    );
+    const made = generateFlows(booking, []).flows[0]?.steps.find((step) => step.operationId === "createAsk");
+    expect(made?.values).toMatchObject({ starts: "2026-01-15T09:00:00+07:00", ends: "2026-01-15T10:00:00+07:00", asked: "2026-01-15", due: "2026-06-01" });
+  });
+});
+
 describe("a scenario recorded from a trial", () => {
   const call = (more: Partial<Call>): Call => ({ role: "AGENT", operationId: "createRoom", values: {}, recordId: null, status: 201, createdId: null, state: null, ...more });
 
@@ -83,5 +104,36 @@ describe("a scenario recorded from a trial", () => {
     expect(flow.steps[1]?.values).toEqual({ room: "$steps.s1.outputs.id" });
     const twice = appendFlow(appendFlow("", flow, context), flow, context);
     expect(fromArazzo(twice)?.map((item) => item.id)).toEqual(["recorded", "recorded-2"]);
+  });
+});
+
+describe("a field only some roles fill", () => {
+  const claim = {
+    entities: [
+      {
+        name: "claim",
+        label: "Đề nghị chi",
+        fields: [field("title", "text"), field("paid_on", "date", { required: false, filledBy: ["CASHIER"] })],
+        access: { CLERK: "own", CASHIER: "all" },
+      },
+    ],
+    processes: [
+      {
+        entity: "claim",
+        initial: "submitted",
+        handlers: ["CASHIER"],
+        states: [{ name: "paid", terminal: true }],
+        actions: [{ name: "pay", from: ["submitted"], to: "paid", by: "HANDLER", roles: [], require: ["paid_on"] }],
+      },
+    ],
+  } as unknown as TrialContext;
+
+  it("is written by a role that fills it after the record is made, and the file keeps that step", () => {
+    const { flows } = generateFlows(claim, []);
+    const main = flows[0]?.steps ?? [];
+    expect(main.map((step) => `${step.role} ${step.operationId} ${step.code}`)).toEqual(["CLERK createClaim 201", "CASHIER updateClaim 200", "CASHIER actionClaimPay 200"]);
+    expect(main[0]?.values).not.toHaveProperty("paid_on");
+    expect(main[1]?.values).toHaveProperty("paid_on");
+    expect(fromArazzo(toArazzo(flows, claim))).toEqual(flows);
   });
 });

@@ -64,6 +64,7 @@ public class AttachmentService {
   public Map<String, Object> add(
       Model model, Entity entity, long id, String field, MultipartFile upload) {
     requireFileField(entity, field);
+    data.requireFillable(model, entity, field);
     data.requireChangeable(model, entity, id);
     String before = current(model, entity, id, field);
     Map<String, Object> added = addWithRecord(model, entity, id, field, upload);
@@ -77,6 +78,7 @@ public class AttachmentService {
   public Map<String, Object> addWithRecord(
       Model model, Entity entity, long id, String field, MultipartFile upload) {
     requireFileField(entity, field);
+    data.requireFillable(model, entity, field);
     Integer held =
         jdbc.queryForObject(
             "SELECT count(*) FROM engine.attachment WHERE model = ? "
@@ -154,7 +156,11 @@ public class AttachmentService {
   public void remove(Model model, Entity entity, long id, long fileId) {
     data.requireChangeable(model, entity, id);
     Map<String, Object> row = find(model, entity, id, fileId);
-    if (!user.currentUserId().equals(row.get("uploaded_by"))) {
+    String field = (String) row.get("field");
+    data.requireFillable(model, entity, field);
+    // The roles that fill a field answer for its files, whoever added them.
+    boolean ofRoles = !entity.fields().get(field).filledBy().isEmpty();
+    if (!ofRoles && !user.currentUserId().equals(row.get("uploaded_by"))) {
       throw new ActionNotAllowedException(
           "Only the user who added a file can remove it", "FILE_ADDER_ONLY");
     }
@@ -173,8 +179,11 @@ public class AttachmentService {
             .stream()
             .findFirst()
             .orElse(null);
-    if (latest == null) {
-      requireNotNeeded(entity, (String) row.get("field"));
+    if (latest == null
+        && entity.field(field).map(f -> data.needsValue(model, entity, id, f)).orElse(false)) {
+      throw new InvalidStateException(
+          "The field " + field + " is required: add another file before removing this one",
+          "FILE_REQUIRED");
     }
     jdbc.update(
         "UPDATE "
@@ -210,14 +219,6 @@ public class AttachmentService {
   }
 
   // The last file of a field that is required stays; another one is added before it is removed.
-  private static void requireNotNeeded(Entity entity, String name) {
-    if (entity.field(name).map(Field::required).orElse(false)) {
-      throw new InvalidStateException(
-          "The field " + name + " is required: add another file before removing this one",
-          "FILE_REQUIRED");
-    }
-  }
-
   // The name a file field holds now.
   private String current(Model model, Entity entity, long id, String field) {
     // The column is the one the model declares, found by the name the request gave.

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 format: 1
 name: retail
+label: Đổi trả hàng
 roles:
   - name: CUSTOMER
     description: Khách hàng gửi và theo dõi phiếu đổi trả của mình

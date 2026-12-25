@@ -26,7 +26,7 @@ export async function createServer({ verify, exchange, core, publicUrl, issuer, 
   const resource = new URL('/mcp', publicUrl).toString();
   const app = Fastify({ bodyLimit: 1048576, requestTimeout: 60000, logger: false });
   await app.register(swagger, { openapi: {
-    info: { title: 'DX-OS Model Authoring API', version: '2.4.0',
+    info: { title: 'DX-OS Model Authoring API', version: '2.4.1',
       description: 'Authors model files with an AI on behalf of an administrator. It keeps no data; drafts live in the core.' },
     components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
     security: [{ bearerAuth: [] }],

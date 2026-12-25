@@ -24,7 +24,19 @@ public record Model(
     List<Role> roles,
     List<Unit> units,
     Map<String, Calendar> calendars,
-    Map<String, Entity> entities) {
+    Map<String, Entity> entities,
+    // The name people read on the screens, null when the model gives none.
+    String label) {
+
+  // What people read for a role: its description, or its name when it has none.
+  public String roleLabel(String roleName) {
+    return roles.stream()
+        .filter(role -> role.name().equals(roleName))
+        .map(Role::description)
+        .filter(description -> description != null && !description.isBlank())
+        .findFirst()
+        .orElse(roleName);
+  }
 
   // The days of the week a calendar works, the working hours of each of those days and the dates
   // that are off. An end of 24:00 is stored as midnight.
@@ -131,7 +143,8 @@ public record Model(
     public static final int MAX_FILE = 80;
     public static final int MAX_COLUMNS = 8;
     public static final int MAX_SIGNATURES = 4;
-    public static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([a-z][a-z0-9_]*)}}");
+    public static final Pattern PLACEHOLDER =
+        Pattern.compile("\\{\\{([a-z][a-z0-9_]*(?:\\|words)?)}}");
 
     public Document {
       when = List.copyOf(when);
@@ -154,9 +167,11 @@ public record Model(
     }
 
     // A table of the records of a child entity that belong to the printed one, a column per field.
-    public record Lines(String entity, List<String> fields) implements Block {
+    // total names the number columns a last row adds up.
+    public record Lines(String entity, List<String> fields, List<String> total) implements Block {
       public Lines {
         fields = List.copyOf(fields);
+        total = List.copyOf(total);
       }
     }
 
@@ -194,7 +209,9 @@ public record Model(
       ProcessFamily.Condition validWhen,
       Formula formula,
       Rollup rollup,
-      Copy copy) {
+      Copy copy,
+      List<String> filledBy,
+      boolean fromMyUnits) {
 
     // A number the system adds up or counts from the records that belong to this one: function is
     // sum or count, entity the entity of those records, field the number they add up (null for
@@ -277,7 +294,9 @@ public record Model(
           null,
           null,
           null,
-          null);
+          null,
+          List.of(),
+          false);
     }
 
     // The field with the conditions and formula that name other fields, which are read once every
@@ -307,7 +326,62 @@ public record Model(
           validWhen,
           formula,
           rollup,
-          copy);
+          copy,
+          filledBy,
+          fromMyUnits);
+    }
+
+    // The field with the roles that fill it: a person without one of them reads it but gives no
+    // value for it.
+    public Field withFilledBy(List<String> roles) {
+      return new Field(
+          name,
+          type,
+          label,
+          required,
+          unique,
+          options,
+          to,
+          renamedFrom,
+          defaultValue,
+          multiple,
+          min,
+          max,
+          pattern,
+          requiredWhen,
+          format,
+          validWhen,
+          formula,
+          rollup,
+          copy,
+          List.copyOf(roles),
+          fromMyUnits);
+    }
+
+    // The field that takes only the units of the person who writes it.
+    public Field withFromMyUnits(boolean value) {
+      return new Field(
+          name,
+          type,
+          label,
+          required,
+          unique,
+          options,
+          to,
+          renamedFrom,
+          defaultValue,
+          multiple,
+          min,
+          max,
+          pattern,
+          requiredWhen,
+          format,
+          validWhen,
+          formula,
+          rollup,
+          copy,
+          filledBy,
+          value);
     }
 
     // A field without multiple, bounds, pattern, condition or format.
@@ -371,7 +445,7 @@ public record Model(
 
     // The columns every record has, beside the fields of its entity.
     public static final List<String> LIST_COLUMNS =
-        List.of("status", "assignee", "created_at", "updated_at");
+        List.of("status", "created_by", "assignee", "created_at", "updated_at");
 
     public record Menu(String group, int order) {}
 
@@ -380,6 +454,16 @@ public record Model(
     public record FormView(List<FormGroup> groups) {}
 
     public record FormGroup(String label, List<String> fields) {}
+  }
+
+  // A length of time of a deadline; inDays when it was written in days, which a calendar counts in
+  // working days.
+  public record Span(Duration length, boolean inDays) {}
+
+  // How handle_by differs between records: by is a choice field whose values replace the deadline,
+  // and at names, for a waiting state, the datetime field that is the deadline there.
+  public record Due(String by, Map<String, Span> values, Map<String, String> at) {
+    public static final Due NONE = new Due(null, Map.of(), Map.of());
   }
 
   // The process an entity runs: the family it started from (null when it declares every state and
@@ -396,13 +480,17 @@ public record Model(
   // Booking
   // is set for the reservation family only. Definition is the states and actions the entity ends up
   // with after the declarations of the model are applied to the family.
+  // EditableIn lists the states in which the submitter of a record may change it and its lines,
+  // whoever else the lock holds; empty when every open state allows it.
   public record Process(
       String family,
       List<String> handlers,
       boolean allowSelfDecision,
+      List<String> editableIn,
       Duration deadline,
       boolean deadlineInDays,
       String calendar,
+      Due due,
       List<Escalation> escalations,
       Duration autoClose,
       String autoCloseAction,
@@ -421,7 +509,8 @@ public record Model(
 
     // The process a record created under these rules runs now: the steps, the deadline, the
     // calendar, the completion and the self decision stay, and what applies at once to every
-    // record (the handlers, the escalations, the auto close that still fits, the labels and the
+    // record (the handlers, the states a submitter may edit in, the escalations, the auto close
+    // that still fits, the labels and the
     // roles of the actions) comes from the latest process.
     public Process withAtOnceFrom(Process latest) {
       boolean closes =
@@ -430,9 +519,11 @@ public record Model(
           family,
           latest.handlers,
           allowSelfDecision,
+          latest.editableIn,
           deadline,
           deadlineInDays,
           calendar,
+          due,
           latest.escalations,
           closes ? latest.autoClose : autoClose,
           closes ? latest.autoCloseAction : autoCloseAction,
@@ -444,6 +535,21 @@ public record Model(
     // The key of the BPMN process the records of the entity run.
     public String processKey(String modelName, String entityName) {
       return ownFlow() ? modelName + "." + entityName : family;
+    }
+
+    // Whether records of this process get a handle_by.
+    public boolean timed() {
+      return deadline != null || !due.at().isEmpty();
+    }
+
+    // The time a handler has for a record whose deadline field holds the choice, or null when the
+    // process counts no time.
+    public Span spanFor(Object choice) {
+      Span span = choice == null ? null : due.values().get(choice.toString());
+      if (span != null) {
+        return span;
+      }
+      return deadline == null ? null : new Span(deadline, deadlineInDays);
     }
 
     // The roles that may take an action of the handler.
@@ -495,7 +601,7 @@ public record Model(
 
   // The same model under another name, the webhook target left out.
   public Model renamed(String newName) {
-    return new Model(format, newName, null, roles, units, calendars, entities);
+    return new Model(format, newName, null, roles, units, calendars, entities, label);
   }
 
   // Name of the PostgreSQL schema that holds the tables of this model.

@@ -49,11 +49,11 @@ import {
   type RemovalPlan,
   type Run,
 } from "./api";
-import { FAMILY_LABEL, RUN_STATUS, STEP_KIND, label, summarize, type ModelSummary } from "./labels";
+import { FAMILY_LABEL, RUN_STATUS, STEP_KIND, label } from "./labels";
 import PlanPanel from "./PlanPanel";
 import { ALL, ProjectFilter, ProjectSelect, inFilter } from "./ProjectFilter";
 import { useAddress, useAddressSearch } from "../shell/back";
-import { modelTitle } from "../admin/types";
+import { modelTitles } from "../admin/types";
 import { t } from "../shell/t";
 
 interface Props {
@@ -86,7 +86,6 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").rep
 // The models running now, with their history and the way back to the version before.
 export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Props) {
   const [models, setModels] = useState<AppliedModel[] | null>(null);
-  const [summaries, setSummaries] = useState<Record<string, ModelSummary | null>>({});
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
@@ -98,6 +97,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
   const [projects, setProjects] = useState<Project[]>([]);
   const [params, change] = useAddress();
   const filter = params.get("project") ?? ALL;
+  const titleOf = modelTitles((models ?? []).map((model) => ({ name: model.model, label: model.label })));
   const setFilter = (next: string) => change({ project: next === ALL ? null : next });
   const [words, setWords] = useAddressSearch("q");
   const onlyTroubled = params.get("troubled") === "1";
@@ -108,18 +108,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
 
   useEffect(() => {
     listProjects().then(setProjects, (e: unknown) => setProblem(message(e)));
-    listApplied().then(
-      (loaded) => {
-        setModels(loaded);
-        loaded.filter((model) => model.version > 0).forEach((model) => {
-          void getVersion(model.model, model.version).then(
-            (version) => setSummaries((current) => ({ ...current, [model.model]: summarize(version.content) })),
-            () => undefined,
-          );
-        });
-      },
-      (e: unknown) => setError(message(e)),
-    );
+    listApplied(true).then(setModels, (e: unknown) => setError(message(e)));
   }, [refresh]);
 
   const moveToProject = async (model: AppliedModel, project: string | null) => {
@@ -208,13 +197,13 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
 
   const wanted = plain(words.trim());
   const count = models.filter(troubled).length;
-  const size = (model: AppliedModel) => summaries[model.model]?.entities.length ?? 0;
+  const size = (model: AppliedModel) => model.summary?.entities.length ?? 0;
   const shown = models
     .filter((model) => inFilter(filter, model.project))
     .filter((model) => !onlyTroubled || troubled(model))
-    .filter((model) => !wanted || plain([model.model, modelTitle(model.model), ...(summaries[model.model]?.entities ?? []).map((entity) => entity.label)].join(" ")).includes(wanted))
+    .filter((model) => !wanted || plain([model.model, titleOf(model.model), ...(model.summary?.entities ?? []).map((entity) => entity.label)].join(" ")).includes(wanted))
     .sort((a, b) => {
-      if (order === "name") return a.model.localeCompare(b.model);
+      if (order === "name") return titleOf(a.model).localeCompare(titleOf(b.model), "vi");
       if (order === "entities") return size(b) - size(a) || a.model.localeCompare(b.model);
       const newer = Date.parse(b.applied_at) - Date.parse(a.applied_at);
       return order === "oldest" ? -newer : newer;
@@ -252,12 +241,12 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       )}
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(min(360px, 100%), 1fr))" }}>
         {shown.map((model) => {
-          const summary = summaries[model.model];
+          const { summary } = model;
           return (
             <Card key={model.model} sx={{ p: 2.5, display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
                 <Typography variant="h6" noWrap>
-                  {modelTitle(model.model)}
+                  {titleOf(model.model)}
                 </Typography>
                 <Box sx={{ display: "flex", gap: 0.75 }}>
                   {model.leftOut && <Chip size="small" color="error" label={t("Không chạy")} />}
@@ -296,11 +285,11 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
               {(projects.length > 0 || model.project !== null) && (
                 <ProjectSelect projects={projects} value={model.project} onChange={(project) => setMoving({ model, project })} />
               )}
-              {summary ? (
+              {summary && (
                 <>
                   <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
                     {summary.entities.map((entity) => (
-                      <Tooltip key={entity.name} title={FAMILY_LABEL[entity.family] ?? entity.family}>
+                      <Tooltip key={entity.name} title={label(FAMILY_LABEL, entity.family ?? "none")}>
                         <Chip size="small" variant="outlined" label={entity.label} />
                       </Tooltip>
                     ))}
@@ -309,9 +298,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
                     {t("{entities} loại hồ sơ · {roles} vai · {units} đơn vị", { entities: summary.entities.length, roles: summary.roles, units: summary.units })}
                   </Typography>
                 </>
-              ) : model.version > 0 ? (
-                <Skeleton height={48} />
-              ) : null}
+              )}
               <Box sx={{ display: "flex", gap: 1, mt: "auto", pt: 0.5, flexWrap: "wrap" }}>
                 {model.held && (
                   <>
@@ -361,7 +348,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       </Box>
       {moving && (
         <Dialog open onClose={() => setMoving(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("Đổi dự án của {model}?", { model: modelTitle(moving.model.model) })}</DialogTitle>
+          <DialogTitle>{t("Đổi dự án của {model}?", { model: titleOf(moving.model.model) })}</DialogTitle>
           <DialogContent>
             <Typography variant="body2">
               {t("Quản trị viên của dự án cũ không còn gán được vai của mô hình này, còn quản trị viên của dự án mới thì gán được cho thành viên của dự án mới. Các vai đã gán cho tài khoản vẫn giữ nguyên, kể cả với người không thuộc dự án mới.")}
@@ -383,7 +370,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       )}
       {retiring && (
         <Dialog open onClose={() => setRetiring(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("Ngừng dùng {model}?", { model: modelTitle(retiring.model) })}</DialogTitle>
+          <DialogTitle>{t("Ngừng dùng {model}?", { model: titleOf(retiring.model) })}</DialogTitle>
           <DialogContent>
             <Typography variant="body2">
               {t("Người dùng chỉ còn xem được, không tạo hay xử lý hồ sơ. Dữ liệu giữ nguyên, mở lại lúc nào cũng được.")}
@@ -407,7 +394,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       )}
       {removal && (
         <Dialog open onClose={() => setRemoval(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("Gỡ hẳn {model}?", { model: modelTitle(removal.model.model) })}</DialogTitle>
+          <DialogTitle>{t("Gỡ hẳn {model}?", { model: titleOf(removal.model.model) })}</DialogTitle>
           <DialogContent>
             {removal.error && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -442,7 +429,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
       )}
       {giveUp && (
         <Dialog open onClose={() => setGiveUp(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("Hủy bỏ lần áp dụng dở của {model}?", { model: modelTitle(giveUp.model) })}</DialogTitle>
+          <DialogTitle>{t("Hủy bỏ lần áp dụng dở của {model}?", { model: titleOf(giveUp.model) })}</DialogTitle>
           <DialogContent>
             <Typography variant="body2">
               {giveUp.version > 0
@@ -463,7 +450,7 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
           </DialogActions>
         </Dialog>
       )}
-      {history && <HistoryDialog model={history} hasVersion={(models.find((m) => m.model === history)?.version ?? 0) > 0} onClose={() => setHistory(null)} onChanged={onChanged} />}
+      {history && <HistoryDialog model={history} title={titleOf(history)} hasVersion={(models.find((m) => m.model === history)?.version ?? 0) > 0} onClose={() => setHistory(null)} onChanged={onChanged} />}
     </Box>
   );
 }
@@ -520,11 +507,13 @@ function RemovalSummary({ plan }: { plan: RemovalPlan }) {
 
 function HistoryDialog({
   model,
+  title,
   hasVersion,
   onClose,
   onChanged,
 }: {
   model: string;
+  title: string;
   hasVersion: boolean;
   onClose: () => void;
   onChanged: (message: string) => void;
@@ -567,7 +556,7 @@ function HistoryDialog({
 
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{t("Lịch sử của {model}", { model: modelTitle(model) })}</DialogTitle>
+      <DialogTitle>{t("Lịch sử của {model}", { model: title })}</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error">{error}</Alert>}
         <Typography variant="subtitle2" sx={{ mt: 1, mb: 0.5 }}>

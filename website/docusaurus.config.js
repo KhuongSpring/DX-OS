@@ -23,7 +23,6 @@ const config = {
   onBrokenAnchors: 'throw',
   markdown: {
     format: 'detect',
-    mermaid: true,
     hooks: {
       onBrokenMarkdownLinks: 'throw',
     },
@@ -39,7 +38,6 @@ const config = {
   },
 
   themes: [
-    '@docusaurus/theme-mermaid',
     [
       '@easyops-cn/docusaurus-search-local',
       {

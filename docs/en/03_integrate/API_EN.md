@@ -49,11 +49,16 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 
 **The plan (`plan`)**
 
+- `violations` are the rows that break a rule of the model and make the plan refused; `closedRows`, in the same form, are closed records that do not meet one, keep their values and stop nothing.
+- A refused plan has no `statements`.
 - It has `impacts`: for each new action that requires an added field with `require`, the number of records in the source status that still lack that field.
 - `CHANGE_ACTIONS` names the action that changed.
 
 **The list of models (`GET /api/v1/models`)**
 
+- `?summary=true` adds a `summary` to each model, what the version in `version` declares: `entities` (the `name`, `label` and workflow `family` of each record type, in the order of the file), the number of `roles` and the number of `units`.
+  - `family` is `custom` when the file declares the workflow itself, `null` when the record type has none.
+  - `summary` is `null` when the model is `leftOut` or has no version yet.
 - `leftOut`: true when the saved version does not pass the checks of this release so the model does not run.
 - `problems`: the reasons.
 - `warnings`: the part of the model that runs after being dropped because of a rule that was tightened.
@@ -141,6 +146,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | Path | What it does | Who |
 |---|---|---|
 | `GET /api/v1/meta/models` | The metadata the caller may see | A signed-in person |
+| `GET /api/v1/meta/models/{model}/entities/{entity}` | The metadata of one entity | Someone who can read the entity, or `ADMIN` |
 | `GET /api/v1/meta/models/{model}/openapi` | The OpenAPI document of a running model | A signed-in person |
 
 **Metadata**
@@ -148,11 +154,19 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 - With `modelVersion` and the `aiTasks` of an entity when declared.
 - A held model shows with `held`, `modelVersion=null` and no entities.
 - Each field also has `multiple`, `min`, `max`, `pattern`, `requiredWhen` and `validWhen` (`{field, op, value}`, with `value` as `{field}` when it compares with another field; a condition joined by `and` or `or` is `{op, conditions}`), `formula`, `rollup` and `copy` (the declared text) when the model file declares them; a field with `formula`, `rollup` or `copy` is read-only.
+- Each field has `defaultValue`: the value of its `default` in the type of the field, or `today`, `now` or `me`; `null` when none is declared.
+  A number comes as text, like `min` and `max`, so that a client does not round one of many digits.
+- `required=true` means the field must be sent when a record is created; `mandatory=true` means no write may leave it empty, also when a `default` fills it on creation.
+  A record closed before the field became mandatory may still have no value (`null`).
+- Each field has `formerOptions` (`{name, label}`): the choices or units the model has dropped but closed records still hold, to show their labels and to filter by; no write takes one.
+  The list counts only the records the caller can read.
 - Each entity has `ui` (`icon`, `menu`, `list`, `form`, `hints`) when declared.
 - Each entity has `uniques`: the keys of several fields whose values together occur once, each key an array of field names; empty when none is declared.
 - Each entity with a workflow returns `processVersion`, the current version of the rules for new records, with its rules in `process`.
 - `processVersions` holds only the rules of older versions that records still refer to, closed records included.
 - A record whose `process_version` equals `processVersion` follows the rules in `process`; any other record looks its rules up in `processVersions`.
+- `process.afterStart` names the actions that work only from the start of a booking; empty in other workflows.
+- `process.escalations[].toLabels` are the descriptions of the roles in `to`, in the same order; a role without a description gives its name.
 - `process.effects.asynchronous=true` means the effect was only put into the outbox and its completion is not yet confirmed outside.
 
 **The OpenAPI of a model**
@@ -172,7 +186,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `GET /api/v1/data/{model}/{entity}/quality` | Quality figures of the rows | By role |
 | `POST /api/v1/data/{model}/{entity}/{id}/actions/{action}` | An action of the workflow | By role |
 | `POST .../{id}/assign`, `GET .../{id}/handlers` | Assign work; the list of people it can be assigned to | By role |
-| `GET .../{id}/approvals` | The parties an action of the current state still waits for, and which have agreed | By role |
+| `GET .../{id}/approvals` | The parties an action of the current state still waits for, and which have agreed; `awaitsCaller` is `false` when the action would refuse an agreement of the caller, and `true` leaves the condition and the required fields of the action unchecked and is also the answer when Keycloak has to be asked and cannot be | By role |
 | `GET .../{id}/designation` | For each action of the current state with `by_field`, whether the caller fits the `by_field` condition (the role and other conditions of the action still apply) | By role |
 | `GET .../{id}/events` | The history stream of the record | By role |
 | `.../{id}/files` | Upload, list, get a download link with an expiry (`/{fileId}/link`) and remove attachments | By role |
@@ -199,12 +213,19 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 
 - It takes the same `filter.*` filters and `q` as the list.
 - `groupBy` is one of:
-  - a choice, unit or boolean field (not a multiple-value field);
-  - `status`, for an entity with a workflow;
-  - a date field or `created_at` by month, in the form `field:month` (the month is computed in UTC).
+  - a choice, unit, boolean, user or `reference` field (not a multiple-value field);
+  - `created_by`, who created the record;
+  - `status`, `assignee` and `decided_by`, for an entity with a workflow;
+  - a date field or `created_at` by month, in the form `field:month` (the month of a moment is the one in Vietnam time).
 - `metrics` is a comma-separated list, up to 6: `count` (the default), `sum(field)`, `avg(field)`, `min(field)`, `max(field)` over a numeric field.
 - `limit` is the number of groups, 50 by default and 200 at most.
 - Each group has `key` (null for rows with no value) and one value for each computation, ordered by `key`.
+- When the groups are people, `key` is the account id, `name` is the display name and the groups with the most rows come first.
+  `name` is null when no account has that id, Keycloak does not answer, or the name lookups of one report took over 5 seconds.
+- When grouping by a `reference` field, `key` is the id of the target record, `name` is its name and the groups with the most rows come first.
+  `name` is null when the caller cannot read the target record or its entity has no `text` field.
+- `assignee` has a value only when the record was assigned or someone took it.
+  `decided_by` is who brought the record to a final state, a submitter who withdrew it included, and `system` when the system closed it.
 - `totals` is the same computations over every row; `truncated` is true when groups remain that were not returned.
 - `sum`, `avg`, `min` and `max` skip empty values and are null when a group has no value at all; `count` counts rows; `avg` is rounded to four decimal places.
 - With no `groupBy` there is only `totals`.
@@ -218,7 +239,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 - It returns `measuredAt`, `sampleSize` and `metrics`:
   - `completeness`: for each field the number of records that have a value (`filled`), `missing` and `rate`; an empty string and an empty list count as missing, and `rate` is `null` when `sampleSize` is 0.
   - `requiredWhen`: for each field that declares `required_when`, the number of records that satisfy the condition (`applicable`) and the number of those where it is still empty (`missing`).
-  - `constraints`: for each field with choices, `min`, `max` or `pattern`, the number of stored values that violate it (`violating`).
+  - `constraints`: for each field with choices, `min`, `max` or `pattern`, the number of stored values that violate it (`violating`), including records closed before the rule existed.
   - `freshness`: the oldest and the newest change time, and the number of records unchanged for more than `staleDays` days, not counting records in a final status.
 - A role that does not touch the entity and is not ADMIN gets 403.
 - The query is cut after 10 seconds.
@@ -254,13 +275,17 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 **The inbox (`inbox`)**
 
 - Overdue records first, then the most recently changed (`updatedAt`) first, so a record just created, submitted again or reopened sits at the top.
+- A record waiting for a handler is listed only while the `when` condition of an action the caller can take holds, or the condition reads a field their role fills (`filled_by`); an escalated record follows the next line.
+- A record escalated to a role of the caller stays in their inbox until it gets a new deadline or is decided.
 - Records of a retired model are left out.
+- Each row carries `createdBy` and `assignee` as account ids; `GET /api/v1/people?ids=` turns them into names.
 - Paged by `page` and `size`.
 - `overdue` counts every waiting record past its deadline, not only those of the page.
 
 **My records (`inbox/mine`)**
 
 - In any state, of every entity with a process on every model, the most recently changed first.
+- Each row has the same fields as a row of the inbox.
 - Paged by `page` and `size`.
 
 **The event channel (`inbox/stream`)**
@@ -268,7 +293,9 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 - After a history row of a record has been written in any model, the channel sends the frame `event: changed` with the data `{}`, carrying no content and the same for everyone.
 - A comment line `: ping` every 20 seconds.
 - The server closes the channel after 10 minutes, so the client reconnects with a new token.
-- One person holds at most 8 channels; opening another closes the oldest.
+- Changes made while there is no channel are not sent again, so the client reads its data once more after it reconnects.
+- One person holds at most 8 channels; opening another closes the oldest, so a client waits longer each time a channel closes soon after it opened.
+- A web page should close its channel while its tab is hidden: without HTTP/2 a browser opens only six connections to one address.
 - 503 when the server has used up the number of channels it can serve.
 - The channel is under the limit of 300 opens per minute per person.
 
@@ -287,7 +314,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 
 | Path | What it does | Who |
 |---|---|---|
-| `GET /api/v1/people` | Find people for a `user` field, returning only the id and the display name | A signed-in person |
+| `GET /api/v1/people` | Find people for a `user` field (`q`) or turn account ids into names (`ids`, at most 50); returns only the id and the display name | A signed-in person; `q` with `model` needs a role of the model or ADMIN; `q` without `model` needs ADMIN or a project administrator |
 | `GET /api/v1/users`, `/users/options`, `/users/{id}` | Find and view users, their roles by model and their units; the roles and units that can be assigned | ADMIN |
 | `PUT`, `DELETE /api/v1/users/{id}/roles/{model}/{role}`, `/units/{unit}` | Assign and remove the role of a model, and a unit | ADMIN |
 | `POST /api/v1/users`, `PUT /{id}/enabled`, `POST /{id}/password` | Create a user with a temporary password, lock and unlock, reset a password | ADMIN |
@@ -301,6 +328,8 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 **Finding people (`people`)**
 
 - `q` finds up to 20 accounts by name, username or email; fewer than 2 characters returns an empty list.
+- `model` narrows `q` to the enabled accounts that hold a role of that model; the caller must hold a role of the model (or be ADMIN), otherwise 403.
+- `q` without `model` is for ADMIN and project administrators only.
 - `ids` is up to 50 comma-separated ids and returns the accounts that really exist.
 
 **Users**

@@ -99,6 +99,9 @@ public final class ModelDiff {
         .filter(role -> !roles.contains(role.name()))
         .forEach(
             role -> diff.changes.add(new Change(Level.SAFE, "ADD_ROLE", null, null, role.name())));
+    if (running != null && !Objects.equals(running.label(), target.label())) {
+      diff.changes.add(new Change(Level.SAFE, "CHANGE_LABEL", null, null, target.label()));
+    }
     Set<String> units = new LinkedHashSet<>();
     if (running != null) {
       running.units().forEach(unit -> units.add(unit.name()));
@@ -261,6 +264,10 @@ public final class ModelDiff {
     if (field.requiredWhen() != null) {
       checks.add(new RowCheck(entity.name(), field.name(), null, Rule.REQUIRED_WHEN, List.of()));
     }
+    // An empty field breaks no valid_when, but a calculated one is filled by the change.
+    if (field.validWhen() != null && (field.formula() != null || field.rollup() != null)) {
+      checks.add(new RowCheck(entity.name(), field.name(), null, Rule.VALID_WHEN, List.of()));
+    }
   }
 
   private void changeField(Entity entity, Field before, Field field) {
@@ -406,6 +413,26 @@ public final class ModelDiff {
               name,
               field.copy() == null ? null : field.copy().text()));
     }
+    compareFilledBy(entity, before, field);
+    if (before.fromMyUnits() != field.fromMyUnits()) {
+      boolean opened = before.fromMyUnits();
+      changes.add(
+          new Change(
+              opened ? Level.MIGRATION : Level.SAFE,
+              opened ? "DROP_FROM_MY_UNITS" : "CHANGE_FROM_MY_UNITS",
+              entity.name(),
+              name,
+              null));
+      if (opened) {
+        questions.add(
+            "field "
+                + entity.name()
+                + "."
+                + name
+                + " takes any unit again; applying lets everyone who writes it pick a unit they"
+                + " do not belong to");
+      }
+    }
     if (!Objects.equals(before.label(), field.label())) {
       changes.add(new Change(Level.SAFE, "CHANGE_LABEL", entity.name(), name, field.label()));
     }
@@ -440,6 +467,35 @@ public final class ModelDiff {
             ? java.time.LocalDate.parse(now).compareTo(java.time.LocalDate.parse(was))
             : new java.math.BigDecimal(now).compareTo(new java.math.BigDecimal(was));
     return lower ? order > 0 : order < 0;
+  }
+
+  // No roles means every role that writes the entity fills the field. Naming fewer roles takes the
+  // field from people, which is SAFE; opening it or naming a new role gives it to everyone who
+  // holds
+  // that role at once, so it needs accept.
+  private void compareFilledBy(Entity entity, Field before, Field field) {
+    if (Objects.equals(before.filledBy(), field.filledBy())) {
+      return;
+    }
+    boolean opens = field.filledBy().isEmpty();
+    boolean adds =
+        !opens && !before.filledBy().isEmpty() && !before.filledBy().containsAll(field.filledBy());
+    boolean gives = opens || adds;
+    changes.add(
+        new Change(
+            gives ? Level.MIGRATION : Level.SAFE,
+            opens ? "DROP_FILLED_BY" : "CHANGE_FILLED_BY",
+            entity.name(),
+            field.name(),
+            opens ? null : String.join(", ", field.filledBy())));
+    if (gives) {
+      questions.add(
+          "field "
+              + entity.name()
+              + "."
+              + field.name()
+              + " is filled by more roles; applying lets everyone who holds them fill it at once");
+    }
   }
 
   // One change per role whose level moved, named by what it does to the rows the role reaches. No
@@ -589,6 +645,15 @@ public final class ModelDiff {
               null,
               String.join(", ", after.handlers())));
     }
+    if (!before.editableIn().equals(after.editableIn())) {
+      changes.add(
+          new Change(
+              Level.SAFE,
+              "CHANGE_EDITABLE_IN",
+              entity.name(),
+              null,
+              after.editableIn().isEmpty() ? "none" : String.join(", ", after.editableIn())));
+    }
     compareFlow(entity, before, after);
     if (before.allowSelfDecision() != after.allowSelfDecision()) {
       changes.add(
@@ -612,14 +677,9 @@ public final class ModelDiff {
       changes.add(new Change(Level.SAFE, "CHANGE_BOOKING", entity.name(), null, null));
     }
     if (!Objects.equals(before.deadline(), after.deadline())
-        || before.deadlineInDays() != after.deadlineInDays()) {
-      changes.add(
-          new Change(
-              Level.SAFE,
-              "CHANGE_DEADLINE",
-              entity.name(),
-              null,
-              after.deadline() == null ? "none" : after.deadline().toString()));
+        || before.deadlineInDays() != after.deadlineInDays()
+        || !before.due().equals(after.due())) {
+      changes.add(new Change(Level.SAFE, "CHANGE_DEADLINE", entity.name(), null, describe(after)));
     }
     if (!Objects.equals(before.calendar(), after.calendar())
         || (after.calendar() != null
@@ -757,5 +817,18 @@ public final class ModelDiff {
     if (!removed.isEmpty()) {
       parts.add(what + " removed: " + String.join(", ", removed));
     }
+  }
+
+  // The deadline of a process in one line.
+  private static String describe(Model.Process process) {
+    List<String> parts = new ArrayList<>();
+    if (process.deadline() != null) {
+      parts.add(process.deadline().toString());
+    }
+    if (process.due().by() != null) {
+      parts.add("by " + process.due().by());
+    }
+    process.due().at().forEach((state, field) -> parts.add(state + " at " + field));
+    return parts.isEmpty() ? "none" : String.join(", ", parts);
   }
 }

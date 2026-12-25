@@ -18,7 +18,7 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-import type { Plan } from "./api";
+import type { Plan, Violation } from "./api";
 import { CHANGE_KIND, RULE, label } from "./labels";
 import { t } from "../shell/t";
 
@@ -109,6 +109,22 @@ export function openRecordNotes(plan: Plan): string[] {
     if (kinds.every((kind) => KEPT_BY_OPEN.includes(kind))) return t("{n} hồ sơ {entity} đang mở giữ nguyên luật cũ. Hồ sơ tạo từ bây giờ theo luật mới.", values);
     return t("{n} hồ sơ {entity} đang mở giữ nguyên trạng thái, hành động và hạn cũ; nhãn, vai và người xử lý đổi ngay.", values);
   });
+}
+
+// The rows that do not meet a rule of the model, counted by rule.
+function RuleRows({ items }: { items: Violation[] }) {
+  return (
+    <List dense>
+      {items.map((item) => (
+        <ListItem key={`${item.entity}-${item.field}-${item.rule}`}>
+          <ListItemText
+            primary={`${item.entity}${item.field ? `.${item.field}` : ""}: ${label(RULE, item.rule)}, ${t("{n} dòng", { n: item.rows })}`}
+            secondary={item.sample.length ? t("Ví dụ mã dòng: {ids}", { ids: item.sample.join(", ") }) : undefined}
+          />
+        </ListItem>
+      ))}
+    </List>
+  );
 }
 
 // The changes of a plan one by one, and the statements it runs.
@@ -238,17 +254,14 @@ export default function PlanPanel({ plan, busy, applyLabel = t("Áp dụng"), on
       ))}
       {plan.violations.length > 0 && (
         <Alert severity="error" sx={{ mb: 1 }}>
-          {t("Dữ liệu hiện có vi phạm quy tắc mới:")}
-          <List dense>
-            {plan.violations.map((violation) => (
-              <ListItem key={`${violation.entity}-${violation.field}-${violation.rule}`}>
-                <ListItemText
-                  primary={`${violation.entity}${violation.field ? `.${violation.field}` : ""}: ${label(RULE, violation.rule)}, ${t("{n} dòng", { n: violation.rows })}`}
-                  secondary={violation.sample.length ? t("Ví dụ mã dòng: {ids}", { ids: violation.sample.join(", ") }) : undefined}
-                />
-              </ListItem>
-            ))}
-          </List>
+          {t("Dữ liệu hiện có vi phạm quy tắc của mô hình:")}
+          <RuleRows items={plan.violations} />
+        </Alert>
+      )}
+      {plan.closedRows.length > 0 && (
+        <Alert severity="info" sx={{ mb: 1 }}>
+          {t("Hồ sơ đã đóng chưa hợp quy tắc của mô hình vẫn giữ nguyên giá trị, vì không ai sửa được nữa:")}
+          <RuleRows items={plan.closedRows} />
         </Alert>
       )}
       {!unchanged && !blocked && <Alert severity={level.color}>{level.text}</Alert>}

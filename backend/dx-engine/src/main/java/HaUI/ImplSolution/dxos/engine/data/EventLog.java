@@ -180,8 +180,36 @@ public class EventLog {
       String toStatus,
       String note,
       String detail) {
-    String actor = user.currentUserId();
-    String actorName = user.currentFullName();
+    insert(
+        user.currentUserId(),
+        user.currentFullName(),
+        model,
+        entity,
+        id,
+        action,
+        fromStatus,
+        toStatus,
+        note,
+        detail);
+  }
+
+  // A line about a step the system took by itself, when nobody is signed in.
+  public void recordBySystem(
+      Model model, Entity entity, long id, String action, String status, String detail) {
+    insert("system", "System", model, entity, id, action, status, status, null, detail);
+  }
+
+  private void insert(
+      String actor,
+      String actorName,
+      Model model,
+      Entity entity,
+      long id,
+      String action,
+      String fromStatus,
+      String toStatus,
+      String note,
+      String detail) {
     if (model.isTrial()) {
       jdbc.update(
           "INSERT INTO engine.trial_event (model, entity, record_id, action, actor, actor_name, "

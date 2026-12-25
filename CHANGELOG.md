@@ -7,6 +7,124 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-25
+
+Tệp mô hình khai thêm được ai điền trường nào, người nộp sửa được ở trạng thái nào, hạn riêng cho từng hồ sơ và tệp bắt buộc theo điều kiện; Hộp việc, Thống kê và lịch đặt chỗ cho biết ai nộp, ai xử lý và phòng nào; biểu mẫu hiện sẵn giá trị mặc định và danh sách lọc được theo người; hồ sơ đã đóng không còn chặn luật mới của một trường, trừ luật không trùng.
+Nâng cấp từ `2.4.0` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
+Sáu hành vi đổi khi nâng cấp:
+
+- Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai, trừ khi một bước sau cần người khác.
+- `report` tính tháng theo giờ Việt Nam.
+- Tìm người không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
+- Tệp PDF, ảnh, Office và ZIP có nội dung không khớp đuôi tệp bị từ chối.
+- Hành động đưa lượt đặt chỗ tới trạng thái vắng mặt trước giờ bắt đầu bị từ chối.
+- Metadata của một loại hồ sơ chỉ dành cho người đọc được loại hồ sơ đó và ADMIN.
+
+### Tính năng
+
+- Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai và người đó nhận được hồ sơ, trừ khi một bước xử lý sau đó cần người khác; lịch sử có thêm dòng giao việc.
+  Danh sách của quy trình `work_item` mặc định hiện cột người xử lý.
+  **Đổi hành vi khi nâng cấp:** hồ sơ đã nhận thì người xử lý khác phải được giao lại mới làm tiếp được.
+- `required_when` đặt được trên trường `file`: điều kiện đúng thì tạo, sửa và gỡ tệp cuối cùng bị từ chối khi trường không có tệp, và biểu mẫu web đánh dấu bắt buộc.
+- Người duyệt thấy tên người tạo ở Hộp việc và trang hồ sơ; `list.columns` và mẫu in nhận `created_by`, tệp CSV có cột người tạo, `/inbox` trả `createdBy`.
+- Báo cáo (`report`) và trang Thống kê nhóm được theo người: trường `user`, người tạo, người được giao và người quyết định, kèm tên hiển thị.
+- Báo cáo theo trường ở trang Thống kê lọc được theo trạng thái và khoảng ngày; trang này và API `report` nhóm được theo trường `reference`, kèm tên từng mục mà người xem đọc được.
+  **Đổi hành vi khi nâng cấp:** `report` tính tháng của một thời điểm theo giờ Việt Nam, như mã hồ sơ và giờ làm việc.
+- Hạn xử lý khác nhau giữa các hồ sơ: `deadline` nhận dạng theo một trường lựa chọn, `due_at` lấy hạn của một trạng thái từ một trường ngày giờ, và hạn được tính lại khi trường đó đổi.
+- Khóa `filled_by` của trường nêu các vai được điền trường đó; vai khác chỉ đọc, ghi bị từ chối `403` (`FIELD_ROLE_ONLY`) và biểu mẫu của họ không có ô nhập.
+- Khóa `from_my_units` của trường `unit` chỉ nhận đơn vị người gọi thuộc về (`403` `UNIT_OUT_OF_REACH` khi ngoài nhóm), tự điền khi người gọi chỉ thuộc một đơn vị; biểu mẫu chỉ liệt kê các đơn vị đó.
+- Hồ sơ đã leo thang nằm trong Hộp việc của vai nhận `escalate` đến khi có hạn mới hoặc được quyết định.
+- `dxos lint` cảnh báo khi một loại hồ sơ có nhiều vai `handler` mà chỉ một số hành động khai `role`, vì các hành động còn lại (như từ chối và trả lại) mọi vai `handler` đều làm được.
+- Khóa `editable_in` của quy trình giới hạn các trạng thái người nộp được sửa hồ sơ và dòng của hồ sơ; ngoài đó ghi bị từ chối `409` (`RECORD_LOCKED`) với người chỉ có quyền `own` và với người tạo hồ sơ, kể cả khi họ có quyền `all`, `unit` hoặc `assigned`, trừ khi quy trình khai `allow_self_decision: true`; người khác có các quyền đó vẫn sửa được.
+- `dxos lint` cảnh báo khi hành động của người nộp đòi một trường mà `editable_in` không cho họ ghi ở trạng thái đó.
+- Mẫu in in số có dấu phân cách, có dòng Cộng cho cột số (`lines.total`) và đọc số thành chữ tiếng Việt (`{{trường|words}}`); trình soạn mô hình nhập được khối bảng dòng.
+- Khóa `label` ở đầu tệp mô hình đặt tên hiện trên menu, Hộp việc, thống kê, danh sách mô hình và màn gán vai, hai mô hình trùng tiêu đề thì hiện kèm tên; các mẫu có sẵn đã khai nhãn.
+- Gợi ý ô tính và ô chép trên biểu mẫu ghi bằng nhãn trường và loại hồ sơ thay cho tên.
+- Lịch đặt chỗ ghi tên phòng hoặc thiết bị ở mỗi ô, có ô chọn để xem riêng một phòng, và gộp các lượt cùng giờ thành "+n" khi không đủ chỗ.
+  Lịch mở ra ở 7 giờ và chỉ hiện lượt còn giữ chỗ; bấm nhãn trạng thái để xem cả lượt đã hoàn tất, bị từ chối, vắng mặt hay đã rút.
+  Lượt người khác vừa đặt tự hiện trên lịch đang mở, và lượt người xem không được sửa thì không kéo được.
+- Biểu mẫu tạo hồ sơ và dòng mới hiện sẵn giá trị `default` để người nộp sửa hoặc xóa; trường có `default: now` ghi chú rằng để trống thì lấy lúc tạo hồ sơ.
+  Nút Lưu của biểu mẫu tạo bấm được ngay, và lưu khi còn thiếu trường bắt buộc thì báo lỗi ở ô đó.
+  Số có nhiều chữ số hơn mức trình duyệt giữ được thì ô để trống và ghi chú giá trị sẽ lấy.
+  Metadata trả thêm `defaultValue` và `mandatory` của mỗi trường.
+- Danh sách trên web lọc được theo người tạo, người xử lý, trường `user` và trường `reference`; trường trỏ tới loại hồ sơ mà người xem không đọc được thì không có bộ lọc.
+- Hành động đưa lượt đặt chỗ tới trạng thái vắng mặt chỉ làm được từ giờ bắt đầu của lượt; metadata nêu các hành động này ở `process.afterStart`.
+  Người chỉ làm được hành động này thấy lượt ở Hộp việc từ giờ bắt đầu, trừ khi lượt đã leo thang tới vai của họ.
+  **Đổi hành vi khi nâng cấp:** gọi `no_show` trước giờ bắt đầu trả `409` (`NOT_STARTED`) và lượt vẫn giữ chỗ.
+- Gợi ý ở `ui.hints` hiện cả ở ô ngày giờ, ô chọn người và ô chọn hồ sơ.
+
+### Sửa lỗi
+
+- Hồ sơ đã đóng không còn chặn việc thêm hoặc siết một luật của mô hình (trường bắt buộc, danh sách lựa chọn, `min`, `max`, `pattern`, `required_when`, `valid_when`): chúng giữ nguyên giá trị, kế hoạch nêu số lượng ở `closedRows`, còn hồ sơ chưa đóng vẫn bị xét.
+  Lựa chọn và đơn vị đã bỏ vẫn hiện nhãn cũ ở các hồ sơ đó và lọc được trên danh sách; metadata trả chúng ở `formerOptions`, tính trên các hồ sơ người gọi đọc được.
+  Trong OpenAPI của mô hình, lựa chọn, `min`, `max` và `pattern` nằm ở schema ghi; schema đọc của loại hồ sơ có thể đóng không ghi chúng.
+  Ô lọc trạng thái gồm cả trạng thái mà mô hình đã bỏ nhưng hồ sơ cũ còn mang.
+- Tính lại công thức và tổng khi áp dụng mô hình bỏ qua hồ sơ đã đóng theo luật quy trình mà chính hồ sơ đó chạy.
+- Sửa phần bảng bị lệch khỏi tệp mô hình bị từ chối kèm số dòng khi còn hồ sơ chưa đóng vi phạm ràng buộc phải dựng lại.
+- Áp dụng được mô hình có tên loại hồ sơ và tên trường dài, thay vì báo lỗi hệ thống.
+- Thêm được quy trình cho một loại hồ sơ đang có mà chưa có hồ sơ nào, thay vì báo lỗi hệ thống.
+- Kế hoạch trên web và trong `dxos plan` ghi bằng chữ các thay đổi `min`, `max` thay cho mã; `dxos plan` ghi thêm khóa ghép, `filled_by`, `from_my_units` và `editable_in`.
+- `GET /people?ids=` không tra thêm tên sau 5 giây và trả `502` khi còn mã chưa tra; web hiện `…` trong lúc chờ tên và chỉ hiện mã tài khoản khi không tra được.
+- Danh sách hiện cột theo thứ tự khai ở `list.columns`, và người chưa tự chọn cột thấy ngay cột mới khi mô hình đổi.
+- Không tra được tên người thì tên tệp in ghi mã tài khoản và các mẫu in khác vẫn dùng được; nhật ký chỉ ghi đã in khi tệp đã tạo xong.
+- Lịch đặt chỗ đọc được trên điện thoại, không còn tải lại liên tục khi khoảng đang xem có hơn 5000 lượt, và báo lỗi khi không tải được thay vì hiện lịch trống.
+- Trang Thống kê ghi nhãn của trạng thái mà bản mô hình mới đã bỏ, và báo cáo theo trường ghi số có dấu phân cách.
+- Hộp việc và số việc quá hạn không còn gồm hồ sơ mà điều kiện `when` chặn mọi hành động của người xem, trừ khi điều kiện đọc trường vai của họ điền (`filled_by`) hoặc hồ sơ đã leo thang tới vai của họ.
+- Mở hồ sơ từ danh sách hay Hộp việc không còn gọi hai lần lịch sử, người xử lý và tệp.
+- Gõ tìm trong danh sách không còn mất con trỏ khỏi ô tìm.
+- Lỗi tệp mô hình nói rõ phải đặt trong dấu nháy khi một chuỗi có dấu phẩy nằm trong `{ }`.
+- Hồ sơ ghi kèm dòng được cộng tổng một lần sau dòng cuối và xét `required_when`, `valid_when` trên tổng đó; lỗi nêu tên trường của hồ sơ cha.
+- Biểu mẫu nhập dòng hiện tổng tạm theo các dòng đang nhập, và lỗi của `required_when`, `valid_when` hiện bằng tiếng Việt.
+- Biểu mẫu không còn chặn hồ sơ mà API nhận khi `required_when` đọc trường chép, giá trị mặc định hay ô của dòng.
+- Kế hoạch áp dụng từ chối luật `required_when`, `valid_when` đọc một công thức hay tổng được tính trong cùng lượt khi còn hồ sơ chưa đóng, vì hồ sơ vi phạm sẽ lọt qua.
+- Trình soạn mô hình không còn biến khối bảng dòng của mẫu in thành ô văn bản rỗng, và đổi tên trường hay loại hồ sơ thì khối đổi theo.
+- In hồ sơ có chuỗi rất dài không dấu cách không còn mất hàng phút.
+- Áp dụng, ngừng dùng hay gỡ mô hình trên bảng điều khiển cập nhật menu và màn hình ngay, không cần tải lại trang.
+- Bỏ một trường mà chỉ luật cũ của các hồ sơ đã đóng dùng không còn làm lỗi Hộp việc và lượt tự đóng.
+- Hồ sơ đến hạn tự đóng vẫn đóng được khi một thao tác hoàn tất bị bỏ qua vì hồ sơ thiếu người dùng hoặc nhóm.
+- Lịch sử hồ sơ ghi bằng chữ các dòng sắp đến hạn và các dòng của dịch vụ kiểm tra (`check`), kèm lý do dịch vụ từ chối; dòng tự động ghi người thực hiện là "Hệ thống".
+- Trang hồ sơ đang mở tự hiện dòng lịch sử mới và lượt đồng ý của người khác trong vài giây, kể cả những việc không đổi hồ sơ như sửa dòng, quá hạn hay dịch vụ kiểm tra từ chối.
+- Mất mạng rồi nối lại thì hộp việc, danh sách, lịch và trang hồ sơ đang mở hiện những gì đã đổi trong lúc đó.
+- Trang hồ sơ không còn tự đóng khi một lượt đọc hỏng vì hệ thống bận, khởi động lại hay mất kết nối; trang nêu lý do và có nút đọc lại.
+  Ghi chú đang gõ còn nguyên khi đóng hộp thoại rồi mở lại, kể cả sau khi hành động bị từ chối.
+- Hồ sơ đổi trong lúc người xử lý đang gõ ghi chú, hoặc đã khác bản mà danh sách hiện khi họ duyệt theo lô, thì quyết định bị từ chối để xem lại bản mới.
+- Nút của hành động cần nhiều bên đồng ý chỉ hiện với người còn được chờ, `GET .../{id}/approvals` trả thêm `awaitsCaller`, và lý do từ chối một hành động hiện theo ngôn ngữ của giao diện.
+- Mở nhiều tab trên `http://localhost` không còn làm web đứng: tab bị ẩn đóng kênh sự kiện, hiện lại thì đọc dữ liệu mới.
+- Mục Khôi phục của `OPERATIONS.md` nêu cách nạp bản sao lưu trên máy đã có dữ liệu cũ và đủ bốn dòng lỗi vô hại khi nạp Postgres.
+- Trang Mô hình hiện đủ thẻ bằng một yêu cầu dù có bao nhiêu mô hình, và ghi "Tự khai báo" cho loại hồ sơ tự khai quy trình.
+  `GET /models?summary=true` trả thêm `summary`: các loại hồ sơ kèm họ quy trình, số vai và số đơn vị của từng mô hình.
+- `DEPENDENCIES.txt` nêu cả các ngoại lệ giấy phép nằm trong Keycloak, trong ClamAV và của bộ máy quét CodeQL.
+- Dòng leo thang trong lịch sử ghi mô tả của vai nhận thay cho tên vai.
+- Lọc một trường số bằng giá trị không phải số trả `400` kèm "must be a number", kể cả khi giá trị rỗng.
+- Số có quá 1000 chữ số, như `1e400000`, bị từ chối `400` khi lọc và khi ghi, kèm tên trường.
+- Kịch bản kiểm sinh từ quy trình đặt chỗ dùng ngày đã qua, nên bước Vắng mặt chạy được.
+- Sửa một hồ sơ trên web không ghi lại các trường số mà người dùng không đổi, nên số có nhiều chữ số không bị làm tròn.
+- Nút xử lý hàng loạt xét cả các hồ sơ đã chọn ở trang khác của danh sách.
+- Ứng dụng web khác nguồn nằm trong `CORS_ALLOWED_ORIGINS` đọc được giờ máy chủ và tên tệp tải về.
+
+### Bảo mật
+
+- Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
+- Tệp đính kèm PDF, ảnh, Office và ZIP có các byte đầu không khớp đuôi (ví dụ tệp HTML đặt tên `.pdf`) bị từ chối.
+- Trang tài liệu dùng `parse5` 8.1.1 và `postcss-selector-parser` 7.2.1, dịch vụ soạn mô hình dùng `hono` 4.13.28: các bản đã sửa CVE-2026-133245 (mức cao), CVE-2026-144684 và CVE-2026-154431.
+- Trang tài liệu bỏ gói vẽ sơ đồ Mermaid mà không trang nào còn dùng, bớt 116 gói.
+- Backend dùng Spring Boot 4.1.4, mang Tomcat 11.0.30 đã sửa CVE-2026-118028.
+- **Đổi hành vi khi nâng cấp:** `GET /api/v1/meta/models/{model}/entities/{entity}` trả `403` (`NO_ROLE_FOR_ENTITY`) cho người không có vai nào đọc được loại hồ sơ; `ADMIN` vẫn đọc được.
+
+### Tài liệu
+
+- API dữ liệu có bảng đủ các phép lọc, dạng giá trị theo kiểu trường và các cột có sẵn.
+
+### Phát hành
+
+- SBOM và số phiên bản của `backend`, `frontend`, `assistant`, `authoring`, `e2e/web` và `website` theo `2.4.1`.
+- SBOM của `frontend` có mã băm của từng gói npm.
+
+### Phụ thuộc
+
+- Backend: Spring Boot 4.1.4 và AWS SDK 2.60.3; test dùng WireMock 3.13.3.
+- Workflow: `github/codeql-action` 4.39.7 và `actions/upload-pages-artifact` 5.0.1.
+
 ## [2.4.0] - 2026-12-18
 
 Mô hình khai thêm được giá trị mặc định tự điền, khóa duy nhất ghép trường, tham chiếu nhiều hồ sơ, hồ sơ có dòng và điều kiện so hai trường; quản trị viên chạy thử bản nháp, ngừng dùng và gỡ một mô hình.
@@ -858,7 +976,8 @@ Bản phát hành đầu tiên của DX-OS.
 - Backend, Keycloak và frontend không publish cổng, mọi truy cập đi qua gateway; `deploy/demo/seed_demo.py` tạo tài khoản và dữ liệu demo.
 - Tài liệu và nguồn mở: `LICENSE`, `LICENSES.md`, SBOM CycloneDX, `CONTRIBUTING.md`, mẫu issue và pull request.
 
-[Unreleased]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.0...main
+[Unreleased]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.1...main
+[2.4.1]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/KhuongSpring/DX-OS/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/KhuongSpring/DX-OS/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/HaUI-ImplSolution/DX-OS/compare/v2.2.0...v2.2.1

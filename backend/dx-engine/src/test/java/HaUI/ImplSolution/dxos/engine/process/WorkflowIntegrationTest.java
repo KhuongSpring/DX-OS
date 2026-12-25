@@ -21,6 +21,7 @@ import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.core.api.scheduling.JobLock;
 import HaUI.ImplSolution.dxos.core.api.time.BusinessTime;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
@@ -38,9 +39,13 @@ import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.engine.registry.RecordRules;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.ModelParser;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -95,13 +100,92 @@ class WorkflowIntegrationTest {
             department: {type: unit, label: Đơn vị, required: true}
             note: {type: text, label: Ghi chú}
           access: {STUDENT: own, OFFICER: unit, SUPERVISOR: read}
-          process: {family: approval, handler: OFFICER, deadline: 48h}
+          process: {family: approval, handler: OFFICER, deadline: 48h, escalate: [{after: 1h, to: SUPERVISOR}]}
         ticket:
           label: Phiếu
           fields:
             title: {type: text, label: Tiêu đề, required: true}
+            fix: {type: text, label: Cách xử lý, filled_by: OFFICER}
+            helper: {type: user, label: Người hỗ trợ}
+            stamped: {type: date, label: Ngày ghi, default: today, filled_by: OFFICER}
           access: {STUDENT: own, OFFICER: all}
-          process: {family: work_item, handler: OFFICER, auto_close: 7d}
+          process:
+            family: work_item
+            handler: OFFICER
+            auto_close: 7d
+            after: {closed: [{do: add_to_group, user: helper, group: helpers}]}
+        incident:
+          label: Sự cố
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            level: {type: choice, label: Mức, options: [high, low], default: high}
+            fix_by: {type: datetime, label: Hẹn sửa}
+          access: {STUDENT: own, OFFICER: all, SUPERVISOR: read}
+          process:
+            family: work_item
+            handler: OFFICER
+            actions:
+              reject: {role: SUPERVISOR}
+            deadline: {by: level, values: {high: 4h, low: 3d}, otherwise: 1d}
+            due_at: {in_progress: fix_by}
+        purchase:
+          label: Mua sắm
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            amount: {type: number, label: Số tiền}
+            due: {type: date, label: Hạn}
+            signer: {type: user, label: Người ký}
+          access: {STUDENT: own, OFFICER: all, SUPERVISOR: all}
+          process:
+            family: approval
+            handler: [OFFICER, SUPERVISOR]
+            actions:
+              approve: {role: OFFICER, when: "amount <= 5"}
+              escalated_sign: {from: submitted, to: approved, role: SUPERVISOR, when: "amount == 50"}
+              named: {from: submitted, to: approved, role: SUPERVISOR, by_field: signer, when: "amount == 7"}
+              both: {from: submitted, to: approved, approvals: [OFFICER, SUPERVISOR], when: "amount > 100"}
+              reject: {role: OFFICER}
+              return: {role: OFFICER}
+        inspection:
+          label: Kiểm tra
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            passed: {type: boolean, label: Đạt, filled_by: SUPERVISOR}
+          access: {STUDENT: own, OFFICER: all, SUPERVISOR: all}
+          process:
+            family: approval
+            handler: [OFFICER, SUPERVISOR]
+            actions:
+              approve: {role: SUPERVISOR, when: "passed == true"}
+              reject: {role: OFFICER}
+              return: {role: OFFICER}
+        claim:
+          label: Đề nghị
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+          access: {STUDENT: own, OFFICER: all}
+          process: {family: approval, handler: OFFICER, editable_in: [returned]}
+        claim_line:
+          label: Khoản chi
+          fields:
+            claim: {type: reference, label: Đề nghị, to: claim, required: true}
+            note: {type: text, label: Nội dung}
+          access: {STUDENT: own, OFFICER: all}
+          owner_via: claim
+        claim_extra:
+          label: Bổ sung
+          fields:
+            claim: {type: reference, label: Đề nghị, to: claim, required: true}
+            note: {type: text, label: Nội dung}
+          access: {STUDENT: own, OFFICER: all}
+          owner_via: claim
+          after_close: add
+        leave:
+          label: Nghỉ
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            site: {type: unit, label: Đơn vị, required: true, from_my_units: true}
+          access: {STUDENT: own, OFFICER: all}
         memo:
           label: Tờ trình
           fields:
@@ -116,6 +200,23 @@ class WorkflowIntegrationTest {
             actions:
               pick: {from: todo, to: done, role: OFFICER, by_field: manager}
               sign: {from: todo, to: done, approvals: [OFFICER, SUPERVISOR]}
+              settle: {from: todo, to: done, role: OFFICER, approvals: ["field:manager", SUPERVISOR]}
+        room:
+          label: Phòng
+          fields:
+            title: {type: text, label: Tên, required: true}
+          access: {STUDENT: read, OFFICER: all}
+        booking:
+          label: Lượt đặt
+          fields:
+            room: {type: reference, label: Phòng, to: room, required: true}
+            starts: {type: datetime, label: Từ, required: true}
+            ends: {type: datetime, label: Đến, required: true}
+          access: {STUDENT: own, OFFICER: all}
+          process:
+            family: reservation
+            handler: OFFICER
+            booking: {resource: room, starts: starts, ends: ends}
       """;
 
   @Container
@@ -130,10 +231,16 @@ class WorkflowIntegrationTest {
   private static Model.Entity request;
   private static Model.Entity ticket;
   private static Model.Entity memo;
+  private static Model.Entity claim;
+  private static Model.Entity claimLine;
+  private static Model.Entity claimExtra;
+  private static Model.Entity leave;
+  private static Model.Entity incident;
   private static DataService data;
   private static ModelRegistry registry;
   private static OverdueSweep overdue;
   private static AutoCloseSweep autoClose;
+  private static boolean accountsAnswer;
 
   private static final class Person implements UserContext {
     String id = "stu";
@@ -142,6 +249,9 @@ class WorkflowIntegrationTest {
 
     @Override
     public String currentUserId() {
+      if (id == null) {
+        throw new IllegalStateException("Nobody is signed in");
+      }
       return id;
     }
 
@@ -197,6 +307,11 @@ class WorkflowIntegrationTest {
     request = model.entities().get("request");
     ticket = model.entities().get("ticket");
     memo = model.entities().get("memo");
+    claim = model.entities().get("claim");
+    claimLine = model.entities().get("claim_line");
+    claimExtra = model.entities().get("claim_extra");
+    leave = model.entities().get("leave");
+    incident = model.entities().get("incident");
     jdbc.execute(
         "DO $$ BEGIN CREATE ROLE report_ro; EXCEPTION WHEN duplicate_object THEN NULL; END $$");
     jdbc.execute(DdlGenerator.createSchema(model));
@@ -219,6 +334,7 @@ class WorkflowIntegrationTest {
                 new RecordRules(
                     call.getArgument(0), ((Model.Entity) call.getArgument(1)).process()));
     when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
     JobLock lock = mock(JobLock.class);
     when(lock.runIfFree(anyString(), any()))
         .thenAnswer(
@@ -249,28 +365,39 @@ class WorkflowIntegrationTest {
     configuration.setAsyncExecutorActivate(false);
     configuration.setBeans(new java.util.HashMap<>(Map.of("recordStatus", status)));
     engine = configuration.buildProcessEngine();
-    for (String name : List.of("approval", "work_item")) {
+    for (String name : List.of("approval", "work_item", "reservation")) {
       engine
           .getRepositoryService()
           .createDeployment()
           .addClasspathResource("processes/" + name + ".bpmn20.xml")
           .deploy();
     }
-    String memoKey = memo.process().processKey(model.name(), memo.name());
-    engine
-        .getRepositoryService()
-        .createDeployment()
-        .addString(
-            memoKey + ".bpmn20.xml",
-            ProcessBpmnGenerator.generate(memoKey, memo.label(), memo.process().definition()))
-        .deploy();
+    for (Model.Entity custom :
+        List.of(memo, model.entities().get("purchase"), model.entities().get("inspection"))) {
+      String key = custom.process().processKey(model.name(), custom.name());
+      engine
+          .getRepositoryService()
+          .createDeployment()
+          .addString(
+              key + ".bpmn20.xml",
+              ProcessBpmnGenerator.generate(key, custom.label(), custom.process().definition()))
+          .deploy();
+    }
     ProcessService process =
         new ProcessService(engine.getRuntimeService(), engine.getTaskService(), status, false);
     autoClose = new AutoCloseSweep(jdbc, registry, lock, process, publisher, chain, transactions);
     KeycloakAdminClient keycloak = mock(KeycloakAdminClient.class);
     when(keycloak.userExists(anyString())).thenReturn(true);
     when(keycloak.enabledUsersWithClientRole(anyString(), anyString()))
-        .thenReturn(List.of(new KeycloakAdminClient.Person("boss", "Boss")));
+        .thenAnswer(
+            call -> {
+              if (!accountsAnswer) {
+                throw new KeycloakAdminException("Keycloak is unreachable");
+              }
+              return List.of(
+                  new KeycloakAdminClient.Person("boss", "Boss"),
+                  new KeycloakAdminClient.Person("first", "First"));
+            });
     data =
         new DataService(
             new NamedParameterJdbcTemplate(source),
@@ -284,6 +411,7 @@ class WorkflowIntegrationTest {
             mock(ActionCheck.class),
             new RecordCodes(new NamedParameterJdbcTemplate(source), clock),
             deadlines,
+            status,
             new WebLinks("", "core"),
             registry,
             transactions);
@@ -296,7 +424,15 @@ class WorkflowIntegrationTest {
 
   @BeforeEach
   void emptyTables() {
-    for (Model.Entity entity : List.of(request, ticket, memo)) {
+    for (Model.Entity entity :
+        List.of(
+            request,
+            ticket,
+            memo,
+            claim,
+            incident,
+            model.entities().get("purchase"),
+            model.entities().get("room"))) {
       engine
           .getRuntimeService()
           .createProcessInstanceQuery()
@@ -304,12 +440,150 @@ class WorkflowIntegrationTest {
           .forEach(i -> engine.getRuntimeService().deleteProcessInstance(i.getId(), "reset"));
       jdbc.execute("TRUNCATE " + table(entity) + " RESTART IDENTITY CASCADE");
     }
-    jdbc.execute("TRUNCATE engine.record_event RESTART IDENTITY CASCADE");
+    jdbc.execute("TRUNCATE engine.record_event, engine.record_approval RESTART IDENTITY CASCADE");
+    accountsAnswer = true;
     student("stu");
   }
 
   private static String table(Model.Entity entity) {
     return "\"" + model.schema() + "\".\"" + entity.name() + "\"";
+  }
+
+  @Test
+  void theDeadlineFollowsTheChoiceAndTheDateFieldWithoutStartingTheClockAgain() {
+    student("stu");
+    long id =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        incident,
+                        new LinkedHashMap<>(Map.of("title", "A", "level", "low")))));
+    assertEquals(Duration.ofDays(3), granted(id));
+    long unsaid =
+        id(tx(() -> data.create(model, incident, new LinkedHashMap<>(Map.of("title", "B")))));
+    assertEquals(Duration.ofHours(4), granted(unsaid));
+    tx(() -> data.update(model, incident, id, new LinkedHashMap<>(Map.of("level", "high"))));
+    assertEquals(Duration.ofHours(4), granted(id));
+
+    officer("north", "NORTH");
+    act(incident, id, "start", null);
+    assertEquals(Duration.ofHours(4), handled(id));
+    Instant promised = Instant.parse("2027-01-01T00:00:00Z");
+    tx(
+        () ->
+            data.update(
+                model, incident, id, new LinkedHashMap<>(Map.of("fix_by", promised.toString()))));
+    assertEquals(
+        promised,
+        jdbc.queryForObject(
+                "SELECT handle_by FROM " + model.schema() + ".incident WHERE id = ?",
+                Timestamp.class,
+                id)
+            .toInstant());
+  }
+
+  // The time given is the one the rules declare, whatever a calendar or a pause of the model adds;
+  // only a deadline read from a field is measured.
+  @Test
+  void aRecordIsWarnedBeforehandOnlyWhenItWasGivenMoreThanTheWindow() {
+    student("stu");
+    long longer = incidentDueInAnHour("low", 71);
+    long shorter = incidentDueInAnHour("high", 3);
+    long paused = incidentDueInAnHour("high", 71);
+    long promised = incidentDueInAnHour("high", 71);
+    long promisedLate = incidentDueInAnHour("low", 3);
+    jdbc.update(
+        "UPDATE "
+            + table(incident)
+            + " SET status = 'in_progress', fix_by = handle_by WHERE id IN (?, ?)",
+        promised,
+        promisedLate);
+    Model later = ModelParser.parse(YAML.replace("otherwise: 1d}", "otherwise: 3d}"));
+    long unlisted = incidentDueInAnHour("low", 71);
+    long listed = incidentDueInAnHour("high", 71);
+    jdbc.update(
+        "UPDATE " + table(incident) + " SET process_version = 2 WHERE id IN (?, ?)",
+        unlisted,
+        listed);
+    jdbc.update("UPDATE " + table(incident) + " SET level = NULL WHERE id = ?", unlisted);
+
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0, 2));
+    doReturn(new RecordRules(later, later.entities().get("incident").process()))
+        .when(registry)
+        .rulesOf(any(), eq(incident), eq(2));
+    try {
+      overdue.run();
+    } finally {
+      when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
+    }
+
+    assertEquals(List.of(1, 0, 0), warned(longer, shorter, paused));
+    assertEquals(List.of(1, 0), warned(promised, promisedLate));
+    assertEquals(List.of(1, 0), warned(unlisted, listed));
+  }
+
+  // An incident created the given hours ago whose handle_by is an hour from now.
+  private static long incidentDueInAnHour(String level, int hoursAgo) {
+    long id =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        incident,
+                        new LinkedHashMap<>(Map.of("title", level, "level", level)))));
+    String back = "now() - make_interval(hours => " + hoursAgo + ")";
+    jdbc.update(
+        "UPDATE "
+            + model.schema()
+            + ".incident SET created_at = "
+            + back
+            + ", handle_by = now() + interval '1 hour' WHERE id = ?",
+        id);
+    jdbc.update(
+        "UPDATE engine.record_event SET at = "
+            + back
+            + " WHERE entity = 'incident' AND record_id = ?",
+        id);
+    return id;
+  }
+
+  private static List<Integer> warned(long... ids) {
+    return Arrays.stream(ids)
+        .mapToObj(
+            id ->
+                jdbc.queryForObject(
+                    "SELECT count(*) FROM engine.record_event WHERE entity = 'incident' "
+                        + "AND record_id = ? AND action = 'due_soon'",
+                    Integer.class,
+                    id))
+        .toList();
+  }
+
+  // The time between the creation of the incident and its handle_by.
+  private static Duration granted(long id) {
+    return Duration.ofSeconds(
+        jdbc.queryForObject(
+            "SELECT round(EXTRACT(EPOCH FROM handle_by - created_at)) FROM "
+                + model.schema()
+                + ".incident WHERE id = ?",
+            Long.class,
+            id));
+  }
+
+  // The time between the step that started the incident and its handle_by.
+  private static Duration handled(long id) {
+    return Duration.ofSeconds(
+        jdbc.queryForObject(
+            "SELECT round(EXTRACT(EPOCH FROM i.handle_by - e.at)) FROM "
+                + model.schema()
+                + ".incident i JOIN "
+                + "engine.record_event e ON e.record_id = i.id AND e.entity = 'incident' "
+                + "AND e.to_status = 'in_progress' AND e.from_status = 'submitted' WHERE i.id = ?",
+            Long.class,
+            id));
   }
 
   private static void signIn(String id, Set<String> roles, Set<String> groups) {
@@ -368,16 +642,12 @@ class WorkflowIntegrationTest {
 
   @Test
   void aRecordKeepsTheDeadlineOfTheRulesItWasCreatedUnder() {
-    Model changed =
-        ModelParser.parse(
-            YAML.replace(
-                "process: {family: approval, handler: OFFICER, deadline: 48h}",
-                "process: {family: approval, handler: OFFICER, deadline: 8h}"));
+    Model changed = ModelParser.parse(YAML.replace("deadline: 48h,", "deadline: 8h,"));
     Model.Entity newer = changed.entities().get("request");
     long older = submit("NORTH");
 
     when(registry.processVersion(any(), any())).thenReturn(2);
-    when(registry.versionsOf(any(), any())).thenReturn(Set.of(0, 2));
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0, 2));
     doReturn(new RecordRules(changed, newer.process())).when(registry).rulesOf(any(), any(), eq(2));
     try {
       long fresh =
@@ -407,7 +677,7 @@ class WorkflowIntegrationTest {
       assertEquals("approved", act(newer, fresh, "approve", null).get("status"));
     } finally {
       when(registry.processVersion(any(), any())).thenReturn(0);
-      when(registry.versionsOf(any(), any())).thenReturn(Set.of(0));
+      when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
     }
   }
 
@@ -431,6 +701,175 @@ class WorkflowIntegrationTest {
     assertEquals(0L, tx(() -> data.countWaiting(model, request)));
     assertThrows(ResourceNotFoundException.class, () -> tx(() -> data.get(model, request, id)));
     assertThrows(ResourceNotFoundException.class, () -> act(request, id, "approve", null));
+  }
+
+  @Test
+  void aSubmitterEditsOnlyInTheStatesTheProcessListsWhileAnOfficerAlwaysCan() {
+    long id = id(tx(() -> data.create(model, claim, new LinkedHashMap<>(Map.of("title", "A")))));
+    Map<String, Object> edit = new LinkedHashMap<>(Map.of("title", "B"));
+
+    InvalidStateException locked =
+        assertThrows(
+            InvalidStateException.class, () -> tx(() -> data.update(model, claim, id, edit)));
+    assertEquals("RECORD_LOCKED", locked.getReason());
+
+    officer("north", "NORTH");
+    tx(() -> data.update(model, claim, id, new LinkedHashMap<>(Map.of("title", "C"))));
+    act(claim, id, "return", "Bổ sung");
+
+    student("stu");
+    assertEquals("B", tx(() -> data.update(model, claim, id, edit)).get("title"));
+  }
+
+  @Test
+  void aSubmitterWhoWritesEveryRecordIsHeldToTheListToo() {
+    officer("north", "NORTH");
+    long id = id(tx(() -> data.create(model, claim, new LinkedHashMap<>(Map.of("title", "A")))));
+    Map<String, Object> edit = new LinkedHashMap<>(Map.of("title", "B"));
+    Map<String, Object> line = new LinkedHashMap<>(Map.of("claim", id, "note", "later"));
+
+    assertEquals(
+        "RECORD_LOCKED",
+        assertThrows(
+                InvalidStateException.class, () -> tx(() -> data.update(model, claim, id, edit)))
+            .getReason());
+    assertEquals(
+        "RECORD_LOCKED",
+        assertThrows(
+                InvalidStateException.class,
+                () -> tx(() -> data.create(model, claimLine, line, Map.of(), null)))
+            .getReason());
+
+    officer("other", "NORTH");
+    assertEquals("B", tx(() -> data.update(model, claim, id, edit)).get("title"));
+    tx(() -> data.create(model, claimLine, line, Map.of(), null));
+  }
+
+  @Test
+  void theLinesCreatedWithARecordAreFreeButLinesAddedLaterFollowTheLock() {
+    long id =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        claim,
+                        new LinkedHashMap<>(Map.of("title", "A")),
+                        Map.of(),
+                        created ->
+                            data.create(
+                                model,
+                                claimLine,
+                                new LinkedHashMap<>(Map.of("claim", created, "note", "first")),
+                                Map.of(),
+                                null))));
+
+    Map<String, Object> line = new LinkedHashMap<>(Map.of("claim", id, "note", "later"));
+    assertEquals(
+        "RECORD_LOCKED",
+        assertThrows(
+                InvalidStateException.class,
+                () -> tx(() -> data.create(model, claimLine, line, Map.of(), null)))
+            .getReason());
+    assertEquals(
+        "RECORD_LOCKED",
+        assertThrows(
+                InvalidStateException.class,
+                () -> tx(() -> data.create(model, claimExtra, line, Map.of(), null)))
+            .getReason());
+
+    officer("north", "NORTH");
+    act(claim, id, "reject", "No");
+    student("stu");
+    tx(() -> data.create(model, claimExtra, line, Map.of(), null));
+  }
+
+  @Test
+  void theInboxHoldsOnlyARecordAnActionOfTheRoleCanStillTake() {
+    Model.Entity purchase = model.entities().get("purchase");
+    List<Long> ids = new ArrayList<>();
+    for (int amount : new int[] {3, 7, 50, 500}) {
+      Map<String, Object> body = new LinkedHashMap<>(Map.of("title", "T", "amount", amount));
+      ids.add(id(tx(() -> data.create(model, purchase, body))));
+    }
+
+    // Each of 7, 50 and 500 waits through one path only: by_field, the role and the approvals.
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(Set.of(ids.get(1), ids.get(2), ids.get(3)), waitingIds(purchase));
+    officer("north", "NORTH");
+    assertEquals(Set.copyOf(ids), waitingIds(purchase));
+
+    // Records under rules that read a field since given another type, or since removed.
+    Model then =
+        ModelParser.parse(
+            YAML.replace(
+                    "amount: {type: number, label: Số tiền}",
+                    "amount: {type: text}\n      gone: {type: number}")
+                .replace("amount <= 5", "gone <= 5")
+                .replace("amount == 50", "amount == abc")
+                .replace("amount == 7", "gone == 7")
+                .replace("amount > 100", "title == kept"));
+    jdbc.update(
+        "UPDATE " + table(purchase) + " SET process_version = 2 WHERE id IN (?, ?)",
+        ids.get(2),
+        ids.get(3));
+    jdbc.update("UPDATE " + table(purchase) + " SET title = 'kept' WHERE id = ?", ids.get(3));
+    // Constants no column can hold leave the record listed.
+    Model unheld =
+        ModelParser.parse(
+            YAML.replace("amount == 50", "amount < 1e200000")
+                .replace("amount > 100", "due > 0000-01-01"));
+    when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0, 2));
+    try {
+      signIn("boss", Set.of("SUPERVISOR"), Set.of());
+      doReturn(new RecordRules(then, then.entities().get("purchase").process()))
+          .when(registry)
+          .rulesOf(any(), any(), eq(2));
+      assertEquals(Set.of(ids.get(1), ids.get(3)), waitingIds(purchase));
+      doReturn(new RecordRules(unheld, unheld.entities().get("purchase").process()))
+          .when(registry)
+          .rulesOf(any(), any(), eq(2));
+      assertEquals(Set.of(ids.get(1), ids.get(2), ids.get(3)), waitingIds(purchase));
+    } finally {
+      when(registry.openVersionsOf(any(), any())).thenReturn(Set.of(0));
+    }
+  }
+
+  private static Set<Long> waitingIds(Model.Entity entity) {
+    return tx(() -> data.waiting(model, entity, 20)).stream()
+        .map(WorkflowIntegrationTest::id)
+        .collect(java.util.stream.Collectors.toSet());
+  }
+
+  @Test
+  void theInboxKeepsARecordWhoseConditionTheRoleFillsItself() {
+    Model.Entity inspection = model.entities().get("inspection");
+    tx(() -> data.create(model, inspection, new LinkedHashMap<>(Map.of("title", "T"))));
+
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(1L, tx(() -> data.countWaiting(model, inspection)));
+    jdbc.execute("TRUNCATE " + table(inspection) + " RESTART IDENTITY CASCADE");
+  }
+
+  @Test
+  void aRecordEscalatedToARoleWaitsInItsInboxUntilItIsDecided() {
+    long id = submit("NORTH");
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(0L, tx(() -> data.countWaiting(model, request)));
+
+    jdbc.update("UPDATE " + table(request) + " SET handle_by = now() - interval '2 hours'");
+    jdbc.update(
+        "INSERT INTO engine.record_event (model, entity, record_id, action, actor, actor_name, "
+            + "from_status, to_status, detail) VALUES ('desk', 'request', ?, 'escalated', "
+            + "'system', 'System', 'submitted', 'submitted', '1:0')",
+        id);
+    assertEquals(1L, tx(() -> data.countWaiting(model, request)));
+    assertEquals(1, tx(() -> data.waiting(model, request, 10)).size());
+
+    officer("north", "NORTH");
+    act(request, id, "approve", null);
+    signIn("boss", Set.of("SUPERVISOR"), Set.of());
+    assertEquals(0L, tx(() -> data.countWaiting(model, request)));
   }
 
   @Test
@@ -536,6 +975,44 @@ class WorkflowIntegrationTest {
   }
 
   @Test
+  void aBookingIsMissedOnlyOnceItsTimeHasStarted() {
+    Model.Entity booking = model.entities().get("booking");
+    OffsetDateTime now = OffsetDateTime.now();
+    officer("desk", "NORTH");
+    long room =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        model.entities().get("room"),
+                        new LinkedHashMap<>(Map.of("title", "P101")))));
+    Map<String, Object> slot =
+        Map.of(
+            "room",
+            room,
+            "starts",
+            now.plusHours(1).toString(),
+            "ends",
+            now.plusHours(2).toString());
+    student("stu");
+    long id = id(tx(() -> data.create(model, booking, new LinkedHashMap<>(slot))));
+
+    officer("desk", "NORTH");
+    act(booking, id, "confirm", null);
+    assertEquals("NOT_STARTED", refusal(booking, id, "no_show", null));
+    assertEquals("confirmed", tx(() -> data.get(model, booking, id)).get("status"));
+    InvalidStateException taken =
+        assertThrows(
+            InvalidStateException.class,
+            () -> tx(() -> data.create(model, booking, new LinkedHashMap<>(slot))));
+    assertEquals("SLOT_TAKEN", taken.getReason());
+
+    jdbc.update("UPDATE " + table(booking) + " SET starts = now() WHERE id = ?", id);
+    assertEquals("no_show", act(booking, id, "no_show", null).get("status"));
+  }
+
+  @Test
   void aRecordMovesOnlyWhenEveryPartyHasAgreedAndNobodyAgreesTwice() {
     long id = openMemo(null);
 
@@ -546,6 +1023,39 @@ class WorkflowIntegrationTest {
     signIn("chief", Set.of("SUPERVISOR"), Set.of());
     assertEquals("done", act(memo, id, "sign", null).get("status"));
     assertEquals(2, actions(memo, id).stream().filter("approval"::equals).count());
+  }
+
+  @Test
+  void anActionOfSeveralPartiesAwaitsOnlyThoseWhoseAgreementStillCounts() {
+    long id = openMemo("boss");
+    officer("first", "NORTH");
+    assertEquals(Map.of("sign", true, "settle", false), awaited(id));
+    officer("boss", "NORTH");
+    assertEquals(Map.of("sign", true, "settle", true), awaited(id));
+    signIn("stu", Set.of("OFFICER", "SUPERVISOR"), Set.of());
+    assertEquals(Map.of("sign", false, "settle", false), awaited(id));
+
+    signIn("both", Set.of("OFFICER", "SUPERVISOR"), Set.of());
+    act(memo, id, "sign", null);
+    assertEquals(Map.of("sign", false, "settle", true), awaited(id));
+    officer("first", "NORTH");
+    assertEquals(Map.of("sign", false, "settle", false), awaited(id));
+    assertEquals("NOT_A_PARTY", refusal(memo, id, "sign", null));
+  }
+
+  @Test
+  void whoHasAgreedIsToldWhileTheAccountsCannotBeAsked() {
+    long id = openMemo("boss");
+    accountsAnswer = false;
+    officer("first", "NORTH");
+    assertEquals(Map.of("sign", true, "settle", true), awaited(id));
+  }
+
+  private static Map<String, Boolean> awaited(long id) {
+    return tx(() -> data.waiting(model, memo, id)).stream()
+        .collect(
+            java.util.stream.Collectors.toMap(
+                DataService.AwaitedAction::action, DataService.AwaitedAction::awaitsCaller));
   }
 
   private static long openMemo(String manager) {
@@ -564,6 +1074,23 @@ class WorkflowIntegrationTest {
 
     student("stu");
     assertEquals("closed", act(ticket, id, "confirm", null).get("status"));
+  }
+
+  @Test
+  void takingAWorkItemMakesTheCallerItsHolderUnlessALaterStepNeedsSomeoneElse() {
+    long id = openTicket();
+    officer("first", "NORTH");
+    assertEquals("first", act(ticket, id, "start", null).get("assignee"));
+    assertEquals("assigned", actions(ticket, id).getLast());
+    officer("second", "NORTH");
+    assertEquals("ASSIGNED_TO_OTHER", refusal(ticket, id, "resolve", null));
+
+    // Only a supervisor rejects an incident, so the officer who takes one must not hold it.
+    student("stu");
+    long open =
+        id(tx(() -> data.create(model, incident, new LinkedHashMap<>(Map.of("title", "A")))));
+    officer("first", "NORTH");
+    assertNull(act(incident, open, "start", null).get("assignee"));
   }
 
   @Test
@@ -603,10 +1130,75 @@ class WorkflowIntegrationTest {
     jdbc.update(
         "UPDATE engine.record_event SET at = now() - interval '8 days' WHERE record_id = ?", id);
 
+    signIn(null, Set.of(), Set.of());
     autoClose.run();
 
     student("stu");
     assertEquals("closed", tx(() -> data.get(model, ticket, id)).get("status"));
     assertEquals("resolved", tx(() -> data.get(model, ticket, recent)).get("status"));
+    assertEquals(
+        List.of("completion_skipped system", "auto_closed system"),
+        jdbc.queryForList(
+            "SELECT action || ' ' || actor FROM engine.record_event WHERE entity = 'ticket' "
+                + "AND record_id = ? AND actor = 'system' ORDER BY id",
+            String.class,
+            id));
+  }
+
+  @Test
+  void aUnitFieldTakesOnlyTheUnitsOfTheCallerAndFillsTheOnlyOne() {
+    signIn("stu", Set.of("STUDENT"), Set.of("NORTH"));
+    Map<String, Object> away = new LinkedHashMap<>(Map.of("title", "A", "site", "SOUTH"));
+    assertEquals(
+        "UNIT_OUT_OF_REACH",
+        assertThrows(
+                ActionNotAllowedException.class, () -> tx(() -> data.create(model, leave, away)))
+            .getReason());
+    Map<String, Object> made =
+        tx(() -> data.create(model, leave, new LinkedHashMap<>(Map.of("title", "A"))));
+    assertEquals("NORTH", made.get("site"));
+    long id = id(made);
+    Map<String, Object> move = new LinkedHashMap<>(Map.of("site", "SOUTH"));
+    assertThrows(
+        ActionNotAllowedException.class, () -> tx(() -> data.update(model, leave, id, move)));
+
+    signIn("stu2", Set.of("STUDENT"), Set.of("NORTH", "SOUTH"));
+    assertEquals(
+        "SOUTH",
+        tx(() ->
+                data.create(
+                    model, leave, new LinkedHashMap<>(Map.of("title", "B", "site", "SOUTH"))))
+            .get("site"));
+
+    officer("north", "NORTH");
+    assertEquals("SOUTH", tx(() -> data.update(model, leave, id, move)).get("site"));
+    assertEquals(
+        "NORTH",
+        tx(() -> data.create(model, leave, new LinkedHashMap<>(Map.of("title", "C")))).get("site"));
+  }
+
+  @Test
+  void aFieldIsFilledOnlyByItsRolesWhileTheStoredValueCanBeSentBack() {
+    Map<String, Object> early = new LinkedHashMap<>(Map.of("title", "A", "fix", "reboot"));
+    assertEquals(
+        "FIELD_ROLE_ONLY",
+        assertThrows(
+                ActionNotAllowedException.class, () -> tx(() -> data.create(model, ticket, early)))
+            .getReason());
+    Map<String, Object> made =
+        tx(() -> data.create(model, ticket, new LinkedHashMap<>(Map.of("title", "A"))));
+    // The default the system sets is not a value the student filled.
+    assertNotNull(made.get("stamped"));
+    long id = id(made);
+    Map<String, Object> fix = new LinkedHashMap<>(Map.of("fix", "reboot"));
+    assertThrows(
+        ActionNotAllowedException.class, () -> tx(() -> data.update(model, ticket, id, fix)));
+
+    officer("north", "NORTH");
+    tx(() -> data.update(model, ticket, id, fix));
+
+    student("stu");
+    Map<String, Object> same = new LinkedHashMap<>(Map.of("title", "B", "fix", "reboot"));
+    assertEquals("B", tx(() -> data.update(model, ticket, id, same)).get("title"));
   }
 }

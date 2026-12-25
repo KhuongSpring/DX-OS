@@ -138,7 +138,7 @@ class ModelRegistryIntegrationTest {
         assertThrows(InvalidStateException.class, () -> registry.require("bad"));
     assertTrue(
         left.getMessage().contains("is left out because its stored version fails the checks"));
-    assertTrue(registry.warnings("good").isEmpty());
+    assertTrue(registry.stored("good", 1).orElseThrow().problems().isEmpty());
   }
 
   @Test

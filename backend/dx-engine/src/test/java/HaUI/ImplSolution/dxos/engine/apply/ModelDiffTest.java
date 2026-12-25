@@ -397,6 +397,14 @@ class ModelDiffTest {
   }
 
   @Test
+  void aChangedModelLabelIsASafeChangeOfItsOwn() {
+    ModelDiff diff = diff("label: Old\n" + fields(FIELDS), "label: New\n" + fields(FIELDS));
+
+    assertEquals(List.of("CHANGE_LABEL"), kinds(diff));
+    assertEquals(Level.SAFE, change(diff, "CHANGE_LABEL").level());
+  }
+
+  @Test
   void aLabelOrADefaultIsSafe() {
     ModelDiff diff =
         diff(
@@ -420,6 +428,23 @@ class ModelDiffTest {
 
     ModelDiff widen = diff(access("{A: all, B: own}"), access("{A: all, B: all}"));
     assertEquals(Level.MIGRATION, change(widen, "WIDEN_ACCESS").level());
+  }
+
+  @Test
+  void aFieldOpenedToMoreRolesNeedsAcceptWhileNarrowingItIsSafe() {
+    String both = model("      a: {type: text, filled_by: [A, B]}\n", "{A: all, B: all}", null);
+    String onlyA = model("      a: {type: text, filled_by: A}\n", "{A: all, B: all}", null);
+    String anyone = model(FIELDS, "{A: all, B: all}", null);
+
+    ModelDiff narrow = diff(both, onlyA);
+    assertEquals(Level.SAFE, change(narrow, "CHANGE_FILLED_BY").level());
+    assertTrue(narrow.questions.isEmpty());
+    assertEquals(Level.SAFE, change(diff(anyone, onlyA), "CHANGE_FILLED_BY").level());
+
+    assertEquals(Level.MIGRATION, change(diff(onlyA, both), "CHANGE_FILLED_BY").level());
+    ModelDiff open = diff(onlyA, anyone);
+    assertEquals(Level.MIGRATION, change(open, "DROP_FILLED_BY").level());
+    assertEquals(1, open.questions.size());
   }
 
   @Test
@@ -573,5 +598,19 @@ class ModelDiffTest {
     ModelDiff dropped = diff(keyed, fields(two));
     assertEquals(Level.SAFE, change(dropped, "DROP_UNIQUE_KEY").level());
     assertTrue(dropped.checks.isEmpty());
+  }
+
+  @Test
+  void aUnitFieldOpenedToEveryUnitNeedsAcceptWhileLimitingItIsSafe() {
+    String free = rich("{A: all}");
+    String limited = free.replace("dept: {type: unit}", "dept: {type: unit, from_my_units: true}");
+
+    ModelDiff limiting = diff(free, limited);
+    assertEquals(Level.SAFE, change(limiting, "CHANGE_FROM_MY_UNITS").level());
+    assertTrue(limiting.questions.isEmpty());
+
+    ModelDiff opening = diff(limited, free);
+    assertEquals(Level.MIGRATION, change(opening, "DROP_FROM_MY_UNITS").level());
+    assertEquals(1, opening.questions.size());
   }
 }

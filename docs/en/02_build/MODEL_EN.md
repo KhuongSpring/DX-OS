@@ -19,6 +19,7 @@ Shortened from [`equipment.yaml`](https://github.com/KhuongSpring/DX-OS/blob/mai
 ```yaml
 format: 1
 name: equipment
+label: Mượn thiết bị
 roles:
   - {name: BORROWER}
   - {name: KEEPER, staff: true}
@@ -36,6 +37,10 @@ entities:
     access: {BORROWER: own, KEEPER: all}
     process: {family: approval, handler: KEEPER}
 ```
+
+`label` at the top of the file is the name people read in the menu, the inbox, the statistics, the model list and the role screen; without it those places show `name`, with spaces for underscores and a capital first letter.
+Two models whose titles read the same show their `name` too.
+`label` must be text: an unquoted number, `true` or `null` is refused.
 
 The templates you can use are in [`templates/`](https://github.com/KhuongSpring/DX-OS/tree/main/backend/dx-engine/src/main/resources/templates) and show on the Templates page of the control panel.
 
@@ -81,6 +86,7 @@ entities:
 **Merge rules**
 
 - `name` is always written in the file; `format` may be left out, and if written it must equal the format of the template.
+- The `label` of the template carries over to the extending file; write `label` in the file for another name.
 - A mapping merges key by key; a key set to `null` removes the key of the template.
 - `roles` and `units` merge by `name`:
   - An entry with the same name merges key by key.
@@ -109,6 +115,7 @@ entities:
 | `2` | A file could not be read |
 
 - Each error prints one line `file:line:column: message`, or `file: message` when the error has no single position.
+- A valid file that is easy to misread gets extra `file: warning: message` lines and still exits `0`; for example an entity with several `handler` roles where some actions have a `role` and others do not, so every `handler` role can take those actions (except those with `approvals` or `by_field`).
 - On an install, the command runs in the installed backend image.
 - On a machine without DX-OS: download `dxos-lint.jar` from the Release page and run `java -jar dxos-lint.jar <file>...` with Java 21; set `DXOS_LINT_JAR` and `dxos lint` uses that file instead of the image.
 - An example CI workflow for a model repository is in [`examples/model-repo`](https://github.com/KhuongSpring/DX-OS/tree/main/examples/model-repo).
@@ -177,9 +184,12 @@ entities:
 | `user` | `me` | The person signed in when the record is created |
 
 - It only fills new records whose sender does not send the field; an empty value (`null`) leaves the field empty.
-- Existing records are not filled; adding a required field whose `default` is `today`, `now` or `me` to a table that already has rows is refused in the plan with the number of rows.
+- Existing records are not filled; adding a required field whose `default` is `today`, `now` or `me` while some records are not closed is refused in the plan with the number of rows.
 - To add a required `date` field to a table that already has rows, declare a fixed date as its `default`; the existing records take that date.
 - Fields of other types still take a fixed value such as `default: 0` or `default: Mới`.
+- The form of a new record, and a new line, show this value for the sender to change or clear; a required field that is cleared cannot be saved.
+- A field with `default: now` shows an empty box with a note: left empty, it takes the time the record is created.
+  A `number` field whose default has more digits than a browser holds shows an empty box too, with the number it takes.
 
 **`user`**
 
@@ -193,6 +203,20 @@ entities:
 - A unit is shared by the whole system: two models that declare the same unit name share one group and keep the label of the model that declared it first.
   The plan says "Share a unit another model already has" and "Keep the label the unit already has" instead of "Add a unit".
 - A unit only limits the rows a role sees and gives no access to a model: the user still needs a role of that model.
+- The key `from_my_units: true` on a `unit` field takes only the units the caller belongs to:
+
+```yaml
+fields:
+  dept: {type: unit, label: Department, required: true, from_my_units: true}
+```
+
+- A unit outside the groups of the caller is refused `403` (`UNIT_OUT_OF_REACH`), on create and when the stored value changes.
+- A caller who belongs to one unit of the model and sends no value gets that unit filled in when the record is created.
+- A caller who belongs to exactly one unit of the model gets that unit filled in even with the write scope `all`; `all` only lifts the limit on the chosen value.
+- The form lists only the units of the caller and picks the unit when there is one; the list filter still lists every unit.
+- The key does not go with `default`, because the default unit may not be one of the caller's.
+- A caller who may write all rows of the record type is not limited.
+- Adding the key applies at once; dropping it needs the `MIGRATION` confirmation.
 - A complete example is in [`onestop.yaml`](https://github.com/KhuongSpring/DX-OS/blob/main/backend/dx-engine/src/main/resources/templates/onestop.yaml).
 
 ## Readable record codes
@@ -273,9 +297,17 @@ signup:
 
 **Changing a constraint on a table that has data**
 
-- Tightening or adding a constraint on a table that has violating rows: the plan is refused and names the number of violating rows.
+- Adding or tightening a rule (`required`, the list of choices, `min`, `max`, `pattern`, `required_when`, `valid_when`) while a record that is not closed violates it: the plan is refused and names the number of violating rows.
+  Only `required` on a file field is not judged on the records that exist.
+- A closed record does not stop a new rule, as nobody can correct it any more: it keeps its values, and the plan names the number of rows in `closedRows`.
+  A record is closed when it is in a final status under the workflow rules it runs itself; the lines of a closed record are closed too.
+- A dropped choice or unit that closed records still hold keeps its label on the web and in print templates, and the filter of the list adds "(removed)" to it.
+- For an entity that has no workflow and belongs to no record with one, every row is judged.
+- Changing or dropping `owner_via` judges every row of the entity again, as the lines of a closed record may be open to edits after it.
+- When closed records are kept this way, the constraint in the database skips the rows whose `id` is up to that of the last violating row; the API still checks every write.
+- Adding or changing a `required_when` or `valid_when` that reads a formula or total the same change works out, while some records are not closed: the plan is refused; apply the calculation first, then the rule.
 - Loosening or removing a constraint: the plan is at level `SAFE`.
-- Adding a key of several fields when two rows already hold the same values: the plan is refused (`UNIQUE_KEY`) with the number of rows.
+- Adding `unique` or a key of several fields when two rows already hold the same values, rows of closed records included: the plan is refused (`UNIQUE`, `UNIQUE_KEY`) with the number of rows.
 
 ## Conditional required
 
@@ -298,8 +330,19 @@ note: {type: text, required_when: "kind == Phần mềm"}
 - The API checks on create and on edit, on the record after the new values are merged; an empty field reports `is required when kind == Phần mềm`.
 - It is checked only in the API; the database has no such constraint.
 - It does not go with `required`.
-- It cannot be set on a `boolean` or `file` field.
+- It cannot be set on a `boolean` field.
 - A field cannot be compared with itself, even inside a condition that joins several comparisons.
+
+**On a `file` field**
+
+While the condition holds, the field keeps at least one file:
+
+- A new record sends the file with it ([below](#writing-a-record-with-its-lines-and-files)).
+- An edit that makes the condition hold needs the file attached before, or sent in the same edit.
+  A line that exists and is edited through its record (`_lines.update`) cannot take a file with it: attach it first, or edit the line itself.
+- The last file cannot be removed.
+- On the web, the edit form shows a file input while the record lacks one; a line that exists takes its file on its own page.
+- For a condition that reads a copied field, or uses `not` on an empty input, the form shows no `*` and the API checks on save.
 
 ## Cross-field checks
 
@@ -315,7 +358,26 @@ ends: {type: date, valid_when: "ends >= starts"}
 - A record in which a field the condition reads is empty is not judged; to make that field mandatory, declare `required` on it.
 - It is checked only in the API; the database has no such constraint.
 - It cannot be set on a `boolean`, `file` or `code` field.
-- Adding or changing `valid_when` while records break it makes the plan refused, with the number of rows.
+- Adding or changing `valid_when` while records that are not closed break it makes the plan refused, with the number of rows.
+
+## Fields that only some roles fill
+
+`filled_by` names one role or a list of roles that may write a field; other roles only read it.
+
+```yaml
+fields:
+  paid_on: {type: date, label: Paid on, filled_by: CASHIER}
+```
+
+- Each role must be declared in `roles` and may write the record type.
+- Another role that sends a value on create, or changes the stored value on update, is refused `403` (`FIELD_ROLE_ONLY`); sending the stored value back is fine.
+- It covers the lines of a record and the files of a `file` field; every role that fills the field may remove its files, not only the one that added them.
+- The create and edit forms of other roles have no input for it; the record page still shows the value.
+- The meta of the record type carries `filledBy` and `writable` for each field.
+- It does not go with `required`, `required_when`, `formula`, `rollup`, `copy` or a `code` field; to ask for the value at the step that handles the record, use `require` of the action.
+- Values the system sets (a default, a formula, an effect of the process) are not held back.
+- The `owner_via` key of a line is set by its parent record, so that field has no `filled_by`.
+- It applies at once, even to open records; adding a role or dropping the key needs the `MIGRATION` confirmation, narrowing it does not.
 
 ## Fields the system fills
 
@@ -327,6 +389,8 @@ A field has one of the three keys, and does not go with `required`, `unique`, `d
 | `formula` | `number` | Worked out from other fields of the same record: `total: {type: number, formula: "round(qty * price, 0)"}` |
 | `rollup` | `number` | Adds up or counts the records of another entity that belong to this one: `sum(claim_line.amount)` or `count(claim_line)` |
 | `copy` | `text`, `number`, `date`, `datetime`, `boolean` | Copied once from the record a `reference` field points to: `price: {type: number, copy: "item.unit_price"}` |
+
+The form says how a box is calculated in the labels of the fields and entities.
 
 **The `formula`**
 
@@ -378,7 +442,7 @@ ui:
 |---|---|
 | `icon` | The icon, one of: `description`, `folder`, `inbox`, `person`, `group`, `school`, `assignment`, `event`, `room`, `computer`, `build`, `inventory`, `payments`, `support`, `shield`, `settings`, `list`, `calendar`, `chat`, `local_shipping` |
 | `menu.group`, `menu.order` | Groups entities into a menu group and sets the order |
-| `list.columns` | The columns of the list: fields of the entity, or `created_at`, `updated_at`; plus `status`, `assignee` when there is a workflow |
+| `list.columns` | The columns of the list, shown in the order given: fields of the entity, or `created_by` (the creator, shown by name), `created_at`, `updated_at`; plus `status`, `assignee` when there is a workflow |
 | `list.sort` | A column name; add `-` at the start to sort descending |
 | `form.groups` | Splits the form into labelled groups; a field in no group goes into the last group |
 | `hints` | A hint line under the input of a field |
@@ -386,8 +450,8 @@ ui:
 **Defaults**
 
 - No `list.sort`: the list opens by `-id`.
-- An entity with a workflow: opens by `-updated_at` and shows the column `updated_at`.
-- Columns that the user chooses with the Columns button stay in the browser and override the default columns of `ui`.
+- An entity with a workflow: opens by `-updated_at` and shows the column `updated_at`; the `work_item` family also shows the column `assignee`.
+- Columns that the user chooses with the Columns button stay in the browser and override the default columns of `ui`; a user who has not chosen sees the columns of the running model version.
 
 **Limits**
 
@@ -451,11 +515,13 @@ The `process` block of an entity declares how a record is handled.
 | Key | What it does |
 |---|---|
 | `handler` | The handling role, or a list of roles such as `[MANAGER, SELLER]`; whoever holds one of those roles can handle |
+| `editable_in` | The states (one or a list) in which the submitter may edit the record and its lines; details in the `editable_in` section below |
 | `family` | A workflow family to start from: `approval`, `work_item` or `reservation`; left empty, you declare the full `states` and `actions` yourself |
-| `deadline` | An optional handling deadline: a number with `m` (minutes), `h` (hours) or `d` (days), for example `72h`; add `calendar` to count by a [working calendar](#working-calendars) |
-| `escalate` | A list of at most 5 escalation levels counted from the moment a record passes its `deadline` (so the workflow must declare a `deadline`) |
+| `deadline` | An optional handling deadline: a number with `m` (minutes), `h` (hours) or `d` (days), for example `72h`; add `calendar` to count by a [working calendar](#working-calendars); it may [differ between records](#deadline-by-value-and-by-time) |
+| `due_at` | The `datetime` field that is the deadline in a waiting state, for example `{in_use: ends_at}` |
+| `escalate` | A list of at most 5 escalation levels counted from the moment a record passes its `deadline` (so the workflow must declare a `deadline` or `due_at`) |
 | `states`, `actions` | States and actions written out or overriding the family; the submitter withdraws a record with the action `withdraw: {from: [...]}` |
-| `allow_self_decision` | `true` lets the creator of a record decide on it |
+| `allow_self_decision` | `true` lets the creator of a record decide on it, and edit it outside `editable_in` with `all`, `unit` or `assigned` access |
 
 **General rules**
 
@@ -463,14 +529,31 @@ The `process` block of an entity declares how a record is handled.
 - A record with a workflow cannot be deleted.
 - A record that has been decided cannot be edited.
 - A record that has been assigned can be handled only by the assignee.
+- The `start` action of the `work_item` family assigns a record nobody holds to the person who takes it, when that person can be given the record and can take every handling step still to come; a step with `by_field` leaves the record unassigned.
 - The creator of a record cannot decide on it, unless `allow_self_decision: true` is declared.
+
+**`editable_in`**
+
+- Name one state or a list of states; none may be final.
+- Outside those states a write by the submitter to the record or its lines is refused `409` (`RECORD_LOCKED`).
+- It holds a person whose write access to the record type is just `own`, and the person who created the record unless the process declares `allow_self_decision: true`, even with `all`, `unit` or `assigned` access.
+- Anyone else with `all`, `unit` or `assigned` access can still edit; the creator of a line is the creator of the record that holds it.
+- Without this key the submitter can edit until the record closes.
+- Lines created together with the record are not locked; lines added later follow the lock, including lines with `after_close: add` while the record is not closed.
+- The submitter can still withdraw the record.
+- An action of the submitter that requires a field through `require` in a state outside `editable_in` needs that field filled beforehand or filled by someone else; `dxos lint` warns about this case.
+- Changing this key applies at once, even to open records.
+
+```yaml
+process: {family: approval, handler: ACCOUNTANT, editable_in: [returned]}
+```
 
 **`escalate`**
 
 - Each level declares `after` (the time after the deadline) and `to` (a role or a list of roles, each of which must be able to read the record).
 - For a repeated reminder add `repeat: {every: 12h, times: 3}`; without `repeat` each level sends once.
 - For example: `escalate: [{after: 24h, to: MANAGER}, {after: 72h, to: [DIRECTOR], repeat: {every: 12h, times: 3}}]`.
-- Escalation only writes an `escalated` history row and sends a notification through the webhook of the model; it changes no status, no holder of the record and no one's permission.
+- Escalation writes an `escalated` history row, sends a notification through the webhook of the model and puts the record in the inbox of the receiving role until the record gets a new deadline or is decided; it changes no status, no holder of the record and no one's permission.
 - When the service is switched off and on again, only the latest notification that has fallen due is sent.
 - A record that enters a new deadline is counted from the start again.
 
@@ -490,7 +573,7 @@ The `process` block of an entity declares how a record is handled.
 | `label` | The button label; left empty, the interface shows the action code |
 | `from`, `to` | The state it leaves and the state it reaches; `from` is one state or a list |
 | `by` | `handler` (the default) or `owner` |
-| `role` | Limits an action of the handler to one role instead of the whole `handler`; this role does not have to be in `handler` |
+| `role` | Limits an action of the handler to one role instead of the whole `handler`; this role does not have to be in `handler`. An action without `role` and without `approvals`, including the actions of a process family such as reject and return, can be taken by every role in `handler` (with `by_field` only the person named in the field can) |
 | `needs_note` | `true` requires a reason |
 | `require` | A list of fields that must have a value before the action can be performed; the web greys the button out and names the missing fields |
 | `when` | A condition on the fields of the record (below) |
@@ -553,6 +636,7 @@ process:
 - `when` is only for actions of the handler, so it cannot be used with `withdraw` and the action of `auto_close`.
 - `when: null` removes the condition of an action in a family.
 - An action that does not meet the condition returns 409 `ERR_INVALID_STATE` with `data.reason` `CONDITION_NOT_MET`.
+- The inbox does not list a record on which the condition blocks every action of the person looking, unless the condition reads a field that their role is named for in `filled_by` or the record has been escalated to their role.
 
 Two actions with mutually exclusive `when` split records by the value of a field; an action without `when` is always the way out:
 
@@ -578,7 +662,7 @@ actions:
 ### The handler by field: `by_field`
 
 - Only for an action of the handler, which still needs the role of the action; the field only picks one person among the holders of the role.
-- The person in the field can take the action; another holder of the role is refused `403` (`NOT_DESIGNATED`); the record shows in their Inbox only when the state has another action meant for them.
+- The person in the field can take the action; another holder of the role is refused `403` (`NOT_DESIGNATED`); the record shows in their Inbox only when the state has another action they can take.
 - With the field empty, or the person disabled or no longer holding the role, every holder of the role can take it, so the record is never stuck; make the field `required: true` to insist on a person.
 
 ### Several parties agree: `approvals`
@@ -595,7 +679,7 @@ reject: {by_field: manager, needs_note: true}
 - Changing the person in the field of a `field:` party clears the agreement of that party; the new person agrees again.
 - A person who fits several parties agrees for the party named by the field first, so the others can still be met by other people.
 - Another action of the same state, such as reject, takes effect at once and clears the agreements given; the agreements are also cleared when the record leaves the state.
-- The record page has a **Parties that must agree** section (`GET .../{id}/approvals`).
+- The record page has a **Parties that must agree** section (`GET .../{id}/approvals`), and the button of the action shows only to the people still awaited, except while Keycloak cannot be asked whether the person named in the field still holds the role.
 - A person who has agreed does not have the record in the Inbox because of this action.
 - The deadline and escalation work by role.
 
@@ -607,7 +691,7 @@ reject: {by_field: manager, needs_note: true}
 |---|---|
 | States, actions (`from`, `to`, `by`, `when`), `deadline`, `calendar`, `allow_self_decision`, completion action | Safe; open records keep the old rules |
 | Removing a field, role or unit that the old rules of open records still use | Refused, with the number of records |
-| Labels, `role`, `by_field`, `approvals`, `require`, `needs_note`, `check`, `handler`, `escalate`, `auto_close` | Safe; applies at once, even to open records |
+| Labels, `role`, `by_field`, `approvals`, `require`, `needs_note`, `check`, `handler`, `editable_in`, `escalate`, `auto_close` | Safe; applies at once, even to open records |
 | `booking`, or removing the whole workflow of an entity | Refused while records are open |
 | Adding `require` to an action | Safe, but a record waiting in the source state of the action that still lacks that field (empty or only spaces counts as lacking) is refused by the action until it is filled in; the plan names the action, the field and the number of such records in `impacts` |
 
@@ -619,6 +703,41 @@ reject: {by_field: manager, needs_note: true}
 - Labels, roles, `require` and the other items that apply at once come from the newest version, so every record sees them.
 - A state that only the old rules have still shows with its name, and records in it can still be handled.
 - The entity metadata (`GET /api/v1/meta/models/{model}/entities/{entity}`) returns `processVersion` for new records, with the current rules in `process`, and `processVersions` for the rules of older versions that records still refer to.
+
+### Deadline by value and by time
+
+`deadline` also takes a form that follows a choice field:
+
+```yaml
+process:
+  family: work_item
+  handler: TECH
+  deadline: {by: priority, values: {high: 4h, low: 3d}, otherwise: 1d}
+```
+
+| Key | Meaning |
+|---|---|
+| `by` | A `choice` field of the record type that takes one value |
+| `values` | The time for each option of that field |
+| `otherwise` | Required; used when the field is empty or its value is not in `values` |
+
+`due_at` names, for a waiting state, the `datetime` field that is the deadline there instead of `deadline`:
+
+```yaml
+process:
+  family: reservation
+  handler: MANAGER
+  deadline: 1d
+  due_at: {in_use: ends_at}
+  booking: {resource: room, starts: starts_at, ends: ends_at}
+```
+
+- With the `due_at` field empty the state counts `deadline`; without `deadline` there is no due time.
+- The time read from a field is kept as written; a working calendar only counts lengths of time.
+- Changing a field the deadline comes from while the record waits computes the deadline again, counted from the moment the record entered the state.
+- Turning a retired model back on does not move a deadline read from a field.
+- While open records still run older rules, a field that decides the deadline of those rules cannot be dropped or renamed.
+- Overdue, due soon and escalation use this deadline; `escalate` needs either `deadline` or `due_at`.
 
 ### Working calendars
 
@@ -648,7 +767,7 @@ entities:
 - A `deadline` in `m` or `h` counts only through working hours.
 - A `deadline` in `d` is that many working days, ending at the same time of day as the start.
 - A record that starts waiting outside working hours is counted from the next opening: Friday 16:00 with a deadline of `1d` ends at 16:00 on Monday.
-- The deadline of a record (`handle_by`) is computed once, when the record enters the waiting state, so changing the calendar does not move the deadline of an existing record.
+- The deadline of a record (`handle_by`) is computed when the record enters the waiting state, and again only when a field the deadline comes from changes, so changing the calendar does not move the deadline of an existing record.
 - `due_soon` and `escalate` still count in ordinary hours from that deadline, so a notification can fall on a day off.
 
 **Changing a calendar**
@@ -662,8 +781,22 @@ entities:
 `family: reservation` (which can be extended as above) with `booking: {resource, starts, ends, capacity}`.
 
 - A booking that makes the number of concurrent bookings pass the capacity is refused.
-- The app has a calendar view.
-- The calendar loads every booking the viewer can see in the range being viewed, 200 per page, at most 5000.
+- A booking in a final state (completed, rejected, no-show, withdrawn) no longer holds its place.
+- An action that takes a booking to the state `no_show` works only from the start of the booking.
+  Before then its button is not shown, the API answers `409` with `data.reason` `NOT_STARTED`, and the booking keeps its place.
+  Someone who can take only this action sees the booking in the Inbox only from its start, unless it has escalated to a role of theirs.
+
+The app has a calendar view:
+
+- Each entry shows the name of the `resource` record, the name of the booking and the state.
+  The name comes from the `text` field called `name`, `title` or `code`, or else from the first `text` field; a resource with no `text` field, or one the viewer cannot read, shows `#` and its record number.
+- The calendar opens with only the bookings that still hold a place; click a state label above the calendar to show or hide that state.
+  When a state is final in the new rules but still open in earlier ones, only the bookings that hold a place are shown; turn the label off and on again to see the closed ones too.
+- A booking someone else has just made appears on a calendar that is already open.
+- Drag a booking to change its time; one the viewer may not edit (closed, outside `editable_in`, or someone else's when the role only writes its own records) cannot be dragged.
+- The resource picker shows the calendar of a single room or device; dragging over a time range then opens a new form with that resource filled in.
+- Viewers only see the bookings their roles can read: an `own` role sees only its own bookings, so to let people see which rooms are taken, give them another role with `read` on the booking entity.
+- The calendar loads the bookings of the range being viewed 200 per page, at most 5000.
 - A range with more: the calendar says how many are shown out of the total and asks you to switch to a shorter range.
 
 An example is in [`room_booking.yaml`](https://github.com/KhuongSpring/DX-OS/blob/main/backend/dx-engine/src/main/resources/templates/room_booking.yaml).
@@ -715,26 +848,33 @@ documents:
 | `heading` | A bold heading line |
 | `text` | Text; each line break is a line of the page and a blank line is a gap |
 | `fields` | A table of labels and values for each named field; an empty value prints `—` |
-| `lines` | A table of the lines of the record: `{entity: <child entity>, fields: [...]}`, 1 to 8 columns |
+| `lines` | A table of the lines of the record: `{entity: <child entity>, fields: [...], total: [...]}`, 1 to 8 columns |
 | `signatures` | One to four signing titles, side by side over a blank space to sign |
 
 **Placeholders `{{name}}`**
 
 - Allowed in `file`, `title`, `heading`, `text` and `signatures`, and replaced by the value of the record.
-- The name is a field of the entity, or a column every record has: `id`, `created_at`, `updated_at`; for an entity with a workflow also `status` and `decided_at`.
+- A `number` field written `{{name|words}}` is read in Vietnamese words with a capital first letter; the template writes the unit, as in `Bằng chữ: {{total|words}} đồng.`
+- The name is a field of the entity, or a column every record has: `id`, `created_by`, `created_at`, `updated_at`; for an entity with a workflow also `status` and `decided_at`.
+- `{{created_by}}` prints the name of the record's creator; an account that no longer exists is printed as its id.
 - A template has no conditions or expressions, and reads only the record being printed and its lines.
 
 **The `lines` block**
 
 - `entity` is a child entity without a process whose `owner_via` leads to the printed one.
 - Lines print in the order they were written; the person printing must be able to read the child entity.
+- `total` names `number` columns after the first one; a last row `Cộng` adds up the printed lines.
+- Columns share the width equally, and a column with a long word such as an amount is widened.
+- When the long words do not fit on the page, only the columns holding them are squeezed and their words split.
+- A table prints at most 2000 lines; beyond that the later lines are left out and there is no `Cộng` row.
 
 ```yaml
-- lines: {entity: request_line, fields: [item, quantity, price]}
+- lines: {entity: request_line, fields: [item, quantity, price], total: [price]}
 ```
 
 **How values print**
 
+- A number: a dot between groups and a decimal comma, with every decimal, as in `2.100.000,5`; the download file name keeps the number as stored.
 - A date: `dd/MM/yyyy`.
 - A moment: `dd/MM/yyyy HH:mm` in the time zone of the server.
 - `boolean`: `Có` or `Không`.
@@ -742,7 +882,7 @@ documents:
 - A multiple-choice field: separated by commas.
 - A reference field: the name of the record, as the screens show it; a user field: the full name.
   A record the person printing cannot read prints as its id.
-- The labels of the columns `id`, `status`, `created_at`, `updated_at` and `decided_at` in a table are `Mã`, `Trạng thái`, `Ngày tạo`, `Cập nhật lần cuối` and `Ngày quyết định`.
+- The labels of the columns `id`, `status`, `created_by`, `created_at`, `updated_at` and `decided_at` in a table are `Mã`, `Trạng thái`, `Người tạo`, `Ngày tạo`, `Cập nhật lần cuối` and `Ngày quyết định`.
 
 **Limits**
 
@@ -763,8 +903,9 @@ documents:
 A field with `type: file`.
 
 - `required: true` means a file is sent when the record is created ([below](#writing-a-record-with-its-lines-and-files)), and the last file of the field cannot be removed.
+- `required_when` asks for a file by condition ([Conditional required](#conditional-required)).
 - The `require` of an action can name a file field: a file must be attached first.
-- `dxos import` and the MQTT bridge send no files, so they cannot create an entity with a required file field.
+- `dxos import` and the MQTT bridge send no files, so they cannot create a record a file is asked of, by `required` or by `required_when`.
 - Upload with `POST /api/v1/data/{model}/{entity}/{id}/files`; the permission follows the permission of the record.
 - The accepted file types are set with `engine.files.allowed-extensions`; files always download as attachments.
 - A RAR file is always refused, even if the extension is changed or the list of file types is empty, because the ClamAV of the project cannot open RAR.
@@ -792,6 +933,9 @@ Create and change requests take lines in `_lines`:
 ```
 
 - Everything is written in one transaction: one bad line and nothing is written, and the problem names its place, such as `_lines.request_line.create.1.item`.
+- The parent record adds up its `rollup` totals once, after the last line.
+- `required_when` and `valid_when` that read a total, directly or through a `formula`, are judged on it, and the problem names the field of the parent.
+- The create and edit forms preview the totals as lines are typed; a total over a `copy` field changes only after the save.
 - The process starts after the lines and files are written.
 - Each line follows the access, rules and locking of its entity.
 - `update` and `delete` apply to a change only; a line not named stays as it is.
@@ -825,7 +969,8 @@ Create and change requests take lines in `_lines`:
 | Task | How |
 |---|---|
 | Rename a field and keep its data | Declare `renamed_from` with the old name |
-| Add a required field to a table that already has rows | Set `default` to fill in a value; a multiple-choice field takes a list |
+| Add a required field to a table that already has rows | Set `default` to fill in a value; a multiple-choice field takes a list; when every record is closed no `default` is needed, and the field stays empty in those records |
+| Add or tighten a rule, remove a choice | Correct the records that are not closed, then apply; closed records keep their values ([Value constraints](#value-constraints)) |
 | Change the type of an existing field (even from one to several choices or records) | Refused; add a new field instead of changing the type |
 | Add a key that is unique across several fields | The plan is at level `MIGRATION`; refused when rows already repeat, with the number of rows |
 | Rename a field that has `min`, `max` or `pattern` | The data stays and its constraints are renamed too |

@@ -36,7 +36,9 @@ public class ProcessDiagramService {
       String initial,
       List<String> handlers,
       boolean allowSelfDecision,
+      List<String> editableIn,
       Long deadlineSeconds,
+      ProcessInfo.DeadlineRules deadlineRules,
       List<ProcessInfo.EscalationInfo> escalations,
       Long autoCloseSeconds,
       String autoCloseAction,
@@ -63,13 +65,13 @@ public class ProcessDiagramService {
     List<ProcessView> processes = new ArrayList<>();
     for (Entity entity : model.entities().values()) {
       if (entity.process() != null) {
-        processes.add(view(entity));
+        processes.add(view(model, entity));
       }
     }
     return processes;
   }
 
-  private static ProcessView view(Entity entity) {
+  private static ProcessView view(Model model, Entity entity) {
     Process process = entity.process();
     ProcessFamily family = process.definition();
     List<StateView> states =
@@ -96,8 +98,10 @@ public class ProcessDiagramService {
         family.initial(),
         process.handlers(),
         process.allowSelfDecision(),
+        process.editableIn(),
         seconds(process.deadline()),
-        ProcessInfo.EscalationInfo.of(process.escalations()),
+        ProcessInfo.DeadlineRules.of(process.due()),
+        ProcessInfo.EscalationInfo.of(model, process.escalations()),
         seconds(process.autoClose()),
         process.autoCloseAction(),
         process.booking(),

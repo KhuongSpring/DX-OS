@@ -117,8 +117,10 @@ public class ModelOpenApi {
                             + " for a 403 or 409 data.reason, one of CANNOT_CREATE, KEPT_BY_PROCESS,"
                             + " NO_ROLE_FOR_ENTITY, NOT_ASSIGNER, PARENT_OUT_OF_REACH, READ_ONLY,"
                             + " SLOT_TAKEN, STATUS_BY_PROCESS_ONLY, STILL_REFERENCED, UNIT_OUT_OF_REACH,"
-                            + " WRONG_STATE, RECORD_CLOSED, OWNER_ONLY, HANDLER_ONLY, SELF_DECISION,"
-                            + " ASSIGNED_TO_OTHER, CONDITION_NOT_MET, MODEL_VERSION_CHANGED or IDEMPOTENCY_KEY_REUSED"))
+                            + " WRONG_STATE, RECORD_CLOSED, RECORD_LOCKED, OWNER_ONLY, HANDLER_ONLY,"
+                            + " SELF_DECISION, ASSIGNED_TO_OTHER, CONDITION_NOT_MET, NOT_STARTED,"
+                            + " FIELD_ROLE_ONLY,"
+                            + " MODEL_VERSION_CHANGED or IDEMPOTENCY_KEY_REUSED"))
             .addProperty("timestamp", new DateTimeSchema());
     components.addSchemas("ApiError", error);
     components.addSchemas(
@@ -172,7 +174,8 @@ public class ModelOpenApi {
                         "list" + type,
                         "List the records of " + label(entity),
                         "A role sees only the rows its access reaches. filter.<field>=<value>, or"
-                            + " filter.<field>.<op> with op eq, ne, lt, lte, gt, gte, like or in.")
+                            + " filter.<field>.<op> with op eq, ne, lt, lte, gt, gte, like or in; a field"
+                            + " with several values takes only the op contains.")
                     .parameters(listParameters(entity))
                     .responses(
                         responses(
@@ -211,7 +214,8 @@ public class ModelOpenApi {
                             + " mean, minimum or maximum per group and over all. A role sees"
                             + " figures of the rows its access reaches only. A sum, mean or bound"
                             + " ignores empty values and is null for a group that has none. The"
-                            + " months are in UTC.")
+                            + " months are in Vietnam time. A group of people or of records has the"
+                            + " display name in name.")
                     .parameters(reportParameters(entity))
                     .responses(
                         responses("ResponseObject", "200", "The groups", "400", "401", "403"))));
@@ -345,6 +349,9 @@ public class ModelOpenApi {
       }
       if (action.when() != null) {
         text.append(" Only when ").append(action.when().text()).append('.');
+      }
+      if (entity.process().afterStart().contains(action.name())) {
+        text.append(" Only once the time booked has started (409, reason NOT_STARTED before).");
       }
       if (action.byField() != null) {
         text.append(" Taken by the person in ").append(action.byField()).append('.');
@@ -504,13 +511,17 @@ public class ModelOpenApi {
                     .responses(responses("ResponseVoid", "200", "Removed", "401", "403", "404"))));
   }
 
-  // The record as the API returns it: the fields of the entity and the columns the core keeps.
+  // The record as the API returns it: the fields of the entity and the columns the core keeps. A
+  // closed record keeps what it was closed with, so where records close the limits of a field are
+  // only in the schemas of a write.
   private Schema<?> record(Model model, EntityMeta entity) {
+    boolean closes = closes(model, model.entities().get(entity.name()));
     ObjectSchema schema = new ObjectSchema();
     schema.addProperty("id", new IntegerSchema().format("int64").readOnly(true));
     for (FieldMeta field : entity.fields()) {
       if (!"file".equals(field.type())) {
-        schema.addProperty(field.name(), labelled(fieldSchema(model, field), field.label()));
+        schema.addProperty(
+            field.name(), labelled(fieldSchema(model, field, !closes), field.label()));
       }
     }
     schema.addProperty("created_by", new StringSchema().readOnly(true));
@@ -549,8 +560,22 @@ public class ModelOpenApi {
       schema.addExtension(
           "x-dxos-process", Json.mapper().convertValue(entity.process(), Object.class));
     }
-    schema.description(entity.label());
+    schema.description(
+        closes
+            ? entity.label()
+                + ". A closed record keeps the values it was closed with, also when a rule added"
+                + " later does not allow them, so the limits of the fields are in the schemas of a"
+                + " write."
+            : entity.label());
     return schema;
+  }
+
+  // Whether a record of the entity is ever closed: by its own process, or with the owner that has
+  // one.
+  private static boolean closes(Model model, Model.Entity entity) {
+    return entity.process() != null
+        || entity.ownerVia() != null
+            && closes(model, model.entities().get(entity.fields().get(entity.ownerVia()).to()));
   }
 
   // Optional versions for operations based on record snapshots.
@@ -578,7 +603,11 @@ public class ModelOpenApi {
       if ("file".equals(field.type()) || "code".equals(field.type())) {
         continue;
       }
-      schema.addProperty(field.name(), labelled(fieldSchema(model, field), field.label()));
+      Schema<?> property = labelled(fieldSchema(model, field, true), field.label());
+      if (!field.filledBy().isEmpty()) {
+        property.addExtension("x-dxos-filled-by", field.filledBy());
+      }
+      schema.addProperty(field.name(), property);
       if (field.required() && !change) {
         required.add(field.name());
       }
@@ -630,15 +659,18 @@ public class ModelOpenApi {
     return schema;
   }
 
-  private Schema<?> fieldSchema(Model model, FieldMeta field) {
+  // limited adds what a value of the field is held to: its options, bounds, pattern and conditions.
+  private Schema<?> fieldSchema(Model model, FieldMeta field, boolean limited) {
     Schema<?> schema =
         switch (field.type()) {
-          case "number" -> numberBounds(new NumberSchema(), field);
+          case "number" -> limited ? numberBounds(new NumberSchema(), field) : new NumberSchema();
           case "boolean" -> new BooleanSchema();
-          case "date" -> dateBounds(new DateSchema(), field);
+          case "date" -> limited ? dateBounds(new DateSchema(), field) : new DateSchema();
           case "datetime" -> new DateTimeSchema();
-          case "choice" -> options(field, field.options());
-          case "unit" -> options(field, model.units().stream().map(Model.Unit::name).toList());
+          case "choice" -> options(field, limited ? field.options() : null);
+          case "unit" ->
+              options(
+                  field, limited ? model.units().stream().map(Model.Unit::name).toList() : null);
           case "reference" -> {
             Schema<?> id =
                 new IntegerSchema()
@@ -650,13 +682,13 @@ public class ModelOpenApi {
           }
           case "user" -> new StringSchema().description("The id of an account");
           case "code" -> code(field);
-          default -> text(field);
+          default -> limited ? text(field) : new StringSchema();
         };
-    if (field.requiredWhen() != null) {
+    if (limited && field.requiredWhen() != null) {
       schema.addExtension(
           "x-dxos-required-when", Json.mapper().convertValue(field.requiredWhen(), Object.class));
     }
-    if (field.validWhen() != null) {
+    if (limited && field.validWhen() != null) {
       schema.addExtension(
           "x-dxos-valid-when", Json.mapper().convertValue(field.validWhen(), Object.class));
     }
@@ -685,7 +717,7 @@ public class ModelOpenApi {
     return schema;
   }
 
-  // One of the options, or several of them listed once each.
+  // One of the options, or several of them listed once each; values is null for any option.
   private Schema<?> options(FieldMeta field, List<String> values) {
     StringSchema one = new StringSchema();
     one._enum(values);
@@ -768,19 +800,21 @@ public class ModelOpenApi {
     List<String> numbers = new ArrayList<>();
     for (FieldMeta field : entity.fields()) {
       switch (field.type()) {
-        case "choice", "unit", "boolean" -> {
+        case "choice", "unit", "boolean", "reference" -> {
           if (!field.multiple()) {
             groupable.add(field.name());
           }
         }
+        case "user" -> groupable.add(field.name());
         case "date", "datetime" -> groupable.add(field.name() + ":month");
         case "number" -> numbers.add(field.name());
         default -> {}
       }
     }
     if (entity.hasProcess()) {
-      groupable.add("status");
+      groupable.addAll(List.of("status", "assignee", "decided_by"));
     }
+    groupable.add("created_by");
     groupable.add("created_at:month");
     parameters.add(
         new QueryParameter()
@@ -844,7 +878,7 @@ public class ModelOpenApi {
     return switch (field.type()) {
       case "boolean" -> "Rows with this value; " + name + "=true or " + name + "=false";
       case "date" -> "Rows on the date; " + name + ".gte and " + name + ".lte give a range";
-      case "text", "choice", "user", "unit" ->
+      case "text", "code", "choice", "user", "unit" ->
           "Rows whose value equals; " + name + ".<op> takes eq, ne, lt, lte, gt, gte, like or in";
       default -> "Rows whose value equals; " + name + ".<op> takes eq, ne, lt, lte, gt, gte or in";
     };

@@ -11,6 +11,7 @@
     "extends": { "type": "string", "minLength": 1 },
     "format": { "const": 1 },
     "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+    "label": { "type": "string", "minLength": 1 },
     "webhook": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
     "roles": {
       "type": "array",
@@ -178,7 +179,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "entity": { "type": "string" },
-                          "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string" } }
+                          "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string" } },
+                          "total": { "type": "array", "minItems": 1, "items": { "type": "string" } }
                         }
                       },
                       "signatures": {
@@ -262,6 +264,7 @@
                 "renamed_from": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                 "default": { "type": ["string", "number", "boolean", "array"], "items": { "type": "string" }, "minItems": 1 },
                 "multiple": { "type": "boolean" },
+                "from_my_units": { "type": "boolean" },
                 "format": { "type": "string", "minLength": 1, "maxLength": 120 },
                 "min": { "type": ["number", "string"] },
                 "max": { "type": ["number", "string"] },
@@ -270,7 +273,13 @@
                 "valid_when": { "type": "string" },
                 "formula": { "type": "string", "maxLength": 200 },
                 "rollup": { "type": "string", "maxLength": 100 },
-                "copy": { "type": "string", "maxLength": 100 }
+                "copy": { "type": "string", "maxLength": 100 },
+                "filled_by": {
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                  ]
+                }
               }
             }
           },
@@ -354,7 +363,36 @@
                 }
               },
               "allow_self_decision": { "type": "boolean" },
-              "deadline": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
+              "editable_in": {
+                "anyOf": [
+                  { "type": "string" },
+                  { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                ]
+              },
+              "deadline": {
+                "anyOf": [
+                  { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
+                  {
+                    "type": "object",
+                    "required": ["by", "values", "otherwise"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "by": { "type": "string" },
+                      "values": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" }
+                      },
+                      "otherwise": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" }
+                    }
+                  }
+                ]
+              },
+              "due_at": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": { "type": "string" }
+              },
               "calendar": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
               "escalate": {
                 "type": "array",

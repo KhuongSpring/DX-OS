@@ -15,6 +15,7 @@ curl -s "$DXOS_BASE_URL/api/v1/meta/models/order_approval/openapi" \
 
 - `$TOKEN` lấy như ở [Xác thực](./AUTH.md); mọi vai đã đăng ký của mô hình đều đọc được.
 - Tài liệu là OpenAPI 3.0.1, khai báo `bearerAuth` (JWT), có các đường dẫn dữ liệu và hành động của mô hình đó.
+- Lựa chọn, `min`, `max` và `pattern` của trường nằm ở schema ghi; schema đọc của loại hồ sơ có thể đóng không ghi chúng, vì hồ sơ đã đóng giữ cả giá trị mà luật hiện tại không còn nhận.
 - Tài liệu theo mô hình đang chạy: áp dụng mô hình mới thì lấy lại và sinh lại thư viện.
 - Đặc tả chung của lõi ở `GET /v3/api-docs`; bản chụp ở trang này của site là [`openapi.json`](pathname:///openapi.json).
 

@@ -29,12 +29,25 @@ record ReportQuery(Group group, List<Metric> metrics, int limit) {
   // The columns every record has that a report may group by.
   private static final String STATUS = "status";
   private static final String CREATED_AT = "created_at";
+  private static final String CREATED_BY = "created_by";
+  // Who holds a record of an entity with a process, and who closed it.
+  private static final Set<String> PROCESS_PEOPLE = Set.of("assignee", "decided_by");
 
   // month is true when the rows are grouped by the month of a date.
   record Group(String field, boolean month, FieldType type) {
 
     String label() {
       return month ? field + ":month" : field;
+    }
+
+    // The groups are accounts, known by id.
+    boolean people() {
+      return type == FieldType.USER;
+    }
+
+    // The groups are records of another entity, known by id.
+    boolean records() {
+      return type == FieldType.REFERENCE;
     }
   }
 
@@ -62,6 +75,9 @@ record ReportQuery(Group group, List<Metric> metrics, int limit) {
     if (STATUS.equals(name) && entity.process() != null) {
       return refuseMonth(month, new Group(name, false, FieldType.CHOICE));
     }
+    if (CREATED_BY.equals(name) || PROCESS_PEOPLE.contains(name) && entity.process() != null) {
+      return refuseMonth(month, new Group(name, false, FieldType.USER));
+    }
     if (CREATED_AT.equals(name)) {
       if (!month) {
         throw new ModelValidationException(
@@ -74,7 +90,7 @@ record ReportQuery(Group group, List<Metric> metrics, int limit) {
             .field(name)
             .orElseThrow(() -> new ModelValidationException("groupBy", "unknown field " + name));
     return switch (field.type()) {
-      case CHOICE, UNIT, BOOLEAN -> {
+      case CHOICE, UNIT, BOOLEAN, USER, REFERENCE -> {
         if (field.multiple()) {
           throw new ModelValidationException(
               "groupBy", name + " holds several values and cannot be grouped");
@@ -90,7 +106,9 @@ record ReportQuery(Group group, List<Metric> metrics, int limit) {
       }
       default ->
           throw new ModelValidationException(
-              "groupBy", name + " cannot be grouped: use a choice, unit, boolean or date field");
+              "groupBy",
+              name
+                  + " cannot be grouped: use a choice, unit, boolean, user, reference or date field");
     };
   }
 

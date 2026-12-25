@@ -53,6 +53,9 @@ cd ../frontend && npm install && npm run dev
 2. Sửa nhỏ, mỗi thay đổi một mục đích.
    Tính năng mới đi kèm kiểm tự động: một test backend ở `backend/*/src/test`, một test Vitest ở `frontend/src` khi là logic thuần của web, hoặc một mục kiểm trong script `e2e/api/check_*.py` khi tính năng chỉ chạy trên stack thật.
    Sửa lỗi thì thêm kiểm bắt đúng lỗi đó khi làm được.
+   Chỉ viết ca kiểm mà kết quả sai gây hại: lỗi làm hỏng hệ thống hoặc mất dữ liệu, sai quyền hoặc sai logic nghiệp vụ, lỗi từng xảy ra.
+   Không viết test chỉ để kiểm hình thức (đầu vào thông thường, câu chữ báo lỗi, định dạng, ca tầm thường); vẫn viết khi quy tắc đầu vào hoặc câu báo lỗi quyết định hành vi hoặc là lỗi đã xảy ra.
+   Mỗi test một hành vi, tệp ngắn.
 3. Chạy các lệnh kiểm ở bảng dưới trước khi gửi.
 4. Gửi pull request vào `Khuong/main` và điền danh sách kiểm trong mẫu, kèm `Closes #<số issue>` khi pull request đủ đóng issue.
    Một check đỏ vì lỗi mạng hoặc hạn mức của dịch vụ mà job tải về (Maven Central, GitHub API) thì CI tự chạy lại, không cần chạy tay.
@@ -109,6 +112,7 @@ cd ../frontend && npm install && npm run dev
 ## Dependency và dữ liệu
 
 - Chỉ dùng thành phần theo giấy phép được OSI công nhận; `check_licenses.py` chặn giấy phép ngoài danh sách, trừ vài gói có lý do ở `.github/licenses/dependency-exceptions.json`.
+  Thêm một ngoại lệ vào tệp đó thì nêu nó cả ở phần 7 của [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) và mục 4 của `website/docs/dependencies.md`, trong cùng pull request.
   Dữ liệu huấn luyện theo giấy phép dữ liệu mở; CC-BY-4.0 chỉ được nhận ở các đường dẫn dữ liệu bộ phân loại nêu trong `check_licenses.py`.
 - Không fork, vá hay đóng gói mã nguồn của dự án khác vào repository; dùng bản gốc và cấu hình nó.
 - Đổi dependency thì sinh lại SBOM theo [`sbom/README.md`](./sbom/README.md) và chạy `python3 .github/scripts/check_license_inventory.py generate` (thêm `--maven` khi đổi Maven) để cập nhật [`docs/05_reference/DEPENDENCY_INVENTORY.md`](./docs/05_reference/DEPENDENCY_INVENTORY.md), nơi mọi gói, kể cả gói dev, test và plugin build, có phiên bản và giấy phép; vai trò của thành phần cấp cao ghi ở các bảng của [`DEPENDENCIES.txt`](./DEPENDENCIES.txt).

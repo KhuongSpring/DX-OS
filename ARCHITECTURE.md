@@ -56,8 +56,10 @@ Mô hình đi qua một đường duy nhất, từ hệ thống rỗng hay từ 
 `POST /api/v1/models/plan` không đổi bảng hay bản ghi nào, chỉ trả về:
 
 - Thay đổi theo ba mức `SAFE`, `MIGRATION`, `LOSS`; đổi kiểu trường và đổi họ mẫu quy trình bị từ chối.
-- Dòng đang vi phạm quy tắc mới: siết hoặc thêm `min`, `max`, `pattern` hay danh sách lựa chọn là `MIGRATION` kèm số dòng và bị từ chối đến khi dữ liệu được sửa; nới hoặc bỏ là `SAFE`.
-  Đổi `required_when`, `ui:` hay `documents:` là `SAFE` và không bị chặn khi còn hồ sơ đang xử lý.
+- Dòng đang vi phạm quy tắc mới: siết hoặc thêm `required`, `min`, `max`, `pattern`, danh sách lựa chọn, `required_when` hay `valid_when` là `MIGRATION` kèm số dòng và bị từ chối đến khi dữ liệu được sửa; nới hoặc bỏ là `SAFE`.
+  Là `SAFE`: thêm `required` vào trường tệp, và thêm một trường mới không bắt buộc (trừ trường `code`) dù trường đó có các luật khác.
+  Hồ sơ đã đóng không bị xét và giữ nguyên giá trị; kế hoạch đếm riêng ở `closedRows`, và ràng buộc trong cơ sở dữ liệu chừa các dòng đó theo `id`.
+  Đổi `ui:` hay `documents:` là `SAFE` và không bị chặn khi còn hồ sơ đang xử lý.
 - Số hồ sơ đang xử lý của các quy trình bị ảnh hưởng, và các câu lệnh pgschema sẽ chạy.
 - Với mỗi hành động mới đòi thêm trường bằng `require`: `CHANGE_ACTIONS` nêu hành động và trường (cùng đổi nhãn, vai, `needs_note`), và `impacts` đếm hồ sơ đang ở trạng thái nguồn mà còn thiếu trường; mức vẫn `SAFE`, hành động từ chối các hồ sơ đó đến khi trường được bổ sung.
 
@@ -150,7 +152,7 @@ Trạng thái của hồ sơ chỉ đổi qua quy trình.
   ADMIN xem thông điệp theo trạng thái và thử lại thông điệp chưa gửi; thông điệp đã gửi bị xóa sau 30 ngày.
 - Hành động hoàn tất của khối `after:` đi qua outbox; hiện có `add_to_group` và `remove_from_group` của Keycloak.
 - Hồ sơ quá hạn ghi một dòng lịch sử cho mỗi hạn, và dòng `due_soon` trước hạn một khoảng `ENGINE_DUE_SOON_BEFORE`.
-  Mỗi mức của `escalate` đến hạn ghi một dòng `escalated` và gửi webhook, không đổi trạng thái hay người giữ hồ sơ.
+  Mỗi mức của `escalate` đến hạn ghi một dòng `escalated`, gửi webhook và đưa hồ sơ vào Hộp việc của vai nhận, không đổi trạng thái hay người giữ hồ sơ.
 - Hành động khai `check: <tên đích>` hỏi đích đó trước khi trạng thái đổi, trong giao dịch giữ khóa hồ sơ; đích từ chối hoặc không trả lời theo `on_error` thì hồ sơ giữ nguyên và dòng `check_denied` hoặc `check_unavailable` được ghi.
 - Khi mô hình có đích webhook (khóa `webhook` hoặc `DXOS_WEBHOOK_URL`), mỗi dòng lịch sử có thêm một thông điệp `record.event` trong outbox cùng giao dịch, gửi kèm chữ ký và giao theo thứ tự trong một hồ sơ.
   Việc áp dụng mô hình và thay đổi tài khoản đi qua chủ đề `admin.event`; bên nhận lỡ tin kéo lại bằng `GET /api/v1/events`.
@@ -307,7 +309,7 @@ Lý do chọn từng công cụ ở [trang thành phần](https://khuongspring.g
 
 - **Bối cảnh:** sản phẩm phải là nguồn mở, và lõi không được phụ thuộc vào một nhà cung cấp.
 - **Phương án:** viết lại các thành phần; sửa hoặc vá mã thượng nguồn; dùng nguyên bản và cấu hình.
-- **Quyết định:** image chính thức ghim tag và digest, không sửa mã thượng nguồn, mọi giấy phép thuộc danh sách OSI và được máy kiểm ở mỗi pull request.
+- **Quyết định:** image chính thức ghim tag và digest, không sửa mã thượng nguồn, giấy phép thuộc danh sách OSI hoặc là ngoại lệ có nêu lý do, và được máy kiểm ở mỗi pull request.
 - **Hệ quả:** thay một thành phần là đổi cấu hình hoặc địa chỉ; đổi lại, phần dự án cần mà thượng nguồn không có phải tự viết ở lớp nối.
 
 ### QĐ-9: Bộ phân loại tại chỗ cho đề xuất một trường

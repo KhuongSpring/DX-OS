@@ -33,9 +33,9 @@ import { onLiveChange } from "../shell/liveChanges";
 import { reviewRecords, useAssistantModel, type ClassifierReview, type RecordTarget } from "../assistant/api";
 import { getInboxReviews, inboxReviewSignal, saveInboxReview, selectInboxReview, subscribeInboxReviews } from "../assistant/inboxReview";
 import { countAppliedModels, listInbox, listMine } from "./api";
-import { useNames } from "./people";
+import { PersonName } from "./people";
 import { StatusChip } from "./StatusChip";
-import { modelTitle, resourceName, type InboxItem, type ModelMeta, type Page } from "./types";
+import { modelTitles, resourceName, type InboxItem, type ModelMeta, type Page } from "./types";
 import { t } from "../shell/t";
 
 const PAGE_SIZE = 50;
@@ -155,10 +155,11 @@ export default function InboxPage({ models }: { models: ModelMeta[] }) {
   const items = tab === "waiting" ? waiting : mine?.page === minePage ? mine.result.items : null;
   const listed = tab === "waiting" ? data?.result : mine?.result;
 
-  const names = useNames((items ?? []).flatMap((item) => (item.assignee ? [item.assignee] : [])));
-  const assigneeOf = (item: InboxItem) => (item.assignee ? (names[item.assignee] ?? item.assignee) : t("Chưa có người nhận"));
+  // Who sent it; the records under "sent by me" are all the reader's own.
+  const showsCreator = tab === "waiting";
+  const assigneeOf = (item: InboxItem) => (item.assignee ? <PersonName id={item.assignee} /> : t("Chưa có người nhận"));
   // Which record it is: its kind, its number and, with several models, the model.
-  const aboutOf = (item: InboxItem) => [`${item.entityLabel} #${item.id}`, ...(models.length > 1 ? [modelTitle(item.model)] : [])].join(" · ");
+  const aboutOf = (item: InboxItem) => [`${item.entityLabel} #${item.id}`, ...(models.length > 1 ? [modelTitles(models)(item.model)] : [])].join(" · ");
   const entityOf = (item: InboxItem) =>
     models.find((model) => model.name === item.model)?.entities.find((entity) => entity.name === item.entity);
   const declared = models.filter((model) => !model.held).flatMap((model) => model.entities.filter((entity) => entity.canWrite)
@@ -315,6 +316,11 @@ export default function InboxPage({ models }: { models: ModelMeta[] }) {
                   <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75 }}>
                     {entity ? <StatusChip entity={entity} status={item.status} overdue={item.overdue} /> : item.status}
                   </Box>
+                  {showsCreator && (
+                    <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                      {t("Người tạo")}: <PersonName id={item.createdBy} />
+                    </Typography>
+                  )}
                   <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
                     {aboutOf(item)} · {assigneeOf(item)}
                   </Typography>
@@ -357,6 +363,11 @@ export default function InboxPage({ models }: { models: ModelMeta[] }) {
                       <Typography variant="caption" component="div" color="text.secondary" noWrap>
                         {aboutOf(item)}
                       </Typography>
+                      {showsCreator && (
+                        <Typography variant="caption" component="div" noWrap>
+                          {t("Người tạo")}: <PersonName id={item.createdBy} />
+                        </Typography>
+                      )}
                       {flags && <ReviewFlags item={item} flags={flags} />}
                     </TableCell>
                     <TableCell>

@@ -37,6 +37,7 @@ public class InboxController {
       long id,
       String title,
       String status,
+      String createdBy,
       String assignee,
       boolean overdue,
       Instant createdAt,
@@ -56,14 +57,19 @@ public class InboxController {
   @GetMapping
   @Operation(
       summary =
-          "The records the caller can act on now, overdue first and then the most recently changed",
+          "The records waiting for the caller, overdue first and then the most recently changed",
       description =
-          "Records in a state the handler role of the caller can act on, within the"
-              + " rows it reaches and held by nobody else, and the caller's own records waiting for"
-              + " them, on every applied model that is not retired. A record that was just created, resubmitted or reopened"
+          "Records in a state the handler role of the caller can act on, the when condition of"
+              + " the action met or reading a field that role fills, within the rows it reaches"
+              + " and held by nobody else, and the"
+              + " caller's own records waiting for"
+              + " them, and the records escalated to a role of the caller until their deadline is"
+              + " renewed or they are decided, on every applied model that is not retired. A"
+              + " record that was just created, resubmitted or reopened"
               + " comes before one that has waited unchanged. page starts at 0 and size is at most "
               + MAX_SIZE
-              + ". overdue counts every waiting record past its deadline, whatever the page.")
+              + ". overdue counts every waiting record past its deadline, whatever the page."
+              + " createdBy and assignee are account ids; GET /api/v1/people?ids= names them.")
   public ApiResponse<Waiting> inbox(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
     PageResponse<Item> found =
@@ -166,6 +172,7 @@ public class InboxController {
         ((Number) row.get("id")).longValue(),
         title == null ? null : title.toString(),
         (String) row.get("status"),
+        (String) row.get("created_by"),
         (String) row.get("assignee"),
         Boolean.TRUE.equals(row.get("overdue")),
         (Instant) row.get("created_at"),

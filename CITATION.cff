@@ -4,8 +4,8 @@ cff-version: 1.2.0
 message: "Nếu bạn dùng DX-OS trong công trình của mình, hãy trích dẫn như sau."
 title: "DX-OS"
 type: software
-version: "2.4.0"
-date-released: "2026-12-18"
+version: "2.4.1"
+date-released: "2026-12-25"
 abstract: >-
   Lõi dynamic nguồn mở cho các hệ thống hồ sơ có quy trình:
   khai báo nghiệp vụ trong một tệp mô hình, DX-OS dựng cơ sở dữ liệu,

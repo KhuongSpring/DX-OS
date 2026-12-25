@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 format: 1
 name: itaccess
+label: Cấp quyền dịch vụ CNTT
 roles:
   - name: EMPLOYEE
     description: Nhân viên xin cấp quyền

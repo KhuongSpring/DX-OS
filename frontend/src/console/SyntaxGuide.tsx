@@ -32,6 +32,7 @@ const EXAMPLE = [
   `    escalate: {label: ${t("Chuyển cấp")}, from: [in_progress], to: escalated, role: LEAD}`,
   `    resolve: {require: [resolution]}   # ${t("ghi đè hành động của mẫu quy trình")}`,
   `    reopen: null                       # ${t("bỏ hành động của mẫu quy trình")}`,
+  `  editable_in: [submitted]   # ${t("người nộp chỉ sửa được hồ sơ và dòng ở các trạng thái này")}`,
   `  deadline: 72h              # ${t("thời gian xử lý, quá hạn thì bị đánh dấu")}`,
   `  calendar: office           # ${t("hạn chỉ đếm trong giờ làm của lịch này, khai ở calendars đầu tệp")}`,
   `  escalate:                  # ${t("quá hạn thì báo thêm vai khác, tối đa 5 cấp")}`,
@@ -63,10 +64,10 @@ export interface Focus {
 
 // The keys of `process` each step of the process page edits.
 const STEP_KEYS: Record<ProcessPart, string[]> = {
-  overview: ["family", "handler", "initial", "allow_self_decision", "booking"],
+  overview: ["family", "handler", "initial", "allow_self_decision", "editable_in", "booking"],
   states: ["states", "initial"],
   actions: ["actions"],
-  deadline: ["deadline", "calendar", "escalate", "auto_close"],
+  deadline: ["deadline", "due_at", "calendar", "escalate", "auto_close"],
   automation: ["after"],
 };
 

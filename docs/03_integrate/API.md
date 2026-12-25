@@ -49,11 +49,16 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 
 **Kế hoạch (`plan`)**
 
+- `violations` là các dòng vi phạm quy tắc của mô hình và làm kế hoạch bị từ chối; `closedRows` cùng dạng, là hồ sơ đã đóng chưa hợp quy tắc đó, được giữ nguyên và không chặn.
+- Kế hoạch bị từ chối không có `statements`.
 - Có mục `impacts`: mỗi hành động mới đòi thêm trường bằng `require` kèm số hồ sơ đang ở trạng thái nguồn còn thiếu trường đó.
 - `CHANGE_ACTIONS` nêu hành động đã đổi.
 
 **Danh sách mô hình (`GET /api/v1/models`)**
 
+- `?summary=true` thêm `summary` vào mỗi mô hình: những gì phiên bản ở `version` khai, gồm `entities` (`name`, `label` và họ quy trình `family` của từng loại hồ sơ, theo thứ tự trong tệp), số vai `roles` và số đơn vị `units`.
+  - `family` là `custom` khi tệp tự khai quy trình, `null` khi loại hồ sơ không có quy trình.
+  - `summary` là `null` khi mô hình có `leftOut` hoặc chưa có phiên bản nào.
 - `leftOut`: true khi phiên bản đã lưu không qua bộ kiểm của bản này nên mô hình không chạy.
 - `problems`: lý do.
 - `warnings`: phần mô hình chạy khi đã bỏ vì một luật siết thêm.
@@ -141,6 +146,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | Đường dẫn | Việc | Quyền |
 |---|---|---|
 | `GET /api/v1/meta/models` | Metadata mà người gọi được xem | Người đăng nhập |
+| `GET /api/v1/meta/models/{model}/entities/{entity}` | Metadata của một loại hồ sơ | Người đọc được loại hồ sơ đó, hoặc `ADMIN` |
 | `GET /api/v1/meta/models/{model}/openapi` | Tài liệu OpenAPI của một mô hình đang chạy | Người đăng nhập |
 
 **Metadata**
@@ -148,11 +154,19 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 - Kèm `modelVersion` và `aiTasks` của thực thể khi có khai báo.
 - Mô hình đang bị giữ hiện với `held`, `modelVersion=null` và không có thực thể.
 - Mỗi trường có thêm `multiple`, `min`, `max`, `pattern`, `requiredWhen` và `validWhen` (`{field, op, value}`, với `value` là `{field}` khi so với một trường khác; điều kiện nối bằng `and` hoặc `or` là `{op, conditions}`), `formula`, `rollup` và `copy` (văn bản khai báo) khi tệp mô hình khai báo; trường có `formula`, `rollup` hoặc `copy` chỉ đọc.
+- Mỗi trường có `defaultValue`: giá trị khai ở `default` theo kiểu của trường, hoặc `today`, `now`, `me`; `null` khi không khai.
+  Số được trả ở dạng chữ như `min` và `max`, để client không làm tròn số có nhiều chữ số.
+- `required=true` là phải gửi trường khi tạo hồ sơ; `mandatory=true` là không lần ghi nào được để trống trường, kể cả khi `default` điền giúp lúc tạo.
+  Hồ sơ đã đóng trước khi trường thành bắt buộc vẫn có thể không có giá trị (`null`).
+- Mỗi trường có `formerOptions` (`{name, label}`): lựa chọn hay đơn vị mà mô hình đã bỏ nhưng hồ sơ đã đóng còn giữ, để hiện nhãn và lọc; không lần ghi nào nhận chúng.
+  Danh sách này chỉ tính các hồ sơ người gọi đọc được.
 - Mỗi thực thể có `ui` (`icon`, `menu`, `list`, `form`, `hints`) khi khai báo.
 - Mỗi thực thể có `uniques`: danh sách các khóa không trùng ghép nhiều trường, mỗi khóa là mảng tên trường; rỗng khi không khai.
 - Mỗi thực thể có quy trình trả `processVersion`, là phiên bản luật hiện tại cho hồ sơ mới, kèm luật ở `process`.
 - `processVersions` chỉ chứa luật của các phiên bản cũ hơn mà còn hồ sơ tham chiếu, kể cả hồ sơ đã đóng.
 - Hồ sơ có `process_version` bằng `processVersion` dùng luật ở `process`; hồ sơ khác tra luật của nó trong `processVersions`.
+- `process.afterStart` là tên các hành động chỉ làm được từ giờ bắt đầu của lượt đặt chỗ; rỗng ở quy trình khác.
+- `process.escalations[].toLabels` là mô tả của các vai ở `to`, theo cùng thứ tự; vai không có mô tả thì là tên vai.
 - `process.effects.asynchronous=true` nghĩa là tác động được đưa vào outbox, chưa xác nhận hoàn tất bên ngoài.
 
 **OpenAPI của mô hình**
@@ -172,7 +186,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | `GET /api/v1/data/{model}/{entity}/quality` | Số đo chất lượng của các dòng | Theo vai |
 | `POST /api/v1/data/{model}/{entity}/{id}/actions/{action}` | Hành động của quy trình | Theo vai |
 | `POST .../{id}/assign`, `GET .../{id}/handlers` | Giao việc; danh sách người giao được | Theo vai |
-| `GET .../{id}/approvals` | Các bên một hành động của trạng thái hiện tại còn chờ, bên nào đã đồng ý | Theo vai |
+| `GET .../{id}/approvals` | Các bên một hành động của trạng thái hiện tại còn chờ, bên nào đã đồng ý; `awaitsCaller` là `false` khi hành động sẽ từ chối lượt đồng ý của người gọi, `true` thì điều kiện và trường bắt buộc của hành động vẫn chưa xét, và đó cũng là câu trả lời khi cần hỏi Keycloak mà chưa hỏi được | Theo vai |
 | `GET .../{id}/designation` | Với mỗi hành động của trạng thái hiện tại có `by_field`, người gọi có đúng là người được chỉ định không (chỉ điều kiện `by_field`, quyền và điều kiện khác của hành động vẫn phải kiểm) | Theo vai |
 | `GET .../{id}/events` | Dòng lịch sử của bản ghi | Theo vai |
 | `.../{id}/files` | Tải lên, liệt kê, lấy link tải có hạn (`/{fileId}/link`) và gỡ tệp đính kèm | Theo vai |
@@ -199,12 +213,19 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 
 - Nhận cùng bộ lọc `filter.*` và `q` như danh sách.
 - `groupBy` là một trong:
-  - trường lựa chọn, đơn vị hoặc đúng/sai (không phải trường nhiều giá trị);
-  - `status`, với thực thể có quy trình;
-  - trường ngày hoặc `created_at` theo tháng, dạng `trường:month` (tháng tính theo UTC).
+  - trường lựa chọn, đơn vị, đúng/sai, người hoặc `reference` (không phải trường nhiều giá trị);
+  - `created_by`, người tạo hồ sơ;
+  - `status`, `assignee` và `decided_by`, với thực thể có quy trình;
+  - trường ngày hoặc `created_at` theo tháng, dạng `trường:month` (tháng của một thời điểm tính theo giờ Việt Nam).
 - `metrics` là danh sách ngăn bởi dấu phẩy, tối đa 6: `count` (mặc định), `sum(trường)`, `avg(trường)`, `min(trường)`, `max(trường)` trên trường số.
 - `limit` là số nhóm, mặc định 50 và tối đa 200.
 - Mỗi nhóm có `key` (null cho các dòng không có giá trị) và một giá trị cho mỗi phép tính, xếp theo `key`.
+- Nhóm theo người thì `key` là id tài khoản, `name` là tên hiển thị và nhóm nhiều dòng nhất đứng trước.
+  `name` là null khi không tài khoản nào có id đó, Keycloak không trả lời, hoặc việc tra tên của một báo cáo đã quá 5 giây.
+- Nhóm theo trường `reference` thì `key` là id của hồ sơ đích, `name` là tên của nó và nhóm nhiều dòng nhất đứng trước.
+  `name` là null khi người gọi không đọc được hồ sơ đích hoặc loại hồ sơ đó không có trường `text`.
+- `assignee` chỉ có giá trị khi hồ sơ được giao hoặc có người nhận.
+  `decided_by` là người đưa hồ sơ tới trạng thái cuối, kể cả người nộp rút lại, và là `system` khi hệ thống tự đóng.
 - `totals` là cùng các phép tính trên mọi dòng; `truncated` là true khi còn nhóm chưa trả.
 - `sum`, `avg`, `min`, `max` bỏ qua giá trị rỗng và là null khi nhóm không có giá trị nào; `count` đếm dòng; `avg` làm tròn bốn chữ số thập phân.
 - Không có `groupBy` thì chỉ có `totals`.
@@ -218,7 +239,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 - Trả `measuredAt`, `sampleSize` và `metrics`:
   - `completeness`: mỗi trường có số bản ghi có giá trị (`filled`), `missing` và `rate`; chuỗi rỗng và danh sách rỗng tính là thiếu, và `rate` là `null` khi `sampleSize` là 0.
   - `requiredWhen`: mỗi trường khai `required_when` có số bản ghi thỏa điều kiện (`applicable`) và số bản ghi trong đó còn trống (`missing`).
-  - `constraints`: mỗi trường có lựa chọn, `min`, `max` hoặc `pattern` có số giá trị đang lưu vi phạm (`violating`).
+  - `constraints`: mỗi trường có lựa chọn, `min`, `max` hoặc `pattern` có số giá trị đang lưu vi phạm (`violating`), gồm cả hồ sơ đã đóng từ trước khi có luật.
   - `freshness`: thời điểm đổi cũ nhất và mới nhất, và số bản ghi không đổi quá `staleDays` ngày, không tính hồ sơ đã vào trạng thái cuối.
 - Vai không chạm thực thể và không phải ADMIN thì 403.
 - Truy vấn bị cắt sau 10 giây.
@@ -254,13 +275,17 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 **Hộp việc (`inbox`)**
 
 - Hồ sơ quá hạn trước, rồi hồ sơ thay đổi gần nhất (`updatedAt`) trước; nên hồ sơ vừa tạo, nộp lại hoặc mở lại nằm ở đầu.
+- Hồ sơ chờ người xử lý chỉ được liệt kê khi còn một hành động người gọi làm được đạt điều kiện `when`, hoặc điều kiện đọc một trường vai của họ điền (`filled_by`); hồ sơ đã leo thang theo dòng dưới.
+- Hồ sơ đã leo thang tới một vai của người gọi nằm trong hộp việc của họ đến khi hồ sơ có hạn mới hoặc được quyết định.
 - Không gồm hồ sơ của mô hình đã ngừng dùng.
+- Mỗi dòng có `createdBy` và `assignee` là mã tài khoản; đổi ra tên bằng `GET /api/v1/people?ids=`.
 - Phân trang `page`, `size`.
 - `overdue` đếm mọi hồ sơ đang chờ đã quá hạn, không riêng trang đang đọc.
 
 **Hồ sơ của tôi (`inbox/mine`)**
 
 - Ở mọi trạng thái, của mọi thực thể có quy trình trên mọi mô hình; thay đổi gần nhất trước.
+- Mỗi dòng có cùng các trường với dòng của hộp việc.
 - Phân trang `page`, `size`.
 
 **Kênh sự kiện (`inbox/stream`)**
@@ -268,7 +293,9 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 - Sau khi một dòng lịch sử hồ sơ ghi xong ở bất kỳ mô hình nào, kênh gửi khung `event: changed` với dữ liệu `{}`, không kèm nội dung và giống nhau với mọi người.
 - Dòng chú thích `: ping` mỗi 20 giây.
 - Server đóng kênh sau 10 phút nên client nối lại với token mới.
-- Một người giữ tối đa 8 kênh; mở thêm thì kênh cũ nhất bị đóng.
+- Thay đổi xảy ra lúc không có kênh không được gửi lại, nên sau khi nối lại client đọc lại dữ liệu một lần.
+- Một người giữ tối đa 8 kênh; mở thêm thì kênh cũ nhất bị đóng, nên kênh nào bị đóng ngay sau khi mở thì client chờ lâu dần trước khi nối lại.
+- Trang web nên đóng kênh khi tab bị ẩn: không có HTTP/2 thì trình duyệt chỉ mở sáu kết nối tới một địa chỉ.
 - 503 khi server đã giữ hết số kênh phục vụ được.
 - Kênh nằm trong bộ giới hạn 300 lượt mở mỗi phút mỗi người.
 
@@ -287,7 +314,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 
 | Đường dẫn | Việc | Quyền |
 |---|---|---|
-| `GET /api/v1/people` | Tìm người cho trường `user`, chỉ trả id và tên hiển thị | Người đăng nhập |
+| `GET /api/v1/people` | Tìm người cho trường `user` (`q`) hoặc đổi mã tài khoản ra tên (`ids`, tối đa 50 mã); chỉ trả id và tên hiển thị | Người đăng nhập; `q` kèm `model` cần vai của mô hình hoặc ADMIN; `q` không kèm `model` cần ADMIN hoặc quản trị viên dự án |
 | `GET /api/v1/users`, `/users/options`, `/users/{id}` | Tìm và xem người dùng, vai theo từng mô hình và đơn vị; vai và đơn vị có thể gán | ADMIN |
 | `PUT`, `DELETE /api/v1/users/{id}/roles/{model}/{role}`, `/units/{unit}` | Gán và gỡ vai của một mô hình, và đơn vị | ADMIN |
 | `POST /api/v1/users`, `PUT /{id}/enabled`, `POST /{id}/password` | Tạo người dùng với mật khẩu tạm, khóa và mở, đặt lại mật khẩu | ADMIN |
@@ -301,6 +328,8 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 **Tìm người (`people`)**
 
 - `q` tìm tối đa 20 tài khoản theo tên, tên đăng nhập hoặc email; ít hơn 2 ký tự thì trả danh sách rỗng.
+- `model` thu hẹp `q` vào các tài khoản đang mở có một vai của mô hình đó; người gọi phải có vai của mô hình (hoặc là ADMIN), nếu không trả 403.
+- `q` không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
 - `ids` là tối đa 50 id cách nhau bởi dấu phẩy và trả những tài khoản có thật.
 
 **Người dùng**

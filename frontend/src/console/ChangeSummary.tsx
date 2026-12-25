@@ -158,6 +158,7 @@ export default function ChangeSummary({ summary, previous, notes }: { summary: S
   const shown = only ? summary.entities.filter((entity) => entity.mark !== "same" || noted(entity).length > 0) : summary.entities;
   const quiet = summary.entities.filter((entity) => !shown.includes(entity));
   const units = only ? summary.units.filter((line) => line.mark !== "same") : summary.units;
+  const label = only ? summary.label.filter((line) => line.mark !== "same") : summary.label;
   const heading = compared ? t("Tóm tắt thay đổi so với phiên bản {version}", { version: previous }) : t("Tóm tắt mô hình mới");
   return (
     <Card component="section" aria-label={heading} sx={{ p: 2.5, display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)" }}>
@@ -170,6 +171,7 @@ export default function ChangeSummary({ summary, previous, notes }: { summary: S
         <Box sx={{ flexGrow: 1 }} />
         {compared && <FormControlLabel control={<Switch size="small" checked={onlyChanges} onChange={(event) => setOnlyChanges(event.target.checked)} />} label={t("Chỉ xem phần thay đổi")} />}
       </Box>
+      {label.length > 0 && <Lines title={t("Nhãn mô hình")} lines={label} empty="" />}
       <Access summary={summary} only={only} />
       {units.length > 0 && <Lines title={t("Đơn vị")} lines={units} empty="" />}
       {shown.map((entity) => (

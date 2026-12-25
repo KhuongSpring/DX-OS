@@ -37,20 +37,20 @@ import {
   DENSE,
   Empty,
   FormGrid,
+  Wide,
   Group,
   GuideBox,
   NAME,
   NameInput,
   ROLE,
   rec,
-  renameKey,
   text,
   texts,
   uniqueName,
   list,
   type Rec,
 } from "./formParts";
-import { entityUses, renameFieldAcross, renameRoleIn, roleUses } from "./modelRefs";
+import { entityUses, renameEntityIn, renameFieldAcross, renameRoleIn, roleUses } from "./modelRefs";
 import { localIssues, navKey, targetOfKey, type Issue, type NavTarget } from "./navModel";
 import ModelNav, { ENTITY_PART_LABEL, PROCESS_PART_LABEL } from "./ModelNav";
 import ProcessEditor from "./ProcessEditor";
@@ -160,6 +160,12 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
   const warnings = issues.length - errors;
 
   const set = (changes: Rec) => onChange({ ...value, ...changes });
+  // A label typed for the first time is written under the name, not at the end of the file.
+  const setModelLabel = (label: string) => {
+    const entries = Object.entries(value).filter(([key]) => key !== "label");
+    entries.splice(entries.findIndex(([key]) => key === "name") + 1, 0, ["label", label]);
+    onChange(Object.fromEntries(entries));
+  };
   const setEntity = (key: string, changes: Rec) => set({ entities: { ...entities, [key]: compact({ ...rec(entities[key]), ...changes }) } });
   const ask = (what: string, uses: string[], remove: () => void) => (uses.length > 0 ? setRemoving({ what, uses, remove }) : remove());
 
@@ -269,17 +275,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
   const open = (key: string) => go({ kind: "entity", entity: key, part: "general" });
 
   const renameEntity = (to: string) => {
-    const renamed: Rec = {};
-    Object.entries(renameKey(entities, entityKey, to)).forEach(([key, raw]) => {
-      const item = rec(raw);
-      const fields: Rec = {};
-      Object.entries(rec(item.fields)).forEach(([name, spec]) => {
-        const f = rec(spec);
-        fields[name] = f.to === entityKey ? { ...f, to } : f;
-      });
-      renamed[key] = { ...item, fields };
-    });
-    set({ entities: renamed });
+    set({ entities: renameEntityIn(entities, entityKey, to) });
     if (target.kind === "entity") onNav({ ...target, entity: to });
   };
 
@@ -511,7 +507,17 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
       <Group title={t("Thông tin chung")}>
         <FormGrid>
           <NameInput label={t("Tên mô hình")} value={text(value.name)} pattern={NAME} onCommit={(name) => set({ name })} help={t("Chữ thường, số, gạch dưới. Tên mới là một mô hình mới, không mang theo dữ liệu cũ")} />
-          <Box sx={{ gridColumn: { sm: "span 2" } }}>
+          <TextField
+            variant="outlined"
+            size="small"
+            fullWidth
+            label={t("Nhãn mô hình")}
+            value={text(value.label)}
+            helperText={t("Tên hiện trên menu và thống kê; để trống thì dùng nhãn của mẫu đang mở rộng, không có thì dùng tên mô hình")}
+            sx={DENSE}
+            onChange={(event) => setModelLabel(event.target.value)}
+          />
+          <Wide>
             <TextField
               variant="outlined"
               size="small"
@@ -523,7 +529,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
               sx={DENSE}
               onChange={(event) => set({ webhook: event.target.value })}
             />
-          </Box>
+          </Wide>
         </FormGrid>
       </Group>
     </>
@@ -540,7 +546,9 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
         <FieldsEditor
           entity={entity}
           entities={entities}
+          entityKey={entityKey}
           fieldTypes={fieldTypes}
+          roleNames={roleNames}
           family={families.find((item) => item.name === text(rec(entity.process).family))}
           selected={field}
           flagged={here.flatMap((issue) => (issue.field ? [issue.field] : []))}
@@ -557,7 +565,13 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
     if (target.part === "documents") {
       const family = families.find((item) => item.name === text(rec(entity.process).family));
       const states = entity.process === undefined ? [] : processRows(rec(entity.process), family).live;
-      return <DocumentsEditor key={entityKey} entity={entity} states={states} setEntity={(changes) => setEntity(entityKey, changes)} />;
+      // The entities whose records are lines of this one: no process, and owner_via leads here.
+      const lineEntities = entityKeys.flatMap((key) => {
+        const child = rec(entities[key]);
+        const leads = rec(rec(child.fields)[text(child.owner_via)]).to === entityKey && child.process === undefined;
+        return leads ? [{ key, label: text(child.label) || key, fields: rec(child.fields) }] : [];
+      });
+      return <DocumentsEditor key={entityKey} entity={entity} states={states} lineEntities={lineEntities} setEntity={(changes) => setEntity(entityKey, changes)} />;
     }
     if (target.part === "ai") return <AiTaskFields key={entityKey} value={entity.ai} fields={fields} onChange={(ai) => setEntity(entityKey, { ai })} />;
     return (

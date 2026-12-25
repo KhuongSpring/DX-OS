@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   Autocomplete,
   Avatar,
@@ -27,12 +27,14 @@ import { EditButton, useGetIdentity, useNotify, useRecordContext, useRefresh } f
 import { ApiError } from "../shell/api";
 import { translateBackend } from "../shell/backendMessages";
 import { formatDateTime, timeAgo } from "../shell/format";
+import { onLiveChange } from "../shell/liveChanges";
 import { StatusChip, TONES } from "./StatusChip";
 import { conditionMet, conditionText, missingFields } from "./condition";
 import { useNames } from "./people";
+import { useServerClock } from "./serverClock";
 import { MAX_UPLOAD_BYTES, assignRecord, fileLink, listApprovals, listDesignation, listEvents, listFiles, listHandlers, removeFile, takeAction, uploadFile } from "./api";
 import type { EscalationLevel } from "../console/api";
-import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, type Person, type ProcessAction, processOf, type RecordEvent } from "./types";
+import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, opensAt, type Person, type ProcessAction, processOf, type RecordEvent } from "./types";
 import { t, ta } from "../shell/t";
 
 interface Props {
@@ -83,20 +85,20 @@ function useActionTick(): number {
   return tick;
 }
 
-interface Loaded<T> {
+export interface Loaded<T> {
   data: T;
   failed: boolean;
   retry: () => void;
 }
 
-// What a record call answers for the record shown. An answer that comes after the record, its version
-// or an action taken has moved on is dropped, and a failed call is told and can be asked again.
-function useLoaded<T>(id: number | string | undefined, version: unknown, empty: T, load: () => Promise<T>): Loaded<T> {
+// What a call answers for the record shown; the moment is what the answer depends on, such as the version.
+// An answer that comes after the record, the moment or an action has moved on is dropped.
+function useLoaded<T>(id: number | string | undefined, moment: unknown, empty: T, load: () => Promise<T>): Loaded<T> {
   const [data, setData] = useState<T>(empty);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const tick = useActionTick();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the call is made again when the record, its version, an action or a retry changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the call is made again when the record, the moment, an action or a retry changes
   useEffect(() => {
     if (id === undefined) return;
     void tick;
@@ -113,21 +115,21 @@ function useLoaded<T>(id: number | string | undefined, version: unknown, empty: 
     return () => {
       current = false;
     };
-  }, [id, version, tick, attempt]);
+  }, [id, moment, tick, attempt]);
   return { data: id === undefined ? empty : data, failed: id !== undefined && failed, retry: () => setAttempt((value) => value + 1) };
 }
 
-// What the actions of the record in its state that need several parties still wait for; empty for a
-// process without such an action, which is not asked.
-export function useApprovals(model: string, entity: EntityMeta): Loaded<Waiting[]> {
+// What the actions that need several parties still wait for; a process without one is not asked.
+// An agreement leaves the version as it was but adds a line to the history, so more lines ask again.
+export function useApprovals(model: string, entity: EntityMeta, historyLines: number | undefined): Loaded<Waiting[]> {
   const record = useRecordContext();
   const needed = processOf(entity, record)?.actions.some((action) => (action.approvals?.length ?? 0) > 0) === true;
-  return useLoaded(needed ? record?.id : undefined, record?.version, [], () => listApprovals(model, entity.name, record?.id as number));
+  return useLoaded(needed ? record?.id : undefined, `${record?.version}/${historyLines}`, [], () => listApprovals(model, entity.name, record?.id as number));
 }
 
 // Who has agreed to an action that needs several parties and who is still awaited.
-export function ApprovalsPanel({ model, entity }: Props) {
-  const { data: waiting, failed, retry } = useApprovals(model, entity);
+export function ApprovalsPanel({ approvals }: { approvals: Loaded<Waiting[]> }) {
+  const { data: waiting, failed, retry } = approvals;
   const names = useNames(waiting.flatMap((item) => item.parties.flatMap((party) => (party.expected && !party.done ? [party.expected] : []))));
   if (failed) {
     return (
@@ -181,61 +183,58 @@ function useDesignation(model: string, entity: EntityMeta): Loaded<Record<string
 }
 
 // The actions of the process the signed-in user can take on this record now.
-export function ActionButtons({ model, entity, canFill }: Props & { canFill?: boolean }) {
+export function ActionButtons({ model, entity, approvals, canFill }: Props & { approvals: Loaded<Waiting[]>; canFill?: boolean }) {
   const record = useRecordContext();
   const { data: identity } = useGetIdentity();
   const notify = useNotify();
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
-  const [noteFor, setNoteFor] = useState<ProcessAction | null>(null);
-  const [note, setNote] = useState("");
+  // The action whose note is being written, and the version of the record it was opened on: a change that comes
+  // behind the dialog has not been seen, so the decision must be refused rather than taken for the new version.
+  const [writing, setWriting] = useState<{ action: ProcessAction; version: unknown } | null>(null);
+  // The notes by action, kept until an action is taken: the record may have to be read again before that.
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const process = processOf(entity, record);
-  const { data: waiting, failed: approvalsFailed, retry: retryApprovals } = useApprovals(model, entity);
+  const now = useServerClock(process?.actions.map((action) => opensAt(entity, action, record)) ?? []);
+  const { data: waiting, failed: approvalsFailed, retry: retryApprovals } = approvals;
   const { data: designation, failed: designationFailed, retry: retryDesignation } = useDesignation(model, entity);
   if (!record || !process) return null;
 
   const me = identity?.id;
-  const agreed = (action: ProcessAction) =>
-    waiting.some((item) => item.action === action.name && item.parties.some((party) => party.done && party.by === me));
+  // Only a clear no hides the button, so a server that does not answer this yet still judges the action itself.
+  const awaited = (action: ProcessAction) => waiting.some((item) => item.action === action.name && item.awaitsCaller !== false);
   const allowed = process.actions.filter((action) => {
-    if (!action.from.includes(record.status)) return false;
+    if (!action.from.includes(record.status) || opensAt(entity, action, record) > now) return false;
     if (action.by === "OWNER") return record.created_by === me;
     if (!entity.canHandle || entity.handlerActions?.includes(action.name) === false) return false;
     if (!process.allowSelfDecision && record.created_by === me) return false;
     // The person named in a field of the record takes the action; while it is empty, or the person no
     // longer holds the role, anyone with the role does, as the server answers.
     if (action.byField && !(designation[action.name] ?? (!record[action.byField] || record[action.byField] === me))) return false;
-    if (agreed(action)) return false;
-    // While the agreements cannot be read, an action that waits for them is not offered again.
-    if (approvalsFailed && (action.approvals?.length ?? 0) > 0) return false;
-    return (action.approvals?.length ?? 0) > 0 || !record.assignee || record.assignee === me;
+    if ((action.approvals?.length ?? 0) > 0) return awaited(action);
+    return !record.assignee || record.assignee === me;
   });
 
   // What the actions this user could take still wait for, by label, to point at the edit form.
   const fill = [...new Set(allowed.flatMap((action) => missingFields(action, entity.fields, record).map((field) => field.label)))];
 
-  const openNote = (action: ProcessAction) => {
-    setNote("");
-    setNoteFor(action);
-  };
+  const noteFor = writing?.action;
+  const note = noteFor ? (notes[noteFor.name] ?? "") : "";
+  const closeNote = () => setWriting(null);
 
-  const closeNote = () => {
-    setNoteFor(null);
-    setNote("");
-  };
-
-  const send = async (action: ProcessAction, text?: string) => {
+  const send = async (action: ProcessAction, version: unknown, text?: string) => {
     setBusy(true);
     try {
-      await takeAction(model, entity.name, record.id, action.name, text, { version: record.version, modelVersion: entity.modelVersion });
+      await takeAction(model, entity.name, record.id, action.name, text, { version, modelVersion: entity.modelVersion });
       notify(t("{action}: xong", { action: ta(action.label) }), { type: "success" });
       window.dispatchEvent(new Event(ACTION_TAKEN));
       closeNote();
+      setNotes({});
       refresh();
     } catch (error) {
       notify(message(error), { type: "error" });
       if (changed(error)) {
-        setNoteFor(null);
+        closeNote();
         refresh();
       }
     } finally {
@@ -254,7 +253,7 @@ export function ActionButtons({ model, entity, canFill }: Props & { canFill?: bo
             {...actionStyle(action)}
             sx={{ ml: 1 }}
             disabled={busy || waiting || missing.length > 0}
-            onClick={() => (action.needsNote || action.name === WITHDRAW ? openNote(action) : send(action))}
+            onClick={() => (action.needsNote || action.name === WITHDRAW ? setWriting({ action, version: record.version }) : send(action, record.version))}
           >
             {ta(action.label)}
           </Button>
@@ -296,7 +295,7 @@ export function ActionButtons({ model, entity, canFill }: Props & { canFill?: bo
           </span>
         </Tooltip>
       )}
-      <Dialog open={noteFor !== null} onClose={closeNote} fullWidth>
+      <Dialog open={writing !== null} onClose={closeNote} fullWidth>
         <DialogTitle>{noteFor ? ta(noteFor.label) : null}</DialogTitle>
         <DialogContent>
           {noteFor?.name === WITHDRAW && (
@@ -309,14 +308,14 @@ export function ActionButtons({ model, entity, canFill }: Props & { canFill?: bo
             minRows={3}
             label={noteFor?.needsNote ? t("Ghi chú") : t("Lý do (không bắt buộc)")}
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={(event) => noteFor && setNotes({ ...notes, [noteFor.name]: event.target.value })}
           />
         </DialogContent>
         <DialogActions>
           <Button onClick={closeNote}>{t("Hủy")}</Button>
           <Button
             disabled={busy || (noteFor?.needsNote === true && !note.trim())}
-            onClick={() => noteFor && send(noteFor, note.trim() || undefined)}
+            onClick={() => writing && send(writing.action, writing.version, note.trim() || undefined)}
           >
             {noteFor?.name === WITHDRAW ? t("Rút lại") : t("Gửi")}
           </Button>
@@ -397,19 +396,24 @@ export function AssignPanel({ model, entity }: Props) {
   );
 }
 
-const EVENT_LABELS: Record<string, string> = {
+// A label for each line the platform writes itself; the names are HISTORY_NAMES of ProcessSyntax.java.
+export const EVENT_LABELS: Record<string, string> = {
   created: t("Tạo hồ sơ"),
   updated: t("Sửa thông tin"),
   deleted: t("Xóa"),
   assigned: t("Giao việc"),
   file_added: t("Thêm tệp"),
   file_removed: t("Gỡ tệp"),
+  due_soon: t("Sắp đến hạn xử lý"),
   overdue: t("Quá hạn xử lý"),
   completion_skipped: t("Bỏ qua hành động hoàn tất"),
   auto_closed: t("Tự đóng do người nộp chưa xác nhận"),
   escalated: t("Báo leo thang do quá hạn"),
   lines_changed: t("Sửa dòng"),
   approval: t("Đồng ý"),
+  check_denied: t("Dịch vụ kiểm tra từ chối"),
+  check_unavailable: t("Không hỏi được dịch vụ kiểm tra"),
+  check_skipped: t("Đi tiếp không qua dịch vụ kiểm tra"),
 };
 
 const OPERATION_LABEL: Record<string, string> = {
@@ -424,10 +428,11 @@ export function escalatedDetail(detail: string, levels: EscalationLevel[]): stri
   const level = Number(match[1]);
   const round = Number(match[2]) + 1;
   const step = levels[level - 1];
+  const roles = (step?.toLabels ?? step?.to)?.join(", ") ?? "";
   if (!step) return t("Cấp {level}, lần {round}", { level, round });
   return step.times > 1
-    ? t("Báo {roles}: cấp {level}, lần {round}/{times}", { roles: step.to.join(", "), level, round, times: step.times })
-    : t("Báo {roles}: cấp {level}", { roles: step.to.join(", "), level });
+    ? t("Báo {roles}: cấp {level}, lần {round}/{times}", { roles, level, round, times: step.times })
+    : t("Báo {roles}: cấp {level}", { roles, level });
 }
 
 // Why a completion action was skipped, as the backend records it: "<operation> skipped: the record has no <what>".
@@ -531,31 +536,59 @@ export function userIdsOf(event: RecordEvent, userFields: Set<string>, lines: En
   }
 }
 
-// What happened to this record, newest first, as a timeline.
-export function HistoryPanel({ model, entity, lines = [] }: Props & { lines?: EntityMeta[] }) {
+// The history of the record shown, null while the first load runs. An agreement, a passed deadline or a refused
+// check adds a line and leaves the version as it was, so a change of any record reads the history again.
+export function useHistory(model: string, entity: EntityMeta): Loaded<RecordEvent[] | null> {
   const record = useRecordContext();
-  // null while the first load runs; a failed load says so instead of looking like an empty history.
   const [events, setEvents] = useState<RecordEvent[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const asked = useRef(0);
+  const settled = useRef(0);
   const id = record?.id;
-  const version = record?.version;
-  const tick = useActionTick();
 
-  useEffect(() => {
+  const read = useCallback(() => {
     if (id === undefined) return;
-    void tick;
-    let current = true;
-    setFailed(false);
-    listEvents(model, entity.name, id).then(
-      (items) => current && setEvents(items),
-      () => current && setFailed(true),
-    );
-    return () => {
-      current = false;
+    const turn = ++asked.current;
+    // An answer that comes after a later one is dropped. One that a new read has overtaken still counts:
+    // changes can follow each other faster than a slow connection answers.
+    const settle = (apply: () => void) => {
+      if (turn < settled.current) return;
+      settled.current = turn;
+      apply();
     };
-  }, [model, entity.name, id, version, attempt, tick]);
+    listEvents(model, entity.name, id).then(
+      (items) =>
+        settle(() => {
+          setEvents(items);
+          setFailed(false);
+        }),
+      () => settle(() => setFailed(true)),
+    );
+  }, [model, entity.name, id]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new version of the record is read as well
+  useEffect(read, [read, record?.version]);
+  useEffect(() => {
+    window.addEventListener(ACTION_TAKEN, read);
+    const off = onLiveChange(read);
+    return () => {
+      window.removeEventListener(ACTION_TAKEN, read);
+      off();
+    };
+  }, [read]);
+
+  const retry = () => {
+    setFailed(false);
+    read();
+  };
+  return { data: events, failed, retry };
+}
+
+// What happened to this record, newest first, as a timeline; a failed load says so instead of looking like
+// an empty history.
+export function HistoryPanel({ entity, history, lines = [] }: { entity: EntityMeta; history: Loaded<RecordEvent[] | null>; lines?: EntityMeta[] }) {
+  const record = useRecordContext();
+  const { data: events, failed, retry } = history;
   const process = processOf(entity, record);
   const actionLabel = (name: string) =>
     EVENT_LABELS[name] ?? ta(process?.actions.find((action) => action.name === name)?.label ?? name);
@@ -571,7 +604,7 @@ export function HistoryPanel({ model, entity, lines = [] }: Props & { lines?: En
           <Typography variant="body2" color="error">
             {t("Không tải được lịch sử xử lý.")}
           </Typography>
-          <Button size="small" onClick={() => setAttempt(attempt + 1)}>
+          <Button size="small" onClick={retry}>
             {t("Thử lại")}
           </Button>
         </Box>
@@ -586,7 +619,9 @@ export function HistoryPanel({ model, entity, lines = [] }: Props & { lines?: En
         <Box sx={{ position: "absolute", left: 7, top: 6, bottom: 6, width: 2, bgcolor: "divider" }} />
         {ordered.map((event, index) => {
           const detail =
-            event.note ??
+            (event.action === "check_denied"
+              ? [event.note, event.detail].filter(Boolean).join("\n") || null
+              : event.note) ??
             (event.action === "updated"
               ? updatedDetail(event.detail, entity.fields, fieldLabel, personNames)
               : event.action === "lines_changed"
@@ -612,7 +647,7 @@ export function HistoryPanel({ model, entity, lines = [] }: Props & { lines?: En
                 )}
               </Box>
               <Typography variant="body2" color="text.secondary">
-                {event.actor_name} · {timeAgo(event.at)}
+                {event.actor === "system" ? t("Hệ thống") : event.actor_name} · {timeAgo(event.at)}
                 <Tooltip title={formatDateTime(event.at)}>
                   <span> · {formatDateTime(event.at)}</span>
                 </Tooltip>
@@ -648,7 +683,7 @@ export function FilesPanel({ model, entity, parentClosed = false }: Props & { pa
   useEffect(load, [model, entity.name, id, version]);
 
   if (fileFields.length === 0 || id === undefined) return null;
-  const closed = isClosed(entity, record) || parentClosed;
+  const closed = isClosed(entity, record) || isEditLocked(entity, record, entity, identity?.id as string | undefined) || parentClosed;
   const canAdd = entity.canWrite && !closed;
 
   const run = async (work: () => Promise<unknown>) => {

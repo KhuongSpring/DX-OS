@@ -16,12 +16,13 @@ final class DocumentRenderer {
 
   private DocumentRenderer() {}
 
-  // The lines of the record as a table of texts, one heading and one column per field.
-  record Table(List<String> headings, List<List<String>> rows) {}
+  // The lines of the record as a table of texts, one heading and one column per field. total is the
+  // last row that adds up columns, empty when the template asks for none.
+  record Table(List<String> headings, List<List<String>> rows, List<String> total) {}
 
   static byte[] render(
       Document document, Function<String, String> value, Function<String, String> label) {
-    return render(document, value, label, lines -> new Table(lines.fields(), List.of()));
+    return render(document, value, label, lines -> new Table(lines.fields(), List.of(), List.of()));
   }
 
   // value gives the text of a field or column of the record, empty when it has none; label gives
@@ -49,7 +50,7 @@ final class DocumentRenderer {
                       });
           case Document.Lines lines -> {
             Table table = tables.apply(lines);
-            pages.table(table.headings(), table.rows(), EMPTY);
+            pages.table(table.headings(), table.rows(), table.total(), EMPTY);
           }
           case Document.Signatures signatures ->
               pages.signatures(signatures.captions().stream().map(c -> fill(c, value)).toList());

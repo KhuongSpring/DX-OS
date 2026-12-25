@@ -11,6 +11,7 @@ import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.ModelParser;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 class DdlGeneratorTest {
@@ -63,7 +64,10 @@ class DdlGeneratorTest {
     Model model = model("      a: {type: text}\n", "    process: {family: approval, handler: A}\n");
 
     String ddl =
-        DdlGenerator.desiredState(model, Map.of(), Map.of("item", List.of("old", "approved")));
+        DdlGenerator.desiredState(
+            model,
+            Map.of(),
+            Map.of("item", new DdlGenerator.Kept(List.of("old", "approved"), Map.of())));
 
     assertTrue(ddl.contains("'submitted'"), ddl);
     assertTrue(ddl.contains("'old'"), ddl);
@@ -129,6 +133,22 @@ class DdlGeneratorTest {
   }
 
   @Test
+  void aRowFromBeforeARuleIsLetThroughByItsIdOnly() {
+    Model model = model("      n: {type: number, required: true, min: 5, max: 9}\n", "");
+
+    String ddl =
+        DdlGenerator.desiredState(
+            model,
+            Map.of("item", Map.of("n", "old")),
+            Map.of("item", new DdlGenerator.Kept(List.of(), Map.of("n$req", 7L, "n$min", 3L))));
+
+    assertTrue(
+        ddl.contains("CONSTRAINT \"ck_item_old$req\" CHECK (id <= 7 OR \"old\" IS NOT NULL)"), ddl);
+    assertTrue(ddl.contains("CONSTRAINT \"ck_item_old$min\" CHECK (id <= 3 OR \"old\" >= 5)"), ddl);
+    assertTrue(ddl.contains("CONSTRAINT \"ck_item_old$max\" CHECK (\"old\" <= 9)"), ddl);
+  }
+
+  @Test
   void aPatternMatchesTheWholeValue() {
     String ddl = ddl("      p: {type: text, pattern: \"[A-Z]{3}\"}\n");
 
@@ -186,6 +206,42 @@ class DdlGeneratorTest {
     assertTrue(sql.contains("RENAME CONSTRAINT \"fk_item_a\" TO \"fk_item_b\""), sql);
     assertTrue(sql.contains("ALTER INDEX IF EXISTS"), sql);
     assertTrue(sql.endsWith("END $$"), sql);
+  }
+
+  @Test
+  void aConstraintNameTooLongForTheDatabaseIsCutAndStillLeadsToItsField() {
+    String field = "f".repeat(40);
+    String entity = "e".repeat(40);
+    Model model =
+        model(
+            "      a: {type: text}\n",
+            "  "
+                + entity
+                + ":\n    fields:\n      "
+                + field
+                + ": {type: number, required: true, min: 0}\n    access: {A: all}\n");
+
+    String ddl =
+        DdlGenerator.desiredState(
+            model,
+            Map.of(),
+            Map.of(entity, new DdlGenerator.Kept(List.of(), Map.of(field + "$req", 7L))));
+
+    List<String> names =
+        Pattern.compile("CONSTRAINT \"(ck_[^\"]+)\"")
+            .matcher(ddl)
+            .results()
+            .map(found -> found.group(1))
+            .toList();
+    assertEquals(2, names.stream().distinct().count(), ddl);
+    assertTrue(names.stream().allMatch(name -> name.length() <= 63), ddl);
+    assertEquals(
+        List.of("$req", "$min"),
+        names.stream()
+            .map(name -> DdlGenerator.constrained(model.entities().get(entity), name).orElseThrow())
+            .filter(on -> on.field().equals(field))
+            .map(DdlGenerator.Constrained::suffix)
+            .toList());
   }
 
   @Test

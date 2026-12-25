@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // The lines of a record: the records of the entities without a process that belong to it. They are
 // typed on the form of the record and listed on its page.
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrayInput, Button, Datagrid, ReferenceManyField, SimpleFormIterator, useDataProvider, useInput, useRecordContext, useSimpleFormIterator, type Validator } from "react-admin";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { ArrayInput, Button, Datagrid, ReferenceManyField, SimpleFormIterator, useDataProvider, useGetIdentity, useGetOne, useInput, useRecordContext, useSimpleFormIterator, type Validator } from "react-admin";
 import { Box, Button as MuiButton, Card, FormHelperText, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import { Link } from "react-router-dom";
 import { MAX_UPLOAD_BYTES } from "./api";
-import { body, type WriteRequest } from "./dataProvider";
-import { isClosed, resourceName, type EntityMeta, type ModelMeta } from "./types";
+import { body, edited, type WriteRequest } from "./dataProvider";
+import { newValues, startingValues } from "./defaults";
+import { copied, withCalculated } from "./formula";
+import { isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
 type Row = Record<string, unknown>;
@@ -39,11 +41,12 @@ export function lineEntities(model: ModelMeta, parent: EntityMeta) {
   return childEntities(model, parent).filter((child) => !child.hasProcess && child.canWrite);
 }
 
-function AddLine() {
+function AddLine({ child }: { child: EntityMeta }) {
   const { add } = useSimpleFormIterator();
+  const { data: identity } = useGetIdentity();
   return (
     // Not the button of react-admin, which drops its text on a phone.
-    <MuiButton size="small" startIcon={<AddIcon />} onClick={() => add()}>
+    <MuiButton size="small" startIcon={<AddIcon />} onClick={() => add(startingValues(child.fields, identity?.id as string | undefined))}>
       {t("Thêm dòng")}
     </MuiButton>
   );
@@ -80,6 +83,18 @@ export function LineFileInput({ source, label, hint, validate }: { source: strin
   );
 }
 
+// A line that exists takes files on its own page only, so the form says so and shows what the API answers.
+export function LineFileMissing({ source, label, needed }: { source: string; label: string; needed: boolean }) {
+  const { fieldState } = useInput({ source });
+  const problem = fieldState.error?.message;
+  if (!needed && !problem) return null;
+  return (
+    <FormHelperText error sx={{ mb: 2 }}>
+      {[problem, t("{label} *: tải tệp ở trang của dòng trước khi lưu", { label })].filter(Boolean).join(" · ")}
+    </FormHelperText>
+  );
+}
+
 export function LineInputs({ child, inputs }: { child: EntityMeta; inputs: ReactNode }) {
   return (
     <Box sx={{ width: "100%", mt: 1 }}>
@@ -90,7 +105,7 @@ export function LineInputs({ child, inputs }: { child: EntityMeta; inputs: React
         <SimpleFormIterator
           disableReordering
           disableClear
-          addButton={<AddLine />}
+          addButton={<AddLine child={child} />}
           // The remove button shows without pointing at the line first.
           sx={{ "& .RaSimpleFormIterator-action": { visibility: "visible" } }}
         >
@@ -104,8 +119,10 @@ export function LineInputs({ child, inputs }: { child: EntityMeta; inputs: React
 // The lines the record holds now, by entity; undefined until they are read.
 export function useLines(model: string, lines: EntityMeta[], id: unknown) {
   const dataProvider = useDataProvider();
-  const [loaded, setLoaded] = useState<Record<string, Row[]>>();
   const names = lines.map((child) => child.name).join();
+  // Kept with what it was read for: lines read for another set or record would open the form short of rows,
+  // and saving it would remove them.
+  const [loaded, setLoaded] = useState<{ names: string; id: unknown; rows: Record<string, Row[]> }>();
   // biome-ignore lint/correctness/useExhaustiveDependencies: the list of entities is rebuilt on every render; their names say when it changes.
   useEffect(() => {
     if (id === undefined) return;
@@ -120,14 +137,42 @@ export function useLines(model: string, lines: EntityMeta[], id: unknown) {
         return [child.name, found.data as Row[]] as const;
       }),
     ).then(
-      (entries) => current && setLoaded(Object.fromEntries(entries)),
-      () => current && setLoaded({}),
+      (entries) => current && setLoaded({ names, id, rows: Object.fromEntries(entries) }),
+      () => current && setLoaded({ names, id, rows: {} }),
     );
     return () => {
       current = false;
     };
   }, [dataProvider, model, names, id]);
-  return loaded;
+  return loaded && loaded.names === names && loaded.id === id ? loaded.rows : undefined;
+}
+
+// The values of a form with each total as the lines typed would leave it: what the record holds, moved by
+// the lines added, changed and removed, so a line the form does not show still counts.
+export function lineTotals(fields: FieldMeta[], lines: EntityMeta[], values: Row, before: Record<string, Row[]>, record: Row | undefined): Row {
+  const now = { ...values };
+  const saved = record?.id !== undefined;
+  for (const field of fields) {
+    const [, , name, column] = field.rollup?.match(/^(sum|count)\((\w+)(?:\.(\w+))?\)$/) ?? [];
+    const child = lines.find((candidate) => candidate.name === name);
+    const typed = child ? (values[lineSource(child.name)] as Row[] | undefined) : undefined;
+    // A list that was not read, or a total the form cannot work out, keeps what the record holds.
+    if (!child || (saved && !typed) || (column && copied(child.fields).has(column))) continue;
+    const add = (rows: Row[]) => rows.reduce((total, row) => total + (column ? Number(withCalculated(row ?? {}, child.fields)[column]) || 0 : 1), 0);
+    const held = saved ? Number(record?.[field.name]) || 0 : 0;
+    now[field.name] = Math.round((held + add(typed ?? []) - add(before[child.name] ?? [])) * 1e6) / 1e6;
+  }
+  return now;
+}
+
+const LineContext = createContext<{ lines: EntityMeta[]; before: Record<string, Row[]> }>({ lines: [], before: {} });
+// The lines a form has: the entities typed on it and the rows it was opened with.
+export const LineValues = LineContext.Provider;
+
+export function useTotals(fields: FieldMeta[]) {
+  const { lines, before } = useContext(LineContext);
+  const record = useRecordContext();
+  return (values: Row) => lineTotals(fields, lines, values, before, record);
 }
 
 const chosenFile = (value: unknown) => (value as { rawFile?: File } | null | undefined)?.rawFile;
@@ -154,8 +199,6 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
       delete values[child.ownerVia as string];
       const original = old.get(row?.id);
       if (!original) {
-        // An empty value of a new line is left out, so the default of the field applies.
-        const given = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined));
         child.fields
           .filter((field) => field.type === "file")
           .forEach((field) => {
@@ -163,7 +206,7 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
             if (file) write.files.push([`${child.name}.${change.create.length}.${field.name}`, file]);
           });
         at.create.push(index);
-        change.create.push(given);
+        change.create.push(newValues(child.fields, values));
         return;
       }
       old.delete(row.id);
@@ -171,7 +214,7 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
       delete earlier[child.ownerVia as string];
       if (JSON.stringify(values) !== JSON.stringify(earlier)) {
         at.update.push(index);
-        change.update.push({ id: row.id, version: original.version, ...values });
+        change.update.push({ id: row.id, version: original.version, ...edited(child, values, earlier) });
       }
     });
     change.delete = [...old.keys()];
@@ -183,56 +226,73 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
   return { ...data, _write: write };
 }
 
-// Whether the record that this one belongs to is closed, which closes this one too. A record with a
-// process follows its own state. undefined until the records above are read.
-export function useParentClosed(model: ModelMeta, entity: EntityMeta, record: Row | undefined): boolean | undefined {
+// What the records above a line say: whether the one that rules it is final, and whether its lock holds who
+// writes the line. A line of a line reads the same one. undefined until the records above are read.
+export type Above = { final: boolean; holds: (writer: EntityMeta) => boolean };
+const FREE: Above = { final: false, holds: () => false };
+
+export function useRecordsAbove(model: ModelMeta, entity: EntityMeta, record: Row | undefined): Above | undefined {
   const dataProvider = useDataProvider();
-  const [closed, setClosed] = useState<boolean>();
+  const { data: identity } = useGetIdentity();
+  const me = identity?.id as string | undefined;
+  const [ruling, setRuling] = useState<{ entity: EntityMeta; record: Row } | null>();
   const owned = !entity.hasProcess && !!entity.ownerVia;
   const first = owned ? record?.[entity.ownerVia as string] : undefined;
+  const linked = owned && first !== null && first !== undefined;
+  const reference = entity.fields.find((field) => field.name === entity.ownerVia)?.reference;
+  // The record above is a query, so it is read again whenever the page is, and the records over it with it.
+  const above = useGetOne(resourceName(model.name, reference ?? entity.name), { id: first as number }, { enabled: linked, retry: false });
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the record above and the entity decide the answer; the other values are rebuilt on every render.
   useEffect(() => {
-    if (!owned || first === undefined) return;
+    if (!linked || above.isPending) return;
     let current = true;
     const walk = async () => {
-      let child = entity;
-      let values = record as Row;
-      for (let step = 0; step < model.entities.length && child.ownerVia; step++) {
-        const reference = child.fields.find((field) => field.name === child.ownerVia)?.reference;
-        const parent = model.entities.find((candidate) => candidate.name === reference);
-        const id = values[child.ownerVia];
-        if (!parent || id === null || id === undefined) return false;
-        values = (await dataProvider.getOne(resourceName(model.name, parent.name), { id: id as number })).data as Row;
-        if (parent.hasProcess) return isClosed(parent, values);
-        child = parent;
+      let parent = model.entities.find((candidate) => candidate.name === reference);
+      let values = above.data as Row | undefined;
+      for (let step = 0; step < model.entities.length && parent && values; step++) {
+        const child: EntityMeta = parent;
+        if (child.hasProcess) return { entity: child, record: values };
+        const id = child.ownerVia ? values[child.ownerVia] : undefined;
+        if (id === null || id === undefined) return null;
+        const next = child.fields.find((field) => field.name === child.ownerVia)?.reference;
+        parent = model.entities.find((candidate) => candidate.name === next);
+        if (parent) values = (await dataProvider.getOne(resourceName(model.name, parent.name), { id: id as number })).data as Row;
       }
-      return false;
+      return null;
     };
     walk().then(
-      (result) => current && setClosed(result),
+      (result) => current && setRuling(result),
       // A record above that cannot be read is left to the API to judge.
-      () => current && setClosed(false),
+      () => current && setRuling(null),
     );
     return () => {
       current = false;
     };
-  }, [dataProvider, owned, first, entity.name, model.name]);
-  return owned && first !== null && first !== undefined ? closed : false;
+  }, [dataProvider, linked, first, entity.name, model.name, above.data, above.dataUpdatedAt, above.isPending]);
+  if (!linked || ruling === null) return FREE;
+  if (ruling === undefined) return undefined;
+  const final = isClosed(ruling.entity, ruling.record);
+  return { final, holds: (writer) => !final && isEditLocked(ruling.entity, ruling.record, writer, me) };
 }
 
 // The child records of a record, one card for each entity.
 export function ChildPanels({ model, entity, columns }: { model: ModelMeta; entity: EntityMeta; columns: (child: EntityMeta) => ReactNode }) {
   const record = useRecordContext();
-  const parentClosed = useParentClosed(model, entity, record);
+  const above = useRecordsAbove(model, entity, record);
+  const { data: identity } = useGetIdentity();
+  const me = identity?.id as string | undefined;
   if (!record) return null;
-  const closed = isClosed(entity, record) || parentClosed !== false;
+  const final = isClosed(entity, record) || !!above?.final;
   // Lines of a record the person can change are added on its edit form.
-  const editable = entity.canWrite && !closed;
+  const editable = entity.canWrite && !!above && !final && !above.holds(entity) && !isEditLocked(entity, record, entity, me);
   return (
     <>
       {childEntities(model, entity).map((child) => {
         const resource = resourceName(model.name, child.name);
-        const adds = child.canWrite && (child.hasProcess || (closed ? child.addsAfterClose : !editable));
+        // A line is held by the lock as its own writer is, whoever the writer of the record is.
+        // A final record takes only the lines their entity adds after closing; the lock does not come into it.
+        const held = !final && (isEditLocked(entity, record, child, me) || !!above?.holds(child));
+        const adds = child.canWrite && (child.hasProcess || (!!above && !held && (final ? child.addsAfterClose : !editable)));
         const preset = encodeURIComponent(JSON.stringify({ [child.ownerVia as string]: record.id }));
         return (
           <Card key={child.name} sx={{ p: 2.5 }}>

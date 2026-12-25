@@ -45,11 +45,18 @@ export function body(meta: EntityMeta | undefined, data: Row) {
   Object.entries(data).forEach(([name, value]) => {
     const field = meta?.fields.find((field) => field.name === name);
     const declared = meta ? field !== undefined : !SYSTEM_FIELDS.includes(name) && name !== "webUrl";
-    if (declared && field?.type !== "file" && field?.type !== "code" && !isCalculated(field)) {
+    if (declared && field?.writable !== false && field?.type !== "file" && field?.type !== "code" && !isCalculated(field)) {
       payload[name] = toApiValue(meta, name, value);
     }
   });
   return payload;
+}
+
+// The values of an edit without the numbers nobody changed: the browser rounds a number of too many digits when it reads
+// the record, so sending it back would change what is stored.
+export function edited(meta: EntityMeta | undefined, payload: Row, previous: Row | undefined): Row {
+  const untouched = (name: string) => meta?.fields.find((field) => field.name === name)?.type === "number" && payload[name] === previous?.[name];
+  return Object.fromEntries(Object.entries(payload).filter(([name]) => !untouched(name)));
 }
 
 // The names of the fields of an entity, or undefined while its description is not loaded.
@@ -186,7 +193,7 @@ export function createDataProvider(metaOf: (resource: string) => EntityMeta | un
     },
     update: async (resource, { id, data, previousData }) => {
       const { _write: write, ...values } = data as Row & { _write?: WriteRequest };
-      const payload = { ...body(metaOf(resource), values), ...versionOf(previousData) };
+      const payload = { ...edited(metaOf(resource), body(metaOf(resource), values), previousData), ...versionOf(previousData) };
       return {
         data: (await call(
           () =>

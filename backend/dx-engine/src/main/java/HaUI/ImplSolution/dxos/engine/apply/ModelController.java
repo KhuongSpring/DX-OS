@@ -53,9 +53,15 @@ public class ModelController {
               + " the project the model belongs to, null while it is unclassified. leftOut is true"
               + " when the stored version fails the checks of this release, so the model is not"
               + " running; problems lists why, and its data and stored versions are kept. warnings lists what a running model was read without, for a check made"
-              + " stricter after the version was stored; applying a corrected file clears it.")
-  public ApiResponse<List<Map<String, Object>>> list() {
-    List<Map<String, Object>> models = service.models();
+              + " stricter after the version was stored; applying a corrected file clears it."
+              + " summary=true adds the summary of each model, what its version declares: its record"
+              + " types in the order of the file, each with its name, label and the family of its"
+              + " process (custom when the file declares the process itself, null without a process),"
+              + " and how many roles and units it has. The summary is null for a model that is left"
+              + " out or has no version yet.")
+  public ApiResponse<List<Map<String, Object>>> list(
+      @RequestParam(defaultValue = "false") boolean summary) {
+    List<Map<String, Object>> models = service.models(summary);
     Map<String, String> projectOf = projects.ofModels();
     models.forEach(model -> model.put("project", projectOf.get((String) model.get("model"))));
     return ApiResponse.success(models);
@@ -69,7 +75,8 @@ public class ModelController {
       description =
           "The body is the model file. 400 lists every problem with its line and"
               + " column. The answer compares it with the running version: the changes by level (SAFE,"
-              + " MIGRATION, LOSS), what is refused, existing rows that break a new rule, open records"
+              + " MIGRATION, LOSS), what is refused, existing rows that break a new rule, closed records"
+              + " that do not meet it and keep their values (closedRows, which stops nothing), open records"
               + " of the touched processes and the statements to run. Changes that collide with"
               + " another model, affect open process records, or have attachments or executions are"
               + " refused. impacts names each action that now requires fields and counts the records in"

@@ -50,20 +50,19 @@ function nameOf(id: string): Promise<string | null> {
   });
 }
 
-function useName(id: string | null | undefined) {
-  const [name, setName] = useState<string | null | undefined>(id ? names.get(id) : null);
+// The name of an account: undefined until it is known, null when it cannot be told.
+function useName(id: string | null | undefined): string | null | undefined {
+  const [found, setFound] = useState<{ id: string; name: string | null }>();
   useEffect(() => {
-    if (!id) {
-      setName(null);
-      return;
-    }
+    if (!id) return;
     let live = true;
-    void nameOf(id).then((found) => live && setName(found));
+    void nameOf(id).then((name) => live && setFound({ id, name }));
     return () => {
       live = false;
     };
   }, [id]);
-  return name;
+  if (!id) return null;
+  return found?.id === id ? found.name : names.get(id);
 }
 
 // The names of several accounts at once, by id; an id nobody holds has no entry.
@@ -83,18 +82,23 @@ export function useNames(ids: string[]): Record<string, string> {
   return found;
 }
 
+// The display name of an account: dots until it is known, the id when nobody holds it.
+export function PersonName({ id }: { id: string }) {
+  const name = useName(id);
+  const shown = name === undefined ? "…" : (name ?? id);
+  return <span title={shown}>{shown}</span>;
+}
+
 // The display name of the user a record holds in a user field.
 export function PersonField({ source, label }: { source: string; label?: string }) {
   void label;
   const record = useRecordContext<Record<string, unknown>>();
   const id = typeof record?.[source] === "string" ? (record[source] as string) : null;
-  const name = useName(id);
-  if (!id) return <span>—</span>;
-  return <span>{name ?? id}</span>;
+  return id ? <PersonName id={id} /> : <span>—</span>;
 }
 
 // Choose a user by name; the record keeps the account id.
-export function PersonInput({ source, label, required }: { source: string; label: string; required?: boolean }) {
+export function PersonInput({ source, label, required, model, helperText, minWidth }: { source: string; label: string; required?: boolean; model: string; helperText?: string | false; minWidth?: number }) {
   const { field, fieldState } = useInput({ source });
   const id: string | null = field.value ? String(field.value) : null;
   const heldName = useName(id);
@@ -111,7 +115,7 @@ export function PersonInput({ source, label, required }: { source: string; label
     let live = true;
     setLoading(true);
     const timer = setTimeout(() => {
-      searchPeople(query)
+      searchPeople(query, model)
         .then((people) => live && setFound(people))
         .catch(() => live && setFound([]))
         .finally(() => live && setLoading(false));
@@ -121,7 +125,7 @@ export function PersonInput({ source, label, required }: { source: string; label
       clearTimeout(timer);
       setLoading(false);
     };
-  }, [text]);
+  }, [text, model]);
 
   const current: Person | null = useMemo(() => (id ? { id, name: heldName ?? id } : null), [id, heldName]);
   const options = useMemo(
@@ -132,6 +136,7 @@ export function PersonInput({ source, label, required }: { source: string; label
   return (
     <Autocomplete<Person>
       fullWidth
+      sx={{ minWidth }}
       options={options}
       value={current}
       loading={loading}
@@ -150,7 +155,7 @@ export function PersonInput({ source, label, required }: { source: string; label
           required={required}
           size="small"
           error={fieldState.invalid}
-          helperText={fieldState.error?.message}
+          helperText={helperText === false ? undefined : (fieldState.error?.message ?? helperText ?? " ")}
           slotProps={{
             input: {
               ...params.InputProps,

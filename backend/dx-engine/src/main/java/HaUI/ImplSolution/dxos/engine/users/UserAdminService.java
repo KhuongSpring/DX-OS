@@ -51,8 +51,8 @@ public class UserAdminService {
   // unitScoped: some entity gives this role only the rows of the units the user belongs to.
   public record RoleInfo(String name, String description, boolean unitScoped) {}
 
-  // units: the names of the units the model declares.
-  public record ModelRoles(String model, List<RoleInfo> roles, List<String> units) {}
+  // label is the model's, null when it gives none; units are the names of the units it declares.
+  public record ModelRoles(String model, String label, List<RoleInfo> roles, List<String> units) {}
 
   public record UnitInfo(String name, String label) {}
 
@@ -152,6 +152,7 @@ public class UserAdminService {
                 model ->
                     new ModelRoles(
                         model.name(),
+                        model.label(),
                         model.roles().stream()
                             .map(
                                 role ->

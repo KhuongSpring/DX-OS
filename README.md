@@ -22,7 +22,7 @@ Tổ chức nào cũng chạy bằng quy trình, nhưng phần lớn quy trình 
 DX-OS biến quy trình thành một tệp mô hình: hệ thống dựng và ép đúng theo tệp đó, mọi bước để lại dấu vết, còn quyền quyết định luôn thuộc về người.
 Nhờ vậy tổ chức giao việc cho AI mà vẫn kiểm soát được.
 
-Toàn bộ lắp từ phần mềm nguồn mở có giấy phép được OSI công nhận, tự cài trên máy của bạn, dữ liệu không rời máy.
+DX-OS lắp từ phần mềm nguồn mở có giấy phép được OSI công nhận, tự cài trên máy của bạn, dữ liệu không rời máy.
 
 ## Điểm nổi bật
 
@@ -87,7 +87,7 @@ Danh sách đầy đủ và lý do ở [`BACKLOG.md`](./docs/dynamic-core/BACKLO
 ## Giấy phép
 
 DX-OS phát hành theo [Apache License 2.0](./LICENSE), gồm mã nguồn, tài liệu, ảnh chụp màn hình, video và sơ đồ.
-Các thành phần bên thứ ba giữ giấy phép riêng và đều được OSI công nhận, trừ một số ngoại lệ nhỏ như dữ liệu (kể cả dữ liệu của bộ phân loại, CC-BY-4.0), phông và công cụ dựng; từng ngoại lệ nêu tên và lý do ở [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) và [`NOTICE`](./NOTICE).
+Các thành phần bên thứ ba giữ giấy phép riêng và đều được OSI công nhận, trừ một số ngoại lệ nhỏ như dữ liệu (kể cả dữ liệu của bộ phân loại, CC-BY-4.0), phông, công cụ dựng và công cụ chỉ chạy trong CI; phần 7 của [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) nêu các ngoại lệ và lý do, [`NOTICE`](./NOTICE) tóm tắt lại.
 ClamAV (GPL-2.0) chạy thành dịch vụ riêng, giao tiếp qua mạng, không liên kết mã với DX-OS.
 
 ## Tham khảo

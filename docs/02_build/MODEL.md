@@ -19,6 +19,7 @@ Rút gọn từ [`equipment.yaml`](../../backend/dx-engine/src/main/resources/te
 ```yaml
 format: 1
 name: equipment
+label: Mượn thiết bị
 roles:
   - {name: BORROWER}
   - {name: KEEPER, staff: true}
@@ -36,6 +37,10 @@ entities:
     access: {BORROWER: own, KEEPER: all}
     process: {family: approval, handler: KEEPER}
 ```
+
+`label` ở đầu tệp là tên người dùng đọc trên menu, Hộp việc, thống kê, danh sách mô hình và màn gán vai; không khai thì các nơi đó ghi theo `name`, gạch dưới thành dấu cách và viết hoa chữ đầu.
+Hai mô hình trùng tiêu đề thì hiện kèm `name` để phân biệt.
+`label` phải là chữ: số, `true` hay `null` viết không có dấu ngoặc kép bị từ chối.
 
 Các mẫu dùng được nằm ở [`templates/`](../../backend/dx-engine/src/main/resources/templates) và hiện ở trang Mẫu có sẵn của bảng điều khiển.
 
@@ -81,6 +86,7 @@ entities:
 **Quy tắc ghép**
 
 - `name` luôn ghi trong tệp; `format` bỏ trống được, nếu ghi thì phải bằng format của mẫu.
+- `label` của mẫu đi theo sang tệp mở rộng; ghi `label` trong tệp để đặt tên khác.
 - Mapping ghép từng khóa; khóa đặt `null` xóa khóa của mẫu.
 - `roles` và `units` ghép theo `name`:
   - Mục cùng tên ghép từng khóa.
@@ -109,6 +115,7 @@ entities:
 | `2` | Không đọc được tệp |
 
 - Mỗi lỗi in một dòng `tệp:dòng:cột: nội dung`, hoặc `tệp: nội dung` khi lỗi không có một vị trí.
+- Tệp hợp lệ nhưng dễ hiểu nhầm có thêm dòng `tệp: warning: nội dung` và vẫn thoát `0`; ví dụ loại hồ sơ có nhiều vai `handler`, một số hành động khai `role` còn những hành động khác thì không, nên mọi vai `handler` làm được các hành động đó (trừ hành động có `approvals` hoặc `by_field`).
 - Trên bản cài, lệnh chạy trong image backend đã cài.
 - Trên máy không có DX-OS: tải `dxos-lint.jar` ở trang Release rồi chạy `java -jar dxos-lint.jar <tệp>...` với Java 21; đặt `DXOS_LINT_JAR` thì `dxos lint` dùng tệp này thay cho image.
 - Ví dụ workflow CI cho kho mô hình ở [`examples/model-repo`](../../examples/model-repo).
@@ -177,9 +184,12 @@ entities:
 | `user` | `me` | Người đang đăng nhập khi tạo hồ sơ |
 
 - Chỉ điền cho hồ sơ mới mà người nộp không gửi trường này; gửi giá trị rỗng (`null`) thì trường để trống.
-- Hồ sơ đã có không được điền; thêm trường bắt buộc có `default` là `today`, `now` hoặc `me` vào bảng đã có dòng thì kế hoạch bị từ chối và nêu số dòng.
+- Hồ sơ đã có không được điền; thêm trường bắt buộc có `default` là `today`, `now` hoặc `me` khi còn hồ sơ chưa đóng thì kế hoạch bị từ chối và nêu số dòng.
 - Muốn thêm trường `date` bắt buộc vào bảng đã có dòng, khai một ngày cố định làm `default`; hồ sơ cũ nhận ngày đó.
 - Trường kiểu khác vẫn nhận giá trị cố định như `default: 0` hay `default: Mới`.
+- Biểu mẫu tạo hồ sơ và dòng mới hiện sẵn giá trị này để người nộp sửa hoặc xóa; xóa ô của trường bắt buộc thì không lưu được.
+- Trường có `default: now` hiện ô trống kèm ghi chú: để trống thì lấy lúc tạo hồ sơ.
+  Trường `number` có mặc định nhiều chữ số hơn mức trình duyệt giữ được cũng hiện ô trống, kèm số sẽ lấy.
 
 **`user`**
 
@@ -193,6 +203,20 @@ entities:
 - Đơn vị dùng chung cho cả hệ thống: hai mô hình khai cùng tên đơn vị thì dùng chung một nhóm và giữ nhãn của mô hình khai trước.
   Kế hoạch ghi "Dùng chung đơn vị" và "Giữ nhãn đơn vị đã có" thay cho "Thêm đơn vị".
 - Đơn vị chỉ giới hạn dòng mà một vai thấy, không cấp quyền vào mô hình: người dùng vẫn cần vai của chính mô hình đó.
+- Khóa `from_my_units: true` ở trường `unit` chỉ nhận đơn vị mà người gọi thuộc về:
+
+```yaml
+fields:
+  dept: {type: unit, label: Bộ môn, required: true, from_my_units: true}
+```
+
+- Đơn vị ngoài nhóm của người gọi bị từ chối `403` (`UNIT_OUT_OF_REACH`), khi tạo hồ sơ hoặc khi đổi giá trị đang lưu.
+- Người gọi chỉ thuộc một đơn vị của mô hình mà không gửi giá trị thì máy chủ tự điền đơn vị đó khi tạo hồ sơ.
+- Người gọi thuộc đúng một đơn vị của mô hình được tự điền đơn vị đó kể cả khi có quyền ghi `all`; quyền `all` chỉ miễn giới hạn giá trị được chọn.
+- Biểu mẫu chỉ liệt kê đơn vị của người gọi và tự chọn khi chỉ có một; bộ lọc danh sách vẫn liệt kê mọi đơn vị.
+- Khóa này không đi cùng `default`, vì đơn vị mặc định có thể nằm ngoài nhóm của người gọi.
+- Người có quyền ghi `all` trên loại hồ sơ không bị giới hạn.
+- Thêm khóa này áp dụng ngay; bỏ khóa cần xác nhận `MIGRATION`.
 - Ví dụ đầy đủ ở [`onestop.yaml`](../../backend/dx-engine/src/main/resources/templates/onestop.yaml).
 
 ## Mã hồ sơ đọc được
@@ -273,9 +297,17 @@ signup:
 
 **Đổi ràng buộc trên bảng đã có dữ liệu**
 
-- Siết hoặc thêm ràng buộc trên bảng đã có dòng vi phạm: kế hoạch bị từ chối và nêu số dòng vi phạm.
+- Thêm hoặc siết một luật (`required`, danh sách lựa chọn, `min`, `max`, `pattern`, `required_when`, `valid_when`) khi còn hồ sơ chưa đóng vi phạm: kế hoạch bị từ chối và nêu số dòng vi phạm.
+  Riêng `required` trên trường tệp không xét hồ sơ đã có.
+- Hồ sơ đã đóng không chặn luật mới, vì không ai sửa được nữa: chúng giữ nguyên giá trị, và kế hoạch nêu số dòng ở `closedRows`.
+  Hồ sơ đã đóng khi ở trạng thái cuối theo luật quy trình mà chính nó chạy; dòng của một hồ sơ đã đóng cũng là đã đóng.
+- Lựa chọn hay đơn vị đã bỏ mà hồ sơ đã đóng còn giữ vẫn hiện nhãn cũ trên web và mẫu in, và ô lọc của danh sách ghi thêm "(đã bỏ)".
+- Loại hồ sơ không có quy trình và không thuộc hồ sơ nào có quy trình thì mọi dòng đều bị xét.
+- Đổi hoặc bỏ `owner_via` thì mọi dòng của loại hồ sơ đó bị xét lại, vì dòng của hồ sơ đã đóng có thể sửa được sau thay đổi này.
+- Khi có hồ sơ được giữ nguyên, ràng buộc trong cơ sở dữ liệu bỏ qua các dòng có `id` nhỏ hơn hoặc bằng dòng vi phạm sau cùng; API vẫn kiểm mọi lần ghi.
+- Thêm hoặc đổi `required_when`, `valid_when` đọc một trường công thức hay tổng mà chính lượt đó mới tính, khi còn hồ sơ chưa đóng: kế hoạch bị từ chối; áp dụng phần tính trước rồi mới thêm luật.
 - Nới hoặc bỏ ràng buộc: kế hoạch ở mức `SAFE`.
-- Thêm một khóa ghép khi đã có hai dòng cùng giá trị: kế hoạch bị từ chối (`UNIQUE_KEY`) kèm số dòng.
+- Thêm `unique` hay một khóa ghép khi đã có hai dòng cùng giá trị, kể cả dòng của hồ sơ đã đóng: kế hoạch bị từ chối (`UNIQUE`, `UNIQUE_KEY`) kèm số dòng.
 
 ## Bắt buộc có điều kiện
 
@@ -298,8 +330,19 @@ note: {type: text, required_when: "kind == Phần mềm"}
 - API kiểm khi tạo và khi sửa, trên hồ sơ sau khi gộp giá trị mới; trường còn trống báo `is required when kind == Phần mềm`.
 - Chỉ kiểm ở API; cơ sở dữ liệu không có ràng buộc này.
 - Không đi cùng `required`.
-- Không đặt trên trường `boolean` hay `file`.
+- Không đặt trên trường `boolean`.
 - Không so sánh trường với chính nó, kể cả trong một điều kiện nối nhiều phép.
+
+**Trên trường `file`**
+
+Điều kiện đúng thì trường phải giữ ít nhất một tệp:
+
+- Tạo hồ sơ thì gửi tệp cùng lúc ([mục dưới](#ghi-hồ-sơ-cùng-dòng-và-tệp)).
+- Sửa cho điều kiện thành đúng thì đã đính tệp trước, hoặc gửi tệp trong cùng lượt sửa.
+  Dòng đã có mà sửa qua hồ sơ cha (`_lines.update`) thì không gửi kèm tệp được: đính tệp trước, hoặc sửa thẳng dòng đó.
+- Không gỡ được tệp cuối cùng.
+- Trên web, form sửa hiện ô tệp khi hồ sơ còn thiếu; dòng đã có thì tải tệp ở trang của dòng.
+- Điều kiện đọc trường chép, hoặc dùng `not` trên ô còn trống, thì form không đánh dấu `*` mà để API kiểm khi lưu.
 
 ## Kiểm chéo giữa các trường
 
@@ -315,7 +358,26 @@ ends: {type: date, valid_when: "ends >= starts"}
 - Hồ sơ mà một trường điều kiện đọc còn trống thì chưa bị xét; muốn bắt buộc trường đó, khai `required` cho nó.
 - Chỉ kiểm ở API; cơ sở dữ liệu không có ràng buộc này.
 - Không đặt trên trường `boolean`, `file` hay `code`.
-- Thêm hoặc đổi `valid_when` khi còn hồ sơ vi phạm thì kế hoạch bị từ chối và nêu số dòng.
+- Thêm hoặc đổi `valid_when` khi còn hồ sơ chưa đóng vi phạm thì kế hoạch bị từ chối và nêu số dòng.
+
+## Trường chỉ một số vai điền
+
+`filled_by` nêu một vai hoặc danh sách vai được ghi một trường; vai khác chỉ đọc.
+
+```yaml
+fields:
+  paid_on: {type: date, label: Ngày chi, filled_by: CASHIER}
+```
+
+- Mỗi vai phải khai trong `roles` và có quyền ghi loại hồ sơ.
+- Vai khác gửi giá trị khi tạo, hoặc đổi giá trị đang lưu khi sửa, bị từ chối `403` (`FIELD_ROLE_ONLY`); gửi lại đúng giá trị đang lưu không sao.
+- Áp cho cả dòng của hồ sơ và tệp của trường `file`; mọi vai điền trường đó đều gỡ được tệp của nó, không chỉ người đã thêm.
+- Biểu mẫu tạo và sửa của vai khác không có ô nhập; trang chi tiết vẫn hiện giá trị.
+- Meta của loại hồ sơ nêu `filledBy` và `writable` cho từng trường.
+- Không đi cùng `required`, `required_when`, `formula`, `rollup`, `copy` hay trường `code`; muốn buộc điền ở bước xử lý thì dùng `require` của hành động.
+- Giá trị do hệ thống đặt (mặc định, công thức, hiệu ứng của quy trình) không bị chặn.
+- Khóa `owner_via` của dòng do hồ sơ cha đặt, nên trường đó không khai `filled_by`.
+- Áp dụng ngay cho cả hồ sơ đang mở; thêm vai hoặc bỏ khóa này cần xác nhận `MIGRATION`, thu hẹp thì không.
 
 ## Trường hệ thống điền
 
@@ -327,6 +389,8 @@ Một trường chỉ có một trong ba khóa, và không đi cùng `required`,
 | `formula` | `number` | Tính từ các trường khác của cùng hồ sơ: `total: {type: number, formula: "round(qty * price, 0)"}` |
 | `rollup` | `number` | Cộng hoặc đếm các hồ sơ con của loại hồ sơ khác: `sum(claim_line.amount)` hoặc `count(claim_line)` |
 | `copy` | `text`, `number`, `date`, `datetime`, `boolean` | Chép một lần từ hồ sơ mà một trường `reference` trỏ tới: `price: {type: number, copy: "item.unit_price"}` |
+
+Biểu mẫu ghi cách một ô được tính bằng nhãn của trường và loại hồ sơ.
 
 **Công thức `formula`**
 
@@ -378,7 +442,7 @@ ui:
 |---|---|
 | `icon` | Biểu tượng, một trong: `description`, `folder`, `inbox`, `person`, `group`, `school`, `assignment`, `event`, `room`, `computer`, `build`, `inventory`, `payments`, `support`, `shield`, `settings`, `list`, `calendar`, `chat`, `local_shipping` |
 | `menu.group`, `menu.order` | Gom các loại hồ sơ thành một nhóm trong menu và đặt thứ tự |
-| `list.columns` | Các cột của danh sách: trường của loại hồ sơ, hoặc `created_at`, `updated_at`; thêm `status`, `assignee` khi có quy trình |
+| `list.columns` | Các cột của danh sách, hiện theo thứ tự khai: trường của loại hồ sơ, hoặc `created_by` (người tạo, hiện bằng tên), `created_at`, `updated_at`; thêm `status`, `assignee` khi có quy trình |
 | `list.sort` | Tên cột; thêm `-` ở đầu để sắp giảm dần |
 | `form.groups` | Chia form thành nhóm có nhãn; trường không nằm trong nhóm nào xếp vào nhóm cuối |
 | `hints` | Dòng gợi ý dưới ô nhập của một trường |
@@ -386,8 +450,8 @@ ui:
 **Mặc định**
 
 - Không khai `list.sort`: danh sách mở theo `-id`.
-- Loại hồ sơ có quy trình: mở theo `-updated_at` và hiện cột `updated_at`.
-- Cột người dùng chọn bằng nút Cột được giữ trong trình duyệt và đè lên cột mặc định của `ui`.
+- Loại hồ sơ có quy trình: mở theo `-updated_at` và hiện cột `updated_at`; họ `work_item` hiện thêm cột `assignee`.
+- Cột người dùng chọn bằng nút Cột được giữ trong trình duyệt và đè lên cột mặc định của `ui`; người chưa chọn thì thấy cột theo phiên bản mô hình đang chạy.
 
 **Giới hạn**
 
@@ -451,11 +515,13 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 | Khóa | Làm gì |
 |---|---|
 | `handler` | Vai xử lý, hoặc danh sách vai như `[MANAGER, SELLER]`; ai giữ một trong các vai đó thì xử lý được |
+| `editable_in` | Trạng thái (một hoặc danh sách) mà người nộp được sửa hồ sơ và dòng của hồ sơ; chi tiết ở mục `editable_in` bên dưới |
 | `family` | Họ mẫu để bắt đầu: `approval`, `work_item` hoặc `reservation`; bỏ trống thì tự khai báo đủ `states` và `actions` |
-| `deadline` | Hạn xử lý tùy chọn: một số kèm `m` (phút), `h` (giờ) hoặc `d` (ngày), ví dụ `72h`; thêm `calendar` để đếm theo [lịch làm việc](#lịch-làm-việc) |
-| `escalate` | Danh sách tối đa 5 mức leo thang, tính từ lúc hồ sơ quá `deadline` (nên quy trình phải khai `deadline`) |
+| `deadline` | Hạn xử lý tùy chọn: một số kèm `m` (phút), `h` (giờ) hoặc `d` (ngày), ví dụ `72h`; thêm `calendar` để đếm theo [lịch làm việc](#lịch-làm-việc); có thể [khác nhau giữa các hồ sơ](#hạn-theo-giá-trị-và-theo-giờ) |
+| `due_at` | Trường `datetime` làm hạn ở một trạng thái chờ xử lý, ví dụ `{in_use: ends_at}` |
+| `escalate` | Danh sách tối đa 5 mức leo thang, tính từ lúc hồ sơ quá `deadline` (nên quy trình phải khai `deadline` hoặc `due_at`) |
 | `states`, `actions` | Các trạng thái và hành động tự khai hoặc ghi đè lên họ mẫu; người nộp rút lại hồ sơ bằng hành động `withdraw: {from: [...]}` |
-| `allow_self_decision` | `true` để người tạo hồ sơ được tự quyết định |
+| `allow_self_decision` | `true` để người tạo hồ sơ được tự quyết định, và sửa hồ sơ ngoài `editable_in` khi có quyền `all`, `unit` hoặc `assigned` |
 
 **Quy tắc chung**
 
@@ -463,14 +529,31 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 - Hồ sơ có quy trình không xóa được.
 - Hồ sơ đã được quyết định không sửa được.
 - Hồ sơ đã giao thì chỉ người được giao xử lý được.
+- Hành động `start` của họ `work_item` giao hồ sơ chưa ai nhận cho người bấm, khi người đó nhận được hồ sơ và làm được mọi bước xử lý còn lại; còn một bước khai `by_field` thì hồ sơ vẫn để trống người nhận.
 - Người tạo hồ sơ không tự quyết định được, trừ khi khai `allow_self_decision: true`.
+
+**`editable_in`**
+
+- Khai một trạng thái hoặc danh sách trạng thái; không dùng trạng thái cuối.
+- Ngoài các trạng thái đó, người nộp ghi vào hồ sơ hoặc dòng của hồ sơ bị từ chối `409` (`RECORD_LOCKED`).
+- Áp cho người mà quyền ghi trên loại hồ sơ chỉ là `own`, và cho người tạo hồ sơ khi quy trình không khai `allow_self_decision: true`, kể cả khi họ có quyền `all`, `unit` hoặc `assigned`.
+- Người khác có quyền `all`, `unit` hoặc `assigned` vẫn sửa được; dòng theo người tạo hồ sơ chứa nó.
+- Không khai thì người nộp sửa được đến khi hồ sơ đóng.
+- Dòng tạo cùng lần tạo hồ sơ không bị khóa; dòng thêm sau đó theo khóa, kể cả dòng khai `after_close: add` khi hồ sơ chưa đóng.
+- Người nộp vẫn rút lại được hồ sơ.
+- Hành động của người nộp đòi một trường bằng `require` ở trạng thái ngoài `editable_in` thì trường đó phải được điền từ trước hoặc do người khác điền; `dxos lint` cảnh báo trường hợp này.
+- Đổi khóa này áp dụng ngay cho cả hồ sơ đang mở.
+
+```yaml
+process: {family: approval, handler: ACCOUNTANT, editable_in: [returned]}
+```
 
 **`escalate`**
 
 - Mỗi mức khai `after` (thời gian sau hạn) và `to` (một vai hoặc danh sách vai, mỗi vai phải đọc được hồ sơ).
 - Muốn nhắc lại thì thêm `repeat: {every: 12h, times: 3}`; bỏ `repeat` thì mỗi mức gửi một lần.
 - Ví dụ: `escalate: [{after: 24h, to: MANAGER}, {after: 72h, to: [DIRECTOR], repeat: {every: 12h, times: 3}}]`.
-- Leo thang chỉ ghi dòng lịch sử `escalated` và gửi thông báo qua webhook của mô hình; không đổi trạng thái, người giữ hồ sơ hay quyền của ai.
+- Leo thang ghi dòng lịch sử `escalated`, gửi thông báo qua webhook của mô hình và đưa hồ sơ vào Hộp việc của vai nhận đến khi hồ sơ có hạn mới hoặc được quyết định; không đổi trạng thái, người giữ hồ sơ hay quyền của ai.
 - Dịch vụ tắt rồi chạy lại: chỉ gửi thông báo mới nhất đã đến hạn.
 - Hồ sơ vào hạn mới thì tính lại từ đầu.
 
@@ -490,7 +573,7 @@ Khối `process` của một loại hồ sơ khai báo cách hồ sơ được x
 | `label` | Nhãn nút; để trống thì giao diện hiện mã hành động |
 | `from`, `to` | Trạng thái đi và đến; `from` là một trạng thái hoặc một danh sách |
 | `by` | `handler` (mặc định) hoặc `owner` |
-| `role` | Giới hạn hành động của người xử lý cho một vai riêng thay vì cả `handler`; vai này không cần có trong `handler` |
+| `role` | Giới hạn hành động của người xử lý cho một vai riêng thay vì cả `handler`; vai này không cần có trong `handler`. Hành động không khai `role` và không có `approvals`, kể cả hành động của họ mẫu như từ chối và trả lại, mọi vai trong `handler` đều làm được (có `by_field` thì chỉ người ghi trong trường làm được) |
 | `needs_note` | `true` bắt buộc có lý do |
 | `require` | Danh sách trường phải có giá trị trước khi hành động được thực hiện; web làm mờ nút và nêu trường còn thiếu |
 | `when` | Điều kiện trên các trường của hồ sơ (mục dưới) |
@@ -553,6 +636,7 @@ process:
 - `when` chỉ dùng cho hành động của người xử lý, nên không dùng được với `withdraw` và hành động của `auto_close`.
 - `when: null` bỏ điều kiện của một hành động trong họ mẫu.
 - Hành động không đạt điều kiện trả 409 `ERR_INVALID_STATE` với `data.reason` là `CONDITION_NOT_MET`.
+- Hộp việc không liệt kê hồ sơ mà điều kiện chặn mọi hành động của người xem, trừ khi điều kiện đọc một trường mà vai của họ được khai ở `filled_by` hoặc hồ sơ đã leo thang tới vai của họ.
 
 Hai hành động có `when` loại trừ nhau chia hồ sơ theo giá trị một trường; hành động không có `when` luôn là lối thoát:
 
@@ -578,7 +662,7 @@ actions:
 ### Người xử lý theo trường: `by_field`
 
 - Chỉ dùng cho hành động của người xử lý, và vẫn cần vai của hành động; trường chỉ chọn người trong số người giữ vai.
-- Người ghi trong trường thực hiện được; người khác cùng vai bị từ chối `403` (`NOT_DESIGNATED`); hồ sơ chỉ hiện ở Hộp việc của họ khi trạng thái đó còn hành động khác dành cho họ.
+- Người ghi trong trường thực hiện được; người khác cùng vai bị từ chối `403` (`NOT_DESIGNATED`); hồ sơ chỉ hiện ở Hộp việc của họ khi trạng thái đó còn hành động khác họ thực hiện được.
 - Trường trống, hoặc người đó đã bị khóa hay không còn giữ vai, thì mọi người giữ vai thực hiện được, nên hồ sơ không kẹt; muốn bắt buộc có người thì đặt `required: true` cho trường.
 
 ### Nhiều bên đồng ý: `approvals`
@@ -595,7 +679,7 @@ reject: {by_field: manager, needs_note: true}
 - Đổi người trong trường của một bên `field:` thì lượt đồng ý của bên đó bị xóa; bên mới đồng ý lại.
 - Người hợp với nhiều bên thì đồng ý cho bên theo trường trước, để các bên còn lại vẫn có người khác đảm nhận.
 - Hành động khác của cùng trạng thái, như từ chối, có hiệu lực ngay và xóa các lượt đã đồng ý; hồ sơ rời trạng thái thì các lượt cũng bị xóa.
-- Trang hồ sơ có mục **Các bên cần đồng ý** (`GET .../{id}/approvals`).
+- Trang hồ sơ có mục **Các bên cần đồng ý** (`GET .../{id}/approvals`), và nút của hành động chỉ hiện với người còn được chờ, trừ lúc chưa hỏi được Keycloak người ghi trong trường còn giữ vai hay không.
 - Người đã đồng ý không có hồ sơ này trong Hộp việc vì hành động đó.
 - Hạn xử lý và leo thang tính theo vai.
 
@@ -607,7 +691,7 @@ reject: {by_field: manager, needs_note: true}
 |---|---|
 | Trạng thái, hành động (`from`, `to`, `by`, `when`), `deadline`, `calendar`, `allow_self_decision`, hành động hoàn tất | An toàn; hồ sơ đang mở giữ luật cũ |
 | Bỏ trường, vai hay đơn vị mà luật cũ của hồ sơ đang mở còn dùng | Bị từ chối, kèm số hồ sơ |
-| Nhãn, `role`, `by_field`, `approvals`, `require`, `needs_note`, `check`, `handler`, `escalate`, `auto_close` | An toàn; áp dụng ngay cho cả hồ sơ đang mở |
+| Nhãn, `role`, `by_field`, `approvals`, `require`, `needs_note`, `check`, `handler`, `editable_in`, `escalate`, `auto_close` | An toàn; áp dụng ngay cho cả hồ sơ đang mở |
 | `booking`, hoặc bỏ cả quy trình của thực thể | Bị từ chối khi còn hồ sơ đang mở |
 | Thêm `require` cho một hành động | An toàn, nhưng hồ sơ đang chờ ở trạng thái nguồn mà còn thiếu trường đó (trống hoặc chỉ có khoảng trắng cũng là thiếu) bị hành động từ chối cho đến khi bổ sung; kế hoạch nêu hành động, trường và số hồ sơ như vậy ở `impacts` |
 
@@ -619,6 +703,41 @@ reject: {by_field: manager, needs_note: true}
 - Nhãn, vai, `require` và các mục áp dụng ngay lấy từ phiên bản mới nhất, nên mọi hồ sơ đều thấy.
 - Trạng thái chỉ luật cũ có vẫn hiện đúng tên, và hồ sơ ở đó vẫn xử lý được.
 - Metadata của thực thể (`GET /api/v1/meta/models/{model}/entities/{entity}`) trả `processVersion` cho hồ sơ mới, luật hiện tại ở `process`, và `processVersions` cho luật của các phiên bản cũ hơn còn hồ sơ tham chiếu.
+
+### Hạn theo giá trị và theo giờ
+
+`deadline` nhận thêm dạng theo một trường lựa chọn:
+
+```yaml
+process:
+  family: work_item
+  handler: TECH
+  deadline: {by: priority, values: {high: 4h, low: 3d}, otherwise: 1d}
+```
+
+| Khóa | Nghĩa |
+|---|---|
+| `by` | Trường `choice` một giá trị của loại hồ sơ |
+| `values` | Hạn cho từng lựa chọn của trường đó |
+| `otherwise` | Bắt buộc; dùng khi trường trống hoặc giá trị không có trong `values` |
+
+`due_at` nêu cho một trạng thái chờ xử lý trường `datetime` làm hạn, thay `deadline` ở trạng thái đó:
+
+```yaml
+process:
+  family: reservation
+  handler: MANAGER
+  deadline: 1d
+  due_at: {in_use: ends_at}
+  booking: {resource: room, starts: starts_at, ends: ends_at}
+```
+
+- Trường `due_at` trống thì trạng thái đó đếm theo `deadline`; không khai `deadline` thì không có hạn.
+- Giờ lấy từ trường giữ nguyên, lịch làm việc chỉ đếm cho khoảng thời gian.
+- Sửa trường quyết định hạn khi hồ sơ đang chờ thì hạn tính lại, đếm từ lúc hồ sơ vào trạng thái.
+- Bật lại mô hình đã ngừng dùng không dời hạn lấy từ trường.
+- Còn hồ sơ mở chạy quy tắc cũ thì trường quyết định hạn của quy tắc đó chưa xóa hay đổi tên được.
+- Quá hạn, sắp đến hạn và leo thang dùng hạn này; `escalate` chỉ cần một trong `deadline` hoặc `due_at`.
 
 ### Lịch làm việc
 
@@ -648,7 +767,7 @@ entities:
 - `deadline` tính bằng `m` hoặc `h` chỉ đếm qua giờ làm.
 - `deadline` tính bằng `d` là chừng đó ngày làm, rơi đúng giờ trong ngày của lúc bắt đầu.
 - Hồ sơ bắt đầu chờ ngoài giờ làm thì tính từ lần mở cửa kế tiếp: chiều thứ Sáu 16:00 với hạn `1d` kết thúc 16:00 thứ Hai.
-- Hạn của hồ sơ (`handle_by`) tính một lần lúc hồ sơ vào trạng thái chờ xử lý, nên đổi lịch không dời hạn của hồ sơ đã có.
+- Hạn của hồ sơ (`handle_by`) tính lúc hồ sơ vào trạng thái chờ xử lý, và chỉ tính lại khi trường quyết định hạn đổi, nên đổi lịch không dời hạn của hồ sơ đã có.
 - `due_soon` và `escalate` vẫn tính theo giờ thường từ hạn đó, nên một thông báo có thể rơi vào ngày nghỉ.
 
 **Đổi lịch**
@@ -662,8 +781,22 @@ entities:
 `family: reservation` (mở rộng được như trên) kèm `booking: {resource, starts, ends, capacity}`.
 
 - Lượt đặt làm số lượt chạy cùng lúc vượt sức chứa thì bị từ chối.
-- Ứng dụng có chế độ xem lịch.
-- Lịch tải mọi lượt người xem được trong khoảng đang xem, từng trang 200 lượt, tối đa 5000 lượt.
+- Lượt ở trạng thái cuối (hoàn tất, từ chối, vắng mặt, đã rút) không giữ chỗ nữa.
+- Hành động đưa lượt tới trạng thái `no_show` chỉ làm được từ giờ bắt đầu của lượt.
+  Trước giờ đó nút không hiện, API trả `409` với `data.reason` là `NOT_STARTED`, và lượt vẫn giữ chỗ.
+  Người chỉ làm được hành động này chỉ thấy lượt ở Hộp việc từ giờ bắt đầu, trừ khi lượt đã leo thang tới vai của họ.
+
+Ứng dụng có chế độ xem lịch:
+
+- Mỗi ô ghi tên đối tượng của `resource`, tên lượt đặt và trạng thái.
+  Tên lấy từ trường `text` có tên `name`, `title` hoặc `code`, không có thì lấy trường `text` đầu tiên; đối tượng không có trường `text` nào, hoặc người xem không có quyền đọc nó, thì ghi `#` kèm số hồ sơ.
+- Lịch mở ra chỉ có lượt còn giữ chỗ; bấm nhãn trạng thái phía trên lịch để hiện hoặc ẩn từng trạng thái.
+  Trạng thái là cuối ở luật mới nhưng còn mở ở luật cũ thì lịch chỉ hiện lượt còn giữ chỗ; tắt rồi bật lại nhãn để thấy cả lượt đã đóng.
+- Lượt người khác vừa đặt tự hiện trên lịch đang mở.
+- Kéo một lượt để đổi giờ; lượt mà người xem không được sửa (đã đóng, ngoài `editable_in`, hoặc của người khác khi vai chỉ ghi được hồ sơ của mình) thì không kéo được.
+- Ô chọn đối tượng xem lịch của riêng một phòng hay thiết bị; kéo chọn giờ lúc đó thì phiếu mới điền sẵn đối tượng.
+- Người xem chỉ thấy lượt mà vai của mình đọc được: vai `own` chỉ thấy lượt của mình, muốn thấy phòng nào đã có người thì cấp thêm một vai `read` trên loại hồ sơ đặt chỗ.
+- Lịch tải các lượt trong khoảng đang xem theo từng trang 200 lượt, tối đa 5000 lượt.
 - Khoảng nhiều hơn: lịch báo số lượt đang hiện trên tổng số và dặn chuyển sang khoảng ngắn hơn.
 
 Ví dụ ở [`room_booking.yaml`](../../backend/dx-engine/src/main/resources/templates/room_booking.yaml).
@@ -715,26 +848,33 @@ documents:
 | `heading` | Dòng tiêu đề đậm |
 | `text` | Văn bản; mỗi dòng xuống dòng là một dòng của trang, dòng trống là một khoảng cách |
 | `fields` | Bảng nhãn và giá trị cho từng trường được kể tên; giá trị rỗng in `—` |
-| `lines` | Bảng các dòng của hồ sơ: `{entity: <hồ sơ con>, fields: [...]}`, từ một đến tám cột |
+| `lines` | Bảng các dòng của hồ sơ: `{entity: <hồ sơ con>, fields: [...], total: [...]}`, từ một đến tám cột |
 | `signatures` | Từ một đến bốn tiêu đề ký, đặt cạnh nhau trên một khoảng trống để ký |
 
 **Chỗ trống `{{tên}}`**
 
 - Dùng được trong `file`, `title`, `heading`, `text` và `signatures`, và được thay bằng giá trị của hồ sơ.
-- Tên là một trường của loại hồ sơ, hoặc một cột mọi hồ sơ có: `id`, `created_at`, `updated_at`; với loại hồ sơ có quy trình thêm `status` và `decided_at`.
+- Trường `number` viết `{{tên|words}}` thì đọc thành chữ tiếng Việt, chữ đầu viết hoa; đơn vị do mẫu tự viết, như `Bằng chữ: {{total|words}} đồng.`
+- Tên là một trường của loại hồ sơ, hoặc một cột mọi hồ sơ có: `id`, `created_by`, `created_at`, `updated_at`; với loại hồ sơ có quy trình thêm `status` và `decided_at`.
+- `{{created_by}}` in tên người tạo hồ sơ; tài khoản không còn thì in mã tài khoản.
 - Mẫu không có điều kiện hay biểu thức, và chỉ đọc hồ sơ đang in cùng các dòng của nó.
 
 **Khối `lines`**
 
 - `entity` là hồ sơ con không có quy trình, có `owner_via` trỏ về loại đang in.
 - Dòng in theo thứ tự ghi; người in phải đọc được hồ sơ con.
+- `total` kể các cột `number` đứng sau cột đầu; dòng `Cộng` cuối bảng cộng các dòng đã in.
+- Các cột rộng bằng nhau, cột có từ dài như số tiền được nới ra.
+- Các từ dài không vừa trang thì chỉ cột chứa chúng bị thu lại và ngắt từ.
+- Bảng in tối đa 2000 dòng; nhiều hơn thì các dòng sau không in và không có dòng `Cộng`.
 
 ```yaml
-- lines: {entity: request_line, fields: [item, quantity, price]}
+- lines: {entity: request_line, fields: [item, quantity, price], total: [price]}
 ```
 
 **Cách in giá trị**
 
+- Số: dấu chấm phân nhóm, dấu phẩy thập phân, giữ đủ phần thập phân, như `2.100.000,5`; tên tệp tải về giữ số như đã lưu.
 - Ngày: `dd/MM/yyyy`.
 - Thời điểm: `dd/MM/yyyy HH:mm` theo múi giờ của máy chủ.
 - `boolean`: `Có` hoặc `Không`.
@@ -742,7 +882,7 @@ documents:
 - Trường nhiều lựa chọn: cách nhau bằng dấu phẩy.
 - Trường tham chiếu: tên bản ghi như màn hình hiện; trường người dùng: họ tên.
   Bản ghi người in không đọc được thì in id.
-- Nhãn của cột `id`, `status`, `created_at`, `updated_at` và `decided_at` trong bảng là `Mã`, `Trạng thái`, `Ngày tạo`, `Cập nhật lần cuối` và `Ngày quyết định`.
+- Nhãn của cột `id`, `status`, `created_by`, `created_at`, `updated_at` và `decided_at` trong bảng là `Mã`, `Trạng thái`, `Người tạo`, `Ngày tạo`, `Cập nhật lần cuối` và `Ngày quyết định`.
 
 **Giới hạn**
 
@@ -763,8 +903,9 @@ documents:
 Trường `type: file`.
 
 - `required: true` buộc gửi tệp cùng lúc tạo hồ sơ ([mục dưới](#ghi-hồ-sơ-cùng-dòng-và-tệp)), và không gỡ được tệp cuối cùng của trường.
+- `required_when` đòi tệp theo điều kiện ([Bắt buộc có điều kiện](#bắt-buộc-có-điều-kiện)).
 - `require` của hành động nêu được trường tệp: phải đã đính tệp mới thực hiện được.
-- `dxos import` và cầu nối MQTT không gửi tệp, nên không tạo được loại hồ sơ có trường tệp bắt buộc.
+- `dxos import` và cầu nối MQTT không gửi tệp, nên không tạo được hồ sơ đang bị đòi tệp, dù bởi `required` hay `required_when`.
 - Tải lên bằng `POST /api/v1/data/{model}/{entity}/{id}/files`, quyền theo quyền của bản ghi.
 - Loại tệp nhận được đặt bằng `engine.files.allowed-extensions`; tệp luôn tải về dạng đính kèm.
 - Tệp RAR luôn bị từ chối, kể cả khi đổi đuôi hay khi danh sách loại tệp để trống, vì ClamAV của dự án không mở được RAR.
@@ -792,6 +933,9 @@ API tạo và sửa nhận dòng ở `_lines`:
 ```
 
 - Tất cả ghi trong một giao dịch: một dòng sai thì không ghi gì, lỗi nêu vị trí như `_lines.request_line.create.1.item`.
+- Tổng `rollup` của hồ sơ cha được cộng một lần sau dòng cuối.
+- `required_when` và `valid_when` đọc tổng, kể cả qua `formula`, được xét trên tổng đó, và lỗi nêu tên trường của hồ sơ cha.
+- Biểu mẫu tạo và sửa hiện tổng tạm theo các dòng đang nhập; tổng cộng từ trường `copy` chỉ cập nhật sau khi lưu.
 - Quy trình bắt đầu sau khi đã ghi đủ dòng và tệp.
 - Mỗi dòng theo quyền, ràng buộc và luật khóa của loại hồ sơ con.
 - `update` và `delete` chỉ dùng khi sửa; dòng không nêu thì giữ nguyên.
@@ -825,7 +969,8 @@ API tạo và sửa nhận dòng ở `_lines`:
 | Việc | Cách làm |
 |---|---|
 | Đổi tên trường mà giữ dữ liệu | Khai `renamed_from` với tên cũ |
-| Thêm trường bắt buộc vào bảng đã có dòng | Đặt `default` để điền giá trị; trường nhiều lựa chọn nhận một danh sách |
+| Thêm trường bắt buộc vào bảng đã có dòng | Đặt `default` để điền giá trị; trường nhiều lựa chọn nhận một danh sách; khi mọi hồ sơ đã đóng thì không cần `default`, và trường ở các hồ sơ đó để trống |
+| Thêm hoặc siết một luật, bỏ một lựa chọn | Sửa các hồ sơ chưa đóng cho hợp luật rồi áp dụng; hồ sơ đã đóng giữ nguyên ([Ràng buộc giá trị](#ràng-buộc-giá-trị)) |
 | Đổi kiểu của một trường đang có (kể cả từ một sang nhiều lựa chọn hay nhiều hồ sơ) | Bị từ chối; thêm một trường mới thay vì đổi kiểu |
 | Thêm khóa không trùng ghép nhiều trường | Kế hoạch ở mức `MIGRATION`; bị từ chối khi đã có dòng trùng, kèm số dòng |
 | Đổi tên một trường có `min`, `max` hay `pattern` | Giữ nguyên dữ liệu và đổi tên cả các ràng buộc của nó |

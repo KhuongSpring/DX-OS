@@ -36,6 +36,7 @@ import UsersTab from "./UsersTab";
 import { useBack, useLeave } from "../shell/back";
 import { guardUnsavedWork } from "../shell/locale";
 import { ApiError } from "../shell/api";
+import { modelsChanged } from "../admin/api";
 import { t } from "../shell/t";
 
 const BLANK = `# SPDX-License-Identifier: Apache-2.0
@@ -295,6 +296,7 @@ function FullConsole() {
           onBrowse={() => navigate(TEMPLATES)}
           onOpen={(model, content, version) => edit(content, t("{model}, phiên bản {version}", { model, version }), null, { model, version })}
           onChanged={(message) => {
+            modelsChanged();
             setNote(message);
             setRefresh((value) => value + 1);
           }}
@@ -331,6 +333,7 @@ function FullConsole() {
           scenario={scenario}
           onText={setText}
           onApplied={(message) => {
+            modelsChanged();
             baselineRef.current = textRef.current;
             setNote(message);
             setRefresh((value) => value + 1);
@@ -353,6 +356,7 @@ function FullConsole() {
           onBack={backToList}
           onEdit={editDraft}
           onApplied={(id, text) => {
+            modelsChanged();
             // The editor held the file that now runs, so nothing in it waits to be applied.
             if (draft?.id === id) baselineRef.current = textRef.current;
             closed(id, text);

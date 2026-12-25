@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "Maven",
-      "version": "3.10.0",
+      "version": "3.10.3",
       "license": "Apache-2.0",
       "scope": "build",
       "note": "downloaded by the Maven Wrapper"
@@ -27,6 +27,13 @@
       "license": "Apache-2.0",
       "scope": "ci",
       "note": "image aquasec/trivy"
+    },
+    {
+      "name": "CodeQL CLI",
+      "version": "set by codeql-action",
+      "license": "GitHub CodeQL Terms and Conditions",
+      "scope": "ci",
+      "note": "downloaded by github/codeql-action for the optional CodeQL scan"
     },
     {
       "name": "actionlint",

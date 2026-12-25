@@ -174,16 +174,15 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
 +--------------------------------------------------------------+--------------+--------------------------------------+
 | node-polyglot (qua ra-i18n-polyglot)                         | BSD-2-Clause | Dịch chữ của react-admin             |
 +--------------------------------------------------------------+--------------+--------------------------------------+
-| Docusaurus (core, preset-classic, faster, theme-mermaid),    | MIT          | Trang tài liệu website/, chỉ dựng ra |
-| mermaid (qua theme-mermaid), @mdx-js/react, clsx,            |              | file tĩnh; mermaid vẽ sơ đồ          |
-| prism-react-renderer                                         |              | của trang kiến trúc                  |
+| Docusaurus (core, preset-classic, faster), @mdx-js/react,    | MIT          | Trang tài liệu website/, chỉ dựng ra |
+| clsx, prism-react-renderer                                   |              | file tĩnh                            |
 +--------------------------------------------------------------+--------------+--------------------------------------+
 | @easyops-cn/docusaurus-search-local, lunr, mark.js,          | MIT          | Tìm kiếm trên trang tài liệu: chỉ   |
 | comlink, cheerio, fs-extra, htmlparser2 (qua plugin)         |              | mục dựng lúc build, tìm trong trình  |
 |                                                              |              | duyệt, không gọi dịch vụ ngoài       |
 +--------------------------------------------------------------+--------------+--------------------------------------+
 | lunr-languages (qua plugin tìm kiếm)                         | MPL-1.1      | Tách từ tiếng Việt cho tìm kiếm;     |
-|                                                              |              | dùng nguyên bản, không sửa [5]       |
+|                                                              |              | dùng nguyên bản, không sửa [15]      |
 +--------------------------------------------------------------+--------------+--------------------------------------+
 | RapiDoc                                                      | MIT          | Trang Thử gọi API của trang tài liệu |
 +--------------------------------------------------------------+--------------+--------------------------------------+
@@ -287,6 +286,9 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
 | Trivy 0.58.1                         | Apache-2.0                           | Quét lỗ hổng phụ thuộc trong CI,     |
 |                                      |                                      | chạy trong container                 |
 +--------------------------------------+--------------------------------------+--------------------------------------+
+| CodeQL CLI (github/codeql-cli-       | Điều khoản riêng của GitHub, không   | Quét mã tĩnh trong CI, tùy chọn;     |
+| binaries)                            | thuộc OSI (xem phần 7)               | github/codeql-action tải về          |
++--------------------------------------+--------------------------------------+--------------------------------------+
 | restic 0.17.3                        | BSD-2-Clause                         | Sao lưu mã hóa (deploy/backup.sh),   |
 |                                      |                                      | chạy trong container                 |
 |                                      |                                      |                                      |
@@ -371,10 +373,6 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
     Chúng chỉ được đọc lúc dựng trang tài liệu và không có trong trang đã dựng.
     Hai gói được nêu tên kèm lý do ở .github/licenses/dependency-exceptions.json.
 
-[5] lunr-languages (MPL-1.1, OSI công nhận) là copyleft ở mức tệp: bản đóng gói vào trang tài liệu là nguyên bản của gói,
-    không sửa, nên nghĩa vụ chỉ là giữ giấy phép và chỉ ra nơi lấy mã nguồn của nó (https://github.com/MihaiValentin/lunr-languages).
-    Giấy phép đầy đủ nằm trong build/third-party-licenses.txt của trang đã dựng.
-
 [5] Spotless chạy google-java-format; cả hai chỉ dùng lúc dựng và không nằm trong image chạy.
     Thư viện kèm theo: JGit (BSD-3-Clause), Eclipse OSGi và Solstice (EPL-2.0), concurrent-trees, durian, plexus (Apache-2.0).
 
@@ -440,6 +438,10 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
     authoring/licenses/bundled.json kê từng thư viện kèm phiên bản, authoring/scripts/bundled.mjs đối chiếu danh sách với sourcemap của gói đã cài ở mỗi lần chạy test và build image, và thêm chúng vào sbom/authoring.cdx.json.
     Bản quyền và văn bản giấy phép của chúng ở authoring/licenses/THIRD-PARTY-ASSETS.txt, đi vào /licenses/THIRD-PARTY-LICENSES.txt của image.
 
+[15] lunr-languages (MPL-1.1, OSI công nhận) là copyleft ở mức tệp: bản đóng gói vào trang tài liệu là nguyên bản của gói,
+    không sửa, nên nghĩa vụ chỉ là giữ giấy phép và chỉ ra nơi lấy mã nguồn của nó (https://github.com/MihaiValentin/lunr-languages).
+    Giấy phép đầy đủ nằm trong build/third-party-licenses.txt của trang đã dựng.
+
 6. TRANG CHỦ VÀ NGUỒN
 =====================
 
@@ -465,6 +467,7 @@ pgschema         https://www.pgschema.com | https://github.com/pgplex/pgschema
 Flowable         https://www.flowable.org | https://github.com/flowable/flowable-engine
 Trivy            https://trivy.dev | https://github.com/aquasecurity/trivy
 gitleaks         https://gitleaks.io | https://github.com/gitleaks/gitleaks
+CodeQL           https://codeql.github.com | https://github.com/github/codeql (truy vấn), https://github.com/github/codeql-cli-binaries (bộ máy)
 actionlint       https://rhysd.github.io/actionlint/ | https://github.com/rhysd/actionlint
 Playwright       https://playwright.dev | https://github.com/microsoft/playwright
 restic           https://restic.net | https://github.com/restic/restic
@@ -521,14 +524,25 @@ Công cụ dựng backend (plugin Maven), không có trong image hay jar của s
   - org.tukaani:xz 1.9: phạm vi công cộng; do một plugin Maven dùng.
 
 Gói mà lockfile thiếu trường giấy phép nhưng văn bản giấy phép của gói là MIT hoặc BSD-3-Clause, nên thuộc OSI:
-  - eval, format, khroma, require-like, css-mediaquery, config-chain.
+  - eval, format, require-like, css-mediaquery, config-chain.
 
 Mô-đun Go biên dịch vào pgschema, tệp chạy mà image backend chép từ image upstream và phát hành:
   - github.com/xi2/xz: phạm vi công cộng theo tệp giấy phép của mô-đun; văn bản nằm ở /licenses/THIRD-PARTY-LICENSES-pgschema.txt trong image backend.
 
+Thư viện nằm sẵn trong bản phân phối Keycloak của image sso, liệt kê ở /licenses/THIRD-PARTY-LICENSES-keycloak.txt của image:
+  - org.jboss:jboss-transaction-spi 8.0.0.Final: phạm vi công cộng, theo khai báo trong POM.
+  - org.latencyutils:LatencyUtils 2.0.3: CC0-1.0, theo khai báo trong POM.
+
+Mã nằm sẵn trong thư viện libclamav của image clamav, văn bản giấy phép ở /licenses/THIRD-PARTY-LICENSES-clamav.txt của image:
+  - LZMA SDK (7z): phạm vi công cộng.
+  - bzip2: giấy phép bzip2, kiểu BSD.
+
 Công cụ không phân phối:
   - reuse (pipx run, chỉ trong CI): mã theo Apache-2.0 và GPL-3.0-or-later; tài liệu của công cụ theo CC0-1.0 và CC-BY-SA-4.0, không dùng và không phân phối.
   - Docker Desktop: sản phẩm riêng, không thuộc OSI, DX-OS không cần (xem [8]).
+  - CodeQL (chỉ trong CI, tùy chọn): action github/codeql-action và các truy vấn theo MIT; bộ máy CodeQL CLI mà action tải về theo GitHub CodeQL Terms and Conditions, không thuộc OSI.
+    Điều khoản chỉ cho quét tự động miễn phí với mã nguồn theo giấy phép OSI đặt trên GitHub.com.
+    Không bước dựng, test hay kiểm bắt buộc nào cần CodeQL; bản sao của repository ở nơi khác hoặc để riêng tư thì bỏ .github/workflows/codeql.yml.
 
 Lớp nền của image dự án phát hành lên GHCR được phân phối lại cùng image:
   - backend, monitor: eclipse-temurin:21-jre-alpine, không sửa.

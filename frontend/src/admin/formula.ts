@@ -1,6 +1,32 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import type { FieldMeta } from "./types";
+import { t } from "../shell/t";
+import type { EntityMeta, FieldMeta } from "./types";
+
+// How a calculated field gets its value, in the labels a person reads; an entity the caller cannot
+// reach is not named.
+export function howCalculated(field: FieldMeta, fields: FieldMeta[], entities: Record<string, EntityMeta>): string {
+  const labelOf = (from: FieldMeta[] | undefined, name: string) => from?.find((candidate) => candidate.name === name)?.label;
+  if (field.formula) {
+    const formula = field.formula.replace(/\b[a-z_][a-z0-9_]*\b/g, (word, at: number, all: string) =>
+      word === "round" && /^\s*\(/.test(all.slice(at + word.length)) ? t("làm tròn") : (labelOf(fields, word) ?? word),
+    );
+    return t("Tự tính: {formula}", { formula });
+  }
+  if (field.rollup) {
+    const [, operation, name, column] = field.rollup.match(/^(sum|count)\((\w+)(?:\.(\w+))?\)$/) ?? [];
+    // An entity may bear the name of a property every object has, so only the catalog itself is read.
+    const child: EntityMeta | undefined = Object.getOwnPropertyDescriptor(entities, name ?? "")?.value;
+    if (!child) return operation === "count" ? t("Tự đếm số dòng") : t("Tự cộng từ các dòng");
+    if (operation === "count") return t("Tự đếm số dòng {child}", { child: child.label });
+    return t("Tự cộng {column} từ các dòng {child}", { column: labelOf(child.fields, column ?? "") ?? "", child: child.label });
+  }
+  const [reference = "", column = ""] = (field.copy ?? "").split(".");
+  const source = fields.find((candidate) => candidate.name === reference);
+  const copiedLabel = labelOf(entities[source?.reference ?? ""]?.fields, column);
+  const from = source?.label ?? reference;
+  return copiedLabel ? t("Chép {column} của {source} khi nộp", { column: copiedLabel, source: from }) : t("Chép từ {source} khi nộp", { source: from });
+}
 
 // Rounds as the server does: half away from zero, on the decimal digits and not on the binary value.
 function roundHalfUp(value: number, places: number): number {
@@ -88,3 +114,30 @@ export function evaluateFormula(text: string, record: Record<string, unknown>, f
     return null;
   }
 }
+
+// The record with its formulas worked out in declaration order, as the server judges it.
+export function withCalculated(all: Record<string, unknown>, fields: FieldMeta[]): Record<string, unknown> {
+  const now = { ...all };
+  fields.forEach((field) => {
+    if (field.formula) now[field.name] = evaluateFormula(field.formula, now, fields);
+  });
+  return now;
+}
+
+// The names a formula reads; a name before a bracket is the function round.
+const formulaNames = (formula: string | null | undefined): string[] => formula?.match(/\b[a-z_][a-z0-9_]*\b(?!\s*\()/g) ?? [];
+
+// The fields that start holds for and the formulas that read them. A formula reads only formulas before it.
+function reachedFrom(fields: FieldMeta[], start: (field: FieldMeta) => boolean): Set<string> {
+  const names = new Set(fields.filter(start).map((field) => field.name));
+  fields.forEach((field) => {
+    if (formulaNames(field.formula).some((name) => names.has(name))) names.add(field.name);
+  });
+  return names;
+}
+
+// The fields the server adds up from the lines, and the formulas that read them.
+export const addedUp = (fields: FieldMeta[]) => reachedFrom(fields, (field) => Boolean(field.rollup));
+
+// The fields the server copies on save, which a form does not know before, and the formulas that read them.
+export const copied = (fields: FieldMeta[]) => reachedFrom(fields, (field) => Boolean(field.copy));

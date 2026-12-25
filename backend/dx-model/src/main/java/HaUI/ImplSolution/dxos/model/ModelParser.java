@@ -4,10 +4,12 @@ package HaUI.ImplSolution.dxos.model;
 
 import HaUI.ImplSolution.dxos.model.Model.Calendar;
 import HaUI.ImplSolution.dxos.model.Model.Document;
+import HaUI.ImplSolution.dxos.model.Model.Due;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Field;
 import HaUI.ImplSolution.dxos.model.Model.Process;
 import HaUI.ImplSolution.dxos.model.Model.Role;
+import HaUI.ImplSolution.dxos.model.Model.Span;
 import HaUI.ImplSolution.dxos.model.Model.TimeRange;
 import HaUI.ImplSolution.dxos.model.Model.Ui;
 import HaUI.ImplSolution.dxos.model.Model.Ui.FormGroup;
@@ -30,6 +32,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -41,6 +44,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
@@ -83,7 +87,7 @@ public final class ModelParser {
 
   // The columns a record of an entity with a process has besides its fields.
   private static final List<String> PROCESS_COLUMNS =
-      List.of("id", "status", "created_at", "updated_at", "decided_at");
+      List.of("id", "status", "created_by", "created_at", "updated_at", "decided_at");
 
   private final List<Problem> problems = new ArrayList<>();
   // The problems that a stored file is read with anyway, because the parser drops the part at
@@ -98,7 +102,8 @@ public final class ModelParser {
   // The entity being read.
   private String reading;
 
-  private record PrintedLines(String owner, Document.Lines lines, Node entity, Node fields) {}
+  private record PrintedLines(
+      String owner, Document.Lines lines, Node entity, Node fields, Node total) {}
 
   private ModelParser() {}
 
@@ -150,13 +155,16 @@ public final class ModelParser {
     tolerated.addAll(repeated);
     Map<String, Node> keys =
         mapping(
-            top, Set.of("format", "name", "webhook", "roles", "units", "calendars", "entities"));
+            top,
+            Set.of(
+                "format", "name", "label", "webhook", "roles", "units", "calendars", "entities"));
 
     int format = readFormat(top, keys.get("format"));
     String name = readName(top, keys.get("name"), "model name");
     if (name != null && name.startsWith(Model.TRIAL_PREFIX)) {
       problem(keys.get("name"), "model name must not start with " + Model.TRIAL_PREFIX);
     }
+    String label = readModelLabel(keys.get("label"));
     String webhook =
         keys.get("webhook") == null ? null : readName(top, keys.get("webhook"), "webhook");
     List<Role> roles = readRoles(top, keys.get("roles"));
@@ -191,7 +199,20 @@ public final class ModelParser {
       return null;
     }
     return new Model(
-        format, name, webhook, List.copyOf(roles), List.copyOf(units), calendars, entities);
+        format, name, webhook, List.copyOf(roles), List.copyOf(units), calendars, entities, label);
+  }
+
+  private String readModelLabel(Node node) {
+    if (node == null) {
+      return null;
+    }
+    if (node instanceof ScalarNode scalar
+        && Tag.STR.equals(scalar.getTag())
+        && !scalar.getValue().isBlank()) {
+      return scalar.getValue().strip();
+    }
+    problem(node, "label is a text");
+    return null;
   }
 
   private List<Unit> readUnits(Node node) {
@@ -603,12 +624,28 @@ public final class ModelParser {
                 "unique",
                 "ai"));
 
-    Map<String, Field> fields = readFields(map, keys.get("fields"), entityNames, name);
+    Map<String, Field> fields = readFields(map, keys.get("fields"), entityNames, name, roleNames);
     if (fields.values().stream().filter(field -> field.type() == FieldType.CODE).count() > 1) {
       problem(keys.get("fields"), "an entity has one code field at most");
     }
     Map<String, Scope> access = readAccess(map, keys.get("access"), roleNames);
     accessNodes.put(name, keys.get("access"));
+    fields.values().stream()
+        .filter(field -> !field.filledBy().isEmpty())
+        .forEach(
+            field ->
+                field.filledBy().stream()
+                    .filter(role -> access.get(role) == null || !access.get(role).canWrite())
+                    .forEach(
+                        role ->
+                            problem(
+                                keys.get("fields"),
+                                "role "
+                                    + role
+                                    + " fills "
+                                    + field.name()
+                                    + " but has no access to write "
+                                    + name)));
     reading = name;
     Process process = readProcess(keys.get("process"), roleNames, access, fields);
 
@@ -619,6 +656,10 @@ public final class ModelParser {
       Field target = fields.get(ownerVia);
       if (target == null || target.type() != FieldType.REFERENCE || target.multiple()) {
         problem(ownerNode, "owner_via must name a reference field of " + name + " with one record");
+      } else if (!target.filledBy().isEmpty()) {
+        problem(
+            ownerNode,
+            "owner_via names " + ownerVia + ", which the record sets, so it has no filled_by");
       }
     }
     boolean addsAfterClose = readAfterClose(keys.get("after_close"), ownerNode, process);
@@ -806,7 +847,14 @@ public final class ModelParser {
       return List.of();
     }
     Set<String> known = new LinkedHashSet<>(fields.keySet());
-    known.addAll(process == null ? List.of("id", "created_at", "updated_at") : PROCESS_COLUMNS);
+    known.addAll(
+        process == null
+            ? List.of("id", "created_by", "created_at", "updated_at")
+            : PROCESS_COLUMNS);
+    // A number can also be written as words, {{name|words}}.
+    fields.values().stream()
+        .filter(field -> field.type() == FieldType.NUMBER)
+        .forEach(field -> known.add(field.name() + "|words"));
     if (map.getValue().size() > Document.MAX_PER_ENTITY) {
       problem(node, "an entity has at most " + Document.MAX_PER_ENTITY + " documents");
     }
@@ -939,7 +987,7 @@ public final class ModelParser {
       problem(node, "lines is a mapping with entity and fields");
       return Optional.empty();
     }
-    Map<String, Node> keys = mapping(map, Set.of("entity", "fields"));
+    Map<String, Node> keys = mapping(map, Set.of("entity", "fields", "total"));
     Node entity = keys.get("entity");
     Node fields = keys.get("fields");
     if (entity == null
@@ -950,8 +998,17 @@ public final class ModelParser {
       return Optional.empty();
     }
     List<String> names = list.getValue().stream().map(ModelParser::scalar).distinct().toList();
-    Document.Lines lines = new Document.Lines(scalar(entity), names);
-    printedLines.add(new PrintedLines(reading, lines, entity, fields));
+    List<String> total = new ArrayList<>();
+    Node totalNode = keys.get("total");
+    if (totalNode != null) {
+      if (totalNode instanceof SequenceNode columns && !columns.getValue().isEmpty()) {
+        columns.getValue().stream().map(ModelParser::scalar).distinct().forEach(total::add);
+      } else {
+        problem(totalNode, "total is a list of columns to add up");
+      }
+    }
+    Document.Lines lines = new Document.Lines(scalar(entity), names, total);
+    printedLines.add(new PrintedLines(reading, lines, entity, fields, totalNode));
     return Optional.of(lines);
   }
 
@@ -972,6 +1029,17 @@ public final class ModelParser {
               "lines names " + field + ", which is not a field of " + child.name());
         }
       }
+      for (String column : printed.lines().total()) {
+        Field field = child.fields().get(column);
+        // The first column holds the word that names the row.
+        if (printed.lines().fields().indexOf(column) < 1
+            || field == null
+            || field.type() != FieldType.NUMBER) {
+          problem(
+              printed.total(),
+              "total names " + column + ", which is not a number column after the first one");
+        }
+      }
     }
   }
 
@@ -985,7 +1053,7 @@ public final class ModelParser {
     List<String> names = new ArrayList<>();
     for (Node item : list.getValue()) {
       String field = scalar(item);
-      if (!known.contains(field)) {
+      if (!known.contains(field) || field.endsWith("|words")) {
         problem(item, key + " names " + field + ", which is not a field of this entity");
       } else if (!names.contains(field)) {
         names.add(field);
@@ -1013,12 +1081,18 @@ public final class ModelParser {
     }
     var placeholder = Document.PLACEHOLDER.matcher(text);
     while (placeholder.find()) {
-      if (!known.contains(placeholder.group(1))) {
+      String named = placeholder.group(1);
+      String field = named.replace("|words", "");
+      if (!known.contains(named) && !field.equals(named) && known.contains(field)) {
         problem(
             node,
             "placeholder {{"
-                + placeholder.group(1)
-                + "}} is not a field of this entity or one of its columns");
+                + named
+                + "}} writes a number as words, and this is not a number field");
+      } else if (!known.contains(named)) {
+        problem(
+            node,
+            "placeholder {{" + named + "}} is not a field of this entity or one of its columns");
       }
     }
     String rest = Document.PLACEHOLDER.matcher(text).replaceAll("");
@@ -1029,7 +1103,7 @@ public final class ModelParser {
   }
 
   private Map<String, Field> readFields(
-      Node parent, Node node, Set<String> entityNames, String entity) {
+      Node parent, Node node, Set<String> entityNames, String entity, Set<String> roleNames) {
     Map<String, Field> fields = new LinkedHashMap<>();
     if (node == null) {
       problem(parent, "fields is required");
@@ -1059,7 +1133,7 @@ public final class ModelParser {
         problem(tuple.getValueNode(), "a field is a mapping with at least a type");
         continue;
       }
-      Field field = readField(name, spec, entityNames);
+      Field field = readField(name, spec, entityNames, roleNames);
       if (field != null) {
         fields.put(name, field);
         for (NodeTuple part : spec.getValue()) {
@@ -1101,6 +1175,12 @@ public final class ModelParser {
       if (copy != null) {
         derivedNodes.put(entity + "." + name, copies.get(name));
       }
+      if (required != null && !field.filledBy().isEmpty()) {
+        problem(
+            requiredWhen.get(name),
+            "required_when does not go with filled_by, the person who creates the record cannot"
+                + " fill the field");
+      }
       if (required != null || valid != null || formula != null || rollup != null || copy != null) {
         fields.put(name, field.withRules(required, valid, formula, rollup, copy));
       }
@@ -1108,7 +1188,8 @@ public final class ModelParser {
     return fields;
   }
 
-  private Field readField(String name, MappingNode spec, Set<String> entityNames) {
+  private Field readField(
+      String name, MappingNode spec, Set<String> entityNames, Set<String> roleNames) {
     Map<String, Node> keys =
         mapping(
             spec,
@@ -1130,7 +1211,9 @@ public final class ModelParser {
                 "formula",
                 "rollup",
                 "copy",
-                "format"));
+                "format",
+                "filled_by",
+                "from_my_units"));
     Node typeNode = keys.get("type");
     if (typeNode == null) {
       problem(spec, "field " + name + " has no type");
@@ -1181,6 +1264,11 @@ public final class ModelParser {
     boolean required = flag(keys.get("required"), "required");
     boolean unique = flag(keys.get("unique"), "unique") || type == FieldType.CODE;
     boolean multiple = flag(keys.get("multiple"), "multiple");
+    boolean fromMyUnits = flag(keys.get("from_my_units"), "from_my_units");
+    if (fromMyUnits && type != FieldType.UNIT) {
+      problem(keys.get("from_my_units"), "from_my_units only applies to a unit field");
+      fromMyUnits = false;
+    }
     if (multiple && type != FieldType.CHOICE && type != FieldType.REFERENCE) {
       problem(keys.get("multiple"), "multiple only applies to a choice or reference field");
       multiple = false;
@@ -1210,23 +1298,73 @@ public final class ModelParser {
     }
     String pattern = readPattern(type, keys.get("pattern"));
     checkDefault(keys.get("default"), type, defaultValue, min, max, pattern);
+    if (fromMyUnits && defaultValue != null) {
+      problem(
+          keys.get("default"),
+          "default does not go with from_my_units, the default unit may not be one of the caller's");
+    }
     Node label = keys.get("label");
+    List<String> filledBy = readFilledBy(keys.get("filled_by"), roleNames);
+    if (!filledBy.isEmpty() && type == FieldType.CODE) {
+      problem(keys.get("filled_by"), "a code field is assigned by the system, so nobody fills it");
+    }
+    if (!filledBy.isEmpty() && required) {
+      problem(
+          keys.get("filled_by"),
+          "filled_by does not go with required, the person who creates the record cannot fill the"
+              + " field; make the action that needs the value require it");
+    }
     return new Field(
-        name,
-        type,
-        label == null ? name : scalar(label),
-        required,
-        unique,
-        options,
-        to,
-        renamedFrom,
-        defaultValue,
-        multiple,
-        min,
-        max,
-        pattern,
-        null,
-        format);
+            name,
+            type,
+            label == null ? name : scalar(label),
+            required,
+            unique,
+            options,
+            to,
+            renamedFrom,
+            defaultValue,
+            multiple,
+            min,
+            max,
+            pattern,
+            null,
+            format)
+        .withFilledBy(filledBy)
+        .withFromMyUnits(fromMyUnits);
+  }
+
+  // The roles that fill a field: one role or a list, each declared in roles.
+  private List<String> readFilledBy(Node node, Set<String> roleNames) {
+    if (node == null) {
+      return List.of();
+    }
+    List<Node> items;
+    if (node instanceof SequenceNode sequence && !sequence.getValue().isEmpty()) {
+      items = sequence.getValue();
+    } else if (node instanceof ScalarNode) {
+      items = List.of(node);
+    } else {
+      problem(node, "filled_by is one role or a list of roles");
+      return List.of();
+    }
+    List<String> roles = new ArrayList<>();
+    for (Node item : items) {
+      String role = scalar(item);
+      if (!roleNames.contains(role)) {
+        problem(
+            item,
+            "role "
+                + role
+                + " in filled_by is not declared in roles, declared: "
+                + String.join(", ", roleNames));
+      } else if (roles.contains(role)) {
+        problem(item, "role " + role + " is listed twice");
+      } else {
+        roles.add(role);
+      }
+    }
+    return roles;
   }
 
   // A calculated field is filled by the system, so nothing that describes a value given by a person
@@ -1259,7 +1397,8 @@ public final class ModelParser {
             "pattern",
             "required_when",
             "valid_when",
-            "multiple")) {
+            "multiple",
+            "filled_by")) {
       if (keys.get(key) != null) {
         problem(keys.get(key), key + " does not apply to a calculated field");
       }
@@ -1600,8 +1739,8 @@ public final class ModelParser {
       problem(node, "required_when and required cannot both be set");
       return null;
     }
-    if (field.type() == FieldType.FILE || field.type() == FieldType.BOOLEAN) {
-      problem(node, "required_when does not apply to a " + field.type().key() + " field");
+    if (field.type() == FieldType.BOOLEAN) {
+      problem(node, "required_when does not apply to a boolean field");
       return null;
     }
     Condition condition = readCondition(node, fields, "required_when");
@@ -1739,7 +1878,7 @@ public final class ModelParser {
     }
     Set<String> columns = new LinkedHashSet<>(fields.keySet());
     Ui.LIST_COLUMNS.stream()
-        .filter(column -> hasProcess || column.endsWith("_at"))
+        .filter(column -> hasProcess || !List.of("status", "assignee").contains(column))
         .forEach(columns::add);
     return new Ui(
         icon,
@@ -2014,20 +2153,52 @@ public final class ModelParser {
       return null;
     }
     AutoClose autoClose = readAutoClose(keys.get("auto_close"), family, definition);
-    Duration deadline = deadline(keys.get("deadline"));
+    Timing timing = readDeadline(keys.get("deadline"), fields);
+    Duration deadline = timing.deadline() == null ? null : timing.deadline().length();
+    Due due =
+        new Due(timing.by(), timing.values(), readDueAt(keys.get("due_at"), definition, fields));
     return new Process(
         family,
         handlers,
         flag(keys.get("allow_self_decision"), "allow_self_decision"),
+        readEditableIn(keys.get("editable_in"), definition),
         deadline,
-        keys.get("deadline") != null && scalar(keys.get("deadline")).endsWith("d"),
+        timing.deadline() != null && timing.deadline().inDays(),
         readCalendarName(map, keys.get("calendar"), deadline),
-        readEscalations(keys.get("escalate"), deadline, roleNames, access),
+        due,
+        readEscalations(
+            keys.get("escalate"), deadline != null || !due.at().isEmpty(), roleNames, access),
         autoClose.after(),
         autoClose.action(),
         readAfter(keys.get("after"), definition, fields),
         readBooking(map, keys.get("booking"), family, fields),
         definition);
+  }
+
+  // The states in which the submitter may edit: one state or a list of states of the process that
+  // are not final.
+  private List<String> readEditableIn(Node node, ProcessFamily definition) {
+    if (node == null) {
+      return List.of();
+    }
+    List<Node> items = node instanceof SequenceNode sequence ? sequence.getValue() : List.of(node);
+    if (items.isEmpty()) {
+      problem(node, "editable_in needs at least one state");
+      return List.of();
+    }
+    List<String> states = new ArrayList<>();
+    for (Node item : items) {
+      String name = scalar(item);
+      boolean declared = definition.states().stream().anyMatch(state -> state.name().equals(name));
+      if (!declared) {
+        problem(item, "editable_in names " + name + ", which is not a state of the process");
+      } else if (definition.isTerminal(name)) {
+        problem(item, "editable_in names " + name + ", a final state, where no record changes");
+      } else if (!states.contains(name)) {
+        states.add(name);
+      }
+    }
+    return List.copyOf(states);
   }
 
   // One role or a list of roles, each declared in roles and able to read the records of the entity.
@@ -2901,15 +3072,83 @@ public final class ModelParser {
     return name;
   }
 
+  // The deadline of a process: one length of time, or one per value of a choice field with the
+  // length used for any other value.
+  private record Timing(Span deadline, String by, Map<String, Span> values) {}
+
+  private Timing readDeadline(Node node, Map<String, Field> fields) {
+    Timing none = new Timing(null, null, Map.of());
+    if (!(node instanceof MappingNode map)) {
+      return new Timing(span(node, "deadline"), null, Map.of());
+    }
+    Map<String, Node> keys = mapping(map, Set.of("by", "values", "otherwise"));
+    Node byNode = keys.get("by");
+    Field by = byNode == null ? null : fields.get(scalar(byNode));
+    if (by == null || by.type() != FieldType.CHOICE || by.multiple()) {
+      problem(byNode == null ? node : byNode, "deadline.by names a choice field with one value");
+      return none;
+    }
+    if (!(keys.get("values") instanceof MappingNode valuesNode)
+        || valuesNode.getValue().isEmpty()) {
+      problem(node, "deadline.values gives a time to options of " + by.name());
+      return none;
+    }
+    Map<String, Span> values = new LinkedHashMap<>();
+    mapping(valuesNode, Set.copyOf(by.options()))
+        .forEach(
+            (option, value) -> {
+              Span span = span(value, "deadline.values." + option);
+              if (span != null) {
+                values.put(option, span);
+              }
+            });
+    if (keys.get("otherwise") == null) {
+      problem(node, "deadline.otherwise is the time for a record with none of the listed values");
+      return none;
+    }
+    return new Timing(
+        span(keys.get("otherwise"), "deadline.otherwise"),
+        by.name(),
+        Collections.unmodifiableMap(values));
+  }
+
   // A number followed by m (minutes), h (hours) or d (days), such as 90m, 72h or 3d.
-  private Duration deadline(Node node) {
-    return duration(node, "deadline", "72h");
+  private Span span(Node node, String key) {
+    Duration length = duration(node, key, "72h");
+    return length == null ? null : new Span(length, scalar(node).endsWith("d"));
+  }
+
+  // The datetime field that is the deadline of a record while it waits for a handler in a state.
+  private Map<String, String> readDueAt(
+      Node node, ProcessFamily definition, Map<String, Field> fields) {
+    if (node == null) {
+      return Map.of();
+    }
+    if (!(node instanceof MappingNode map) || map.getValue().isEmpty()) {
+      problem(node, "due_at is a mapping of a waiting state to a datetime field");
+      return Map.of();
+    }
+    Map<String, String> at = new LinkedHashMap<>();
+    for (NodeTuple tuple : map.getValue()) {
+      String state = scalar(tuple.getKeyNode());
+      Field field = fields.get(scalar(tuple.getValueNode()));
+      if (!definition.awaitsHandler(state)) {
+        problem(
+            tuple.getKeyNode(),
+            "due_at names " + state + ", which is not a state that waits for the handler");
+      } else if (field == null || field.type() != FieldType.DATETIME) {
+        problem(tuple.getValueNode(), "due_at." + state + " names a datetime field");
+      } else {
+        at.put(state, field.name());
+      }
+    }
+    return Collections.unmodifiableMap(at);
   }
 
   // The notices sent to other roles while an overdue record stays unhandled: a list of levels,
   // each with the time past the deadline, the roles to tell and how often to repeat.
   private List<Escalation> readEscalations(
-      Node node, Duration deadline, Set<String> roleNames, Map<String, Scope> access) {
+      Node node, boolean timed, Set<String> roleNames, Map<String, Scope> access) {
     if (node == null) {
       return List.of();
     }
@@ -2917,8 +3156,8 @@ public final class ModelParser {
       problem(node, "escalate is a list of {after: 24h, to: MANAGER}");
       return List.of();
     }
-    if (deadline == null) {
-      problem(node, "escalate counts from the deadline, so the process needs a deadline");
+    if (!timed) {
+      problem(node, "escalate counts from the deadline, so the process needs a deadline or due_at");
       return List.of();
     }
     if (sequence.getValue().size() > ProcessSyntax.MAX_ESCALATIONS) {
@@ -3060,17 +3299,28 @@ public final class ModelParser {
     for (NodeTuple tuple : node.getValue()) {
       String key = scalar(tuple.getKeyNode());
       if (!allowed.contains(key)) {
-        problem(
-            tuple.getKeyNode(),
-            "unknown key "
-                + key
-                + ", allowed: "
-                + String.join(", ", allowed.stream().sorted().toList()));
+        problem(tuple.getKeyNode(), unknownKey(node, tuple, key, allowed));
         continue;
       }
       keys.put(key, tuple.getValueNode());
     }
     return keys;
+  }
+
+  // Inside { } a comma ends a value, so the rest of an unquoted text reads as a key of its own,
+  // one without a value or with spaces in it.
+  static String unknownKey(MappingNode node, NodeTuple tuple, String key, Set<String> allowed) {
+    String message =
+        "unknown key "
+            + key
+            + ", allowed: "
+            + String.join(", ", allowed.stream().sorted().toList());
+    boolean leftOfText =
+        node.getFlowStyle() == DumperOptions.FlowStyle.FLOW
+            && key != null
+            && (key.contains(" ")
+                || tuple.getValueNode() instanceof ScalarNode value && value.getValue().isEmpty());
+    return leftOfText ? message + "; a text with a comma inside { } must be quoted" : message;
   }
 
   private static String scalar(Node node) {

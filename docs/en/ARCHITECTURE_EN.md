@@ -56,8 +56,10 @@ A model goes through a single path, from an empty system or from the running ver
 `POST /api/v1/models/plan` changes no table or record and only returns:
 
 - The changes by three levels `SAFE`, `MIGRATION`, `LOSS`; changing the type of a field and changing the workflow family are refused.
-- The rows that violate a new rule: tightening or adding `min`, `max`, `pattern` or a list of choices is `MIGRATION` with the row count and is refused until the data is fixed; loosening or removing is `SAFE`.
-  Changing `required_when`, `ui:` or `documents:` is `SAFE` and is not blocked while records are still being handled.
+- The rows that violate a new rule: tightening or adding `required`, `min`, `max`, `pattern`, a list of choices, `required_when` or `valid_when` is `MIGRATION` with the row count and is refused until the data is fixed; loosening or removing is `SAFE`.
+  These are `SAFE`: adding `required` to a file field, and adding a new field that is not required (except a `code` field), whatever other rules it has.
+  Closed records are not judged and keep their values; the plan counts them apart in `closedRows`, and the constraint in the database leaves those rows out by `id`.
+  Changing `ui:` or `documents:` is `SAFE` and is not blocked while records are still being handled.
 - The number of records being handled in the affected workflows, and the pgschema statements that will run.
 - For each new action that requires an added field with `require`: `CHANGE_ACTIONS` names the action and the field (together with a change of label, role or `needs_note`), and `impacts` counts the records in the source status that still lack the field; the level stays `SAFE`, and the action refuses those records until the field is filled in.
 
@@ -150,7 +152,7 @@ The status of a record changes only through the workflow.
   An ADMIN views messages by status and retries a message that has not been sent; a sent message is deleted after 30 days.
 - The completion actions of the `after:` block go through the outbox; for now there are `add_to_group` and `remove_from_group` of Keycloak.
 - An overdue record writes one history row for each deadline, and a `due_soon` row before the deadline by an interval `ENGINE_DUE_SOON_BEFORE`.
-  Each `escalate` level that falls due writes an `escalated` row and sends a webhook, and changes neither the status nor who holds the record.
+  Each `escalate` level that falls due writes an `escalated` row, sends a webhook and puts the record in the inbox of the receiving role, and changes neither the status nor who holds the record.
 - An action that declares `check: <target name>` asks that target before the status changes, inside the transaction that holds the record lock; when the target refuses, or does not answer according to `on_error`, the record stays as it is and a `check_denied` or `check_unavailable` row is written.
 - When the model has a webhook target (the key `webhook` or `DXOS_WEBHOOK_URL`), each history row also gets a `record.event` message in the outbox in the same transaction, sent with a signature and delivered in order within one record.
   Applying a model and changing accounts go through the topic `admin.event`; a receiver that missed messages pulls them again with `GET /api/v1/events`.
@@ -307,7 +309,7 @@ The reasons for choosing each tool are on the [components page](https://khuongsp
 
 - **Context:** the product must be open source, and the core must not depend on one vendor.
 - **Options:** rewrite the components; edit or patch upstream code; use them as they are and configure them.
-- **Decision:** official images pinned by tag and digest, no change to upstream code, every license in the OSI list and checked by a machine on every pull request.
+- **Decision:** official images pinned by tag and digest, no change to upstream code, every license in the OSI list or an exception with a stated reason, checked by a machine on every pull request.
 - **Consequence:** replacing a component means changing a configuration or an address; in return, what the project needs and upstream does not have must be written in the glue layer.
 
 ### QĐ-9: An on-site classifier for a one-field suggestion

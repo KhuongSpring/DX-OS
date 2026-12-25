@@ -66,6 +66,14 @@ class ModelParserTest {
         + rest;
   }
 
+  // A default unit may be one the caller does not belong to, so the limit would not hold.
+  @Test
+  void aUnitFieldLimitedToTheUnitsOfTheWriterTakesNoDefault() {
+    String fields = "      site: {type: unit, from_my_units: true, default: NORTH}\n";
+    String yaml = entity(fields, "").replace("entities:", "units:\n  - name: NORTH\nentities:");
+    problem(yaml, "default does not go with from_my_units");
+  }
+
   @Test
   void readsTheRolesEntitiesFieldsAndProcessOfAValidFile() {
     Model model = ModelParser.parse(MODEL);
@@ -372,5 +380,32 @@ class ModelParserTest {
     assertEquals("loan", stored.model().name());
     assertTrue(stored.tolerated().isEmpty());
     assertThrows(ModelException.class, () -> ModelParser.parseStored("format: 1\nname: x\n"));
+  }
+
+  @Test
+  void aModelLabelThatIsNotTextIsRefused() {
+    for (String value : List.of("null", "~", "true", "123")) {
+      assertFalse(problems("label: " + value + "\n" + MODEL).isEmpty(), value);
+    }
+    assertEquals("123", ModelParser.parse("label: '123'\n" + MODEL).label());
+  }
+
+  @Test
+  void aTextCutAtACommaInsideBracesSaysToQuoteIt() {
+    String cut =
+        """
+        format: 1
+        name: cut
+        roles: [{name: A}]
+        entities:
+          item:
+            fields:
+              title: {type: text, label: Họ, tên}
+            access: {A: all}
+        """;
+    assertTrue(problems(cut).toString().contains("must be quoted"));
+    // A misspelt key with a value is only unknown.
+    String misspelt = cut.replace("label: Họ, tên", "lable: Họ");
+    assertFalse(problems(misspelt).toString().contains("must be quoted"));
   }
 }

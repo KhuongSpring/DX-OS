@@ -13,9 +13,12 @@ You see only your own records.
 
 1. Open the business in the menu and click **Create**.
 2. Fill in the form; required fields are marked, and a wrong value (a number outside its limits, a string in the wrong pattern, a choice that does not exist) is refused at once with a hint.
+   A box with a default value shows it for you to change when needed; a box that says "Leave empty to take ..." need not be filled in.
 3. If there is a **Đơn vị xử lý** (handling unit) box, choose the office that will handle the record.
+   Some businesses let you choose only among your own units, and fill it in when you belong to one unit.
 4. If the record has lines (for example a list of goods), press the add button of the line table and type each line on the form.
 5. If there is a file field, choose the document that goes with the record; it is sent with it.
+   A file field can become required only when you choose a certain value; it then has a `*`.
 6. Save.
 
 When your inbox is empty, that page has a **Create** button for each kind of record with a workflow that you may create; click one to open its form.
@@ -29,7 +32,7 @@ The record enters the first status of the workflow, usually **Waiting**, and the
 
 Choose files on the create form, or open the record and add them in the attachment section.
 The last file of a required field cannot be removed: upload the new one first.
-Some kinds of file are refused, for example HTML files and RAR files (including a RAR file renamed to another extension).
+Some kinds of file are refused, for example HTML files, RAR files, and a PDF, image, Office or ZIP file whose content does not match its extension.
 Only the person who added a file can remove it.
 
 ## Print documents {#in-giấy-tờ}
@@ -58,6 +61,7 @@ Type part of the code in the **Search by words** box of the list and only the re
 
 The status **Needs more information** means the handler needs more information; their reason is in the history.
 Edit the record and click **Submit again**.
+Some businesses lock editing while a record is being handled: the **Edit** button is hidden and comes back when the record reaches a status you may edit in, usually when it is returned.
 A record that is **Rejected** or **Approved** is final and cannot be edited.
 The lines and files that go with it are final too; some kinds, such as notes, still take new entries.
 

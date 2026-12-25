@@ -31,6 +31,9 @@ class ReportQueryTest {
             site: {type: unit}
             flag: {type: boolean}
             due: {type: date}
+            person: {type: user}
+            source: {type: reference, to: ticket}
+            sources: {type: reference, to: ticket, multiple: true}
             qty: {type: number}
             note: {type: text}
           access: {STAFF: all}
@@ -68,13 +71,18 @@ class ReportQueryTest {
   }
 
   @Test
-  void aChoiceUnitBooleanOrDateFieldCanBeGroupedBy() {
+  void aChoiceUnitBooleanUserOrDateFieldCanBeGroupedBy() {
     assertThat(parse(ITEM, "groupBy", "kind").group().label()).isEqualTo("kind");
     assertThat(parse(ITEM, "groupBy", "site").group().label()).isEqualTo("site");
     assertThat(parse(ITEM, "groupBy", "flag").group().label()).isEqualTo("flag");
     assertThat(parse(ITEM, "groupBy", "due:month").group().month()).isTrue();
     assertThat(parse(ITEM, "groupBy", "created_at:month").group().month()).isTrue();
     assertThat(parse(TICKET, "groupBy", "status").group().field()).isEqualTo("status");
+    assertThat(parse(ITEM, "groupBy", "person").group().people()).isTrue();
+    assertThat(parse(ITEM, "groupBy", "source").group().records()).isTrue();
+    assertThat(parse(ITEM, "groupBy", "created_by").group().people()).isTrue();
+    assertThat(parse(TICKET, "groupBy", "assignee").group().people()).isTrue();
+    assertThat(parse(TICKET, "groupBy", "decided_by").group().people()).isTrue();
   }
 
   @Test
@@ -82,9 +90,11 @@ class ReportQueryTest {
     refused(ITEM, "groupBy", "note", "cannot be grouped");
     refused(ITEM, "groupBy", "qty", "cannot be grouped");
     refused(ITEM, "groupBy", "tags", "several values");
+    refused(ITEM, "groupBy", "sources", "several values");
     refused(ITEM, "groupBy", "nope", "unknown field");
     refused(ITEM, "groupBy", "kind; drop table x", "unknown field");
     refused(ITEM, "groupBy", "status", "unknown field");
+    refused(ITEM, "groupBy", "assignee", "unknown field");
   }
 
   @Test

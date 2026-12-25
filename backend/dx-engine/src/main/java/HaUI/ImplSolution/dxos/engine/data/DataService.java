@@ -11,6 +11,7 @@ import HaUI.ImplSolution.dxos.core.api.exception.CheckUnavailableException;
 import HaUI.ImplSolution.dxos.core.api.exception.InvalidStateException;
 import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Account;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
@@ -24,12 +25,16 @@ import HaUI.ImplSolution.dxos.engine.process.BookingGuard;
 import HaUI.ImplSolution.dxos.engine.process.Deadlines;
 import HaUI.ImplSolution.dxos.engine.process.ProcessRules;
 import HaUI.ImplSolution.dxos.engine.process.ProcessService;
+import HaUI.ImplSolution.dxos.engine.process.RecordStatus;
 import HaUI.ImplSolution.dxos.engine.registry.ModelClient;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
+import HaUI.ImplSolution.dxos.model.Booking;
+import HaUI.ImplSolution.dxos.model.Escalation;
 import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Field;
+import HaUI.ImplSolution.dxos.model.Model.Process;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Action;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Actor;
@@ -47,14 +52,15 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.LongConsumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -92,6 +98,7 @@ public class DataService {
   // The most characters a text field takes, so one value cannot be megabytes long.
   private static final int MAX_TEXT_LENGTH = 10_000;
   private static final int MAX_PAGE_SIZE = 200;
+  private static final int MAX_DIGITS = 1000;
   private static final int DEFAULT_PAGE_SIZE = 20;
   private static final int QUERY_TIMEOUT_MS = 10_000;
   private static final Set<String> SYSTEM_COLUMNS =
@@ -114,6 +121,11 @@ public class DataService {
   private final UserContext user;
   private final ProcessService process;
   private final ProcessRules rules;
+  // The record whose lines are being created with it, as entity#id.
+  private final ThreadLocal<String> creating = new ThreadLocal<>();
+  // The record written together with its lines. It adds them up once, after the last one, and its
+  // conditions are judged on those totals.
+  private final ThreadLocal<String> gathering = new ThreadLocal<>();
   private final BookingGuard bookings;
   private final EventLog events;
   private final KeycloakAdminClient keycloak;
@@ -122,6 +134,7 @@ public class DataService {
   private final TransactionTemplate separate;
   private final RecordCodes codes;
   private final Deadlines deadlines;
+  private final RecordStatus statuses;
   private final WebLinks links;
   private final ModelRegistry registry;
   private final Approvals approvals;
@@ -138,6 +151,7 @@ public class DataService {
       ActionCheck checks,
       RecordCodes codes,
       Deadlines deadlines,
+      RecordStatus statuses,
       WebLinks links,
       ModelRegistry registry,
       PlatformTransactionManager transactions) {
@@ -153,6 +167,7 @@ public class DataService {
     this.checks = checks;
     this.codes = codes;
     this.deadlines = deadlines;
+    this.statuses = statuses;
     this.registry = registry;
     this.links = links;
     this.separate = new TransactionTemplate(transactions);
@@ -172,6 +187,22 @@ public class DataService {
       }
     }
     return new Access(reads, writes);
+  }
+
+  // Whether the caller holds a role that fills the field; a field no role is named for is filled by
+  // everyone who writes the entity.
+  public boolean canFill(Model model, Field field) {
+    return field.filledBy().isEmpty()
+        || !Collections.disjoint(user.clientRoles(ModelClient.of(model.name())), field.filledBy());
+  }
+
+  // Passes when the caller may give a value to the field.
+  public void requireFillable(Model model, Entity entity, String name) {
+    Field field = name == null ? null : entity.fields().get(name);
+    if (field != null && !canFill(model, field)) {
+      throw new ActionNotAllowedException(
+          "Only " + String.join(" or ", field.filledBy()) + " can fill " + name, "FIELD_ROLE_ONLY");
+    }
   }
 
   public boolean canHandle(Model model, Entity entity) {
@@ -339,7 +370,7 @@ public class DataService {
               Long.class));
       body.putAll(timings(from, values));
       body.put("timeInStatus", timeInStatus(model, entity, from, values));
-      if (entity.process().deadline() != null) {
+      if (entity.process().timed()) {
         body.putAll(closings(model, entity, from, values));
       }
     }
@@ -498,13 +529,18 @@ public class DataService {
     Access access = access(model, entity);
     requireRead(access);
     requireWrite(access);
-    Map<String, Object> values = coerce(model, entity, body, true, files);
+    body.forEach(
+        (name, value) -> {
+          if (value != null) {
+            requireFillable(model, entity, name);
+          }
+        });
+    Map<String, Object> values = coerce(model, entity, withMyUnit(entity, body), true, files);
+    requireMyUnits(entity, access, values);
     requireExistingUsers(entity, values);
     requireExistingRecords(model, entity, values);
     requireReachableParent(model, entity, access, values);
-    if (!entity.addsAfterClose()) {
-      requireOpenParent(model, entity, values);
-    }
+    requireOpenParent(model, entity, access, values, entity.addsAfterClose());
     requireCreatableUnit(entity, access, values);
     bookings.check(model, entity, values, null);
     for (Field field : entity.fields().values()) {
@@ -526,15 +562,23 @@ public class DataService {
       markers.add(":process_version");
       params.addValue("process_version", registry.processVersion(model, entity));
     }
-    if (entity.process() != null && entity.process().deadline() != null) {
+    Deadlines.Handle handle =
+        entity.process() == null
+            ? null
+            : deadlines.of(
+                model,
+                entity.process(),
+                entity.process().definition().initial(),
+                name -> stored(entity.fields().get(name), values),
+                null);
+    if (handle != null) {
       names.add("handle_by");
-      Timestamp due = deadlines.dueNow(model, entity.process());
-      if (due == null) {
+      if (handle.at() == null) {
         markers.add("now() + make_interval(secs => :handle_secs)");
-        params.addValue("handle_secs", entity.process().deadline().toSeconds());
+        params.addValue("handle_secs", handle.seconds());
       } else {
         markers.add(":handle_by");
-        params.addValue("handle_by", due);
+        params.addValue("handle_by", handle.at());
       }
     }
     Map<String, Object> row;
@@ -557,13 +601,23 @@ public class DataService {
     if (entity.ownerVia() != null) {
       refreshOwners(model, entity, row.get(entity.ownerVia()));
     }
-    // A new record that adds up its lines starts at 0, not empty, whether or not lines follow.
-    boolean addsUp = entity.fields().values().stream().anyMatch(field -> field.rollup() != null);
-    if (addsUp) {
-      refreshCalculated(model, entity, id);
-    }
     if (withRecord != null) {
-      withRecord.accept(id);
+      String outer = creating.get();
+      creating.set(entity.name() + "#" + id);
+      try {
+        gather(entity, id, () -> withRecord.accept(id));
+      } finally {
+        if (outer == null) {
+          creating.remove();
+        } else {
+          creating.set(outer);
+        }
+      }
+    }
+    // Added up and judged with every line in, also when it joins a record that is closed.
+    boolean addsUp = addsUp(entity);
+    if (addsUp) {
+      refreshCalculated(model, entity, id, true);
     }
     if (entity.process() != null) {
       process.start(model, entity, id, user.currentUserId());
@@ -579,8 +633,79 @@ public class DataService {
     return presentRecord(model, entity, row);
   }
 
+  // Writes a record together with its lines, so that it is judged once, on the totals of all of
+  // them. held names the lines it changes or removes: they are locked before the record, as a
+  // change of one line alone locks them, and in one order, so two writes do not wait on each other.
+  public void writeWithLines(
+      Model model, Entity entity, long id, Map<Entity, List<Long>> held, Runnable write) {
+    held.entrySet().stream()
+        .filter(lines -> !lines.getValue().isEmpty())
+        .sorted(Comparator.comparing(lines -> lines.getKey().name()))
+        .forEach(lines -> lockLines(model, lines.getKey(), id, lines.getValue()));
+    if (!addsUp(entity)) {
+      write.run();
+      return;
+    }
+    gather(entity, id, write);
+    refreshCalculated(model, entity, id);
+  }
+
+  private void lockLines(Model model, Entity child, long owner, List<Long> ids) {
+    Access access = access(model, child);
+    requireRead(access);
+    requireWrite(access);
+    MapSqlParameterSource values = new MapSqlParameterSource("owner", owner).addValue("ids", ids);
+    String scope = scope(model, child, access.writes(), values);
+    jdbc.queryForList(
+        "SELECT id FROM "
+            + table(model, child)
+            + " WHERE id IN (:ids) AND "
+            + ident(child.ownerVia())
+            + " = :owner AND "
+            + scope
+            + " ORDER BY id FOR UPDATE",
+        values);
+  }
+
+  private void gather(Entity entity, long id, Runnable write) {
+    String outer = gathering.get();
+    gathering.set(entity.name() + "#" + id);
+    try {
+      write.run();
+    } finally {
+      if (outer == null) {
+        gathering.remove();
+      } else {
+        gathering.set(outer);
+      }
+    }
+  }
+
+  private static boolean addsUp(Entity entity) {
+    return entity.fields().values().stream().anyMatch(field -> field.rollup() != null);
+  }
+
+  // The fields added up from the lines, and the formulas that read them.
+  private static Set<String> fromLines(Entity entity) {
+    Set<String> names = new HashSet<>();
+    entity.fields().values().stream()
+        .filter(field -> field.rollup() != null)
+        .forEach(field -> names.add(field.name()));
+    RecordFormulas.calculated(entity).stream()
+        .filter(field -> !Collections.disjoint(field.formula().fields(), names))
+        .forEach(field -> names.add(field.name()));
+    return names;
+  }
+
   @Transactional
   public Map<String, Object> update(Model model, Entity entity, long id, Map<String, Object> body) {
+    return update(model, entity, id, body, Map.of());
+  }
+
+  // files names the file fields that receive a file in the same request, so they count as filled.
+  @Transactional
+  public Map<String, Object> update(
+      Model model, Entity entity, long id, Map<String, Object> body, Map<String, String> files) {
     Access access = access(model, entity);
     requireRead(access);
     requireWrite(access);
@@ -605,14 +730,16 @@ public class DataService {
       lockOwners(model, entity, left.isEmpty() ? null : left.get(0), values.get(entity.ownerVia()));
     }
     requireOpen(model, entity, access, id);
-    requireOpenParent(model, entity, values);
+    requireOpenParent(model, entity, access, values, false);
     Changed changed = changes(model, entity, access, id, values, baseVersion);
+    changed.values().keySet().forEach(name -> requireFillable(model, entity, name));
     Map<String, Object> changes = new LinkedHashMap<>(changed.values());
     Map<String, Object> before = new LinkedHashMap<>(changed.before());
-    settleRecord(model, entity, id, values, changes, before);
+    settleRecord(model, entity, id, values, files, changes, before);
     if (changes.isEmpty()) {
       return get(model, entity, id);
     }
+    requireMyUnits(entity, access, changes);
     requireMovableUnit(model, entity, access, id, changes);
     requireExistingUsers(entity, changes);
     requireExistingRecords(model, entity, changes);
@@ -670,6 +797,12 @@ public class DataService {
           changes.keySet().stream().map(name -> Action.FIELD_PARTY + name).toList());
     }
     String status = (String) rows.get(0).get("status");
+    if (entity.process() != null && statuses.retime(model, entity, id, changes.keySet())) {
+      rows =
+          jdbc.queryForList(
+              "SELECT " + columns(entity) + " FROM " + table(model, entity) + " WHERE id = :id",
+              params);
+    }
     events.record(
         model,
         entity,
@@ -686,7 +819,39 @@ public class DataService {
   // Passes when the caller reads the record and it is still at the version of the body.
   @Transactional
   public void requireVersion(Model model, Entity entity, long id, Map<String, Object> body) {
-    RecordPreconditions.check(entity.name(), baseVersion(body), get(model, entity, id));
+    Access access = access(model, entity);
+    requireRead(access);
+    MapSqlParameterSource values = new MapSqlParameterSource("id", id);
+    String scope = scope(model, entity, access.reads(), values);
+    // Locked, as a change of the record locks it: two saves of lines only would otherwise each hold
+    // it shared, for lines it does not add up, and wait on each other to add it up.
+    List<Map<String, Object>> rows =
+        jdbc.queryForList(
+            "SELECT version FROM "
+                + table(model, entity)
+                + " WHERE id = :id AND "
+                + scope
+                + " FOR NO KEY UPDATE",
+            values);
+    if (rows.isEmpty()) {
+      throw notFound(entity, id);
+    }
+    RecordPreconditions.check(entity.name(), baseVersion(body), rows.get(0));
+  }
+
+  // The record, as it is stored, has to keep a value in the field.
+  public boolean needsValue(Model model, Entity entity, long id, Field field) {
+    Condition condition = field.requiredWhen();
+    return field.required()
+        || condition != null
+            && condition.test(
+                jdbc.queryForMap(
+                    "SELECT "
+                        + columns(entity)
+                        + " FROM "
+                        + table(model, entity)
+                        + " WHERE id = :id",
+                    new MapSqlParameterSource("id", id)));
   }
 
   // The names a trial gives to the file fields of an entity.
@@ -833,11 +998,21 @@ public class DataService {
         judged.add(Action.fieldOf(party));
       }
     }
+    boolean afterStart =
+        entity.process().definition().waitsForStart(action)
+            && base.process() != null
+            && base.process().booking() != null;
+    if (afterStart && !judged.contains(base.process().booking().starts())) {
+      judged.add(base.process().booking().starts());
+    }
     Map<String, Object> record = lock(model, entity, access(model, entity), id, judged);
     RecordPreconditions.check(entity.name(), version, record);
     String me = user.currentUserId();
     Set<String> roles = user.clientRoles(ModelClient.of(model.name()));
     rules.checkAction(entity, action, record, me, roles, note);
+    if (afterStart) {
+      bookings.requireStarted(base, action, record);
+    }
     String status = (String) record.get("status");
     requireDesignated(model, entity, action, record, me);
     Runnable agreement = null;
@@ -862,10 +1037,52 @@ public class DataService {
     } else {
       process.act(model, entity, id, action, me);
     }
+    Person holder =
+        entity.process().definition().takes(action)
+            ? holderOf(model, entity, action, record, id, me, roles)
+            : null;
+    if (holder != null) {
+      jdbc.update(
+          "UPDATE " + table(model, entity) + " SET assignee = :me WHERE id = :id",
+          new MapSqlParameterSource("me", me).addValue("id", id));
+      process.assign(model, entity, id, action.to(), me);
+    }
     Map<String, Object> changed = get(model, entity, id);
-    events.record(
-        model, entity, id, actionName, status, (String) changed.get("status"), note, null);
+    String after = (String) changed.get("status");
+    events.record(model, entity, id, actionName, status, after, note, null);
+    if (holder != null) {
+      events.record(model, entity, id, "assigned", after, after, null, holder.name());
+    }
     return changed;
+  }
+
+  // Only the holder of a record handles it, so the caller becomes one when nobody is, none of the
+  // steps still to come is for a person named in the record, every one is open to the caller's
+  // roles, and the caller is someone the record can be given to.
+  private Person holderOf(
+      Model model,
+      Entity entity,
+      Action taken,
+      Map<String, Object> record,
+      long id,
+      String me,
+      Set<String> roles) {
+    if (record.get("assignee") != null) {
+      return null;
+    }
+    boolean open =
+        entity.process().definition().handlerActionsFrom(taken.to()).stream()
+            .allMatch(
+                next ->
+                    next.byField() == null
+                        && !Collections.disjoint(roles, entity.process().rolesFor(next)));
+    if (!open) {
+      return null;
+    }
+    return handlers(model, entity, row(model, entity, id)).stream()
+        .filter(person -> person.id().equals(me))
+        .findFirst()
+        .orElse(null);
   }
 
   // An action that names a user field is taken by the person in it. When the field is empty, or the
@@ -946,16 +1163,13 @@ public class DataService {
         approvals.of(model.name(), entity.name(), id).stream()
             .filter(item -> item.action().equals(action.name()))
             .toList();
-    if (given.stream().anyMatch(item -> item.by().equals(me))) {
+    if (hasAgreed(given, me)) {
       throw new InvalidStateException("You have already agreed to this", "ALREADY_APPROVED");
     }
-    Set<String> done = given.stream().map(Approvals.Given::party).collect(Collectors.toSet());
     // A person who fits several parties agrees for the one only they can stand for first, the party
     // named by a field, so the others can still be met by other people.
     String party =
-        action.approvals().stream()
-            .filter(candidate -> !done.contains(candidate))
-            .filter(candidate -> isParty(model, entity, action, record, me, roles, candidate))
+        awaitedAs(model, entity, action, record, me, roles, given)
             .min(Comparator.comparingInt(candidate -> rank(record, me, candidate)))
             .orElseThrow(
                 () ->
@@ -965,10 +1179,46 @@ public class DataService {
     approvals.add(
         model.name(), entity.name(), id, action.name(), party, me, user.currentFullName());
     return new Agreement(
-        done.size() + 1 == action.approvals().size(),
+        given.size() + 1 == action.approvals().size(),
         () ->
             events.record(
                 model, entity, id, "approval", status, status, note, action.name() + ": " + party));
+  }
+
+  private static boolean hasAgreed(List<Approvals.Given> given, String me) {
+    return given.stream().anyMatch(item -> item.by().equals(me));
+  }
+
+  // The parties an action still waits for that the caller can agree as.
+  private Stream<String> awaitedAs(
+      Model model,
+      Entity entity,
+      Action action,
+      Map<String, Object> record,
+      String me,
+      Set<String> roles,
+      List<Approvals.Given> given) {
+    Set<String> done = given.stream().map(Approvals.Given::party).collect(Collectors.toSet());
+    return action.approvals().stream()
+        .filter(party -> !done.contains(party))
+        .filter(party -> isParty(model, entity, action, record, me, roles, party));
+  }
+
+  // Whether the action still awaits the caller; yes while the accounts cannot be asked, so who has
+  // agreed stays readable and the action itself judges the caller.
+  private boolean awaits(
+      Model model,
+      Entity entity,
+      Action action,
+      Map<String, Object> record,
+      String me,
+      Set<String> roles,
+      List<Approvals.Given> given) {
+    try {
+      return awaitedAs(model, entity, action, record, me, roles, given).findAny().isPresent();
+    } catch (KeycloakAdminException e) {
+      return true;
+    }
   }
 
   // 0 for the party the caller is named for, 1 for a role they hold, 2 for a party they stand in
@@ -997,8 +1247,8 @@ public class DataService {
       return true;
     }
     List<String> base = action.roles().isEmpty() ? entity.process().handlers() : action.roles();
-    boolean mayStandIn = named == null || !holds(model, base, named.toString());
-    return mayStandIn && !Collections.disjoint(roles, base);
+    return !Collections.disjoint(roles, base)
+        && (named == null || !holds(model, base, named.toString()));
   }
 
   // Asks the service the action names whether it may go on, and writes the outcome to the history
@@ -1195,44 +1445,48 @@ public class DataService {
       Instant at,
       String expected) {}
 
-  // The actions the record waits on from several parties in its state, with who has agreed.
-  public record Waiting(String action, String label, List<Party> parties) {}
+  // An action the record waits on from several parties in its state, with who has agreed and
+  // whether an agreement of the caller would still count.
+  public record AwaitedAction(
+      String action, String label, boolean awaitsCaller, List<Party> parties) {}
 
   @Transactional(readOnly = true)
-  public List<Waiting> waiting(Model model, Entity base, long id) {
+  public List<AwaitedAction> waiting(Model model, Entity base, long id) {
     Map<String, Object> record = get(model, base, id);
     if (base.process() == null) {
       return List.of();
     }
     Entity entity = ruledOf(model, base, id);
     String status = (String) record.get("status");
-    List<Approvals.Given> given = approvals.of(model.name(), entity.name(), id);
-    List<Waiting> waiting = new ArrayList<>();
+    String me = user.currentUserId();
+    Set<String> roles = user.clientRoles(ModelClient.of(model.name()));
+    boolean mayHandle =
+        entity.process().allowSelfDecision() || !me.equals(record.get("created_by"));
+    List<Approvals.Given> all = approvals.of(model.name(), entity.name(), id);
+    List<AwaitedAction> waiting = new ArrayList<>();
     for (Action action : entity.process().definition().actions()) {
       if (action.approvals().isEmpty() || !action.allowedIn(status)) {
         continue;
       }
+      // An agreement for a party the action no longer has counts for nobody.
+      List<Approvals.Given> given =
+          all.stream()
+              .filter(item -> item.action().equals(action.name()))
+              .filter(item -> action.approvals().contains(item.party()))
+              .toList();
+      boolean awaitsCaller =
+          mayHandle
+              && !Collections.disjoint(roles, entity.process().rolesFor(action))
+              && !hasAgreed(given, me)
+              && awaits(model, entity, action, record, me, roles, given);
       List<Party> parties = new ArrayList<>();
       for (String party : action.approvals()) {
         Approvals.Given found =
-            given.stream()
-                .filter(item -> item.action().equals(action.name()) && item.party().equals(party))
-                .findFirst()
-                .orElse(null);
+            given.stream().filter(item -> item.party().equals(party)).findFirst().orElse(null);
         boolean field = Action.isFieldParty(party);
         Object named = field ? record.get(Action.fieldOf(party)) : null;
         String label =
-            field
-                ? entity.fields().get(Action.fieldOf(party)).label()
-                : model.roles().stream()
-                    .filter(role -> role.name().equals(party))
-                    .map(
-                        role ->
-                            role.description() == null || role.description().isBlank()
-                                ? role.name()
-                                : role.description())
-                    .findFirst()
-                    .orElse(party);
+            field ? entity.fields().get(Action.fieldOf(party)).label() : model.roleLabel(party);
         parties.add(
             new Party(
                 party,
@@ -1243,7 +1497,7 @@ public class DataService {
                 found == null ? null : found.at(),
                 named == null ? null : named.toString()));
       }
-      waiting.add(new Waiting(action.name(), action.label(), parties));
+      waiting.add(new AwaitedAction(action.name(), action.label(), awaitsCaller, parties));
     }
     return waiting;
   }
@@ -1374,38 +1628,54 @@ public class DataService {
         .orElse(texts.isEmpty() ? null : texts.get(0));
   }
 
-  // The name a person reads for a referenced record or an account; empty when there is none the
-  // caller may see.
+  // The display name of an account; empty when nobody holds the id.
+  public Optional<String> accountName(String id) {
+    return keycloak.findAccount(id).map(Account::name);
+  }
+
+  // The name a person reads for a unit, a referenced record or an account; empty when there is none
+  // the caller may see.
   public Optional<String> shownName(Model model, Field field, Object value) {
+    if (field.type() == FieldType.UNIT) {
+      return Optional.of(registry.unitLabel(model, String.valueOf(value)));
+    }
     if (field.type() == FieldType.USER) {
-      return keycloak.findAccount(String.valueOf(value)).map(Account::name);
+      return accountName(String.valueOf(value));
     }
-    Entity target = model.entities().get(field.to());
-    String title = displayField(target);
-    Access access = access(model, target);
-    if (title == null || !access.read()) {
-      return Optional.empty();
-    }
-    MapSqlParameterSource params = new MapSqlParameterSource("id", value);
-    String scope = scope(model, target, access.reads(), params);
-    return jdbc
-        .queryForList(
-            "SELECT "
-                + ident(title)
-                + " FROM "
-                + table(model, target)
-                + " WHERE id = :id AND "
-                + scope,
-            params,
-            String.class)
-        .stream()
-        .filter(Objects::nonNull)
+    return shownNames(model, model.entities().get(field.to()), List.of(value)).values().stream()
         .findFirst();
   }
 
-  // The records of an entity waiting for the caller: those its handler role can act on and nobody
-  // else holds, and the caller's own records waiting for them. Overdue first, then the most
-  // recently changed.
+  // The names of the records with these ids; one the caller may not see, or with no name, is left
+  // out.
+  Map<Object, String> shownNames(Model model, Entity target, List<?> ids) {
+    String title = displayField(target);
+    Access access = access(model, target);
+    Map<Object, String> names = new HashMap<>();
+    if (title == null || !access.read() || ids.isEmpty()) {
+      return names;
+    }
+    MapSqlParameterSource params = new MapSqlParameterSource("ids", ids);
+    String scope = scope(model, target, access.reads(), params);
+    jdbc.query(
+        "SELECT id, "
+            + ident(title)
+            + " AS name FROM "
+            + table(model, target)
+            + " WHERE id IN (:ids) AND "
+            + scope,
+        params,
+        row -> {
+          if (row.getString("name") != null) {
+            names.put(row.getLong("id"), row.getString("name"));
+          }
+        });
+    return names;
+  }
+
+  // The records of an entity waiting for the caller: those its handler role can act on, the
+  // condition of the action met or theirs to meet, and nobody else holds, and the caller's own
+  // records waiting for them. Overdue first, then the most recently changed.
   @Transactional(readOnly = true)
   public List<Map<String, Object>> waiting(Model model, Entity entity, int limit) {
     MapSqlParameterSource values = new MapSqlParameterSource("limit", limit);
@@ -1492,7 +1762,7 @@ public class DataService {
   }
 
   // The condition of the records waiting for the caller; null when nothing can wait. Each version
-  // of the rules that rows carry says in which states its records wait.
+  // of the rules that open records run says in which states its records wait.
   private String waitingCondition(Model model, Entity entity, MapSqlParameterSource values) {
     Access access = access(model, entity);
     if (entity.process() == null || !access.read()) {
@@ -1501,7 +1771,7 @@ public class DataService {
     values.addValue("me", user.currentUserId());
     String reach = scope(model, entity, access.reads(), values);
     List<String> versions = new ArrayList<>();
-    for (int version : registry.versionsOf(model, entity)) {
+    for (int version : registry.openVersionsOf(model, entity)) {
       String waiting = waitingUnder(model, ruled(model, entity, version), reach, values, version);
       if (waiting != null) {
         versions.add("(process_version = " + version + " AND " + waiting + ")");
@@ -1518,13 +1788,23 @@ public class DataService {
       values.addValue("ownerStates" + version, owner);
       any.add("(status IN (:ownerStates" + version + ") AND created_by = :me AND " + reach + ")");
     }
-    Set<String> handler = handlerStates(model, entity, false);
+    Set<String> mine = user.clientRoles(ModelClient.of(model.name()));
+    Set<String> kept = keptFields(model, entity, version);
+    Booking booking = model.entities().get(entity.name()).process().booking();
+    Function<Action, String> when =
+        action -> whenMet(entity, action, mine, kept) + started(entity, action, booking);
+    Map<String, Set<String>> handler = handlerStates(model, entity, when);
     if (!handler.isEmpty()) {
-      values.addValue("handlerStates" + version, handler);
+      List<String> met = new ArrayList<>();
+      for (Map.Entry<String, Set<String>> states : handler.entrySet()) {
+        String key = "handlerStates" + version + "_" + met.size();
+        values.addValue(key, states.getValue());
+        met.add("status IN (:" + key + ")" + states.getKey());
+      }
       String notMine = entity.process().allowSelfDecision() ? "" : " AND created_by <> :me";
       any.add(
-          "(status IN (:handlerStates"
-              + version
+          "(("
+              + String.join(" OR ", met)
               + ") AND (assignee IS NULL OR assignee = :me)"
               + notMine
               + " AND "
@@ -1545,21 +1825,103 @@ public class DataService {
       String assigned =
           action.approvals().isEmpty() ? " AND (assignee IS NULL OR assignee = :me)" : "";
       any.add(
-          "(status IN (:" + key + ")" + assigned + notMine + " AND " + who + " AND " + reach + ")");
+          "(status IN (:"
+              + key
+              + ")"
+              + assigned
+              + notMine
+              + " AND "
+              + who
+              + " AND "
+              + reach
+              + when.apply(action)
+              + ")");
+    }
+    // A record escalated to a role the caller holds waits for the caller too, whoever else may act
+    // on it, until its deadline is renewed or it is decided.
+    List<Escalation> levels = entity.process().escalations();
+    for (int level = 1; level <= levels.size(); level++) {
+      if (!Collections.disjoint(mine, levels.get(level - 1).to())) {
+        String table = Sql.table(model, entity);
+        any.add(
+            "("
+                + table
+                + ".handle_by IS NOT NULL AND EXISTS (SELECT 1 FROM engine.record_event e WHERE e.model = "
+                + Sql.literal(model.name())
+                + " AND e.entity = "
+                + Sql.literal(entity.name())
+                + " AND e.record_id = "
+                + table
+                + ".id AND e.action = 'escalated' AND e.at >= "
+                + table
+                + ".handle_by AND e.detail LIKE '"
+                + level
+                + ":%') AND "
+                + reach
+                + ")");
+      }
     }
     return any.isEmpty() ? null : "(" + String.join(" OR ", any) + ")";
   }
 
-  // The states in which a record waits for one of the roles the caller holds.
-  private Set<String> handlerStates(Model model, Entity entity, boolean named) {
+  // The states in which a record waits for one of the roles the caller holds, by what the
+  // condition of the action adds to the SQL.
+  private Map<String, Set<String>> handlerStates(
+      Model model, Entity entity, Function<Action, String> when) {
     Set<String> mine = user.clientRoles(ModelClient.of(model.name()));
-    return entity.process().definition().actions().stream()
+    Map<String, Set<String>> states = new LinkedHashMap<>();
+    entity.process().definition().actions().stream()
         .filter(
             action ->
                 action.by() == Actor.HANDLER
-                    && (action.byField() != null || !action.approvals().isEmpty()) == named
+                    && action.byField() == null
+                    && action.approvals().isEmpty()
                     && !Collections.disjoint(mine, entity.process().rolesFor(action)))
-        .flatMap(action -> action.from().stream())
+        .forEach(
+            action ->
+                states
+                    .computeIfAbsent(when.apply(action), key -> new LinkedHashSet<>())
+                    .addAll(action.from()));
+    return states;
+  }
+
+  // What the wait for the start of a booking adds to the SQL, over the fields the entity books with
+  // now; nothing for an action that does not wait.
+  private static String started(Entity entity, Action action, Booking booking) {
+    if (booking == null || !entity.process().definition().waitsForStart(action)) {
+      return "";
+    }
+    String starts = ident(booking.starts());
+    return " AND (" + starts + " IS NULL OR " + starts + " <= now())";
+  }
+
+  // What the condition of an action adds to the SQL: nothing without one, when it reads a field a
+  // role of the caller fills, as they can then meet it, or when the database cannot compare with a
+  // constant of it, which the action itself still judges.
+  private static String whenMet(Entity entity, Action action, Set<String> mine, Set<String> kept) {
+    if (action.when() == null
+        || action.when().fields().stream()
+            .map(entity.fields()::get)
+            .anyMatch(field -> field != null && !Collections.disjoint(mine, field.filledBy()))
+        || !Sql.holds(action.when(), entity.fields())) {
+      return "";
+    }
+    return " AND " + Sql.condition(action.when(), Map.of(), kept);
+  }
+
+  // The fields the rules of a version can compare: those the entity still holds with the type they
+  // had then. A comparison of any other field meets nothing.
+  private Set<String> keptFields(Model model, Entity entity, int version) {
+    Entity then = registry.rulesOf(model, entity, version).model().entities().get(entity.name());
+    return entity.fields().values().stream()
+        .filter(
+            field -> {
+              Field was = then.fields().get(field.name());
+              return was != null
+                  && was.type() == field.type()
+                  && was.multiple() == field.multiple();
+            })
+        .map(Field::name)
         .collect(Collectors.toSet());
   }
 
@@ -1761,6 +2123,69 @@ public class DataService {
     }
   }
 
+  // Whether the caller may only give the units they belong to for the field.
+  private static boolean limitsUnits(Field field, Access access) {
+    return field.fromMyUnits() && !reachesAll(access.writes());
+  }
+
+  // The units a caller may give for a limited unit field, or null when any unit may be given.
+  public List<String> writableUnits(Model model, Entity entity, Field field) {
+    return limitsUnits(field, access(model, entity))
+        ? field.options().stream().filter(user.groups()::contains).toList()
+        : null;
+  }
+
+  // The options the model no longer offers that the closed records the caller reads still hold.
+  public List<Model.Unit> formerOptions(Model model, Entity entity, Field field) {
+    List<Model.Unit> former = registry.formerOptions(model, entity, field);
+    Access access = access(model, entity);
+    if (former.isEmpty() || !access.read()) {
+      return List.of();
+    }
+    if (reachesAll(access.reads())) {
+      return former;
+    }
+    MapSqlParameterSource values = new MapSqlParameterSource();
+    String column = ident(field.name());
+    Set<String> held =
+        new HashSet<>(
+            jdbc.queryForList(
+                "SELECT DISTINCT "
+                    + (field.multiple() ? "unnest(" + column + ")" : column)
+                    + " FROM "
+                    + table(model, entity)
+                    + " WHERE "
+                    + scope(model, entity, access.reads(), values),
+                values,
+                String.class));
+    return former.stream().filter(option -> held.contains(option.name())).toList();
+  }
+
+  // A caller who belongs to one unit of the field and leaves it out is put in that unit.
+  private Map<String, Object> withMyUnit(Entity entity, Map<String, Object> body) {
+    Map<String, Object> given = body;
+    for (Field field : entity.fields().values()) {
+      if (field.fromMyUnits() && !body.containsKey(field.name())) {
+        List<String> mine = field.options().stream().filter(user.groups()::contains).toList();
+        if (mine.size() == 1) {
+          given = given == body ? new LinkedHashMap<>(body) : given;
+          given.put(field.name(), mine.get(0));
+        }
+      }
+    }
+    return given;
+  }
+
+  // The values the caller gives for a limited unit field must be units the caller belongs to.
+  private void requireMyUnits(Entity entity, Access access, Map<String, Object> given) {
+    for (Field field : entity.fields().values()) {
+      Object unit = given.get(field.name());
+      if (limitsUnits(field, access) && unit != null && !user.groups().contains(unit)) {
+        throw new ActionNotAllowedException("The unit is out of your reach", "UNIT_OUT_OF_REACH");
+      }
+    }
+  }
+
   private void requireOwnUnit(Entity entity, Map<String, Object> values) {
     Object unit = entity.unitField().map(field -> values.get(field.name())).orElse(null);
     if (unit == null || !user.groups().contains(unit)) {
@@ -1826,7 +2251,8 @@ public class DataService {
 
   // A record without a process that belongs to another one is frozen with it: the first record up
   // the owner_via chain that has a process decides. values holds the parent the record is put in.
-  private void requireOpenParent(Model model, Entity entity, Map<String, Object> values) {
+  private void requireOpenParent(
+      Model model, Entity entity, Access access, Map<String, Object> values, boolean afterClose) {
     Entity child = entity;
     Object parentId = child.ownerVia() == null ? null : values.get(child.ownerVia());
     while (child.process() == null && parentId != null) {
@@ -1847,7 +2273,7 @@ public class DataService {
         return;
       }
       if (parent.process() != null) {
-        requireNotTerminal(model, parent, rows.get(0));
+        requireNotTerminal(model, parent, parentId, rows.get(0), access, afterClose);
         return;
       }
       parentId = parent.ownerVia() == null ? null : rows.get(0).get(parent.ownerVia());
@@ -1858,15 +2284,39 @@ public class DataService {
   // What tells whether a record is closed: its own status, or the record it belongs to.
   private static String ownColumns(Entity entity) {
     if (entity.process() != null) {
-      return "status, process_version";
+      return "status, process_version, created_by";
     }
     return entity.ownerVia() == null ? "NULL" : ident(entity.ownerVia());
   }
 
-  private void requireNotTerminal(Model model, Entity entity, Map<String, Object> row) {
+  private void requireNotTerminal(
+      Model model,
+      Entity entity,
+      Object id,
+      Map<String, Object> row,
+      Access access,
+      boolean afterClose) {
     String status = (String) row.get("status");
-    if (ruled(model, entity, row).process().definition().isTerminal(status)) {
+    Process process = ruled(model, entity, row).process();
+    if (process.definition().isTerminal(status)) {
+      if (afterClose) {
+        return;
+      }
       throw new InvalidStateException("The record is closed", "RECORD_CLOSED");
+    }
+    // The lines created together with a record are part of its creation, not an edit of it.
+    if ((entity.name() + "#" + id).equals(creating.get())) {
+      return;
+    }
+    // A person who writes only their own records, and whoever created the record while the process
+    // does not let them decide it, change the record and its lines in the states its process lists;
+    // anyone else who reaches the rows is not held to the list.
+    boolean submitter =
+        !process.allowSelfDecision() && user.currentUserId().equals(row.get("created_by"));
+    if (!process.editableIn().isEmpty()
+        && !process.editableIn().contains(status)
+        && (submitter || access.writes().stream().allMatch(scope -> scope == Scope.OWN))) {
+      throw new InvalidStateException("The record can no longer be edited", "RECORD_LOCKED");
     }
   }
 
@@ -1889,10 +2339,10 @@ public class DataService {
       throw notFound(entity, id);
     }
     if (entity.process() == null) {
-      requireOpenParent(model, entity, rows.get(0));
+      requireOpenParent(model, entity, access, rows.get(0), false);
       return null;
     }
-    requireNotTerminal(model, entity, rows.get(0));
+    requireNotTerminal(model, entity, id, rows.get(0), access, false);
     return (String) rows.get(0).get("status");
   }
 
@@ -2245,6 +2695,11 @@ public class DataService {
             record.put(field.name(), copied);
           }
         }
+        if (field.rollup() != null) {
+          // No line yet; a line written with the record may copy this.
+          values.put(field.name(), java.math.BigDecimal.ZERO);
+          record.put(field.name(), java.math.BigDecimal.ZERO);
+        }
       }
       RecordFormulas.calculate(entity, record)
           .forEach(
@@ -2253,12 +2708,24 @@ public class DataService {
                   values.put(name, value);
                 }
               });
-      conditionalErrors(entity, record).forEach(errors::putIfAbsent);
+      // The totals are not known before the lines are written, so what reads them waits.
+      conditionalErrors(entity, record, fromLines(entity)).forEach(errors::putIfAbsent);
     }
     if (!errors.isEmpty()) {
       throw new ModelValidationException(errors);
     }
     return values;
+  }
+
+  // The value the new record gets in the field: what the request left, else the default of the
+  // column.
+  private static Object stored(Field field, Map<String, Object> values) {
+    if (values.containsKey(field.name())
+        || field.defaultValue() == null
+        || field.dynamicDefault()) {
+      return values.get(field.name());
+    }
+    return convert(field, field.defaultValue());
   }
 
   // The day, the moment or the person of the request that creates the record.
@@ -2346,13 +2813,7 @@ public class DataService {
         }
         yield text;
       }
-      case NUMBER -> {
-        try {
-          yield new BigDecimal(String.valueOf(value));
-        } catch (NumberFormatException e) {
-          throw new IllegalArgumentException("must be a number");
-        }
-      }
+      case NUMBER -> parseNumber(String.valueOf(value));
       case DATETIME -> parseDate(String.valueOf(value));
       case REFERENCE -> parseId(String.valueOf(value));
       case BOOLEAN -> parseBoolean(String.valueOf(value));
@@ -2445,17 +2906,27 @@ public class DataService {
   // value, and the fields whose value breaks the condition they must meet; the record maps each
   // field to its value, null for none.
   private static Map<String, String> conditionalErrors(Entity entity, Map<String, Object> record) {
+    return conditionalErrors(entity, record, Set.of());
+  }
+
+  // A condition that reads a field in unknown is not judged.
+  private static Map<String, String> conditionalErrors(
+      Entity entity, Map<String, Object> record, Set<String> unknown) {
     Map<String, String> errors = new LinkedHashMap<>();
     for (Field field : entity.fields().values()) {
       Object value = record.get(field.name());
       boolean missing = isBlank(value);
       Condition condition = field.requiredWhen();
-      if (condition != null && missing && condition.test(record)) {
+      if (condition != null
+          && missing
+          && Collections.disjoint(condition.fields(), unknown)
+          && condition.test(record)) {
         errors.put(field.name(), "is required when " + condition.text());
       }
       Condition valid = field.validWhen();
       if (valid != null
           && !missing
+          && Collections.disjoint(valid.fields(), unknown)
           && valid.fields().stream().noneMatch(name -> isBlank(record.get(name)))
           && !valid.test(record)) {
         errors.put(field.name(), "must satisfy " + valid.text());
@@ -2513,7 +2984,8 @@ public class DataService {
       return;
     }
     for (Object ownerId : new java.util.LinkedHashSet<>(java.util.Arrays.asList(ownerIds))) {
-      if (ownerId != null) {
+      if (ownerId != null
+          && !(owner.name() + "#" + ((Number) ownerId).longValue()).equals(gathering.get())) {
         refreshCalculated(model, owner, ((Number) ownerId).longValue());
       }
     }
@@ -2522,6 +2994,11 @@ public class DataService {
   // The row is locked while it adds up, so two lines saved at once add up one after the other and
   // the second sees the first. The lock lets other lines refer to the row and be saved meanwhile.
   private void refreshCalculated(Model model, Entity entity, long id) {
+    refreshCalculated(model, entity, id, false);
+  }
+
+  // A record being created has no number to keep yet, so it adds up even under a closed owner.
+  private void refreshCalculated(Model model, Entity entity, long id, boolean created) {
     List<Map<String, Object>> rows =
         jdbc.queryForList(
             "SELECT "
@@ -2530,7 +3007,7 @@ public class DataService {
                 + table(model, entity)
                 + " WHERE id = :id FOR NO KEY UPDATE",
             new MapSqlParameterSource("id", id));
-    if (rows.isEmpty() || closed(model, entity, rows.get(0))) {
+    if (rows.isEmpty() || !created && closed(model, entity, rows.get(0))) {
       return;
     }
     Map<String, Object> held = rows.get(0);
@@ -2636,6 +3113,7 @@ public class DataService {
       Entity entity,
       long id,
       Map<String, Object> values,
+      Map<String, String> files,
       Map<String, Object> changes,
       Map<String, Object> before) {
     boolean conditional =
@@ -2678,8 +3156,10 @@ public class DataService {
                 before.put(name, held.get(name));
               }
             });
+    record.putAll(files);
     Map<String, String> errors = conditionalErrors(entity, record);
-    if (!errors.isEmpty()) {
+    // A record written with its lines is judged once they are all in.
+    if (!errors.isEmpty() && !(entity.name() + "#" + id).equals(gathering.get())) {
       throw new ModelValidationException(errors);
     }
   }
@@ -2687,7 +3167,7 @@ public class DataService {
   private static Object parse(String field, FieldType type, String raw) {
     try {
       return switch (type) {
-        case NUMBER -> new BigDecimal(raw);
+        case NUMBER -> parseNumber(raw);
         case DATETIME -> parseDate(raw);
         case REFERENCE -> parseId(raw);
         case BOOLEAN -> parseBoolean(raw);
@@ -2697,6 +3177,23 @@ public class DataService {
     } catch (IllegalArgumentException e) {
       throw new ModelValidationException("filter." + field, e.getMessage());
     }
+  }
+
+  // A short text such as 1e999999999 stands for a number whose digits would fill the memory once
+  // written out, so the size is judged before the number is used.
+  private static BigDecimal parseNumber(String raw) {
+    BigDecimal number;
+    try {
+      number = new BigDecimal(raw);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("must be a number");
+    }
+    // The digits before the point when the exponent adds zeros to them, or those after it.
+    long digits = Math.max((long) number.precision() - Math.min(number.scale(), 0), number.scale());
+    if (digits > MAX_DIGITS) {
+      throw new IllegalArgumentException("must have at most " + MAX_DIGITS + " digits");
+    }
+    return number;
   }
 
   private static Boolean parseBoolean(String raw) {
@@ -2791,20 +3288,19 @@ public class DataService {
               case "23514" -> "ck_";
               default -> null;
             };
-        if (prefix != null && constraint.startsWith(prefix + entity.name() + "_")) {
-          String field = constraint.substring((prefix + entity.name() + "_").length());
-          // A bound or pattern constraint adds a "$min", "$max" or "$re" to the name of its field.
-          int mark = field.indexOf('$');
-          if (mark >= 0) {
-            field = field.substring(0, mark);
-          }
+        DdlGenerator.Constrained on =
+            prefix == null || !constraint.startsWith(prefix)
+                ? null
+                : DdlGenerator.constrained(entity, constraint).orElse(null);
+        if (on != null) {
+          boolean empty = on.suffix().equals(DdlGenerator.REQUIRED);
           String message =
               switch (prefix) {
                 case "uq_" -> "already exists";
                 case "fk_" -> "refers to a record that does not exist";
-                default -> "has a value that is not allowed";
+                default -> empty ? "is required" : "has a value that is not allowed";
               };
-          return new ModelValidationException(field, message);
+          return new ModelValidationException(on.field(), message);
         }
       }
     }

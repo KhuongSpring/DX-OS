@@ -44,7 +44,7 @@ function written(flow: Flow, context: TrialContext) {
       const { verb } = readOperation(step.operationId, context);
       const criteria = [`$statusCode == ${step.code}`, ...(step.state ? [`$response.body#/data/status == '${step.state}'`] : [])];
       const action = verb === "action" ? readOperation(step.operationId, context).action : null;
-      const payload = verb === "create" ? step.values : action?.needsNote ? { note: t("Ghi chú thử") } : null;
+      const payload = verb === "create" || verb === "update" ? step.values : action?.needsNote ? { note: t("Ghi chú thử") } : null;
       return {
         stepId: step.id,
         operationId: step.operationId,
@@ -151,12 +151,13 @@ export function fromArazzo(text: string): Flow[] | null {
         }
         const payload = item.requestBody?.payload ?? {};
         const create = item.operationId.startsWith("create");
-        if (!create && Object.keys(payload).some((key) => key !== "note")) return null;
+        const update = item.operationId.startsWith("update");
+        if (!create && !update && Object.keys(payload).some((key) => key !== "note")) return null;
         steps.push({
           id: item.stepId,
           role,
           operationId: item.operationId,
-          values: create ? payload : {},
+          values: create || update ? payload : {},
           on: on ?? null,
           code: code ?? (create ? 201 : 200),
           state,
@@ -170,6 +171,9 @@ export function fromArazzo(text: string): Flow[] | null {
   }
 }
 
+// A day gone by, so an action that waits for the start of a booking can be taken on the record.
+const SAMPLE_DAY = "2026-01-15";
+
 // A value of the type of a field, or undefined when none can be made up. The record number n keeps
 // apart the values of a unique field, as all the flows run on the same records.
 function sample(field: FieldFacts, hour: number, units: { name: string }[], n: number): unknown {
@@ -180,8 +184,11 @@ function sample(field: FieldFacts, hour: number, units: { name: string }[], n: n
   }
   if (field.type === "number") return Number(field.min ?? 1) + (field.unique ? n - 1 : 0);
   if (field.type === "boolean") return true;
-  if (field.type === "date") return "2027-01-15";
-  if (field.type === "datetime") return `2027-01-15T${String(9 + hour).padStart(2, "0")}:00:00+07:00`;
+  if (field.type === "date") {
+    if (field.min && field.min > SAMPLE_DAY) return field.min;
+    return field.max && field.max < SAMPLE_DAY ? field.max : SAMPLE_DAY;
+  }
+  if (field.type === "datetime") return `${SAMPLE_DAY}T${String(9 + hour).padStart(2, "0")}:00:00+07:00`;
   if (field.type === "choice") return field.options?.[0];
   if (field.type === "unit") return units[0]?.name;
   return undefined;
@@ -229,16 +236,27 @@ export function generateFlows(context: TrialContext, units: { name: string }[]):
       const steps: Step[] = [];
       const create = (target: EntityFacts, role: string, depth: number): string => {
         const values: Record<string, unknown> = {};
+        // What the role cannot fill is written afterwards by a role that can.
+        const later = new Map<string, Record<string, unknown>>();
         let hour = 0;
         const n = ++records;
         for (const field of target.fields) {
           const wanted = depth === 0 && (needed.includes(field.name) || asked.has(field.name));
-          if (!wanted && !field.required && field.type !== "datetime") continue;
+          // A time is always written: one left to its default of now would not go with the others, which are of the
+          // sample day.
+          const timed = field.type === "datetime" || (field.type === "date" && field.defaultValue !== null);
+          if (!wanted && !field.required && !timed) continue;
+          if (field.filledBy?.length && !field.filledBy.includes(role)) {
+            const filler = field.filledBy[0] as string;
+            const value = depth === 0 && asked.has(field.name) ? asked.get(field.name) : sample(field, 0, units, n);
+            if (depth === 0 && wanted && value !== undefined) later.set(filler, { ...later.get(filler), [field.name]: value });
+            continue;
+          }
           if (depth === 0 && asked.has(field.name)) {
             values[field.name] = asked.get(field.name);
             continue;
           }
-          if (field.type === "file" || field.type === "code" || field.formula || field.rollup || field.copy || (field.defaultValue !== null && !wanted)) continue;
+          if (field.type === "file" || field.type === "code" || field.formula || field.rollup || field.copy || (field.defaultValue !== null && !wanted && !timed)) continue;
           if (field.type === "reference" && field.to && depth < 2) {
             const pointed = context.entities.find((item) => item.name === field.to);
             const writer = pointed && Object.keys(pointed.access).find((name) => pointed.access[name] === "all");
@@ -254,6 +272,9 @@ export function generateFlows(context: TrialContext, units: { name: string }[]):
         const id = nextStepId(steps);
         const state = context.processes.find((item) => item.entity === target.name)?.initial ?? null;
         steps.push({ id, role, operationId: `create${pascal(target.name)}`, values, on: null, code: 201, state });
+        for (const [filler, written] of later) {
+          steps.push({ id: nextStepId(steps), role: filler, operationId: `update${pascal(target.name)}`, values: written, on: id, code: 200, state });
+        }
         return id;
       };
       create(entity, creator, 0);

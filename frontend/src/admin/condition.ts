@@ -43,6 +43,17 @@ function comparisonMet(condition: ProcessComparison, record: Record<string, unkn
   }
 }
 
+const negates = (condition: ProcessCondition): boolean => isGroup(condition) && (condition.op === "not" || condition.conditions.some(negates));
+
+// Whether a form may ask for a value: it asks only when the API is sure to. The form does not know the fields
+// in unseen, which the server fills, and an empty value under "not" may still be filled on save by a default.
+export function surelyMet(condition: ProcessCondition, record: Record<string, unknown>, unseen: Set<string>): boolean {
+  const read = conditionFields(condition);
+  if (read.some((name) => unseen.has(name))) return false;
+  const empty = (name: string) => record[name] === null || record[name] === undefined || record[name] === "";
+  return conditionMet(condition, record) && !(negates(condition) && read.some(empty));
+}
+
 // The names of the fields a condition reads.
 export function conditionFields(condition: ProcessCondition): string[] {
   if (isGroup(condition)) return condition.conditions.flatMap(conditionFields);

@@ -80,7 +80,9 @@ public class DataController {
       summary = "List records",
       description =
           "filter.<field>=<value> (also filter.<field>.<op> with op eq, ne, lt, lte,"
-              + " gt, gte, like or in; in takes at least one comma-separated value),"
+              + " gt, gte, like or in; in takes at least one comma-separated value; like finds a part of"
+              + " a text, code, choice, unit or user field; a field with several values takes only the op"
+              + " contains, with one value),"
               + " q=<words> (every word, ignoring case and diacritics, in a text, code or"
               + " single-choice field; at most 8 words and 200 characters; stats, report and"
               + " quality take it too), sort=<field>,"
@@ -127,14 +129,21 @@ public class DataController {
       summary = "Group the records the caller can see and compute figures over them",
       description =
           "Takes the filter.<field> parameters of the list, and groupBy, metrics and limit. groupBy"
-              + " is one field: a choice, unit or boolean field (not one with several values), status"
-              + " for an entity with a process, or a date or datetime field and created_at by month"
-              + " as field:month (months are in UTC). metrics is a comma separated list of count,"
+              + " is one field: a choice, unit, boolean, user or reference field (not one with several"
+              + " values),"
+              + " created_by, status, assignee or decided_by for an entity with a process (assignee is"
+              + " empty unless the record was assigned; decided_by is who closed it, system for an"
+              + " automatic close), or a date or datetime field and created_at by month as field:month"
+              + " (months are in Vietnam time). metrics is a comma separated list of count,"
               + " sum(field), avg(field), min(field) and max(field) over number fields, count by"
               + " default and at most 6. limit is the number of groups, 50 by default and at most 200;"
               + " truncated is true when there are more. Each group has its key (null for the rows with"
-              + " no value) and a value per metric, ordered by key; totals has the same values over all"
-              + " the rows. A sum, avg, min or max ignores empty values and is null when a group has"
+              + " no value) and a value per metric, ordered by key; a group of people also has name, the"
+              + " display name or null when no account has that id or Keycloak does not answer in"
+              + " time (the names of one report get 5 seconds); a group by a reference has the id as"
+              + " key and name, the text field that names the record or null when it has none or the"
+              + " caller may not read it; in both the groups with the most rows come first. totals has"
+              + " the same values over all the rows. A sum, avg, min or max ignores empty values and is null when a group has"
               + " none; count counts rows. With no groupBy only totals is given. The same rows as the"
               + " list with the same filters: a role sees figures of the rows its access reaches"
               + " only, and 403 when no role of the caller reaches the entity. Nothing of the request"
@@ -185,7 +194,8 @@ public class DataController {
       summary = "Create a record",
       description =
           "400 lists the problem of each field. The status of an entity with a process"
-              + " cannot be sent (403); the process sets it. With an Idempotency-Key header a repeat of"
+              + " cannot be sent (403); the process sets it. A field that names the roles that fill"
+              + " it is refused to other roles (403, data.reason FIELD_ROLE_ONLY). With an Idempotency-Key header a repeat of"
               + " the request gets the first answer, marked by the header Idempotent-Replayed: true,"
               + " and creates nothing; the same key with another body is 409 with data.reason"
               + " IDEMPOTENCY_KEY_REUSED. A request that fails keeps no key, so it may be sent again."
@@ -341,7 +351,8 @@ public class DataController {
               + " actions that say so. 403 when the caller may not take it, or when the record is"
               + " assigned to someone else, with data.reason naming why (for example SELF_DECISION,"
               + " OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another"
-              + " state, with data.reason WRONG_STATE or RECORD_CLOSED. An action that names a"
+              + " state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has"
+              + " not reached the start its action waits for (NOT_STARTED). An action that names a"
               + " check target is first sent to that service: 403 with data.reason CHECK_DENIED and"
               + " the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE"
               + " when it cannot be asked and the target does not allow the action then, the record"
@@ -419,8 +430,11 @@ public class DataController {
       description =
           "For each action of the state that needs several parties, the parties with whether each"
               + " has agreed, who agreed and when, and for a user field of the record who is"
-              + " expected. Empty when no action of the state needs several parties.")
-  public ApiResponse<List<DataService.Waiting>> approvals(
+              + " expected. awaitsCaller is false when the action would refuse an agreement of the"
+              + " caller; true says nothing about the condition and the required fields of the"
+              + " action, and is also the answer when the accounts have to be asked and cannot be."
+              + " Empty when no action of the state needs several parties.")
+  public ApiResponse<List<DataService.AwaitedAction>> approvals(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
     Model m = registry.require(model);
     return ApiResponse.success(service.waiting(m, entity(m, entity), id));

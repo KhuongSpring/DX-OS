@@ -20,15 +20,17 @@ async function changeBehind(page: Page, ...args: string[]) {
   helper(...args);
 }
 
-// The student files a request; the officer opens `address` with the event stream cut, so the page cannot
-// read the record again by itself and the officer has not seen what changes next.
-async function officerOpens(page: Page, reason: string, address: (record: number) => string) {
+// The student files a request; the officer opens `address`. Unless the page is `live` its event stream is cut, so
+// it cannot read the record again by itself and the officer has not seen what changes next.
+async function officerOpens(page: Page, reason: string, address: (record: number) => string, live = false) {
   const record: number = JSON.parse(helper("seed", reason).trim().split("\n").pop()!).id;
-  await page.route("**/inbox/stream", (route) => route.abort());
+  if (!live) await page.route("**/inbox/stream", (route) => route.abort());
+  const stream = live ? page.waitForResponse("**/inbox/stream") : undefined;
   await page.goto(address(record));
   await page.locator("#username").fill("off1");
   await page.locator("#password").fill(PASSWORD);
   await page.locator("#kc-login").click();
+  await stream;
   return record;
 }
 
@@ -42,6 +44,21 @@ test("a decision on a record that changed is refused and the record is shown aga
   await expect(page.getByText(CHANGED)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Decide second" })).toBeVisible();
   await expect(page.getByRole("button", APPROVE)).toBeVisible();
+});
+
+// The page reads the change by itself, behind the dialog the officer is writing in.
+test("a decision on a record that changed while its note was written is refused and the note is kept", async ({ page }) => {
+  const record = await officerOpens(page, "Note first", (id) => `/onestop-request/${id}/show`, true);
+  await page.getByRole("button", { name: "Từ chối", exact: true }).click();
+  await page.getByLabel("Ghi chú").fill("Thiếu minh chứng");
+
+  helper("edit", String(record), "Note second");
+  await expect(page.getByRole("heading", { name: "Note second", includeHidden: true })).toBeVisible();
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+
+  await expect(page.getByText(CHANGED)).toBeVisible();
+  await page.getByRole("button", { name: "Từ chối", exact: true }).click();
+  await expect(page.getByLabel("Ghi chú")).toHaveValue("Thiếu minh chứng");
 });
 
 test("taking a record that changed is refused and the record is shown again", async ({ page }) => {

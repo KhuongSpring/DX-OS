@@ -316,7 +316,7 @@ Thử bằng tệp EICAR (chuỗi kiểm thử chuẩn của ngành diệt virus
 ### Đổi mô hình bằng dòng lệnh
 
 `dxos plan <tệp>` in kế hoạch của tệp mô hình mà không đổi gì; mã thoát 1 khi kế hoạch bị từ chối.
-Kế hoạch in bằng chữ tiếng Anh: mô hình và phiên bản, mức rủi ro, mỗi thay đổi một dòng, hồ sơ đang xử lý, tác động lên hành động, dòng vi phạm, lý do từ chối và lệnh `dxos apply` kèm `--accept` cần dùng.
+Kế hoạch in bằng chữ tiếng Anh: mô hình và phiên bản, mức rủi ro, mỗi thay đổi một dòng, hồ sơ đang xử lý, tác động lên hành động, dòng vi phạm, hồ sơ đã đóng được giữ nguyên, lý do từ chối và lệnh `dxos apply` kèm `--accept` cần dùng.
 `dxos plan --json <tệp>` in JSON đầy đủ, gồm cả các câu lệnh SQL; không có `jq` thì lệnh luôn in JSON.
 Thay đổi hành động của quy trình hiện từng hành động và từng thuộc tính đổi (nhãn, vai, người thực hiện `by_field` và `approvals`, `needs_note`, điều kiện kiểm, `require` thêm hoặc bỏ).
 Hành động nhận thêm `require`:
@@ -331,6 +331,7 @@ Khi áp dụng thành công, lệnh in tên mô hình, phiên bản và các bư
 Kế hoạch có mức cao hơn `--accept` (mặc định `SAFE`) thì bị từ chối với mã thoát 1 và không đổi gì; lệnh không bao giờ tự nâng mức.
 Tệp giống mô hình đang chạy và không có gì lệch thì in "Nothing to apply" và thoát với mã 0.
 Tệp giống nhưng bảng hoặc Keycloak đã lệch khỏi tệp thì kế hoạch ghi `repair`; `dxos apply` sửa phần lệch, và cần `--accept MIGRATION` khi kế hoạch ở mức đó.
+Còn hồ sơ chưa đóng vi phạm ràng buộc phải dựng lại thì kế hoạch bị từ chối và nêu số dòng; sửa các dòng đó rồi áp dụng lại.
 Việc kiểm lệch chỉ chạy khi xem kế hoạch hoặc áp dụng, không chạy lúc backend khởi động.
 
 | Thừa do sửa tay | Cách xử lý |
@@ -873,14 +874,57 @@ CI chạy một lượt backup và verify trên Postgres thật có một mô h�
 
 #### Khôi phục
 
-Áp dụng cho máy mới hoặc sau khi mất dữ liệu:
+Áp dụng cho máy mới hoặc sau khi mất dữ liệu.
+Chạy các lệnh trong `deploy/`, với cùng `deploy/.env` như lúc chụp bản sao lưu và kho sao lưu đặt ở nơi tệp đó trỏ tới.
 
-1. Dựng lại stack từ repo với cùng `deploy/.env`, giữ Postgres chạy và dừng các dịch vụ còn lại: `docker compose up -d postgres` rồi `docker compose stop` các dịch vụ khác.
-2. Lấy bản sao lưu ra thư mục tạm: `./backup.sh restore /tmp/dxos-restore`.
-3. Nạp Postgres: `gunzip -c /tmp/dxos-restore/stage/postgres.sql.gz | docker compose exec -T postgres psql -U "$POSTGRES_USER" postgres`.
-   Hai dòng lỗi `role "..." already exists` và `database "..." already exists` là bình thường vì tài khoản quản trị và database chính đã có sẵn.
-   Phần còn lại phải nạp không lỗi.
-4. Chép `data/seaweedfs` từ `/tmp/dxos-restore/data/` vào `deploy/data/` (các tệp thuộc root nên dùng `sudo`), rồi `docker compose up -d`.
+> [!WARNING]
+> Chỉ nạp vào một Postgres trống.
+> Stack đã khởi động một lần là Postgres đã có bảng, và nạp vào đó báo hàng nghìn dòng lỗi rồi lẫn hai bộ dữ liệu.
+
+1. Lấy bản sao lưu ra thư mục tạm:
+
+   ```bash
+   ./backup.sh restore /tmp/dxos-restore
+   ```
+
+2. Dừng stack và chuyển dữ liệu cũ đi chỗ khác; máy mới chưa từng khởi động stack thì bỏ qua bước này.
+   Lệnh đọc thư mục của Postgres từ `POSTGRES_DATA_DIR` trong `deploy/.env`, và mỗi lần chạy giữ dữ liệu cũ ở một thư mục mang giờ riêng:
+
+   ```bash
+   ./dxos stop
+   docker compose rm -f postgres seaweedfs
+   pgdata="$(bash -c 'ENV_VALUE_FILE=.env; source lib/env.sh; env_value POSTGRES_DATA_DIR')"
+   old="old-$(date +%Y%m%d-%H%M%S)"
+   sudo test ! -e "${pgdata:?}" || sudo mv "$pgdata" "${pgdata%/}.$old"
+   sudo test ! -e data/seaweedfs || sudo mv data/seaweedfs "data/seaweedfs.$old"
+   ```
+
+   Lệnh nào báo lỗi thì dừng lại, vì nạp tiếp là nạp vào dữ liệu cũ.
+
+3. Khởi động riêng Postgres, rồi nạp bản dump (chỉ người đã chạy sao lưu đọc được tệp này nên dùng `sudo`):
+
+   ```bash
+   docker compose up -d --wait postgres
+   sudo gunzip -c /tmp/dxos-restore/stage/postgres.sql.gz \
+     | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" postgres' > /dev/null
+   ```
+
+   Lệnh in đúng bốn dòng lỗi `already exists`, vì Postgres mới đã tạo sẵn chúng: role và database của `POSTGRES_USER`, `POSTGRES_DB` (mặc định `dxos`), role `keycloak_app` và database `keycloak`.
+   Có dòng lỗi khác thì Postgres chưa trống: làm lại từ bước 2.
+
+4. Chép tệp đính kèm vào `data/` (các tệp thuộc root nên dùng `sudo`), rồi khởi động stack:
+
+   ```bash
+   sudo cp -a /tmp/dxos-restore/data/seaweedfs data/
+   ./dxos start
+   ```
+
+5. Đăng nhập, mở một hồ sơ có tệp đính kèm, tải tệp đó về mở thử, và chạy `./dxos history verify`.
+   Kiểm xong thì xóa thư mục tạm, vì nó chứa toàn bộ dữ liệu không mã hóa; các thư mục `.old-*` của bước 2 xóa khi không cần nữa:
+
+   ```bash
+   sudo rm -rf /tmp/dxos-restore
+   ```
 
 ### Dữ liệu cá nhân ra nước ngoài
 

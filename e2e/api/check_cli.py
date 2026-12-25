@@ -139,6 +139,41 @@ def lint_and_conformance(admin, work, name):
     check("CLI-38 conformance exits 1 for a model that is not applied", code == 1 and "FAIL" in out, f"{code} {out[-200:]} {err[-200:]}")
 
 
+def schedule_checks(work, check):
+    """The daily archive timer: its units are written, handed to systemd and removed. A stub stands in for systemctl,
+    since a CI runner has no user session of systemd to start a timer in."""
+    stub_dir = os.path.join(work, "stub-bin")
+    os.makedirs(stub_dir)
+    calls = os.path.join(work, "systemctl.log")
+    with open(os.path.join(stub_dir, "systemctl"), "w") as handle:
+        handle.write(f'#!/bin/sh\necho "$@" >> "{calls}"\n')
+    os.chmod(os.path.join(stub_dir, "systemctl"), 0o755)
+    config = os.path.join(work, "xdg")
+    env = dict(os.environ, PATH=f"{stub_dir}:{os.environ['PATH']}", XDG_CONFIG_HOME=config)
+    units = os.path.join(config, "systemd", "user")
+
+    def read(path):
+        return open(path).read() if os.path.isfile(path) else ""
+
+    code, out, err = run([DXOS, "archive", "schedule", "install"], cwd=work, env=env)
+    service, timer = read(os.path.join(units, "dxos-archive.service")), read(os.path.join(units, "dxos-archive.timer"))
+    deploy = os.path.dirname(DXOS)
+    check("CLI-48 schedule install writes a service that runs archive auto and logs to archive.log",
+          code == 0 and f"ExecStart={deploy}/dxos archive auto" in service and f"append:{deploy}/archive.log" in service, f"{code} {err[-200:]} {service}")
+    check("CLI-49 and a daily timer that runs a missed day at the next start",
+          "OnCalendar=*-*-* 03:30:00" in timer and "Persistent=true" in timer and "WantedBy=timers.target" in timer, timer)
+    log = read(calls)
+    check("CLI-50 and hands the timer to the user's systemd and starts it",
+          "--user daemon-reload" in log and "--user enable --now dxos-archive.timer" in log, log)
+    code, out, err = run([DXOS, "archive", "schedule", "uninstall"], cwd=work, env=env)
+    check("CLI-51 schedule uninstall stops the timer and removes both units",
+          code == 0 and "--user disable --now dxos-archive.timer" in read(calls)
+          and not os.path.exists(os.path.join(units, "dxos-archive.service")) and not os.path.exists(os.path.join(units, "dxos-archive.timer")),
+          f"{code} {err[-200:]}")
+    code, out, err = run([DXOS, "archive", "schedule"], cwd=work, env=env)
+    check("CLI-52 schedule without install or uninstall is refused with its usage", code != 0 and "usage: dxos archive schedule" in err, f"{code} {err[-200:]}")
+
+
 def main():
     kc.ensure_client()
     kc.ensure_user("admin1", ["ADMIN"])
@@ -256,6 +291,7 @@ def main():
         check("CLI-32 archive query blocks SQL from reading outside the selected run", code != 0 and "file system operations are disabled by configuration" in err.lower(), f"{code} {out[-200:]} {err[-200:]}")
         code, out, err = dxos(work, "archive", "query", run_id, "--file", "incident.parquet", "SELECT count(*) FROM archive")
         check("CLI-33 archive query without parameters prints only the result", code == 0 and out.strip() == "1", f"{code} {out[-200:]} {err[-200:]}")
+        schedule_checks(work, check)
 
         # projects: nothing is inferred, a project that holds something is not removed, and an application
         # may sit in another project than the model it calls.

@@ -14,7 +14,7 @@ import { formatDateTime, formatDuration } from "../shell/format";
 import { getStats, type EntityStats } from "./api";
 import ReportPanel from "./ReportPanel";
 import { TONES } from "./StatusChip";
-import { modelTitle, resourceName, splitResource, statsTargets, type ModelMeta } from "./types";
+import { allStates, hasDeadline, modelTitles, resourceName, splitResource, statsTargets, unitLabels, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
 type Filter = Record<string, string>;
@@ -152,8 +152,9 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
   if (!model || !entity?.hasProcess) return <Typography sx={{ p: 2 }}>{t("Loại hồ sơ này không có thống kê.")}</Typography>;
 
   const what = entity.label.charAt(0).toLowerCase() + entity.label.slice(1);
-  const stateLabel = (status: string) => t(entity.process?.states.find((state) => state.name === status)?.label ?? status);
-  const unitLabel = (unit: string) => model.units.find((candidate) => candidate.name === unit)?.label ?? unit;
+  const stateLabel = (status: string) => t(allStates(entity).find((state) => state.name === status)?.label ?? status);
+  const units = unitLabels(model);
+  const unitLabel = (unit: string) => units[unit] ?? unit;
   const timeInStatus = stats?.timeInStatus ?? [];
   const tone = (status: string) => {
     const value = TONES[status];
@@ -175,7 +176,7 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
             <TextField select size="small" margin="none" label={t("Loại hồ sơ")} value={resource} sx={{ width: 280, maxWidth: "100%" }} onChange={(event) => navigate(`/stats/${event.target.value}`, { replace: true })}>
               {targets.map((target) => (
                 <MenuItem key={resourceName(target.model, target.entity.name)} value={resourceName(target.model, target.entity.name)}>
-                  {target.entity.label} · {modelTitle(target.model)}
+                  {target.entity.label} · {modelTitles(models)(target.model)}
                 </MenuItem>
               ))}
             </TextField>
@@ -188,7 +189,7 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
             <Tile icon={<AssignmentOutlinedIcon />} label={t("Tổng số hồ sơ")} value={stats.total} tone="primary" onClick={() => openList({})} />
-            {entity.process?.deadlineSeconds != null && (
+            {hasDeadline(entity.process) && (
               <Tile
                 icon={<ReportProblemOutlinedIcon />}
                 label={t("Quá hạn")}
@@ -261,7 +262,7 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
               />
             )}
           </Box>
-          <ReportPanel model={model} entity={entity} />
+          <ReportPanel key={resource} model={model} entity={entity} />
         </Box>
       )}
     </Box>

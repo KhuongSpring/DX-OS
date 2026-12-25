@@ -6,24 +6,24 @@ Mỗi dòng có tên, phiên bản chính xác đang khóa, giấy phép SPDX c�
 Giấy phép đọc từ lockfile của npm và từ POM của Maven; mã mà một gói mang sẵn trong tệp của nó, cùng giấy phép đầy đủ của gói đó, khai ở `licenses/bundled.json` của `authoring` và `website`; gói cho chọn nhiều giấy phép ghi bằng `OR` và chỉ cần một phương án được OSI công nhận.
 Danh sách OSI nằm ở `.github/licenses/osi-approved.json`, đối chiếu với danh sách SPDX và opensource.org.
 Cột Ngoại lệ nêu lý do khi giấy phép chưa nằm trong danh sách OSI, lấy từ `.github/licenses/dependency-exceptions.json`.
-Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](../DEPENDENCIES.txt); ngoại lệ gộp theo nhóm ở phần "Giấy phép ngoài danh sách OSI" của tệp đó.
+Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](../../DEPENDENCIES.txt); ngoại lệ gộp theo nhóm ở phần "Giấy phép ngoài danh sách OSI" của tệp đó.
 `check` ở mỗi pull request báo đỏ khi thiếu gói, thừa gói hoặc có giấy phép ngoài OSI mà chưa có lý do.
 
 | Nhóm | Số gói |
 |---|---|
 | npm: frontend | 290 |
-| npm: website | 1366 |
+| npm: website | 1252 |
 | npm: assistant | 79 |
 | npm: authoring | 96 |
 | npm: e2e/web | 3 |
 | Mã nhúng trong gói npm | 21 |
-| Maven: backend | 507 |
+| Maven: backend | 505 |
 | GitHub Actions | 16 |
 | Go: pgschema trong image backend | 16 |
 | Keycloak trong image sso | 438 |
 | ClamAV: phần nhúng trong image clamav | 13 |
 | Image | 21 |
-| Công cụ CI và dựng | 22 |
+| Công cụ CI và dựng | 23 |
 | Công cụ của máy chạy | 8 |
 | Thư viện Python | 1 |
 | Phông và model | 10 |
@@ -349,7 +349,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@algolia/requester-browser-xhr` | 5.61.0 | MIT | prod |  |
 | `@algolia/requester-fetch` | 5.61.0 | MIT | prod |  |
 | `@algolia/requester-node-http` | 5.61.0 | MIT | prod |  |
-| `@antfu/install-pkg` | 2.1.0 | MIT | prod |  |
 | `@babel/code-frame` | 7.29.7 | MIT | prod |  |
 | `@babel/compat-data` | 7.29.7 | MIT | prod |  |
 | `@babel/core` | 7.29.7 | MIT | prod |  |
@@ -453,12 +452,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@babel/template` | 7.29.7 | MIT | prod |  |
 | `@babel/traverse` | 7.29.12 | MIT | prod |  |
 | `@babel/types` | 7.29.11 | MIT | prod |  |
-| `@braintree/sanitize-url` | 7.1.2 | MIT | prod |  |
-| `@chevrotain/cst-dts-gen` | 13.2.0 | Apache-2.0 | prod |  |
-| `@chevrotain/gast` | 13.2.0 | Apache-2.0 | prod |  |
-| `@chevrotain/regexp-to-ast` | 13.2.0 | Apache-2.0 | prod |  |
-| `@chevrotain/types` | 13.2.0 | Apache-2.0 | prod |  |
-| `@chevrotain/utils` | 13.2.0 | Apache-2.0 | prod |  |
 | `@colors/colors` | 1.5.0 | MIT | prod |  |
 | `@csstools/cascade-layer-name-parser` | 2.0.5 | MIT | prod |  |
 | `@csstools/color-helpers` | 5.1.0 | MIT-0 | prod |  |
@@ -535,7 +528,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@docusaurus/preset-classic` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/theme-classic` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/theme-common` | 3.10.2 | MIT | prod |  |
-| `@docusaurus/theme-mermaid` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/theme-search-algolia` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/theme-translations` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/types` | 3.10.2 | MIT | prod |  |
@@ -549,8 +541,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@emnapi/wasi-threads` | 1.2.3 | MIT | prod |  |
 | `@hapi/hoek` | 9.3.0 | BSD-3-Clause | prod |  |
 | `@hapi/topo` | 5.1.0 | BSD-3-Clause | prod |  |
-| `@iconify/types` | 2.0.0 | MIT | prod |  |
-| `@iconify/utils` | 3.1.7 | MIT | prod |  |
 | `@jest/schemas` | 29.6.3 | MIT | prod |  |
 | `@jest/types` | 29.6.3 | MIT | prod |  |
 | `@jridgewell/gen-mapping` | 0.3.13 | MIT | prod |  |
@@ -582,7 +572,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@leichtgewicht/ip-codec` | 2.0.5 | MIT | prod |  |
 | `@mdx-js/mdx` | 3.1.1 | MIT | prod |  |
 | `@mdx-js/react` | 3.1.1 | MIT | prod |  |
-| `@mermaid-js/parser` | 2.0.1 | MIT | prod |  |
 | `@module-federation/error-codes` | 0.22.0 | MIT | prod |  |
 | `@module-federation/runtime` | 0.22.0 | MIT | prod |  |
 | `@module-federation/runtime-core` | 0.22.0 | MIT | prod |  |
@@ -694,43 +683,11 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@types/bonjour` | 3.5.13 | MIT | prod |  |
 | `@types/connect` | 3.4.38 | MIT | prod |  |
 | `@types/connect-history-api-fallback` | 1.5.4 | MIT | prod |  |
-| `@types/d3` | 7.4.3 | MIT | prod |  |
-| `@types/d3-array` | 3.2.2 | MIT | prod |  |
-| `@types/d3-axis` | 3.0.6 | MIT | prod |  |
-| `@types/d3-brush` | 3.0.6 | MIT | prod |  |
-| `@types/d3-chord` | 3.0.6 | MIT | prod |  |
-| `@types/d3-color` | 3.1.3 | MIT | prod |  |
-| `@types/d3-contour` | 3.0.6 | MIT | prod |  |
-| `@types/d3-delaunay` | 6.0.4 | MIT | prod |  |
-| `@types/d3-dispatch` | 3.0.7 | MIT | prod |  |
-| `@types/d3-drag` | 3.0.7 | MIT | prod |  |
-| `@types/d3-dsv` | 3.0.7 | MIT | prod |  |
-| `@types/d3-ease` | 3.0.2 | MIT | prod |  |
-| `@types/d3-fetch` | 3.0.7 | MIT | prod |  |
-| `@types/d3-force` | 3.0.10 | MIT | prod |  |
-| `@types/d3-format` | 3.0.4 | MIT | prod |  |
-| `@types/d3-geo` | 3.1.1 | MIT | prod |  |
-| `@types/d3-hierarchy` | 3.1.7 | MIT | prod |  |
-| `@types/d3-interpolate` | 3.0.4 | MIT | prod |  |
-| `@types/d3-path` | 3.1.1 | MIT | prod |  |
-| `@types/d3-polygon` | 3.0.2 | MIT | prod |  |
-| `@types/d3-quadtree` | 3.0.6 | MIT | prod |  |
-| `@types/d3-random` | 3.0.4 | MIT | prod |  |
-| `@types/d3-scale` | 4.0.9 | MIT | prod |  |
-| `@types/d3-scale-chromatic` | 3.1.0 | MIT | prod |  |
-| `@types/d3-selection` | 3.0.12 | MIT | prod |  |
-| `@types/d3-shape` | 3.2.0 | MIT | prod |  |
-| `@types/d3-time` | 3.0.4 | MIT | prod |  |
-| `@types/d3-time-format` | 4.0.3 | MIT | prod |  |
-| `@types/d3-timer` | 3.0.2 | MIT | prod |  |
-| `@types/d3-transition` | 3.0.9 | MIT | prod |  |
-| `@types/d3-zoom` | 3.0.9 | MIT | prod |  |
 | `@types/debug` | 4.1.13 | MIT | prod |  |
 | `@types/estree` | 1.0.10 | MIT | prod |  |
 | `@types/estree-jsx` | 1.0.5 | MIT | prod |  |
 | `@types/express` | 4.17.25 | MIT | prod |  |
 | `@types/express-serve-static-core` | 4.19.9 | MIT | prod |  |
-| `@types/geojson` | 7946.0.16 | MIT | prod |  |
 | `@types/hast` | 3.0.5 | MIT | prod |  |
 | `@types/history` | 4.7.11 | MIT | prod |  |
 | `@types/html-minifier-terser` | 6.1.0 | MIT | prod |  |
@@ -761,14 +718,12 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@types/serve-index` | 1.9.4 | MIT | prod |  |
 | `@types/serve-static` | 1.15.10 | MIT | prod |  |
 | `@types/sockjs` | 0.3.36 | MIT | prod |  |
-| `@types/trusted-types` | 2.0.7 | MIT | prod |  |
 | `@types/unist` | 2.0.11 | MIT | prod |  |
 | `@types/unist` | 3.0.3 | MIT | prod |  |
 | `@types/ws` | 8.18.2 | MIT | prod |  |
 | `@types/yargs` | 17.0.35 | MIT | prod |  |
 | `@types/yargs-parser` | 21.0.3 | MIT | prod |  |
 | `@ungap/structured-clone` | 1.4.0 | ISC | prod |  |
-| `@upsetjs/venn.js` | 2.0.0 | MIT | prod |  |
 | `@webassemblyjs/ast` | 1.14.1 | MIT | prod |  |
 | `@webassemblyjs/floating-point-hex-parser` | 1.13.2 | MIT | prod |  |
 | `@webassemblyjs/helper-api-error` | 1.13.2 | MIT | prod |  |
@@ -861,7 +816,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `cheerio` | 1.0.0-rc.12 | MIT | prod |  |
 | `cheerio` | 1.2.0 | MIT | prod |  |
 | `cheerio-select` | 2.1.0 | BSD-2-Clause | prod |  |
-| `chevrotain` | 13.2.0 | Apache-2.0 | prod |  |
 | `chokidar` | 3.6.0 | MIT | prod |  |
 | `chrome-trace-event` | 1.0.4 | MIT | prod |  |
 | `ci-info` | 3.9.0 | MIT | prod |  |
@@ -880,7 +834,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `comlink` | 4.4.2 | Apache-2.0 | prod |  |
 | `comma-separated-tokens` | 2.0.3 | MIT | prod |  |
 | `commander` | 10.0.1 | MIT | prod |  |
-| `commander` | 15.1.0 | MIT | prod |  |
 | `commander` | 2.20.3 | MIT | prod |  |
 | `commander` | 5.1.0 | MIT | prod |  |
 | `commander` | 7.2.0 | MIT | prod |  |
@@ -904,8 +857,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `core-js` | 3.51.0 | MIT | prod |  |
 | `core-js-compat` | 3.51.0 | MIT | prod |  |
 | `core-util-is` | 1.0.3 | MIT | prod |  |
-| `cose-base` | 1.0.3 | MIT | prod |  |
-| `cose-base` | 2.2.0 | MIT | prod |  |
 | `cosmiconfig` | 8.3.6 | MIT | prod |  |
 | `cross-spawn` | 7.1.2 | MIT | prod |  |
 | `crypto-random-string` | 4.0.0 | MIT | prod |  |
@@ -928,46 +879,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `cssnano-utils` | 4.0.2 | MIT | prod |  |
 | `csso` | 5.0.5 | MIT | prod |  |
 | `csstype` | 3.2.3 | MIT | prod |  |
-| `cytoscape` | 3.35.0 | MIT | prod |  |
-| `cytoscape-cose-bilkent` | 4.1.0 | MIT | prod |  |
-| `cytoscape-fcose` | 2.2.0 | MIT | prod |  |
-| `d3` | 7.9.2 | ISC | prod |  |
-| `d3-array` | 2.12.1 | BSD-3-Clause | prod |  |
-| `d3-array` | 3.2.5 | ISC | prod |  |
-| `d3-axis` | 3.0.1 | ISC | prod |  |
-| `d3-brush` | 3.0.1 | ISC | prod |  |
-| `d3-chord` | 3.0.2 | ISC | prod |  |
-| `d3-color` | 3.1.1 | ISC | prod |  |
-| `d3-contour` | 4.0.3 | ISC | prod |  |
-| `d3-delaunay` | 6.0.6 | ISC | prod |  |
-| `d3-dispatch` | 3.0.2 | ISC | prod |  |
-| `d3-drag` | 3.0.1 | ISC | prod |  |
-| `d3-dsv` | 3.0.2 | ISC | prod |  |
-| `d3-ease` | 3.0.2 | BSD-3-Clause | prod |  |
-| `d3-fetch` | 3.0.2 | ISC | prod |  |
-| `d3-force` | 3.0.1 | ISC | prod |  |
-| `d3-format` | 3.1.3 | ISC | prod |  |
-| `d3-geo` | 3.1.2 | ISC | prod |  |
-| `d3-hierarchy` | 3.1.3 | ISC | prod |  |
-| `d3-interpolate` | 3.0.2 | ISC | prod |  |
-| `d3-path` | 1.0.9 | BSD-3-Clause | prod |  |
-| `d3-path` | 3.1.1 | ISC | prod |  |
-| `d3-polygon` | 3.0.2 | ISC | prod |  |
-| `d3-quadtree` | 3.0.2 | ISC | prod |  |
-| `d3-random` | 3.0.2 | ISC | prod |  |
-| `d3-sankey` | 0.12.3 | BSD-3-Clause | prod |  |
-| `d3-scale` | 4.0.3 | ISC | prod |  |
-| `d3-scale-chromatic` | 3.1.1 | ISC | prod |  |
-| `d3-selection` | 3.0.1 | ISC | prod |  |
-| `d3-shape` | 1.3.7 | BSD-3-Clause | prod |  |
-| `d3-shape` | 3.2.1 | ISC | prod |  |
-| `d3-time` | 3.1.1 | ISC | prod |  |
-| `d3-time-format` | 4.1.1 | ISC | prod |  |
-| `d3-timer` | 3.0.2 | ISC | prod |  |
-| `d3-transition` | 3.0.2 | ISC | prod |  |
-| `d3-zoom` | 3.0.1 | ISC | prod |  |
-| `dagre-d3-es` | 7.0.14 | MIT | prod |  |
-| `dayjs` | 1.11.23 | MIT | prod |  |
 | `debounce` | 1.2.1 | MIT | prod |  |
 | `debug` | 2.6.9 | MIT | prod |  |
 | `debug` | 4.4.3 | MIT | prod |  |
@@ -982,7 +893,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `define-lazy-prop` | 2.0.0 | MIT | prod |  |
 | `define-lazy-prop` | 3.0.0 | MIT | prod |  |
 | `define-properties` | 1.2.1 | MIT | prod |  |
-| `delaunator` | 5.1.0 | ISC | prod |  |
 | `depd` | 1.1.2 | MIT | prod |  |
 | `depd` | 2.0.0 | MIT | prod |  |
 | `dequal` | 2.0.3 | MIT | prod |  |
@@ -999,7 +909,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `domelementtype` | 2.3.0 | BSD-2-Clause | prod |  |
 | `domhandler` | 4.3.1 | BSD-2-Clause | prod |  |
 | `domhandler` | 5.0.3 | BSD-2-Clause | prod |  |
-| `dompurify` | 3.5.1 | MPL-2.0 OR Apache-2.0 | prod |  |
 | `domutils` | 2.8.0 | BSD-2-Clause | prod |  |
 | `domutils` | 3.2.2 | BSD-2-Clause | prod |  |
 | `dot-case` | 3.0.4 | MIT | prod |  |
@@ -1009,7 +918,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `eastasianwidth` | 0.2.0 | MIT | prod |  |
 | `ee-first` | 1.1.1 | MIT | prod |  |
 | `electron-to-chromium` | 1.5.468 | ISC | prod |  |
-| `elkjs` | 0.12.1 | EPL-2.0 OR GPL-3.0-or-later | prod |  |
 | `emoji-regex` | 8.0.0 | MIT | prod |  |
 | `emoji-regex` | 9.2.2 | MIT | prod |  |
 | `emojilib` | 2.4.0 | MIT | prod |  |
@@ -1020,14 +928,13 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `enhanced-resolve` | 5.26.0 | MIT | prod |  |
 | `entities` | 2.2.0 | BSD-2-Clause | prod |  |
 | `entities` | 4.5.0 | BSD-2-Clause | prod |  |
-| `entities` | 6.0.1 | BSD-2-Clause | prod |  |
 | `entities` | 7.0.1 | BSD-2-Clause | prod |  |
+| `entities` | 9.0.0 | BSD-2-Clause | prod |  |
 | `error-ex` | 1.3.4 | MIT | prod |  |
 | `es-define-property` | 1.0.1 | MIT | prod |  |
 | `es-errors` | 1.3.0 | MIT | prod |  |
 | `es-module-lexer` | 2.3.2 | MIT | prod |  |
 | `es-object-atoms` | 1.1.2 | MIT | prod |  |
-| `es-toolkit` | 1.53.2 | MIT | prod |  |
 | `esast-util-from-estree` | 2.0.0 | MIT | prod |  |
 | `esast-util-from-js` | 2.0.1 | MIT | prod |  |
 | `escalade` | 3.2.0 | MIT | prod |  |
@@ -1094,7 +1001,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `graceful-fs` | 4.2.10 | ISC | prod |  |
 | `graceful-fs` | 4.2.11 | ISC | prod |  |
 | `gzip-size` | 6.0.0 | MIT | prod |  |
-| `hachure-fill` | 0.5.2 | MIT | prod |  |
 | `handle-thing` | 2.0.1 | MIT | prod |  |
 | `has-flag` | 4.0.0 | MIT | prod |  |
 | `has-property-descriptors` | 1.0.2 | MIT | prod |  |
@@ -1140,7 +1046,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `immediate` | 3.3.0 | MIT | prod |  |
 | `import-fresh` | 3.3.1 | MIT | prod |  |
 | `import-lazy` | 4.0.0 | MIT | prod |  |
-| `import-meta-resolve` | 4.2.0 | MIT | prod |  |
 | `imurmurhash` | 0.1.4 | MIT | prod |  |
 | `indent-string` | 4.0.0 | MIT | prod |  |
 | `infima` | 0.2.0-alpha.45 | MIT | prod |  |
@@ -1148,8 +1053,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `ini` | 1.3.8 | ISC | prod |  |
 | `ini` | 2.0.0 | ISC | prod |  |
 | `inline-style-parser` | 0.2.7 | MIT | prod |  |
-| `internmap` | 1.0.1 | ISC | prod |  |
-| `internmap` | 2.0.3 | ISC | prod |  |
 | `invariant` | 2.2.4 | MIT | prod |  |
 | `ipaddr.js` | 1.9.1 | MIT | prod |  |
 | `ipaddr.js` | 2.5.0 | MIT | prod |  |
@@ -1202,16 +1105,12 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `json-schema-traverse` | 1.0.0 | MIT | prod |  |
 | `json5` | 2.2.3 | MIT | prod |  |
 | `jsonfile` | 6.2.1 | MIT | prod |  |
-| `katex` | 0.18.10 | MIT | prod |  |
 | `keyv` | 4.5.4 | MIT | prod |  |
-| `khroma` | 2.1.0 | (not declared) | prod | MIT text in its license file (Fabio Spampinato, Andrew Maney); the package metadata has no license field. Needed by Docusaurus theme-mermaid (through mermaid). |
 | `kind-of` | 6.0.3 | MIT | prod |  |
 | `klaw-sync` | 6.0.0 | MIT | prod |  |
 | `kleur` | 3.0.3 | MIT | prod |  |
 | `latest-version` | 7.0.0 | MIT | prod |  |
 | `launch-editor` | 2.14.2 | MIT | prod |  |
-| `layout-base` | 1.0.2 | MIT | prod |  |
-| `layout-base` | 2.0.1 | MIT | prod |  |
 | `leven` | 3.1.0 | MIT | prod |  |
 | `lightningcss` | 1.33.0 | MPL-2.0 | prod |  |
 | `lightningcss-android-arm64` | 1.33.0 | MPL-2.0 | prod |  |
@@ -1230,7 +1129,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `loader-utils` | 2.0.4 | MIT | prod |  |
 | `locate-path` | 7.2.0 | MIT | prod |  |
 | `lodash` | 4.18.1 | MIT | prod |  |
-| `lodash-es` | 4.18.1 | MIT | prod |  |
 | `lodash.debounce` | 4.0.8 | MIT | prod |  |
 | `lodash.memoize` | 4.1.2 | MIT | prod |  |
 | `lodash.uniq` | 4.5.0 | MIT | prod |  |
@@ -1244,7 +1142,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `mark.js` | 8.11.1 | MIT | prod |  |
 | `markdown-extensions` | 2.0.0 | MIT | prod |  |
 | `markdown-table` | 3.0.4 | MIT | prod |  |
-| `marked` | 16.4.2 | MIT | prod |  |
 | `math-intrinsics` | 1.1.0 | MIT | prod |  |
 | `mdast-util-directive` | 3.1.1 | MIT | prod |  |
 | `mdast-util-find-and-replace` | 3.0.4 | MIT | prod |  |
@@ -1271,7 +1168,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `merge-descriptors` | 1.0.3 | MIT | prod |  |
 | `merge-stream` | 2.0.0 | MIT | prod |  |
 | `merge2` | 1.4.1 | MIT | prod |  |
-| `mermaid` | 12.3.0 | MIT | prod |  |
 | `methods` | 1.1.2 | MIT | prod |  |
 | `micromark` | 4.0.3 | MIT | prod |  |
 | `micromark-core-commonmark` | 2.0.4 | MIT | prod |  |
@@ -1367,18 +1263,16 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `p-retry` | 6.2.1 | MIT | prod |  |
 | `p-timeout` | 3.2.0 | MIT | prod |  |
 | `package-json` | 8.1.1 | MIT | prod |  |
-| `package-manager-detector` | 1.9.0 | MIT | prod |  |
 | `param-case` | 3.0.4 | MIT | prod |  |
 | `parent-module` | 1.0.1 | MIT | prod |  |
 | `parse-entities` | 4.0.2 | MIT | prod |  |
 | `parse-json` | 5.2.0 | MIT | prod |  |
 | `parse-numeric-range` | 1.3.0 | ISC | prod |  |
-| `parse5` | 7.3.0 | MIT | prod |  |
+| `parse5` | 8.1.1 | MIT | prod |  |
 | `parse5-htmlparser2-tree-adapter` | 7.1.0 | MIT | prod |  |
 | `parse5-parser-stream` | 7.1.2 | MIT | prod |  |
 | `parseurl` | 1.3.3 | MIT | prod |  |
 | `pascal-case` | 3.1.2 | MIT | prod |  |
-| `path-data-parser` | 0.1.0 | MIT | prod |  |
 | `path-exists` | 5.0.0 | MIT | prod |  |
 | `path-is-inside` | 1.0.2 | WTFPL OR MIT | prod |  |
 | `path-key` | 3.1.1 | MIT | prod |  |
@@ -1391,8 +1285,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `picomatch` | 2.3.2 | MIT | prod |  |
 | `pkg-dir` | 7.0.0 | MIT | prod |  |
 | `pkijs` | 3.4.3 | BSD-3-Clause | prod |  |
-| `points-on-curve` | 0.2.0 | MIT | prod |  |
-| `points-on-path` | 0.2.1 | MIT | prod |  |
 | `postcss` | 8.5.32 | MIT | prod |  |
 | `postcss-attribute-case-insensitive` | 7.0.1 | MIT | prod |  |
 | `postcss-calc` | 9.0.1 | MIT | prod |  |
@@ -1453,8 +1345,8 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `postcss-reduce-transforms` | 6.0.2 | MIT | prod |  |
 | `postcss-replace-overflow-wrap` | 4.0.0 | MIT | prod |  |
 | `postcss-selector-not` | 8.0.1 | MIT | prod |  |
-| `postcss-selector-parser` | 6.1.5 | MIT | prod |  |
-| `postcss-selector-parser` | 7.1.7 | MIT | prod |  |
+| `postcss-selector-parser` | 6.1.6 | MIT | prod |  |
+| `postcss-selector-parser` | 7.2.1 | MIT | prod |  |
 | `postcss-sort-media-queries` | 5.2.0 | MIT | prod |  |
 | `postcss-svgo` | 6.0.3 | MIT | prod |  |
 | `postcss-unique-selectors` | 6.0.4 | MIT | prod |  |
@@ -1531,12 +1423,9 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `responselike` | 3.0.0 | MIT | prod |  |
 | `retry` | 0.13.1 | MIT | prod |  |
 | `reusify` | 1.1.0 | MIT | prod |  |
-| `robust-predicates` | 3.0.3 | Unlicense | prod |  |
-| `roughjs` | 4.6.6 | MIT | prod |  |
 | `rtlcss` | 4.3.0 | MIT | prod |  |
 | `run-applescript` | 7.1.0 | MIT | prod |  |
 | `run-parallel` | 1.2.0 | MIT | prod |  |
-| `rw` | 1.3.3 | BSD-3-Clause | prod |  |
 | `safe-buffer` | 5.1.2 | MIT | prod |  |
 | `safe-buffer` | 5.2.1 | MIT | prod |  |
 | `safer-buffer` | 2.1.2 | MIT | prod |  |
@@ -1604,7 +1493,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `style-to-js` | 1.1.21 | MIT | prod |  |
 | `style-to-object` | 1.0.14 | MIT | prod |  |
 | `stylehacks` | 6.1.1 | MIT | prod |  |
-| `stylis` | 4.4.0 | MIT | prod |  |
 | `supports-color` | 7.2.0 | MIT | prod |  |
 | `supports-color` | 8.1.1 | MIT | prod |  |
 | `supports-preserve-symlinks-flag` | 1.0.0 | MIT | prod |  |
@@ -1618,7 +1506,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `thunky` | 1.1.0 | MIT | prod |  |
 | `tiny-invariant` | 1.3.3 | MIT | prod |  |
 | `tiny-warning` | 1.0.3 | MIT | prod |  |
-| `tinyexec` | 1.3.1 | MIT | prod |  |
 | `tinypool` | 2.2.0 | MIT | prod |  |
 | `to-regex-range` | 5.0.1 | MIT | prod |  |
 | `toidentifier` | 1.0.1 | MIT | prod |  |
@@ -1626,7 +1513,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `tree-dump` | 1.1.0 | Apache-2.0 | prod |  |
 | `trim-lines` | 3.0.1 | MIT | prod |  |
 | `trough` | 2.2.0 | MIT | prod |  |
-| `ts-dedent` | 2.3.0 | MIT | prod |  |
 | `tslib` | 1.14.1 | 0BSD | prod |  |
 | `tslib` | 2.8.1 | 0BSD | prod |  |
 | `tsyringe` | 4.10.0 | MIT | prod |  |
@@ -1839,7 +1725,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `fastify-plugin` | 6.0.1 | MIT | prod |  |
 | `fastq` | 1.20.3 | ISC | prod |  |
 | `find-my-way` | 9.10.0 | MIT | prod |  |
-| `hono` | 4.13.23 | MIT | prod |  |
+| `hono` | 4.13.28 | MIT | prod |  |
 | `ipaddr.js` | 2.5.0 | MIT | prod |  |
 | `isexe` | 2.0.0 | ISC | dev |  |
 | `jose` | 6.2.19 | MIT | prod |  |
@@ -2001,13 +1887,11 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `commons-logging:commons-logging` | 1.3.6 | Apache-2.0 | compile,test |  |
 | `commons-logging:commons-logging` | 1.4.0 | Apache-2.0 | plugin |  |
 | `dev.equo.ide:solstice` | 1.8.1 | EPL-2.0 | plugin |  |
-| `io.micrometer:micrometer-commons` | 1.16.9 | Apache-2.0 | plugin |  |
-| `io.micrometer:micrometer-commons` | 1.17.3 | Apache-2.0 | compile,test |  |
-| `io.micrometer:micrometer-core` | 1.17.3 | Apache-2.0 | compile |  |
-| `io.micrometer:micrometer-jakarta9` | 1.17.3 | Apache-2.0 | compile |  |
-| `io.micrometer:micrometer-observation` | 1.16.9 | Apache-2.0 | plugin |  |
-| `io.micrometer:micrometer-observation` | 1.17.3 | Apache-2.0 | compile,test |  |
-| `io.micrometer:micrometer-registry-prometheus` | 1.17.3 | Apache-2.0 | compile |  |
+| `io.micrometer:micrometer-commons` | 1.17.4 | Apache-2.0 | compile,test,plugin |  |
+| `io.micrometer:micrometer-core` | 1.17.4 | Apache-2.0 | compile |  |
+| `io.micrometer:micrometer-jakarta9` | 1.17.4 | Apache-2.0 | compile |  |
+| `io.micrometer:micrometer-observation` | 1.17.4 | Apache-2.0 | compile,test,plugin |  |
+| `io.micrometer:micrometer-registry-prometheus` | 1.17.4 | Apache-2.0 | compile |  |
 | `io.prometheus:prometheus-metrics-config` | 1.7.0 | Apache-2.0 | compile |  |
 | `io.prometheus:prometheus-metrics-core` | 1.7.0 | Apache-2.0 | compile |  |
 | `io.prometheus:prometheus-metrics-exposition-formats` | 1.7.0 | Apache-2.0 | runtime |  |
@@ -2058,9 +1942,9 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `org.apache.httpcomponents.client5:httpclient5` | 5.6.5 | Apache-2.0 | plugin |  |
 | `org.apache.httpcomponents.core5:httpcore5` | 5.4.4 | Apache-2.0 | plugin |  |
 | `org.apache.httpcomponents.core5:httpcore5-h2` | 5.4.4 | Apache-2.0 | plugin |  |
-| `org.apache.logging.log4j:log4j-api` | 2.25.5 | Apache-2.0 | compile,test |  |
+| `org.apache.logging.log4j:log4j-api` | 2.25.6 | Apache-2.0 | compile,test |  |
 | `org.apache.logging.log4j:log4j-api` | 2.26.1 | Apache-2.0 | plugin |  |
-| `org.apache.logging.log4j:log4j-to-slf4j` | 2.25.5 | Apache-2.0 | compile,test |  |
+| `org.apache.logging.log4j:log4j-to-slf4j` | 2.25.6 | Apache-2.0 | compile,test |  |
 | `org.apache.logging.log4j:log4j-to-slf4j` | 2.26.1 | Apache-2.0 | plugin |  |
 | `org.apache.maven.doxia:doxia-core` | 2.1.0 | Apache-2.0 | plugin |  |
 | `org.apache.maven.doxia:doxia-integration-tools` | 2.1.0 | Apache-2.0 | plugin |  |
@@ -2115,9 +1999,9 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `org.apache.pdfbox:fontbox` | 3.0.8 | Apache-2.0 | compile |  |
 | `org.apache.pdfbox:pdfbox` | 3.0.8 | Apache-2.0 | compile |  |
 | `org.apache.pdfbox:pdfbox-io` | 3.0.8 | Apache-2.0 | compile |  |
-| `org.apache.tomcat.embed:tomcat-embed-core` | 11.0.27 | Apache-2.0 | compile,test |  |
-| `org.apache.tomcat.embed:tomcat-embed-el` | 11.0.27 | Apache-2.0 | compile,test |  |
-| `org.apache.tomcat.embed:tomcat-embed-websocket` | 11.0.27 | Apache-2.0 | compile,test |  |
+| `org.apache.tomcat.embed:tomcat-embed-core` | 11.0.30 | Apache-2.0 | compile,test |  |
+| `org.apache.tomcat.embed:tomcat-embed-el` | 11.0.30 | Apache-2.0 | compile,test |  |
+| `org.apache.tomcat.embed:tomcat-embed-websocket` | 11.0.30 | Apache-2.0 | compile,test |  |
 | `org.apache.velocity.tools:velocity-tools-generic` | 3.1 | Apache-2.0 | plugin |  |
 | `org.apache.velocity:velocity-engine-core` | 2.4.1 | Apache-2.0 | plugin |  |
 | `org.apiguardian:apiguardian-api` | 1.1.2 | Apache-2.0 | test |  |
@@ -2229,7 +2113,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `org.hamcrest:hamcrest` | 3.0 | BSD-3-Clause | test |  |
 | `org.hdrhistogram:HdrHistogram` | 2.2.2 | CC0-1.0 OR BSD-2-Clause | runtime |  |
 | `org.hibernate.models:hibernate-models` | 1.1.2 | Apache-2.0 | runtime,test |  |
-| `org.hibernate.orm:hibernate-core` | 7.4.15.Final | Apache-2.0 | compile,test |  |
+| `org.hibernate.orm:hibernate-core` | 7.4.18.Final | Apache-2.0 | compile,test |  |
 | `org.hibernate.validator:hibernate-validator` | 9.1.6.Final | Apache-2.0 | compile |  |
 | `org.iq80.snappy:snappy` | 0.4 | Apache-2.0 | plugin |  |
 | `org.jacoco:jacoco-maven-plugin` | 0.8.16 | EPL-2.0 | plugin |  |
@@ -2273,7 +2157,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `org.ow2.asm:asm-tree` | 9.7 | BSD-3-Clause | plugin |  |
 | `org.ow2.asm:asm-tree` | 9.9.1 | BSD-3-Clause | plugin |  |
 | `org.ow2.asm:asm-util` | 9.11 | BSD-3-Clause | plugin |  |
-| `org.postgresql:postgresql` | 42.7.14 | BSD-2-Clause | compile,runtime |  |
+| `org.postgresql:postgresql` | 42.7.15 | BSD-2-Clause | compile,runtime |  |
 | `org.projectlombok:lombok` | 1.18.48 | MIT | compile |  |
 | `org.reactivestreams:reactive-streams` | 1.0.4 | MIT-0 | compile |  |
 | `org.rnorth.duct-tape:duct-tape` | 1.0.8 | MIT | test |  |
@@ -2287,92 +2171,92 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `org.sonatype.plexus:plexus-build-api` | 0.0.7 | Apache-2.0 | plugin |  |
 | `org.springdoc:springdoc-openapi-starter-common` | 3.2.1 | Apache-2.0 | compile |  |
 | `org.springdoc:springdoc-openapi-starter-webmvc-api` | 3.2.1 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-actuator` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-actuator-autoconfigure` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-autoconfigure` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-buildpack-platform` | 4.1.3 | Apache-2.0 | plugin |  |
-| `org.springframework.boot:spring-boot-data-commons` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-data-jpa` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-data-jpa-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-flyway` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-health` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-hibernate` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-http-converter` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-jackson` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-jdbc` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-jdbc-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-jpa` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-jpa-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-loader-tools` | 4.1.3 | Apache-2.0 | plugin |  |
-| `org.springframework.boot:spring-boot-maven-plugin` | 4.1.3 | Apache-2.0 | plugin |  |
-| `org.springframework.boot:spring-boot-micrometer-metrics` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-micrometer-observation` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-persistence` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-resttestclient` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-security` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-security-oauth2-client` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-security-oauth2-resource-server` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-security-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-servlet` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-sql` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter-actuator` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-starter-data-jpa` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter-data-jpa-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-starter-flyway` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-starter-jackson` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter-jackson-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-starter-jdbc` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter-jdbc-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-starter-logging` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter-micrometer-metrics` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-starter-oauth2-client` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-starter-oauth2-resource-server` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-starter-parent` | 4.1.3 | Apache-2.0 | bom |  |
-| `org.springframework.boot:spring-boot-starter-security` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter-security-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-starter-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-starter-thymeleaf` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-starter-tomcat` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter-tomcat-runtime` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-starter-validation` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-starter-web` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-starter-webmvc` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-starter-webmvc-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-test-autoconfigure` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-testcontainers` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.boot:spring-boot-thymeleaf` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-tomcat` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-transaction` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-validation` | 4.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.boot:spring-boot-web-server` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-webmvc` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.boot:spring-boot-webmvc-test` | 4.1.3 | Apache-2.0 | test |  |
-| `org.springframework.data:spring-data-commons` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.data:spring-data-jpa` | 4.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.security:spring-security-config` | 7.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.security:spring-security-core` | 7.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.security:spring-security-crypto` | 7.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework.security:spring-security-oauth2-client` | 7.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.security:spring-security-oauth2-core` | 7.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.security:spring-security-oauth2-jose` | 7.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.security:spring-security-oauth2-resource-server` | 7.1.3 | Apache-2.0 | compile |  |
-| `org.springframework.security:spring-security-test` | 7.1.3 | Apache-2.0 | test |  |
-| `org.springframework.security:spring-security-web` | 7.1.3 | Apache-2.0 | compile,test |  |
-| `org.springframework:spring-aop` | 7.0.11 | Apache-2.0 | compile,test,plugin |  |
-| `org.springframework:spring-aspects` | 7.0.11 | Apache-2.0 | compile,test |  |
-| `org.springframework:spring-beans` | 7.0.11 | Apache-2.0 | compile,test,plugin |  |
-| `org.springframework:spring-context` | 7.0.11 | Apache-2.0 | compile,test,plugin |  |
-| `org.springframework:spring-core` | 7.0.11 | Apache-2.0 | compile,test,plugin |  |
-| `org.springframework:spring-expression` | 7.0.11 | Apache-2.0 | compile,test,plugin |  |
-| `org.springframework:spring-jdbc` | 7.0.11 | Apache-2.0 | compile,test |  |
-| `org.springframework:spring-orm` | 7.0.11 | Apache-2.0 | compile,test |  |
-| `org.springframework:spring-test` | 7.0.11 | Apache-2.0 | test |  |
-| `org.springframework:spring-tx` | 7.0.11 | Apache-2.0 | compile,test |  |
-| `org.springframework:spring-web` | 7.0.11 | Apache-2.0 | compile,test |  |
-| `org.springframework:spring-webmvc` | 7.0.11 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-actuator` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-actuator-autoconfigure` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-autoconfigure` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-buildpack-platform` | 4.1.4 | Apache-2.0 | plugin |  |
+| `org.springframework.boot:spring-boot-data-commons` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-data-jpa` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-data-jpa-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-flyway` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-health` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-hibernate` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-http-converter` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-jackson` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-jdbc` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-jdbc-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-jpa` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-jpa-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-loader-tools` | 4.1.4 | Apache-2.0 | plugin |  |
+| `org.springframework.boot:spring-boot-maven-plugin` | 4.1.4 | Apache-2.0 | plugin |  |
+| `org.springframework.boot:spring-boot-micrometer-metrics` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-micrometer-observation` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-persistence` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-resttestclient` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-security` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-security-oauth2-client` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-security-oauth2-resource-server` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-security-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-servlet` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-sql` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter-actuator` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-starter-data-jpa` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter-data-jpa-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-starter-flyway` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-starter-jackson` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter-jackson-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-starter-jdbc` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter-jdbc-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-starter-logging` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter-micrometer-metrics` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-starter-oauth2-client` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-starter-oauth2-resource-server` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-starter-parent` | 4.1.4 | Apache-2.0 | bom |  |
+| `org.springframework.boot:spring-boot-starter-security` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter-security-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-starter-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-starter-thymeleaf` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-starter-tomcat` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter-tomcat-runtime` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-starter-validation` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-starter-web` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-starter-webmvc` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-starter-webmvc-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-test-autoconfigure` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-testcontainers` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.boot:spring-boot-thymeleaf` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-tomcat` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-transaction` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-validation` | 4.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.boot:spring-boot-web-server` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-webmvc` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.boot:spring-boot-webmvc-test` | 4.1.4 | Apache-2.0 | test |  |
+| `org.springframework.data:spring-data-commons` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.data:spring-data-jpa` | 4.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.security:spring-security-config` | 7.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.security:spring-security-core` | 7.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.security:spring-security-crypto` | 7.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework.security:spring-security-oauth2-client` | 7.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.security:spring-security-oauth2-core` | 7.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.security:spring-security-oauth2-jose` | 7.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.security:spring-security-oauth2-resource-server` | 7.1.4 | Apache-2.0 | compile |  |
+| `org.springframework.security:spring-security-test` | 7.1.4 | Apache-2.0 | test |  |
+| `org.springframework.security:spring-security-web` | 7.1.4 | Apache-2.0 | compile,test |  |
+| `org.springframework:spring-aop` | 7.0.12 | Apache-2.0 | compile,test,plugin |  |
+| `org.springframework:spring-aspects` | 7.0.12 | Apache-2.0 | compile,test |  |
+| `org.springframework:spring-beans` | 7.0.12 | Apache-2.0 | compile,test,plugin |  |
+| `org.springframework:spring-context` | 7.0.12 | Apache-2.0 | compile,test,plugin |  |
+| `org.springframework:spring-core` | 7.0.12 | Apache-2.0 | compile,test,plugin |  |
+| `org.springframework:spring-expression` | 7.0.12 | Apache-2.0 | compile,test,plugin |  |
+| `org.springframework:spring-jdbc` | 7.0.12 | Apache-2.0 | compile,test |  |
+| `org.springframework:spring-orm` | 7.0.12 | Apache-2.0 | compile,test |  |
+| `org.springframework:spring-test` | 7.0.12 | Apache-2.0 | test |  |
+| `org.springframework:spring-tx` | 7.0.12 | Apache-2.0 | compile,test |  |
+| `org.springframework:spring-web` | 7.0.12 | Apache-2.0 | compile,test |  |
+| `org.springframework:spring-webmvc` | 7.0.12 | Apache-2.0 | compile,test |  |
 | `org.testcontainers:testcontainers` | 2.0.5 | MIT | test |  |
 | `org.testcontainers:testcontainers-database-commons` | 2.0.5 | MIT | test |  |
 | `org.testcontainers:testcontainers-jdbc` | 2.0.5 | MIT | test |  |
@@ -2387,43 +2271,43 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `org.unbescape:unbescape` | 1.1.8.RELEASE | Apache-2.0 | compile |  |
 | `org.vafer:jdependency` | 2.10 | Apache-2.0 | plugin |  |
 | `org.vafer:jdependency` | 2.15 | Apache-2.0 | plugin |  |
-| `org.wiremock:wiremock-standalone` | 3.13.2 | Apache-2.0 | test |  |
+| `org.wiremock:wiremock-standalone` | 3.13.3 | Apache-2.0 | test |  |
 | `org.xmlresolver:xmlresolver` | 5.3.3 | Apache-2.0 | plugin |  |
 | `org.xmlunit:xmlunit-core` | 2.11.0 | Apache-2.0 | test |  |
 | `org.yaml:snakeyaml` | 2.6 | Apache-2.0 | compile,test |  |
-| `software.amazon.awssdk:annotations` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:arns` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:auth` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:aws-core` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:aws-query-protocol` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:aws-xml-protocol` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:checksums` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:checksums-spi` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:crt-core` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:endpoints-spi` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:eventstream` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:http-auth` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:http-auth-aws` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:http-auth-aws-eventstream` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:http-auth-spi` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:http-client-spi` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:identity-spi` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:json-utils` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:metrics-spi` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:profiles` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:protocol-core` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:regions` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:retries` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:retries-spi` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:s3` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:sdk-core` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:third-party-jackson-core` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:url-connection-client` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:utils` | 2.59.16 | Apache-2.0 | compile |  |
-| `software.amazon.awssdk:utils-lite` | 2.59.16 | Apache-2.0 | compile |  |
-| `tools.jackson.core:jackson-core` | 3.1.8 | Apache-2.0 | compile,test,plugin |  |
-| `tools.jackson.core:jackson-databind` | 3.1.8 | Apache-2.0 | compile,test,plugin |  |
-| `tools.jackson.dataformat:jackson-dataformat-yaml` | 3.1.8 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:annotations` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:arns` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:auth` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:aws-core` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:aws-query-protocol` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:aws-xml-protocol` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:checksums` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:checksums-spi` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:crt-core` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:endpoints-spi` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:eventstream` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:http-auth` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:http-auth-aws` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:http-auth-aws-eventstream` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:http-auth-spi` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:http-client-spi` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:identity-spi` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:json-utils` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:metrics-spi` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:profiles` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:protocol-core` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:regions` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:retries` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:retries-spi` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:s3` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:sdk-core` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:third-party-jackson-core` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:url-connection-client` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:utils` | 2.60.3 | Apache-2.0 | compile |  |
+| `software.amazon.awssdk:utils-lite` | 2.60.3 | Apache-2.0 | compile |  |
+| `tools.jackson.core:jackson-core` | 3.1.9 | Apache-2.0 | compile,test,plugin |  |
+| `tools.jackson.core:jackson-databind` | 3.1.9 | Apache-2.0 | compile,test,plugin |  |
+| `tools.jackson.dataformat:jackson-dataformat-yaml` | 3.1.9 | Apache-2.0 | compile |  |
 
 ## GitHub Actions
 
@@ -2437,13 +2321,13 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `actions/setup-java` | v6.3.0 | MIT | ci |  |
 | `actions/setup-node` | v7.2.0 | MIT | ci |  |
 | `actions/upload-artifact` | v7.0.2 | MIT | ci |  |
-| `actions/upload-pages-artifact` | v5.0.0 | MIT | ci |  |
+| `actions/upload-pages-artifact` | v5.0.1 | MIT | ci |  |
 | `docker/build-push-action` | v7.4.0 | Apache-2.0 | ci |  |
 | `docker/login-action` | v4.8.0 | Apache-2.0 | ci |  |
 | `docker/setup-buildx-action` | v4.4.1 | Apache-2.0 | ci |  |
-| `github/codeql-action/analyze` | v4.39.6 | MIT | ci |  |
-| `github/codeql-action/init` | v4.39.6 | MIT | ci |  |
-| `github/codeql-action/upload-sarif` | v4.39.6 | MIT | ci |  |
+| `github/codeql-action/analyze` | v4.39.7 | MIT | ci |  |
+| `github/codeql-action/init` | v4.39.7 | MIT | ci |  |
+| `github/codeql-action/upload-sarif` | v4.39.7 | MIT | ci |  |
 | `ossf/scorecard-action` | v2.6.0 | Apache-2.0 | ci |  |
 
 ## Go: pgschema trong image backend
@@ -2959,11 +2843,12 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | Tên | Phiên bản | Giấy phép | Phạm vi | Ngoại lệ |
 |---|---|---|---|---|
 | `@cyclonedx/cyclonedx-npm` | 6.0.1 | Apache-2.0 | ci |  |
+| `CodeQL CLI` | set by codeql-action | GitHub CodeQL Terms and Conditions | ci | GitHub CodeQL Terms and Conditions (LICENSE.md of github/codeql-cli-binaries), not an open-source license: automated analysis is free only for an open-source codebase hosted on GitHub.com. github/codeql-action (MIT) downloads it in CI for an optional scan that no build, test or required check needs; it is no part of the product. |
 | `DuckDB` | 1.4.1 | MIT | runtime |  |
 | `DuckDB httpfs` | 1.4.1 | MIT | runtime |  |
 | `DuckDB postgres` | 1.4.1 | MIT | runtime |  |
 | `FFmpeg` | machine | GPL-2.0-or-later | dev |  |
-| `Maven` | 3.10.0 | Apache-2.0 | build |  |
+| `Maven` | 3.10.3 | Apache-2.0 | build |  |
 | `Maven Wrapper` | 3.3.4 | Apache-2.0 | build |  |
 | `Trivy` | 0.58.1 | Apache-2.0 | ci |  |
 | `actionlint` | 1.7.12 | MIT | ci |  |

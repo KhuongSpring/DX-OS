@@ -4,6 +4,9 @@ import { json, queryString, request, requestFile } from "../shell/api";
 import type { AttachmentItem, Designation, EntityMeta, InboxItem, ModelMeta, Page, Person, PrintableDocument, RecordEvent, Waiting } from "./types";
 
 export const listModels = () => request<ModelMeta[]>("/meta/models");
+// Sent after the console changes what runs, so the menu and the screens read the models again.
+export const MODELS_CHANGED = "dxos:models-changed";
+export const modelsChanged = () => window.dispatchEvent(new Event(MODELS_CHANGED));
 // Every applied model, whether or not the caller holds a role of it; for administrators.
 export const countAppliedModels = () => request<unknown[]>("/models").then((models) => models.length);
 
@@ -29,8 +32,12 @@ export interface EntityStats {
 }
 
 export interface ReportGroup {
-  key: string | null;
-  [figure: string]: string | number | boolean | null;
+  // A number when the groups are records of another entity.
+  key: string | number | boolean | null;
+  // The display name when the groups are people or records; null for an id no account holds, or a record that
+  // cannot be read or has no name.
+  name?: string | null;
+  [figure: string]: string | number | boolean | null | undefined;
 }
 
 export interface EntityReport {
@@ -42,8 +49,11 @@ export interface EntityReport {
   computedAt: string;
 }
 
-export const getReport = (model: string, entity: string, groupBy: string, metrics: string[]) =>
-  request<EntityReport>(`/data/${model}/${entity}/report${queryString({ groupBy, metrics: metrics.join(",") })}`);
+// The most groups the API gives at once.
+const REPORT_GROUPS = "200";
+
+export const getReport = (model: string, entity: string, groupBy: string, metrics: string[], filters: Record<string, string> = {}) =>
+  request<EntityReport>(`/data/${model}/${entity}/report${queryString({ groupBy, metrics: metrics.join(","), limit: REPORT_GROUPS, ...filters })}`);
 
 export const getStats = (model: string, entity: string) => request<EntityStats>(`/data/${model}/${entity}/stats`);
 
@@ -109,6 +119,7 @@ export const listApprovals = (model: string, entity: string, id: number | string
 export const listDesignation = (model: string, entity: string, id: number | string) =>
   request<Designation[]>(`${recordPath(model, entity, id)}/designation`);
 
-export const searchPeople = (text: string) => request<Person[]>(`/people?q=${encodeURIComponent(text)}`);
+export const searchPeople = (text: string, model?: string) =>
+  request<Person[]>(`/people?q=${encodeURIComponent(text)}${model ? `&model=${encodeURIComponent(model)}` : ""}`);
 
 export const peopleByIds = (ids: string[]) => request<Person[]>(`/people?ids=${ids.map(encodeURIComponent).join(",")}`);

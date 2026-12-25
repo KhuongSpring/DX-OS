@@ -15,6 +15,7 @@ curl -s "$DXOS_BASE_URL/api/v1/meta/models/order_approval/openapi" \
 
 - Get `$TOKEN` as in [Authentication](./AUTH_EN.md); every registered role of the model can read it.
 - The document is OpenAPI 3.0.1, declares `bearerAuth` (JWT), and holds the data and action paths of that model.
+- The options, `min`, `max` and `pattern` of a field are in the schemas of a write; the read schema of an entity whose records close leaves them out, as a closed record also keeps values the current rules no longer accept.
 - The document follows the running model: apply a new model, then get it again and generate the library again.
 - The common specification of the core is at `GET /v3/api-docs`; a snapshot of it is on this site as [`openapi.json`](pathname:///openapi.json).
 

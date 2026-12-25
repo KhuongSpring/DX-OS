@@ -13,9 +13,12 @@ Bạn chỉ thấy hồ sơ của chính mình.
 
 1. Mở mục của nghiệp vụ trong menu, bấm **Tạo mới**.
 2. Điền biểu mẫu; trường bắt buộc có dấu đánh dấu, và giá trị sai (số ngoài giới hạn, chuỗi sai mẫu, lựa chọn không có) bị từ chối ngay kèm lời nhắc.
+   Ô có giá trị mặc định thì hiện sẵn giá trị đó để bạn sửa khi cần; ô ghi "Để trống thì lấy ..." không cần điền.
 3. Nếu có ô **Đơn vị xử lý**, chọn nơi sẽ xử lý hồ sơ.
+   Có nghiệp vụ chỉ cho chọn đơn vị của chính bạn, và điền sẵn khi bạn chỉ thuộc một đơn vị.
 4. Nếu hồ sơ có nhiều dòng (ví dụ danh sách hàng), bấm nút thêm ở bảng dòng và nhập từng dòng ngay trên biểu mẫu.
 5. Nếu có ô chọn tệp, chọn chứng từ kèm theo; tệp được gửi cùng hồ sơ.
+   Ô tệp có thể chỉ thành bắt buộc khi bạn chọn một giá trị nhất định; khi đó ô có dấu `*`.
 6. Lưu.
 
 Khi hộp việc của bạn trống, trang đó có sẵn nút **Tạo** cho từng loại hồ sơ có quy trình bạn được tạo; bấm một nút để mở biểu mẫu tương ứng.
@@ -29,7 +32,7 @@ Hồ sơ vào trạng thái đầu của quy trình, thường là **Chờ xử 
 
 Chọn tệp ngay trên biểu mẫu tạo, hoặc mở hồ sơ rồi thêm tệp vào phần tệp đính kèm.
 Tệp bắt buộc thì không gỡ được tệp cuối cùng: tải tệp mới lên trước.
-Một số loại tệp bị từ chối, ví dụ tệp HTML và tệp RAR (kể cả tệp RAR đổi đuôi).
+Một số loại tệp bị từ chối, ví dụ tệp HTML, tệp RAR, và tệp PDF, ảnh, Office hay ZIP có nội dung không khớp đuôi tệp.
 Chỉ người đã thêm một tệp mới gỡ được tệp đó.
 
 ## In giấy tờ
@@ -58,6 +61,7 @@ Gõ một phần của mã vào ô **Tìm theo chữ** của danh sách thì ch�
 
 Trạng thái **Cần bổ sung** nghĩa là người xử lý cần thêm thông tin; lý do của họ nằm ở lịch sử.
 Sửa hồ sơ rồi bấm **Nộp lại**.
+Có nghiệp vụ khóa sửa khi hồ sơ đang được xử lý: nút **Sửa** ẩn đi và hiện lại khi hồ sơ về trạng thái bạn được sửa, thường là khi được trả lại.
 Hồ sơ đã **Từ chối** hoặc **Đã duyệt** thì đã chốt, không sửa được.
 Dòng và tệp đi kèm hồ sơ đó cũng chốt theo; vài loại, như ghi chú, vẫn thêm mới được.
 

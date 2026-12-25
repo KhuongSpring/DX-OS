@@ -167,8 +167,8 @@ The variables that set the limits are `LOAD_MEM_BACKEND`, `LOAD_MEM_KEYCLOAK`, `
 - The throughput still stays below about 1000 requests per second although only 6 to 7 of 12 cores are used; the rest of the cause has not been verified.
 
 > [!NOTE]
-> An unverified hypothesis: every write of a history row takes the same global advisory lock of PostgreSQL (`HistoryChain.lock()`) to put the hash chain in order, so writes follow one after another.
-> Writes are three of the five steps of the measuring loop.
+> The global advisory lock of PostgreSQL that every write of a history row takes (`HistoryChain.lock()`) to put the hash chain in order is not the cause.
+> At 6 cores and 100 concurrent users, removing the lock ends the waiting on it but the throughput does not rise: about 520 to 750 requests per second in both builds, and the waiting moves to the WAL write.
 
 ## Sign-in
 
@@ -209,7 +209,6 @@ At the same 12 cores and 10 concurrent users:
 - A 1-core configuration.
 - Finer concurrency levels between 75 and 200.
 - Memory limits smaller than the 3.06 GB configuration above; the default JVM heap is a quarter of the limit of the container, so a backend under about 640 MB has not been tried.
-- Verifying the advisory-lock hypothesis of the history hash chain: measure again with history writes that are not queued, or with a measuring loop that has fewer write steps.
 - A connection pool larger than 30.
 - A data table larger than 10,000 records.
 - Load through an API gateway that still has rate limits on: one IP address is limited to 600 requests per minute on `/api/*` and 120 per minute on `/token`.

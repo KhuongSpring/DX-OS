@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -22,8 +22,9 @@ import {
 import { useGetIdentity, useGetMany, useListContext, useRefresh, useUnselectAll } from "react-admin";
 import { takeAction } from "./api";
 import { missingFields } from "./condition";
+import { useServerClock } from "./serverClock";
 import { TONES } from "./StatusChip";
-import { type EntityMeta, type ProcessAction, processOf } from "./types";
+import { type EntityMeta, opensAt, type ProcessAction, processOf } from "./types";
 import { t, ta } from "../shell/t";
 
 // A batch is capped and sent a few at a time, so it stays inside the rate limit of the gateway.
@@ -48,20 +49,30 @@ export default function BulkActions({ model, entity }: Props) {
   const unselectAll = useUnselectAll(resource);
   const refresh = useRefresh();
   const [pending, setPending] = useState<ProcessAction | null>(null);
+  // The version of each record as the list last showed it, kept for those selected on another page of the list.
+  const shown = useRef(new Map<unknown, unknown>());
+  useEffect(() => {
+    for (const record of data ?? []) shown.current.set(record.id, record.version);
+  }, [data]);
+  // Those versions when the action was chosen, since the list goes on changing behind the dialog.
+  const [seen, setSeen] = useState(new Map<unknown, unknown>());
   const [note, setNote] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [outcomes, setOutcomes] = useState<Outcome[] | null>(null);
-  // The selected records the page does not show are read for the warning of the confirmation.
+  const tooMany = selectedIds.length > MAX_BATCH;
+  // The selected records the page does not show are read, so that they are judged like those it shows.
   const offPage = selectedIds.filter((id) => !(data ?? []).some((record) => record.id === id));
-  const { data: others, isPending: readingOthers } = useGetMany(resource, { ids: offPage }, { enabled: pending !== null && offPage.length > 0 });
+  const readOthers = offPage.length > 0 && !tooMany;
+  const { data: others, isPending } = useGetMany(resource, { ids: offPage }, { enabled: readOthers });
+  const readingOthers = readOthers && isPending;
+  const selected = [...(data ?? []).filter((record) => selectedIds.includes(record.id)), ...((readOthers && others) || [])];
+  const now = useServerClock(selected.flatMap((record) => entity.process?.actions.map((action) => opensAt(entity, action, record)) ?? []));
   if (!entity.process) return null;
 
   const me = identity?.id;
-  const selected = (data ?? []).filter((record) => selectedIds.includes(record.id));
-  const tooMany = selectedIds.length > MAX_BATCH;
 
-  // An action is offered when it fits every selected record this page shows, as the rules each of
-  // them runs set it: records of different versions of the rules are offered what they share.
+  // An action is offered when it fits every selected record, as the rules each of them runs set it:
+  // records of different versions of the rules are offered what they share.
   const offered = entity.process.actions.filter(
     (action) =>
       action.by === "HANDLER" &&
@@ -72,6 +83,7 @@ export default function BulkActions({ model, entity }: Props) {
         return (
           theirs?.by === "HANDLER" &&
           theirs.from.includes(record.status) &&
+          !(opensAt(entity, theirs, record) > now) &&
           (rules?.allowSelfDecision || record.created_by !== me) &&
           (!record.assignee || record.assignee === me)
         );
@@ -80,12 +92,13 @@ export default function BulkActions({ model, entity }: Props) {
 
   const openNote = (action: ProcessAction) => {
     setNote("");
+    setSeen(new Map(shown.current));
     setPending(action);
   };
 
   // The selected records that lack a field the chosen action requires, and which fields those are.
   const lacking = pending
-    ? [...selected, ...(others ?? [])]
+    ? selected
         .map((record) => ({
           record,
           fields: missingFields(processOf(entity, record)?.actions.find((candidate) => candidate.name === pending.name), entity.fields, record),
@@ -101,7 +114,6 @@ export default function BulkActions({ model, entity }: Props) {
 
   const run = async (action: ProcessAction, text: string | undefined) => {
     const ids = [...selectedIds] as number[];
-    const rows = new Map(selected.map((record) => [record.id, record]));
     const results: Outcome[] = [];
     let next = 0;
     let done = 0;
@@ -111,7 +123,7 @@ export default function BulkActions({ model, entity }: Props) {
         const index = next++;
         const id = ids[index];
         try {
-          await takeAction(model, entity.name, id, action.name, text, { version: rows.get(id)?.version, modelVersion: entity.modelVersion });
+          await takeAction(model, entity.name, id, action.name, text, { version: seen.get(id), modelVersion: entity.modelVersion });
           results[index] = { id, error: null };
         } catch (error) {
           results[index] = { id, error: error instanceof Error ? error.message : t("Không xử lý được") };
@@ -140,7 +152,7 @@ export default function BulkActions({ model, entity }: Props) {
       {offered.map((action) => {
         const button = (
           // biome-ignore lint/correctness/useJsxKeyInIterable: the key is set on the wrapper that holds the button
-          <Button {...style(action)} size="small" disabled={tooMany} sx={{ ml: 1 }} onClick={() => openNote(action)}>
+          <Button {...style(action)} size="small" disabled={tooMany || readingOthers} sx={{ ml: 1 }} onClick={() => openNote(action)}>
             {ta(action.label)}
           </Button>
         );
@@ -180,7 +192,7 @@ export default function BulkActions({ model, entity }: Props) {
             {t("Hủy")}
           </Button>
           <Button
-            disabled={progress !== null || (offPage.length > 0 && readingOthers) || (pending?.needsNote === true && !note.trim())}
+            disabled={progress !== null || readingOthers || (pending?.needsNote === true && !note.trim())}
             onClick={() => pending && run(pending, note.trim() || undefined)}
           >
             {progress ? t("Đang xử lý {done}/{total}", { done: progress.done, total: progress.total }) : t("Thực hiện")}

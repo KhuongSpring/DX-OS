@@ -14,11 +14,13 @@ import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
 import java.sql.Timestamp;
-import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import org.flowable.engine.delegate.DelegateExecution;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,7 +72,6 @@ public class RecordStatus {
     approvals.clear(model.name(), entity.name(), id);
     RecordRules rules = rulesOf(model, entity, id);
     ProcessFamily family = rules.process().definition();
-    Duration deadline = rules.process().deadline();
     boolean terminal = family.isTerminal(status);
     overdue.reportBeforeLeaving(model, entity.withProcess(rules.process()), id);
     List<Object> args = new ArrayList<>();
@@ -80,24 +81,76 @@ public class RecordStatus {
       sql.append(", decided_by = ?, decided_at = now()");
       args.add(actor);
     }
-    if (deadline != null && family.awaitsHandler(status)) {
-      Timestamp due = deadlines.dueNow(rules.model(), rules.process());
-      if (due == null) {
-        sql.append(", handle_by = now() + make_interval(secs => ?)");
-        args.add(deadline.toSeconds());
-      } else {
-        sql.append(", handle_by = ?");
-        args.add(due);
-      }
-    } else {
-      sql.append(", handle_by = NULL");
-    }
+    Deadlines.Handle handle =
+        rules.process().timed() && family.awaitsHandler(status)
+            ? deadlines.of(rules.model(), rules.process(), status, fields(model, entity, id), null)
+            : null;
+    handleBy(handle, sql, args);
     sql.append(", updated_at = now(), version = version + 1 WHERE id = ?");
     args.add(id);
     jdbc.update(sql.toString(), args.toArray());
     if (terminal) {
-      publishCompletions(model, entity, id, status, rules);
+      publishCompletions(model, entity, id, status, rules, actor);
     }
+  }
+
+  // Writes handle_by again after a change of a field it comes from, counted from the moment the
+  // record entered its state. Returns whether the record was written.
+  public boolean retime(Model model, Entity entity, long id, Set<String> changed) {
+    RecordRules rules = rulesOf(model, entity, id);
+    Model.Process process = rules.process();
+    boolean drives =
+        changed.stream()
+            .anyMatch(
+                name -> name.equals(process.due().by()) || process.due().at().containsValue(name));
+    if (!drives) {
+      return false;
+    }
+    Map<String, Object> row =
+        jdbc.queryForMap(
+            "SELECT status, created_at FROM " + Sql.table(model, entity) + " WHERE id = ?", id);
+    String status = (String) row.get("status");
+    if (!process.definition().awaitsHandler(status)) {
+      return false;
+    }
+    overdue.reportBeforeLeaving(model, entity.withProcess(process), id);
+    Timestamp entered =
+        jdbc.queryForObject(
+            "SELECT max(at) FROM "
+                + (model.isTrial() ? "engine.trial_event" : "engine.record_event")
+                + " WHERE model = ? AND entity = ? "
+                + "AND record_id = ? AND to_status = ? AND from_status IS DISTINCT FROM to_status",
+            Timestamp.class,
+            model.name(),
+            entity.name(),
+            id,
+            status);
+    Instant since = (entered == null ? (Timestamp) row.get("created_at") : entered).toInstant();
+    List<Object> args = new ArrayList<>();
+    StringBuilder sql =
+        new StringBuilder("UPDATE " + Sql.table(model, entity) + " SET updated_at = updated_at");
+    handleBy(
+        deadlines.of(rules.model(), process, status, fields(model, entity, id), since), sql, args);
+    args.add(id);
+    jdbc.update(sql.append(" WHERE id = ?").toString(), args.toArray());
+    return true;
+  }
+
+  private static void handleBy(Deadlines.Handle handle, StringBuilder sql, List<Object> args) {
+    if (handle == null) {
+      sql.append(", handle_by = NULL");
+    } else if (handle.at() == null) {
+      sql.append(", handle_by = now() + make_interval(secs => ?)");
+      args.add(handle.seconds());
+    } else {
+      sql.append(", handle_by = ?");
+      args.add(handle.at());
+    }
+  }
+
+  // Reads a field of the record; one the table no longer has reads as empty.
+  private Function<String, Object> fields(Model model, Entity entity, long id) {
+    return jdbc.queryForMap("SELECT * FROM " + Sql.table(model, entity) + " WHERE id = ?", id)::get;
   }
 
   // The rules the record runs: those of the version it carries.
@@ -113,7 +166,7 @@ public class RecordStatus {
   // The actions a model asks for in a final state go to the outbox in this transaction, so they
   // are sent once the decision has committed and never when it rolls back.
   private void publishCompletions(
-      Model model, Entity entity, long id, String status, RecordRules rules) {
+      Model model, Entity entity, long id, String status, RecordRules rules, String actor) {
     List<Completion> completions = rules.process().after().getOrDefault(status, List.of());
     if (completions.isEmpty()) {
       return;
@@ -140,15 +193,12 @@ public class RecordStatus {
             id,
             status,
             missing);
-        events.record(
-            model,
-            entity,
-            id,
-            "completion_skipped",
-            status,
-            status,
-            null,
-            completion.operation() + " skipped: the record has no " + missing);
+        String reason = completion.operation() + " skipped: the record has no " + missing;
+        if (AutoCloseSweep.SYSTEM.equals(actor)) {
+          events.recordBySystem(model, entity, id, "completion_skipped", status, reason);
+        } else {
+          events.record(model, entity, id, "completion_skipped", status, status, null, reason);
+        }
         continue;
       }
       Map<String, Object> payload = new LinkedHashMap<>();

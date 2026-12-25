@@ -24,7 +24,7 @@ Mức hoàn thiện của từng tính năng và bài kiểm của nó ở [`web
 | Điều kiện phát hành của bộ phân loại | `python3 tools/classifier/evaluate.py --task <task> --input tools/classifier/eval/acceptance/<task>.csv --check`; `python3 -m unittest discover -s tools/classifier/tests` | `Test the assistant` của `Assistant` |
 | Kiểu của web | `cd frontend && npx tsc --noEmit` | Workflow `Frontend` |
 | Phân tích tĩnh của web | `cd frontend && npm run lint` | Workflow `Frontend` |
-| Test đơn vị của web (Vitest, 268 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), điều kiện, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
+| Test đơn vị của web (Vitest, 291 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
 | Độ phủ | `python3 .github/scripts/check_coverage.py backend` sau `./mvnw verify`; `cd frontend && npm run coverage` | `Backend` (bảng ở tóm tắt của lượt chạy) và `Frontend` |
 | Giấy phép và header | `python3 .github/scripts/check_licenses.py`; `python3 .github/scripts/check_license_inventory.py check` (thêm `--maven` cho gói Maven, cần JDK 21); `pipx run --spec reuse==6.3.0 reuse lint` | `Check licenses` của `Compliance`; Maven ở `Scan backend SBOM` của `Dependencies` |
 | Văn bản giấy phép trong gói đi vào sản phẩm | `python3 .github/scripts/check_license_texts.py` (cần mạng) | `Check licenses` của `Compliance` |
@@ -52,7 +52,7 @@ Test chậm gắn `@Tag("slow")`, bỏ qua bằng `-DexcludedGroups=slow`.
 
 ### Test của backend
 
-`./mvnw verify` chạy 494 test, khoảng một đến hai phút ở máy dev.
+`./mvnw verify` chạy 605 test, khoảng một đến hai phút ở máy dev.
 Test không cần Docker:
 
 | Nhóm | Kiểm gì |
@@ -65,16 +65,17 @@ Test không cần Docker:
 | Phần còn lại | Tìm không dấu và ký tự đại diện, chặn mẫu chuỗi chạy vô hạn, câu chữ gửi vào kênh chat, PDF của mẫu in, tài liệu OpenAPI, giới hạn tốc độ theo người dùng, cột của màn giám sát |
 | Bộ lọc yêu cầu (`RequestFiltersTest`) | Tài khoản bị giới hạn client, giới hạn tốc độ trả 429 kèm `Retry-After`, mật khẩu đọc số đo, mã yêu cầu và địa chỉ ghi vào nhật ký, giới hạn số dòng từ chối |
 | Client Keycloak (`KeycloakAdminClientTest`, `KeycloakApplicationRolesTest`) | Phân biệt bị từ chối với không liên lạc được; đổi vai của ứng dụng hỏng giữa chừng không để lại hai vai hay không vai nào; danh sách người đọc đủ mọi trang |
+| Tìm người (`PeopleControllerTest`) | Tìm theo `model` chỉ trả người giữ vai của mô hình, người không có vai bị từ chối, tìm không kèm `model` chỉ dành cho ADMIN |
 
 Test cần Docker (PostgreSQL thật bằng Testcontainers, áp dụng migration của `engine`):
 
 | Test | Kiểm gì |
 |---|---|
 | `HistoryChainIntegrationTest` | Chuỗi băm của lịch sử: dòng bị sửa, bị xóa hay chen vào đều bị chỉ đúng chỗ; ghi chú không nằm trong chuỗi; không phụ thuộc múi giờ của phiên |
-| `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử |
+| `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử, điều kiện trên tổng của hồ sơ ghi kèm dòng |
 | `ModelRegistryIntegrationTest` | Kho mô hình đọc phiên bản mới nhất, loại mô hình hỏng kèm lý do, giữ mô hình đang áp dụng |
-| `WorkflowIntegrationTest` | Hồ sơ đi qua quy trình trên Flowable thật: ai làm được hành động nào ở trạng thái nào, quyền theo dòng và đơn vị, phân công, hạn xử lý, nhắc sắp đến hạn và quá hạn, tự đóng |
-| `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đang mở, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động; công cụ lược đồ và Keycloak là bản thế |
+| `WorkflowIntegrationTest` | Hồ sơ đi qua quy trình trên Flowable thật: ai làm được hành động nào ở trạng thái nào, quyền theo dòng và đơn vị, phân công, hạn xử lý (kể cả hạn theo trường lựa chọn và trường ngày giờ), nhắc sắp đến hạn và quá hạn, tự đóng |
+| `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đã đóng được giữ nguyên khi có luật mới, hồ sơ đang mở, trường mà chỉ luật của hồ sơ đã đóng dùng, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động, danh sách mô hình kèm tóm tắt của từng mô hình; công cụ lược đồ và Keycloak là bản thế |
 | `ProjectAdministrationTest` | Quản trị viên nền tảng, quản trị viên dự án và người ngoài làm được gì với dự án, tài khoản và ứng dụng ngoài |
 | `DeliveryIntegrationTest` | Hàng đợi gửi đi đúng thứ tự và thử lại, tệp đích webhook, kiểm tra trước khi chuyển trạng thái, khóa chống gửi trùng |
 | `MonitorIntegrationTest` (`dx-monitor`) | Dòng log của gateway thành số liệu của màn giám sát, khóa nhận log, gộp khi một địa chỉ gửi dồn, xóa dữ liệu cũ |
@@ -89,12 +90,12 @@ Lệnh `python3 .github/scripts/check_coverage.py backend` (chạy ở thư mụ
 
 | Phần | Dòng | Nhánh |
 |---|---|---|
-| `dx-model` | 75,2% | 63,4% |
-| `dx-engine` | 64,5% | 58,7% |
+| `dx-model` | 72,4% | 59,8% |
+| `dx-engine` | 71,1% | 64,1% |
 | `dx-core` | 52,1% | 46,1% |
 | `dx-monitor` | 63,2% | 47,5% |
-| Toàn backend | 64,8% | 58,6% |
-| Mã web | 26,5% | 19,8% |
+| Toàn backend | 69,1% | 61,1% |
+| Mã web | 29,3% | 22,5% |
 
 Số đo của backend không gồm các script `e2e/api/check_*.py` và kịch bản trình duyệt.
 
@@ -127,12 +128,15 @@ Chế độ lõi thì đặt `DXOS_MODE=core` và `COMPOSE_PROFILES=av` trong en
 ## 4. Kiểm API trên stack
 
 Chạy trên stack mới dựng, cơ sở dữ liệu rỗng, vì script áp dụng mô hình mẫu từ trạng thái rỗng.
-Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên chạy đúng thứ tự:
+Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên chạy đúng thứ tự và dừng ở script hỏng đầu tiên:
 
 ```bash
-for c in api recovery case change process booking demo guards users authoring drafts agent chat docs conformance cli browser; do
-  python3 e2e/api/check_$c.py
-done
+(
+  set -e
+  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do
+    python3 e2e/api/check_$c.py
+  done
+)
 ```
 
 `check_events.py` và `check_bootstrap.py` khởi động lại backend nhiều lần, nên chạy ở một stack rỗng khác, theo thứ tự này:
@@ -148,7 +152,7 @@ python3 e2e/api/check_bootstrap.py
 | `check_recovery.py` | Lỗi sau bước quy trình thì hồ sơ và quy trình cùng quay về; áp dụng bị Keycloak làm gián đoạn rồi áp dụng lại |
 | `check_case.py` | Trạng thái và hành động, đơn vị, giao việc, hộp việc, lịch sử có giá trị cũ và mới, mã lý do của lỗi 403 và 409 |
 | `check_change.py` | Đổi mô hình khi đã có dữ liệu: mức rủi ro, đổi tên giữ dữ liệu, dòng vi phạm, số hồ sơ chờ thiếu trường mà một `require` mới đòi, quay về; tệp mở rộng từ mẫu bằng `extends` |
-| `check_process.py` | Các họ mẫu, hạn và quá hạn, hành động hoàn tất qua outbox, tệp đính kèm, thống kê, chống ghi đè |
+| `check_process.py` | Các họ mẫu, hạn và quá hạn, hành động hoàn tất qua outbox, tệp đính kèm, thống kê và thời gian ở từng trạng thái, danh sách hồ sơ đã gửi của hộp việc (`/inbox/mine`), danh mục dữ liệu, luồng báo thay đổi hộp việc (khung `changed`, tối đa 8 luồng mỗi người), chống ghi đè |
 | `check_codes.py` | Mã hồ sơ: mã đầu năm, đếm riêng theo loại hồ sơ, tạo đồng thời, từ chối ghi và sửa mã, tra theo mã, chuyển năm, đổi khuôn, hết số |
 | `check_booking.py` | Họ `reservation`, danh mục của bảng điều khiển, mọi mẫu áp dụng được |
 | `check_documents.py` | Mẫu in: PDF, tên tệp, trạng thái cho in, quyền đọc hồ sơ, audit, OpenAPI và metadata |
@@ -163,7 +167,7 @@ python3 e2e/api/check_bootstrap.py
 | `check_trial.py` | Chạy thử bản nháp và kịch bản kiểm: kịch bản đạt và hỏng đúng như viết, bản tạm không để lại dấu vết và không ghi vào lịch sử thật, mỗi vai chỉ có quyền của vai, giới hạn ba bản mở, tài khoản khác không dùng được |
 | `check_docs.py` | Mọi endpoint các tài liệu nêu có trong OpenAPI của backend đang chạy, đúng phương thức; `website/static/openapi.json` khớp OpenAPI đang phục vụ |
 | `check_conformance.py` | Rào chắn của lõi giữ với mọi mô hình đã áp dụng (hoặc các mô hình nêu tên): không ghi được `status`, không token thì 401, không đọc được dữ liệu mô hình khác |
-| `check_cli.py` | Lệnh `dxos`: `lint`, `conformance`, `plan`, `apply --accept`, `model upgrade`, `archive` (kể cả `--store`, `check`, `query`, `list`, `auto`), `project` và `--project` của `client add`, lịch sử ghi tài khoản của lệnh, bộ mô phỏng IT/OT gửi lại không thêm hồ sơ; cần Docker và tự áp dụng một mô hình riêng |
+| `check_cli.py` | Lệnh `dxos`: `lint`, `conformance`, `plan`, `apply --accept`, `model upgrade`, `archive` (kể cả `--store`, `check`, `query`, `list`, `auto`, `schedule install` và `uninstall` với `systemctl` giả), `project` và `--project` của `client add`, lịch sử ghi tài khoản của lệnh, bộ mô phỏng IT/OT gửi lại không thêm hồ sơ; cần Docker và tự áp dụng một mô hình riêng |
 | `check_browser.py` | Giao diện trình duyệt ngoài: `dxos client browser add`, `list`, `remove`, CORS, đăng nhập PKCE gọi được API, redirect không an toàn bị từ chối |
 | `check_events.py` | Webhook: thứ tự, chữ ký, thử lại, nội dung không lộ, nhắc hạn; chuỗi hash nhiều phiên bản, trường riêng tư ngoài hash, điểm neo và bên nhận so hash |
 | `check_bootstrap.py` | Tệp mô hình lúc khởi động: `applied`, `unchanged`, `skipped`, `failed` |
@@ -185,12 +189,13 @@ Mỗi kiểm in một dòng `PASS` hoặc `FAIL` kèm nhãn, cuối script in `N
 
 Bài Playwright của bảng điều khiển nằm ở `e2e/web/`; cách chạy, biến cấu hình và nơi có ảnh chụp ở [`e2e/README.md`](../../e2e/README.md).
 Bài `phone.spec.ts` chạy ở cỡ điện thoại 390 px và kiểm bảng điều khiển cùng hộp việc không rộng hơn màn hình.
+Bài `reporting.spec.ts` kiểm bảng theo trạng thái (cột, tổng số, mười thẻ mỗi cột, "Xem cả N hồ sơ", giữ chế độ bảng sau khi tải lại) và thẻ thời gian trung bình ở từng trạng thái của trang Thống kê.
 Bài `console-draft.spec.ts` kiểm bảng điều khiển hỏi trước khi bản đang soạn có thay đổi chưa áp dụng bị thay bằng một mẫu: Hủy giữ bản nháp, Thay thế mở mẫu.
 CI chạy bài này ở job `Test in a browser` của workflow `Platform`.
 
 ## 6. Kiểm tay trước khi phát hành
 
-Những mục dưới chưa có kiểm tự động.
+Những mục dưới chưa có kiểm tự động, hoặc chỉ có một phần; phần đã có kiểm tự động được nêu cạnh mục.
 Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết ở tài liệu của tính năng đó.
 
 ### Giao diện web
@@ -201,15 +206,30 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
 2. **Mã hồ sơ** (mẫu `onestop`, trường "Số hồ sơ"): form không có ô nhập mã; chi tiết nêu mã kèm nút sao chép; danh sách có cột mã đầu tiên và tìm được theo một phần mã; thẻ điện thoại hiện mã.
 3. **Chữ và bundle:** bundle web không chứa tên loại hồ sơ hay vai nào của mô hình; mọi chữ trên giao diện là tiếng Việt, kể cả lỗi tệp mô hình theo dòng và cột và nhãn loại thay đổi trong kế hoạch.
 4. **Chế độ tối và điện thoại 390 px:** chế độ tối hiện đủ hộp việc, danh sách, chi tiết và bảng điều khiển; ở điện thoại mỗi hồ sơ là một thẻ, không trang nào tràn ngang, tên trang không bị công tắc ngôn ngữ che.
-5. **Hộp việc thời gian thực:** số "Việc đang chờ" của cán bộ tăng trong khoảng hai giây khi sinh viên nộp hồ sơ, ở mọi tab, không tải lại trang; chi tiết đang mở đổi trạng thái khi người khác duyệt và form đang gõ dở không bị làm mới.
+5. **Hộp việc thời gian thực:** số "Việc đang chờ" của cán bộ tăng trong khoảng hai giây khi sinh viên nộp hồ sơ, không tải lại trang; chi tiết đang mở đổi trạng thái khi người khác duyệt và form đang gõ dở không bị làm mới.
+   Tab đang ẩn hiện số mới khoảng một giây sau khi được mở lại; mở mười tab trên `http://localhost:9080` thì tab đang xem vẫn tải được.
+   Cán bộ mở một hồ sơ, bấm Từ chối và gõ dở lý do, rồi sinh viên thêm một ghi chú hồ sơ: lịch sử của trang đang mở có thêm "Sửa dòng", lý do đang gõ còn nguyên.
    Khởi động lại `backend` thì tab đang mở nhận lại thay đổi sau vài giây.
+   Cán bộ đang gõ dở lý do từ chối thì khởi động lại `backend`, chuyển sang tab khác rồi quay lại: trang báo "Chưa đọc lại được hồ sơ", lý do đang gõ còn nguyên, và dòng báo tự mất sau khi `backend` chạy lại.
+   Ngắt mạng của máy đang mở Hộp việc, nộp một hồ sơ từ máy khác rồi nối mạng lại: số "Việc đang chờ" tăng sau vài giây, không tải lại trang.
    Hộp việc trống của người nộp có một nút "Tạo <tên loại hồ sơ>" cho mỗi loại hồ sơ có quy trình được ghi, bấm vào mở đúng biểu mẫu tạo; tài khoản chỉ đọc không thấy nút nào.
    Người đã gửi hồ sơ thấy hai tab "Đang chờ tôi" và "Tôi đã gửi" kèm số hồ sơ, và hộp việc mở ở "Tôi đã gửi" khi không có việc đang chờ; người chưa gửi gì không thấy hai tab.
-   Bảng của hộp việc nêu người xử lý, lúc tạo và lúc cập nhật; tên dài cắt ở hai dòng; số "Quá hạn" đếm trên mọi hồ sơ đang chờ, không chỉ trang đang xem.
-   `GET /api/v1/inbox/stream` không token thì 401, có token thì 200 `text/event-stream` kèm `: ping` mỗi 20 giây và đóng sau 600 giây.
+   Bảng của hộp việc nêu người tạo (trừ tab "Tôi đã gửi"), người xử lý, lúc tạo và lúc cập nhật; tên dài cắt ở hai dòng; số "Quá hạn" đếm trên mọi hồ sơ đang chờ, không chỉ trang đang xem.
+   `GET /api/v1/inbox/stream` gửi `: ping` mỗi 20 giây và đóng sau 600 giây.
 6. **Hàng đợi sự kiện:** bốn danh sách Lỗi, Đã dừng, Chờ gửi, Đã gửi; thông điệp lỗi hiện lỗi gần nhất và nút Thử lại ngay.
-7. **Tệp đính kèm:** tải `.html` lên bị từ chối (400); tải `.pdf` rồi mở link thì trình duyệt lưu thành tệp; gỡ tệp rồi mở link cũ thì 404.
+7. **Tệp đính kèm:** tải `.html` lên bị từ chối (400); tệp HTML đổi tên thành `.pdf` cũng bị từ chối (400); tải `.pdf` rồi mở link thì trình duyệt lưu thành tệp; gỡ tệp rồi mở link cũ thì 404.
+    Trường tệp có `required_when`: chọn giá trị làm điều kiện đúng thì form đánh dấu `*`, lưu thiếu tệp báo "Bắt buộc nhập khi ..." ở ô tệp, form sửa hiện ô tệp khi hồ sơ còn thiếu, và gỡ tệp cuối cùng bị từ chối.
+    Điều kiện đọc tổng của dòng và trường tệp của dòng cũng đòi tệp; dòng đã có thì form nhắc tải tệp ở trang của dòng.
 8. **Lịch đặt chỗ:** kéo một lượt để đổi giờ, kéo cạnh dưới để đổi giờ kết thúc; lượt trùng giờ quay về chỗ cũ kèm lỗi.
+    Ô lịch ghi tên phòng trước; sáu lượt cùng giờ ở sáu phòng gộp thành "+n", bấm vào ra danh sách có tên từng phòng.
+    Lượt bị từ chối, đã rút, vắng mặt, đã hoàn tất chỉ hiện khi bật nhãn trạng thái của nó.
+    Chọn một phòng rồi kéo chọn giờ thì phiếu mới điền sẵn phòng và giờ; mở một lượt rồi quay lại vẫn ở phòng đó.
+    Lượt đã xác nhận chưa tới giờ: trang hồ sơ và thanh thao tác hàng loạt (kể cả khi lượt đó được chọn ở trang khác của danh sách) không có nút Vắng mặt, gọi `no_show` bằng API thì `409` (`NOT_STARTED`) và khung giờ vẫn được giữ; để trang mở tới giờ bắt đầu thì nút tự hiện và bấm được.
+    Trên điện thoại, tiêu đề cột của chế độ tuần không chồng lên nhau.
+    Dừng backend rồi chuyển tuần: dòng "Không tải được lịch" ở lại trên màn đến khi tải lại được.
+    Bỏ một trạng thái tự thêm khỏi mô hình khi còn lượt đang mở ở trạng thái đó: lượt vẫn hiện trên lịch với nhãn cũ.
+    Mở lịch rồi đặt một lượt bằng tài khoản khác: lượt mới tự hiện, kể cả khi đang kéo dở một lượt.
+    Khai `editable_in: requested` rồi xác nhận một lượt: người đặt không kéo được lượt đó, người quản lý vẫn kéo được.
 9. **Lịch sử và ghi đè:** chi tiết hồ sơ hiện `Nhãn: cũ → mới` của từng trường; sửa hồ sơ đã bị người khác đổi thì báo "Bản ghi vừa được người khác thay đổi".
 10. **Tài khoản của tôi:** mở Account Console của Keycloak ở tab mới, đã đăng nhập.
 11. **Lần chạy đầu trên máy sạch:** `admin` đăng nhập bằng mật khẩu tạm, bị buộc đổi mật khẩu, vào bảng điều khiển, áp dụng mẫu đầu tiên.
@@ -227,8 +247,9 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Nút mờ có chú thích "Chỉ thực hiện khi ..."; gọi API của hành động mờ trả 409 `ERR_INVALID_STATE` với `data.reason` là `CONDITION_NOT_MET`; đúng 5.000.000 thì `<=` đạt.
 14. **Hành động hàng loạt:** chọn nhiều hồ sơ chờ xử lý, trong đó có ít nhất một hồ sơ còn thiếu trường mà hành động đòi, thanh trên bảng hiện các hành động hợp lệ; hộp xác nhận nêu số hồ sơ, kèm dòng cảnh báo số hồ sơ còn thiếu trường mà hành động đòi (các hồ sơ đó bị từ chối), và bảng kết quả báo từng hồ sơ; hồ sơ đã bị người khác xử lý báo lý do, các hồ sơ còn lại vẫn xong.
     Hành động cần ghi chú bắt buộc nhập ghi chú; chọn hơn 50 hồ sơ thì nút mờ; vai không có quyền xử lý không có ô chọn.
-15. **Bảng theo trạng thái:** mỗi trạng thái là một cột có tổng số và tối đa 10 thẻ; thẻ mở đúng chi tiết, "Xem cả N hồ sơ" mở danh sách đã lọc; tải lại vẫn ở chế độ bảng; bảng không có bộ lọc, ô tìm, nút Cột hay Xuất CSV, và chuyển sang bảng thì bộ lọc của danh sách được xóa; ở 360 px các cột cuộn bên trong, trang không tràn ngang.
-16. **Xuất CSV:** tệp `<loại hồ sơ>-<ngày>.csv` có BOM, một dòng tiêu đề và đúng số dòng của danh sách đã lọc; ô bắt đầu bằng `=` hoặc `@` được thêm dấu nháy; vai chỉ thấy hồ sơ của mình chỉ nhận các dòng đó; hồ sơ có bảng dòng chọn được "Kèm …", khi đó mỗi dòng con một hàng và tệp tên `<loại hồ sơ>-<loại dòng>-<ngày>.csv`.
+15. **Bảng theo trạng thái:** chuyển sang bảng thì bộ lọc của danh sách được xóa; ở 360 px các cột cuộn bên trong, trang không tràn ngang.
+    Ở chế độ danh sách, Thêm bộ lọc có người tạo, người xử lý, trường `user` và trường `reference`; lọc rồi tải lại trang thì bộ lọc và tên đã chọn còn nguyên, và vai không đọc được loại hồ sơ đích không có bộ lọc của trường đó.
+16. **Xuất CSV:** tệp `<loại hồ sơ>-<ngày>.csv` có BOM, một dòng tiêu đề, cột người tạo ghi bằng tên và đúng số dòng của danh sách đã lọc; ô bắt đầu bằng `=` hoặc `@` được thêm dấu nháy; vai chỉ thấy hồ sơ của mình chỉ nhận các dòng đó; hồ sơ có bảng dòng chọn được "Kèm …", khi đó mỗi dòng con một hàng và tệp tên `<loại hồ sơ>-<loại dòng>-<ngày>.csv`.
     Khi cổng API trả 429 giữa lúc xuất (ví dụ hạ `limit-count` của route `api` xuống vài lượt mỗi phút), nút hiện "Hệ thống đang giới hạn tốc độ, đang chờ để xuất tiếp", chờ tối đa khoảng một phút rồi hỏi lại và xuất đủ; còn bị từ chối thì báo lỗi.
     Khi chỉ việc tra tên người bị từ chối, tệp vẫn được tạo, cột người ghi mã và thông báo cuối nêu "Một số tên người không tra được nên được ghi bằng mã."
 17. **Khối `ui:`:** menu hiện nhóm và biểu tượng khai báo; danh sách mở đúng cột và thứ tự khai báo, nút Cột vẫn hiện đủ cột; biểu mẫu chia nhóm theo `ui.form` với nhóm Khác ở cuối và hiện lời gợi ý; đổi `ui:` khi còn hồ sơ mở vẫn áp dụng được.
@@ -236,8 +257,12 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Trường nhiều lựa chọn có `default` là danh sách thì hồ sơ tạo không gửi trường đó nhận danh sách ấy; ở chế độ Điền form, ô mặc định chọn từ `options` và YAML ghi danh sách.
 19. **Thống kê:** mục "Thống kê" ở menu có ô chọn "Loại hồ sơ", và bấm một con số mở danh sách đã lọc tương ứng.
     Loại hồ sơ khai hạn có ô "Đúng hạn" với phần trăm và `n/N`; loại hồ sơ không khai hạn không có ô này.
-    Báo cáo theo trường: "Nhóm theo" lựa chọn, đơn vị, trạng thái hoặc ngày theo tháng, "Tính" đếm hoặc tổng, trung bình, nhỏ nhất, lớn nhất của trường số; có dòng Tất cả, nhóm rỗng hiện "Chưa có giá trị" và "—".
-    Thời gian trung bình ở từng trạng thái: hồ sơ trả lại rồi nộp lại tính mỗi lượt riêng, trạng thái cuối không có dòng, dòng đầu là trạng thái có trung bình lớn nhất và mang nhãn "Chờ lâu nhất"; vai `unit` chỉ thấy số trên hồ sơ của đơn vị mình.
+    Báo cáo theo trường: "Nhóm theo" lựa chọn, đơn vị, người, hồ sơ được trỏ tới, trạng thái hoặc ngày theo tháng, "Tính" đếm hoặc tổng, trung bình, nhỏ nhất, lớn nhất của trường số; có dòng Tất cả, nhóm rỗng hiện "Chưa có giá trị" và "—".
+    Nhóm theo người (trường `user`, Người tạo, Người được giao, Người quyết định) hiện tên, người có nhiều hồ sơ nhất đứng đầu.
+    Nhóm theo trường `reference` hiện tên hồ sơ đích, hai hồ sơ trùng tên thì kèm số; người không đọc được hồ sơ đích thấy `#` và số.
+    Lọc theo một hoặc nhiều trạng thái và khoảng ngày thì mọi dòng, kể cả Tất cả, chỉ tính hồ sơ khớp; ngày kết thúc trước ngày bắt đầu thì ô báo lỗi.
+    Lọc trọn một tháng theo Ngày tạo rồi nhóm theo Ngày tạo, theo tháng chỉ ra một nhóm, kể cả khi trình duyệt đặt múi giờ khác Việt Nam.
+    Thời gian trung bình ở từng trạng thái: vai `unit` chỉ thấy số trên hồ sơ của đơn vị mình.
     Vai `own` chỉ nhận số của hồ sơ mình; `report?groupBy=<trường số>` hoặc `metrics=sum(<trường chữ>)` trả 400, vai không có quyền đọc trả 403.
     Hồ sơ đóng sau hạn có dòng `overdue` trước dòng quyết định và tính là muộn (kể cả khi được trả lại rồi duyệt), hồ sơ rút lại sau hạn thì không; `closedOnTime` cộng `closedLate` bằng số hồ sơ đã quyết định và `GET /api/v1/history/verify` báo chuỗi nguyên vẹn.
     Tên hành động dành riêng (như `overdue`, `created`, `escalated`, xem [`MODEL.md`](../02_build/MODEL.md)) bị từ chối ở bước kiểm kèm dòng và cột.
@@ -248,6 +273,9 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
 
 21. **Soạn và áp dụng** (trang Mô hình, nút Tự viết hoặc Sửa mô hình): sơ đồ quy trình vẽ lại sau 5 giây không gõ theo `deadline`, `auto_close` và `after`; tệp sai báo lỗi kèm dòng và cột và giữ sơ đồ đúng gần nhất; sơ đồ mở to thành hộp thoại.
     Vai `ADMIN` khai báo trong tệp báo lỗi tiếng Việt kèm dòng và cột và không có nút Áp dụng; vai trùng tên với mô hình khác thì áp dụng được.
+    Thẻ ở trang Mô hình ghi các loại hồ sơ theo thứ tự trong tệp, số vai và số đơn vị; rê chuột vào một loại hồ sơ hiện họ quy trình, "Tự khai báo" khi tệp tự khai quy trình, "Không có quy trình" khi không khai.
+    Đổi nhãn một loại hồ sơ rồi áp dụng: thẻ và ô tìm nhận nhãn mới mà không tải lại trang.
+    Mở trang Mô hình thì tab Network của trình duyệt có đúng một lần `GET /api/v1/models?summary=true` và không đọc tệp của mô hình nào; bấm Sửa mô hình mới đọc tệp của mô hình đó.
 22. **Chế độ Điền form:** cây bên trái gồm Thông tin chung, Vai trò, Đơn vị và từng loại hồ sơ với Thông tin chung, Trường dữ liệu, Quyền truy cập, Quy trình (Tổng quan, Trạng thái, Hành động, Thời hạn, Tự động hóa), Giao diện, Mẫu in và Trợ lý nghiệp vụ; đường dẫn phía trên nêu chỗ đang sửa.
     Trang Giao diện sửa biểu tượng, nhóm và thứ tự menu, cột và cách sắp xếp của danh sách, nhóm trường trên form và gợi ý của trường; ô chọn trường của một nhóm chỉ còn trường chưa nằm trong nhóm khác, và nhóm chưa có trường thì báo đỏ.
     Trang Mẫu in sửa tên mẫu, nhãn, tên tệp, tiêu đề, trạng thái được in và các khối nội dung, đổi thứ tự được; dòng ký nhận tối đa bốn tiêu đề, và thêm mẫu thứ 11 bị chặn.
@@ -280,11 +308,20 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     - Thêm `require` vào một hành động: kế hoạch vẫn `SAFE`, `CHANGE_ACTIONS` nêu hành động và trường, dải cảnh báo nêu số hồ sơ ở trạng thái nguồn còn thiếu trường; hồ sơ đã đủ trường hoặc đã đóng không được đếm, bỏ `require` thì không có dải cảnh báo.
     - Đổi `booking`, hoặc bỏ quy trình khi còn hồ sơ mở, bị từ chối với lý do.
     - Bỏ một trường mà luật cũ của hồ sơ đang mở còn dùng bị từ chối, kèm số hồ sơ.
+    - Thêm luật mà hồ sơ đã duyệt không hợp (bỏ một lựa chọn, thêm `max`, `required`, `required_when` trên trường tệp): còn một hồ sơ đang mở vi phạm thì kế hoạch bị từ chối và chỉ đếm hồ sơ đó; sửa xong thì áp dụng được, dải thông tin nêu số hồ sơ đã đóng được giữ nguyên.
+      Sau khi áp dụng, hồ sơ đã duyệt vẫn mở xem được với giá trị cũ, hồ sơ mới bị chặn theo luật mới, và áp dụng lại cùng tệp báo không đổi gì.
+    - Bỏ một đơn vị và một lựa chọn chỉ còn hồ sơ đã duyệt dùng: danh sách, trang hồ sơ, tệp CSV, Thống kê và mẫu in vẫn ghi nhãn cũ; ô lọc có mục "(đã bỏ)" và lọc ra đúng hồ sơ đó; biểu mẫu tạo không còn mục đó.
+      Người không đọc được hồ sơ nào đang giữ mục đó thì ô lọc của họ không có mục "(đã bỏ)".
+      Một trường lựa chọn có mục trùng mã với đơn vị vẫn hiện đúng chữ của nó, không hiện nhãn đơn vị.
+    - Xóa tay một ràng buộc rồi ghi vào bảng một dòng chưa đóng vi phạm: xem kế hoạch bằng đúng tệp đang chạy thì bị từ chối kèm số dòng; sửa dòng đó thì kế hoạch là `repair` và áp dụng dựng lại ràng buộc đủ.
+    - Bỏ `owner_via` khi hồ sơ đã đóng còn giữ dòng không hợp một luật: kế hoạch bị từ chối và nêu số dòng.
+    - Thêm `process` vào một loại hồ sơ chưa có dòng nào thì áp dụng được; khi đã có dòng thì kế hoạch bị từ chối.
     - Khởi động lại backend: hồ sơ cũ vẫn chạy nốt theo luật lúc nộp.
 25. **Áp dụng dừng dở:** dừng Keycloak (`docker compose stop keycloak`), áp dụng một thay đổi rồi bật lại thì thẻ mô hình hiện "Đang dừng dở" kèm Tiếp tục áp dụng và Hủy bỏ; Tiếp tục thì phiên bản tăng, Hủy bỏ hỏi xác nhận rồi về phiên bản đang chạy.
-    Với lần áp dụng đầu dừng dở (`ENGINE_FAULT_APPLY_STEP=ENSURE_CLIENT`) thẻ hiện "Chưa có phiên bản" và Hủy bỏ làm thẻ biến mất.
+    Khi còn dừng dở, thẻ ghi các loại hồ sơ của phiên bản đang chạy; Tiếp tục xong thì thẻ đổi theo tệp mới.
+    Với lần áp dụng đầu dừng dở (`ENGINE_FAULT_APPLY_STEP=ENSURE_CLIENT`) thẻ hiện "Chưa có phiên bản", không có loại hồ sơ nào, và Hủy bỏ làm thẻ biến mất.
     Mô hình đã lưu vi phạm luật kiểm: thêm vào `engine.model_version` một phiên bản có `auto_close` gọi hành động `needs_note: true` rồi khởi động lại backend; thẻ của mô hình ở trang **Mô hình** có dải cảnh báo, mô hình vẫn chạy, và áp dụng tệp đã sửa (kèm `base`) xóa cảnh báo.
-    Một phiên bản không đọc được (thiếu `roles`) làm thẻ có chip "Không chạy", yêu cầu dữ liệu của mô hình trả 409 và `dxos_models_left_out` bằng 1; tệp mới vi phạm vẫn bị từ chối ở kế hoạch.
+    Một phiên bản không đọc được (thiếu `roles`) làm thẻ có chip "Không chạy" kèm lý do và không có loại hồ sơ nào, yêu cầu dữ liệu của mô hình trả 409 và `dxos_models_left_out` bằng 1; tệp mới vi phạm vẫn bị từ chối ở kế hoạch.
 26. **Người dùng:** tìm, gán và gỡ vai và đơn vị, tạo (mật khẩu tạm phải đổi ở lần đăng nhập đầu), khóa, mở, đặt lại mật khẩu; hộp thoại hiện lịch sử thay đổi và không có mật khẩu nào.
     Quản trị theo dự án: ở trang **Dự án** tạo dự án A và B, đưa một mô hình vào mỗi dự án, bấm **Thành viên** ở A rồi thêm tài khoản `x` làm thành viên và `y` làm quản trị viên.
     Đăng nhập bằng `y`: menu quản trị chỉ có **Người dùng** và **Thành viên dự án**; danh sách chỉ có thành viên của A, hộp thoại của `x` chỉ có vai của mô hình A, không có đơn vị, đặt lại mật khẩu và khóa; `y` gán được vai của mô hình A cho `x`.
@@ -294,7 +331,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Đổi mã thì mã cũ bị từ chối; "Đổi vai" giữ mã cũ lấy được token, token mới mang vai mới và token cũ giữ vai cũ đến khi hết hạn; xóa thì không lấy được token và hồ sơ đã tạo vẫn còn.
     Trang **Dự án**: tạo hai dự án, đưa một mô hình vào dự án A và đăng ký một ứng dụng vào dự án B gọi mô hình đó thì dòng ứng dụng có nhãn "Dùng chéo dự án"; bộ lọc dự án ở trang **Mô hình** và **Ứng dụng ngoài** chỉ hiện đúng nhóm, "Chưa phân loại" vẫn hiện những mô hình và ứng dụng chưa gán; xóa dự án còn mô hình hay ứng dụng thì bị từ chối.
 28. **OpenAPI của mô hình:** nhập được vào công cụ API hoặc trình sinh thư viện không lỗi; đổi một trường rồi áp dụng và quay về thì tài liệu đổi theo; người không có vai của mô hình nhận 404.
-29. **Danh mục dữ liệu** (ADMIN, mô hình có quy trình và tham chiếu): trang liệt kê vai và ứng dụng ngoài đi vào, nơi dữ liệu đi ra, liên kết giữa loại hồ sơ; mỗi loại hồ sơ có số bản ghi, quyền theo vai và danh sách trường.
+29. **Danh mục dữ liệu** (ADMIN, mô hình có quy trình và tham chiếu): trang liệt kê vai và ứng dụng ngoài đi vào, nơi dữ liệu đi ra, liên kết giữa loại hồ sơ; mỗi loại hồ sơ có số bản ghi, quyền theo vai và danh sách trường; dữ liệu của trang do API trả và đã có kiểm tự động.
     Đăng ký thêm một ứng dụng ngoài rồi tải lại thì nó hiện ở "Dữ liệu đi vào từ".
     Đầu trang có cảnh báo cho loại hồ sơ có vấn đề chất lượng, nút "Xem chất lượng" mở đúng mục; không có vấn đề thì báo chưa thấy vấn đề.
     Mỗi đích dữ liệu có một câu giải thích; "Lưu trữ dài hạn" chỉ hiện khi mô hình có quy trình.
@@ -348,6 +385,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     `dxos project add`, `list`, `remove`, `dxos model project`, `dxos client project` và `--project` của `client add` gán và gỡ dự án; dự án còn mô hình hoặc ứng dụng, hoặc không có, thì lệnh trả lỗi; `dxos project member add`, `list`, `remove` thêm, liệt kê và bớt thành viên theo tên đăng nhập, tên không có thì lệnh trả lỗi.
 44. **`dxos client browser add`:** tạo public client chỉ dùng Authorization Code với PKCE S256, có mapper audience và nhóm, lưu origin chính xác vào `CORS_ALLOWED_ORIGINS`; preflight từ origin đó được nhận, đăng nhập PKCE gọi được API; HTTP ngoài loopback và wildcard bị từ chối trước khi tạo client.
 45. **Lưu trữ theo lịch:** `dxos archive schedule install` rồi `systemctl --user start dxos-archive.service`: `deploy/archive.log` ghi lượt chạy, `dxos archive list` thấy lần chạy mới khi có hồ sơ đã đóng quá `ARCHIVE_AFTER_DAYS`, chạy lần nữa không ghi lại các hồ sơ đó.
+    Hai tệp unit, lệnh gọi `systemctl` và việc gỡ có kiểm tự động với `systemctl` giả; bộ hẹn giờ của systemd thật không chạy được trên máy CI nên phần này kiểm tay.
     `dxos archive check --store` khớp manifest; khóa S3 sai thì `list` và `auto` thoát mã 1 và không in khóa; `schedule uninstall` gỡ hai tệp đơn vị.
 46. **`dxos gitops`, nguồn mô hình** (stack có `dxos-cli`, kho git cục bộ có một tệp mô hình mới):
     - `report`: `sync` ghi `drift`, `status` thoát mã 2 và chưa có schema `m_<mô hình>`; `approve` bị từ chối.
@@ -384,7 +422,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - Hồ sơ `amount` 500, `kind` Phần mềm: hành động bị 409 `CONDITION_NOT_MET`, và `note` để trống được chấp nhận.
     - Hồ sơ `amount` 50, `kind` book: hành động bị 409.
     - Điều kiện cũ một phép (`kind == Phần mềm`, không nháy) vẫn đọc được; `when: "amount > 1 and"` và ngoặc không đóng bị `dxos lint` từ chối kèm dòng, cột và chỗ sai; chín phép so sánh hoặc ngoặc lồng bốn cấp bị từ chối.
-    - Áp dụng `required_when` nối nhiều phép vào loại hồ sơ đã có hồ sơ vi phạm thì kế hoạch bị từ chối và nêu số dòng vi phạm, đếm đúng theo điều kiện nối.
+    - Áp dụng `required_when` nối nhiều phép vào loại hồ sơ còn hồ sơ chưa đóng vi phạm thì kế hoạch bị từ chối và nêu số dòng vi phạm, đếm đúng theo điều kiện nối.
     - `GET /api/v1/meta/models/<tên>/entities/<loại hồ sơ>` và `x-dxos-required-when` của OpenAPI trả điều kiện nối dạng `{op: "and", conditions: [...]}`, điều kiện một phép vẫn `{field, op, value}`.
     - Ở web: nút hành động của hồ sơ không đạt điều kiện bị mờ kèm gợi ý "Chỉ thực hiện khi ... và (... hoặc ...)", ô `note` báo đỏ đúng lúc, và trình soạn hiện điều kiện nối ở bảng hành động.
 52. **`dxos connect`** (stack có `dxos-cli`, đã áp dụng `examples/order_approval/dxos.yaml`, `PUBLIC_HOST` còn `localhost`):
@@ -411,15 +449,16 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     reject: {by_field: manager, needs_note: true}
     ```
 
-    - Hồ sơ có `manager` là người A; một người khác giữ vai MANAGER bấm `approve` bị `403` (`NOT_A_PARTY`).
-    - Giao diện ẩn nút Từ chối với người đó, nên gọi API `POST .../actions/reject` bằng token của họ: `403` (`NOT_DESIGNATED`).
-    - ACCOUNTANT bấm `approve` được một lần; hồ sơ chưa chuyển, trang hồ sơ nêu A còn chờ ở mục **Các bên cần đồng ý**.
+    - Hồ sơ có `manager` là người A; giao diện ẩn nút `approve` và nút Từ chối với một người khác giữ vai MANAGER.
+      Gọi API bằng token của họ: `POST .../actions/approve` trả `403` (`NOT_A_PARTY`), `POST .../actions/reject` trả `403` (`NOT_DESIGNATED`).
+    - ACCOUNTANT bấm `approve` được một lần; hồ sơ chưa chuyển, trang hồ sơ nêu A còn chờ ở mục **Các bên cần đồng ý**, và trang A đang mở sẵn tự ghi ACCOUNTANT đã đồng ý.
+    - Một ACCOUNTANT khác đang mở sẵn hồ sơ thì nút `approve` của họ tự mất.
     - Giao diện ẩn nút `approve` với ACCOUNTANT đã đồng ý, nên gọi lại API `POST .../actions/approve` bằng token của họ: `409` (`ALREADY_APPROVED`).
     - Hộp việc của ACCOUNTANT không còn hồ sơ khi mọi hành động khác của trạng thái chỉ dành cho A; Hộp việc của A vẫn còn.
       Mẫu `approval` có thêm hành động `return` cho vai xử lý, nên đặt `role` của `return` về vai không phải ACCOUNTANT trước khi kiểm.
     - A bấm `approve` thì hồ sơ chuyển và lịch sử có hai dòng `approval`.
     - Làm lại với hồ sơ khác: sau một lượt `approve`, A bấm `reject` thì hồ sơ bị từ chối và lượt đồng ý bị xóa.
-    - Người giữ vai MANAGER khác A không thấy nút Từ chối; khóa tài khoản A trong Keycloak rồi tải lại trang thì nút hiện và bấm được.
+    - Khóa tài khoản A trong Keycloak rồi tải lại trang của người giữ vai MANAGER kia: nút `approve` và nút Từ chối hiện và bấm được.
       Mở khóa A và tạo một hồ sơ mới đang chờ trước các phép thử tiếp theo, vì các hồ sơ trước đã đổi trạng thái.
     - Sau một lượt `approve` của A, đổi `manager` sang người B: mục **Các bên cần đồng ý** báo bên `manager` chưa đồng ý, B đồng ý được.
     - A vừa là `manager` vừa giữ vai ACCOUNTANT bấm `approve` thì đồng ý cho bên `manager`; một ACCOUNTANT khác bấm `approve` thì hồ sơ chuyển.
@@ -440,13 +479,14 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     ```
 
     - Tạo một `signup` chỉ gửi `course`: `person` là người gọi, `day` là hôm nay, `at` là lúc gọi; gửi `person: null` thì trường để trống.
+    - Form tạo `signup` hiện sẵn người đang đăng nhập ở `person` và hôm nay ở `day`; ô `at` trống kèm ghi chú lấy lúc tạo hồ sơ; xóa `person` rồi lưu thì hồ sơ để trống trường đó, mở form sửa cũng trống.
     - Tạo lần hai cùng `course` và cùng người: `400`, lỗi ở `course` (`already exists with the same person`); đổi sang `course` khác thì được.
     - Gửi `friends` là mảng id của hai `course`: lưu và trả đúng mảng; gửi một id không có thật thì `400` (`refers to a record that does not exist`); gửi một chuỗi thay cho mảng thì `400`.
     - `GET .../signup?filter.friends.contains=<id>` chỉ trả các `signup` có id đó; xóa một `course` còn nằm trong `friends` thì `409` (`STILL_REFERENCED`).
     - Form tạo `signup` có ô chọn nhiều hồ sơ cho `friends`, danh sách hiện các chip tên, xuất CSV ghi tên cách nhau bằng dấu chấm phẩy.
     - Trình soạn mô hình: mục Thông tin chung của loại hồ sơ có "Không trùng khi ghép nhiều trường" thêm và xóa khóa; trường `reference` có ô "Chọn nhiều hồ sơ"; trường `datetime` và `user` có ô điền sẵn; trường `date` nhận `today`.
     - Mô hình đã có hai `signup` cùng `course` và người, thêm `unique: [[course, person]]` rồi xem kế hoạch: mức `MIGRATION`, nêu `UNIQUE_KEY` với số dòng, áp dụng bị từ chối cho đến khi sửa dữ liệu.
-    - Thêm trường `date` bắt buộc có `default: today` vào bảng đã có dòng: kế hoạch nêu `NEW_REQUIRED` với số dòng.
+    - Thêm trường `date` bắt buộc có `default: today` khi còn hồ sơ chưa đóng: kế hoạch nêu `NEW_REQUIRED` với số dòng.
     - Hai khóa mà tên trường nối vào nhau, như `[a_b, c]` và `[a, b_c]` cùng một loại hồ sơ, cùng áp dụng được; một trường `a_b_c` có `unique: true` đi cùng cũng được.
     - Loại hồ sơ và trường `reference` nhiều hồ sơ đều dài 40 ký tự vẫn áp dụng được.
     - Loại hồ sơ con (`owner_via`) có trường `reference` nhiều hồ sơ nhưng không có trường `text`: tạo, sửa và xóa dòng đều không lỗi.
@@ -493,6 +533,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
         days: {type: number, formula: "ends - starts"}
         total: {type: number, rollup: "sum(claim_line.amount)"}
         parts: {type: number, rollup: "count(claim_line)"}
+        note: {type: text, required_when: "total > 100"}
     claim_line:
       owner_via: claim
       fields:
@@ -504,6 +545,8 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
 
     - Tạo `claim` có `ends` trước `starts`: `400`, lỗi ở `ends` (`must satisfy ends >= starts`); sửa `ends` thành bốn ngày sau `starts` thì được và `days` là 4.
     - Tạo `claim` kèm `_lines` có hai dòng `amount` 10 và 5: `total` là 15, `parts` là 2; thêm một dòng có `amount` 1 thì `total` là 16, `parts` là 3.
+    - Tạo `claim` kèm hai dòng `amount` 60 và 60 mà không có `note`: `400`, lỗi ở `note`.
+      Form tạo `claim` cộng `total` theo các dòng đang nhập và đánh dấu `note` bắt buộc khi tổng vượt 100.
     - Gửi `total` khi tạo `claim`: `400`, lỗi `is calculated by the system`.
     - Một dòng chọn `item` có `unit_price` 7: `price` của dòng là 7; đổi `unit_price` của `item` thành 9 thì `price` của dòng vẫn là 7.
     - Form tạo `claim` có bảng nhập dòng; trang `claim` liệt kê dòng, mục lịch sử có `lines_changed` nêu dòng thêm, đổi và xóa.

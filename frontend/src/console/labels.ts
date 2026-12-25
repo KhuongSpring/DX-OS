@@ -33,6 +33,10 @@ export const CHANGE_KIND: Record<string, string> = {
   CHANGE_AI_TASKS: t("Đổi nhiệm vụ trợ lý nghiệp vụ"),
   CHANGE_DEFAULT: t("Đổi giá trị mặc định"),
   CHANGE_FORMAT: t("Đổi định dạng mã"),
+  CHANGE_MIN: t("Đổi giá trị nhỏ nhất"),
+  DROP_MIN: t("Bỏ giá trị nhỏ nhất"),
+  CHANGE_MAX: t("Đổi giá trị lớn nhất"),
+  DROP_MAX: t("Bỏ giá trị lớn nhất"),
   CHANGE_PATTERN: t("Đổi mẫu chuỗi"),
   DROP_PATTERN: t("Bỏ mẫu chuỗi"),
   CHANGE_REQUIRED_WHEN: t("Đổi điều kiện bắt buộc nhập"),
@@ -45,6 +49,10 @@ export const CHANGE_KIND: Record<string, string> = {
   DROP_ROLLUP: t("Bỏ cách tự cộng từ các dòng"),
   CHANGE_COPY: t("Đổi nguồn chép giá trị"),
   DROP_COPY: t("Bỏ nguồn chép giá trị"),
+  CHANGE_FILLED_BY: t("Đổi vai điền trường"),
+  DROP_FILLED_BY: t("Mở trường cho mọi vai điền"),
+  CHANGE_FROM_MY_UNITS: t("Trường đơn vị chỉ nhận đơn vị của người nộp"),
+  DROP_FROM_MY_UNITS: t("Trường đơn vị nhận mọi đơn vị trở lại"),
   CHANGE_UI: t("Đổi cách hiển thị của loại hồ sơ"),
   CHANGE_DOCUMENTS: t("Đổi tài liệu in"),
   GRANT_ACCESS: t("Cấp quyền truy cập cho vai"),
@@ -57,6 +65,7 @@ export const CHANGE_KIND: Record<string, string> = {
   ADD_PROCESS: t("Thêm quy trình"),
   DROP_PROCESS: t("Bỏ quy trình"),
   CHANGE_HANDLER: t("Đổi vai xử lý"),
+  CHANGE_EDITABLE_IN: t("Đổi các trạng thái người nộp được sửa hồ sơ"),
   CHANGE_FLOW: t("Đổi trạng thái hoặc hành động của quy trình"),
   CHANGE_ACTIONS: t("Đổi nhãn, vai hoặc trường bắt buộc của hành động"),
   CHANGE_SELF_DECISION: t("Đổi quyền tự quyết định"),
@@ -80,7 +89,7 @@ export const RULE: Record<string, string> = {
   OPTIONS: t("chỉ nhận các lựa chọn mới"),
   REQUIRED_WHEN: t("bắt buộc nhập có điều kiện"),
   VALID_WHEN: t("không thỏa điều kiện hợp lệ"),
-  ELEMENTS: t("số phần tử"),
+  ELEMENTS: t("chỉ nhận các lựa chọn mới"),
   MIN: t("giá trị nhỏ nhất"),
   MAX: t("giá trị lớn nhất"),
   PATTERN: t("mẫu chuỗi"),
@@ -118,26 +127,12 @@ export const RUN_STATUS: Record<string, string> = {
 
 export const label = (map: Record<string, string>, key: string) => map[key] ?? key;
 
-export interface ModelSummary {
-  entities: { name: string; label: string; family: string }[];
-  roles: number;
-  units: number;
-}
-
-// Reads what a model file declares, to show it on a card; a file that does not parse has no summary.
-export function summarize(content: string): ModelSummary | null {
+// Counts what a model file declares, to show it on a card; null for a file that does not parse.
+export function summarize(content: string) {
   try {
-    const value = YAML.parse(content) as {
-      roles?: unknown[];
-      units?: unknown[];
-      entities?: Record<string, { label?: string; process?: { family?: string } }>;
-    };
+    const value = YAML.parse(content) as { entities?: Record<string, unknown>; roles?: unknown[]; units?: unknown[] };
     return {
-      entities: Object.entries(value.entities ?? {}).map(([name, entity]) => ({
-        name,
-        label: entity?.label ?? name,
-        family: entity?.process?.family ?? "none",
-      })),
+      entities: Object.keys(value.entities ?? {}).length,
       roles: value.roles?.length ?? 0,
       units: value.units?.length ?? 0,
     };

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, createContext, lazy, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Route, useLocation } from "react-router-dom";
 import { Box, ButtonBase, Chip, Collapse, ListItemIcon, ListItemText, ListSubheader, MenuItem, Typography, useMediaQuery } from "@mui/material";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
@@ -37,7 +37,7 @@ import { i18nProvider } from "../shell/i18n";
 import HelpButton from "../shell/HelpButton";
 import LanguageSwitch from "../shell/LanguageSwitch";
 import { darkTheme, lightTheme } from "../shell/theme";
-import { listModels } from "./api";
+import { listModels, MODELS_CHANGED } from "./api";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import { getProjectScope } from "../console/api";
 import authProvider from "./authProvider";
@@ -47,7 +47,7 @@ import LiveRefresh from "./LiveRefresh";
 import { uiIcon } from "./uiIcons";
 import { inMenu } from "./lines";
 import { screens } from "./resources";
-import { statsTargets, modelTitle, resourceName, type EntityMeta, type ModelMeta } from "./types";
+import { statsTargets, modelTitles, resourceName, type EntityMeta, type ModelMeta } from "./types";
 import { useAssistantEnabled } from "../assistant/api";
 import { t } from "../shell/t";
 
@@ -127,7 +127,7 @@ const MENU_HEADING = { background: "transparent", lineHeight: "32px", mt: 1, fon
 const OPEN_MODELS = 4;
 
 // The entries of one model, which a person can close to keep a long menu short.
-function ModelSection({ model, many, children }: { model: string; many: number; children: ReactNode }) {
+function ModelSection({ model, title, many, children }: { model: string; title: string; many: number; children: ReactNode }) {
   const { pathname } = useLocation();
   const [chosen, setChosen] = useStore<boolean | null>(`dxos.menu.${model}`, null);
   const here = pathname.includes(`/${model}-`);
@@ -138,7 +138,7 @@ function ModelSection({ model, many, children }: { model: string; many: number; 
     <Box>
       <ListSubheader disableSticky disableGutters sx={MENU_HEADING}>
         <ButtonBase onClick={() => setChosen(!open)} aria-expanded={open} sx={{ width: "100%", justifyContent: "space-between", px: 2, font: "inherit", letterSpacing: "inherit", textTransform: "inherit", textAlign: "left" }}>
-          {modelTitle(model)}
+          <Box component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>{title}</Box>
           {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
         </ButtonBase>
       </ListSubheader>
@@ -190,80 +190,93 @@ function DraftsLabel() {
   );
 }
 
+const MenuModels = createContext<{ models: ModelMeta[]; assistantEnabled: boolean }>({ models: [], assistantEnabled: false });
+
 // The entities are grouped under their model, so two models that both have a "Hồ sơ" stay apart.
-const makeMenu = (models: ModelMeta[], assistantEnabled: boolean) =>
-  function AppMenu() {
-    const { permissions } = usePermissions();
-    const admin = Array.isArray(permissions) && permissions.includes("ADMIN");
-    // An account that administers a project reaches the people of that project in the console.
-    const [projectAdmin, setProjectAdmin] = useState(false);
-    useEffect(() => {
-      if (!Array.isArray(permissions) || admin) return;
-      getProjectScope().then(
-        (scope) => setProjectAdmin(scope.projects.some((project) => project.level === "ADMIN")),
-        () => setProjectAdmin(false),
-      );
-    }, [permissions, admin]);
-    const reachable = models.map((model) => ({
-      model,
-      // The model file may order the entities and put some of them under a heading of their own.
-      entities: model.entities
-        .filter((entity) => entity.canRead && inMenu(model, entity))
-        .map((entity, position) => ({ entity, position }))
-        .sort((a, b) => (a.entity.ui?.menu?.order ?? 0) - (b.entity.ui?.menu?.order ?? 0) || a.position - b.position)
-        .map(({ entity }) => entity),
-    }));
-    return (
-      <Menu>
-        <Menu.DashboardItem primaryText={t("Hộp việc")} />
-        {statsTargets(models).length > 0 && <Menu.Item to="/stats" primaryText={t("Thống kê")} leftIcon={<InsightsOutlinedIcon />} />}
-        {assistantEnabled && <Menu.Item to="/assistant" primaryText={t("Trợ lý nghiệp vụ")} leftIcon={<SupportAgentOutlinedIcon />} />}
-        {reachable
-          .filter((group) => group.entities.length > 0)
-          .map(({ model, entities }, _, shown) => {
-            const items = menuGroups(entities).map(({ group, items }) => (
-              <Box key={group ?? ""}>
-                {group && (
-                  <ListSubheader disableSticky sx={{ background: "transparent", lineHeight: "28px", pl: 3, fontSize: 11, fontWeight: 600 }}>
-                    {group}
-                  </ListSubheader>
-                )}
-                {items.map((entity) => (
-                  <Menu.ResourceItem key={entity.name} name={resourceName(model.name, entity.name)} />
-                ))}
-              </Box>
-            ));
-            return models.length > 1 ? (
-              <ModelSection key={model.name} model={model.name} many={shown.length}>{items}</ModelSection>
-            ) : (
-              <Box key={model.name}>{items}</Box>
-            );
-          })}
-        {(admin || projectAdmin) && (
-          <Box>
-            <ListSubheader disableSticky sx={MENU_HEADING}>
-              {t("Quản trị")}
-            </ListSubheader>
-            {admin ? (
-              <>
-                <Menu.Item to="/console/models" primaryText={t("Mô hình")} leftIcon={<LayersOutlinedIcon />} />
-                <Menu.Item to="/console/drafts" primaryText={<DraftsLabel />} leftIcon={<FactCheckOutlinedIcon />} />
-                <Menu.Item to="/console/data" primaryText={t("Danh mục dữ liệu")} leftIcon={<AccountTreeOutlinedIcon />} />
-                <Menu.Item to="/console/integrations" primaryText={t("Tích hợp")} leftIcon={<ApiOutlinedIcon />} />
-                <Menu.Item to="/console/users" primaryText={t("Người dùng")} leftIcon={<PeopleOutlineIcon />} />
-                <Menu.Item to="/console/projects" primaryText={t("Dự án")} leftIcon={<FolderOutlinedIcon />} />
-              </>
-            ) : (
-              <>
-                <Menu.Item to="/console/users" primaryText={t("Người dùng")} leftIcon={<PeopleOutlineIcon />} />
-                <Menu.Item to="/console/members" primaryText={t("Thành viên dự án")} leftIcon={<FolderOutlinedIcon />} />
-              </>
-            )}
-          </Box>
-        )}
-      </Menu>
+function AppMenu() {
+  const { models, assistantEnabled } = useContext(MenuModels);
+  const titleOf = modelTitles(models);
+  const { permissions } = usePermissions();
+  const admin = Array.isArray(permissions) && permissions.includes("ADMIN");
+  // An account that administers a project reaches the people of that project in the console.
+  const [projectAdmin, setProjectAdmin] = useState(false);
+  useEffect(() => {
+    if (!Array.isArray(permissions) || admin) return;
+    getProjectScope().then(
+      (scope) => setProjectAdmin(scope.projects.some((project) => project.level === "ADMIN")),
+      () => setProjectAdmin(false),
     );
-  };
+  }, [permissions, admin]);
+  const reachable = models.map((model) => ({
+    model,
+    // The model file may order the entities and put some of them under a heading of their own.
+    entities: model.entities
+      .filter((entity) => entity.canRead && inMenu(model, entity))
+      .map((entity, position) => ({ entity, position }))
+      .sort((a, b) => (a.entity.ui?.menu?.order ?? 0) - (b.entity.ui?.menu?.order ?? 0) || a.position - b.position)
+      .map(({ entity }) => entity),
+  }));
+  return (
+    <Menu>
+      <Menu.DashboardItem primaryText={t("Hộp việc")} />
+      {statsTargets(models).length > 0 && <Menu.Item to="/stats" primaryText={t("Thống kê")} leftIcon={<InsightsOutlinedIcon />} />}
+      {assistantEnabled && <Menu.Item to="/assistant" primaryText={t("Trợ lý nghiệp vụ")} leftIcon={<SupportAgentOutlinedIcon />} />}
+      {reachable
+        .filter((group) => group.entities.length > 0)
+        .map(({ model, entities }, _, shown) => {
+          const items = menuGroups(entities).map(({ group, items }) => (
+            <Box key={group ?? ""}>
+              {group && (
+                <ListSubheader disableSticky sx={{ background: "transparent", lineHeight: "28px", pl: 3, fontSize: 11, fontWeight: 600 }}>
+                  {group}
+                </ListSubheader>
+              )}
+              {items.map((entity) => (
+                <Menu.ResourceItem key={entity.name} name={resourceName(model.name, entity.name)} />
+              ))}
+            </Box>
+          ));
+          return models.length > 1 ? (
+            <ModelSection key={model.name} model={model.name} title={titleOf(model.name)} many={shown.length}>{items}</ModelSection>
+          ) : (
+            <Box key={model.name}>{items}</Box>
+          );
+        })}
+      {(admin || projectAdmin) && (
+        <Box>
+          <ListSubheader disableSticky sx={MENU_HEADING}>
+            {t("Quản trị")}
+          </ListSubheader>
+          {admin ? (
+            <>
+              <Menu.Item to="/console/models" primaryText={t("Mô hình")} leftIcon={<LayersOutlinedIcon />} />
+              <Menu.Item to="/console/drafts" primaryText={<DraftsLabel />} leftIcon={<FactCheckOutlinedIcon />} />
+              <Menu.Item to="/console/data" primaryText={t("Danh mục dữ liệu")} leftIcon={<AccountTreeOutlinedIcon />} />
+              <Menu.Item to="/console/integrations" primaryText={t("Tích hợp")} leftIcon={<ApiOutlinedIcon />} />
+              <Menu.Item to="/console/users" primaryText={t("Người dùng")} leftIcon={<PeopleOutlineIcon />} />
+              <Menu.Item to="/console/projects" primaryText={t("Dự án")} leftIcon={<FolderOutlinedIcon />} />
+            </>
+          ) : (
+            <>
+              <Menu.Item to="/console/users" primaryText={t("Người dùng")} leftIcon={<PeopleOutlineIcon />} />
+              <Menu.Item to="/console/members" primaryText={t("Thành viên dự án")} leftIcon={<FolderOutlinedIcon />} />
+            </>
+          )}
+        </Box>
+      )}
+    </Menu>
+  );
+}
+
+// Defined once, so a new read of the models redraws the menu without mounting the page again.
+const AppLayout = ({ children }: LayoutProps) => (
+  <Layout menu={AppMenu} appBar={AppTopBar}>
+    <FitSidebar />
+    <LiveRefresh />
+    <Trail />
+    {children}
+  </Layout>
+);
 
 // Reads the metadata of the applied models and builds one resource per entity the user can reach.
 export default function AdminApp() {
@@ -272,6 +285,10 @@ export default function AdminApp() {
 
   useEffect(() => {
     listModels().then(setModels, (e: unknown) => setError(e instanceof Error ? e.message : t("Không đọc được metadata")));
+    // A later read that fails keeps the screens as they are.
+    const reload = () => void listModels().then(setModels, () => undefined);
+    window.addEventListener(MODELS_CHANGED, reload);
+    return () => window.removeEventListener(MODELS_CHANGED, reload);
   }, []);
   const assistantEnabled = useAssistantEnabled(models);
 
@@ -285,71 +302,14 @@ export default function AdminApp() {
     return map;
   }, [models]);
   const dataProvider = useMemo(() => createDataProvider((resource) => byResource[resource]), [byResource]);
-  const layout = useMemo(() => {
-    const menu = makeMenu(models ?? [], assistantEnabled);
-    return ({ children }: LayoutProps) => (
-      <Layout menu={menu} appBar={AppTopBar}>
-        <FitSidebar />
-        <LiveRefresh />
-        <Trail />
-        {children}
-      </Layout>
-    );
-  }, [models, assistantEnabled]);
-
-  if (error) return <p className="section-subtitle">{error}</p>;
-  if (!models) return <div className="login-screen" />;
-
-  return (
-    <Admin
-      dataProvider={dataProvider}
-      authProvider={authProvider}
-      dashboard={() => <InboxPage models={models} />}
-      layout={layout}
-      theme={lightTheme}
-      darkTheme={darkTheme}
-      i18nProvider={i18nProvider}
-      requireAuth
-      disableTelemetry
-    >
-      <CustomRoutes>
-        <Route path="/assistant" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><AssistantPage /></Suspense>} />
-        <Route
-          path="/console/*"
-          element={
-            <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-              <ConsolePage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/calendar/:resource"
-          element={
-            <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-              <CalendarPage byResource={byResource} />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/stats"
-          element={
-            <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-              <StatsPage models={models} />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/stats/:resource"
-          element={
-            <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-              <StatsPage models={models} />
-            </Suspense>
-          }
-        />
-      </CustomRoutes>
-      {models.flatMap((model) =>
+  // Built only when the models are read again. A component made during a render is a new one, so
+  // each change of address would mount the page again and read it twice.
+  const dashboard = useMemo(() => () => <InboxPage models={models ?? []} />, [models]);
+  const resources = useMemo(
+    () =>
+      (models ?? []).flatMap((model) =>
         model.entities.map((entity) => {
-          const views = screens(model, entity);
+          const views = screens(model, entity, modelTitles(models ?? [])(model.name));
           return (
             <Resource
               key={resourceName(model.name, entity.name)}
@@ -364,7 +324,63 @@ export default function AdminApp() {
             />
           );
         }),
-      )}
-    </Admin>
+      ),
+    [models],
+  );
+
+  if (error) return <p className="section-subtitle">{error}</p>;
+  if (!models) return <div className="login-screen" />;
+
+  return (
+    <MenuModels.Provider value={{ models, assistantEnabled }}>
+      <Admin
+        dataProvider={dataProvider}
+        authProvider={authProvider}
+        dashboard={dashboard}
+        layout={AppLayout}
+        theme={lightTheme}
+        darkTheme={darkTheme}
+        i18nProvider={i18nProvider}
+        requireAuth
+        disableTelemetry
+      >
+        <CustomRoutes>
+          <Route path="/assistant" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><AssistantPage /></Suspense>} />
+          <Route
+            path="/console/*"
+            element={
+              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                <ConsolePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/calendar/:resource"
+            element={
+              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                <CalendarPage byResource={byResource} />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/stats"
+            element={
+              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                <StatsPage models={models} />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/stats/:resource"
+            element={
+              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                <StatsPage models={models} />
+              </Suspense>
+            }
+          />
+        </CustomRoutes>
+        {resources}
+      </Admin>
+    </MenuModels.Provider>
   );
 }

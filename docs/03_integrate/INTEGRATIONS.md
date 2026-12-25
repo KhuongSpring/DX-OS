@@ -53,7 +53,7 @@ Backend gửi `POST` JSON với các trường:
 | `webUrl` | Trang của hồ sơ trên giao diện web, xem [Liên kết sang giao diện web](./EXTENSIONS.md#liên-kết-sang-giao-diện-web-của-dx-os); không có khi chạy `dxos start --core` |
 | `action` | Hành động, ví dụ `created`, `updated`, `deleted`, `assigned`, `due_soon`, `overdue`, `file_added`, `lines_changed`, `completion_skipped`, `auto_closed`, hoặc tên hành động của quy trình |
 | `fromStatus`, `toStatus` | Trạng thái trước và sau |
-| `actor`, `actorName` | Mã người dùng và tên người làm, gửi ra ngoài hệ thống; `system` với dòng quá hạn |
+| `actor`, `actorName` | Mã người dùng và tên người làm, gửi ra ngoài hệ thống; với dòng hệ thống tự ghi thì `actor` là `system`, `actorName` là `System`: `due_soon`, `overdue`, `escalated`, `auto_closed`, và `completion_skipped` của hồ sơ tự đóng |
 | `at` | Thời điểm, giờ UTC |
 | `schemaVersion` | Phiên bản của dạng thông điệp, hiện là 1 |
 | `hash` | Hash của dòng trong chuỗi lịch sử (xem "Lịch sử chống sửa"); bên nhận giữ lại thì có điểm neo ngoài cơ sở dữ liệu |
@@ -93,7 +93,9 @@ Cả hai:
 
 - Hồ sơ có hạn xử lý dài hơn `DXOS_DUE_SOON_BEFORE` (mặc định `24h`, `0` để tắt) nhận một dòng `due_soon` khi còn chừng đó thời gian trước hạn, đúng một lần cho mỗi hạn.
 - Hạn không dài hơn khoảng này thì không có dòng `due_soon`.
-- Khoảng này so với `deadline` đã khai, kể cả khi quy trình có lịch làm việc, và đếm bằng giờ thường từ hạn của hồ sơ.
+- Khoảng này so với `deadline` đã khai, kể cả khi quy trình có lịch làm việc (`1d` tính là 24 giờ), và đếm bằng giờ thường từ hạn của hồ sơ.
+- Hạn theo trường lựa chọn thì so với thời gian khai cho giá trị của hồ sơ.
+- Hạn theo `due_at` thì so với thời gian từ lúc hồ sơ vào trạng thái đến hạn.
 - Quy trình khai `escalate` thì hồ sơ quá hạn nhận thêm các dòng `escalated`, mỗi dòng cho một mức đến hạn hoặc một lần nhắc lại, kèm `level` (mức, từ 1) và `round` (lần nhắc, từ 0) trong thông điệp.
 - Dòng `escalated` không đổi trạng thái hồ sơ, và các trường còn lại của thông điệp có dạng như mọi dòng lịch sử khác.
 

@@ -186,7 +186,9 @@ entities:
     rt.check("T7-04 duplicates listed", any(v["rule"] == "UNIQUE" and v["rows"] == 2 for v in the_plan["violations"]), str(the_plan["violations"]))
     v4o = v3.replace("options: [book, pen, bag]", "options: [pen, bag]")
     the_plan = plan(admin, v4o)
-    rt.check("T7-04 removed option in use listed", any(v["rule"] == "OPTIONS" and v["rows"] == 5 for v in the_plan["violations"]), str(the_plan["violations"]))
+    rt.check("T7-04 removed option in use listed, the decided record apart",
+             any(v["rule"] == "OPTIONS" and v["rows"] == 4 for v in the_plan["violations"])
+             and [(v["rule"], v["sample"]) for v in the_plan["closedRows"]] == [("OPTIONS", [ids[0]])], str(the_plan))
     rt.psql(f"update m_shop.order set item = 'x' || id where id in ({ids[0]}, {ids[1]})")
     v4n = v3.replace("      item: {type: text, required: true}\n", "      item: {type: text, required: true}\n      source: {type: text, required: true}\n")
     the_plan = plan(admin, v4n)
