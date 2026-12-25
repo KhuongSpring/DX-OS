@@ -20,6 +20,7 @@ Image bên thứ ba khai báo ở [`.github/licenses/component-catalog.json`](..
 ## Sinh lại
 
 Sinh lại sau khi đổi dependency hoặc số phiên bản của dự án.
+Với các dự án npm, chạy `npm ci --ignore-scripts` ngay trước khi sinh, vì sinh sau khi dựng thì SBOM thiếu mã băm của từng gói.
 
 ```bash
 # Backend
