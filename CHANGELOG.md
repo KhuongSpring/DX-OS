@@ -7,43 +7,18 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
-### Tính năng
-
-- Biểu mẫu tạo hồ sơ và dòng mới hiện sẵn giá trị `default` để người nộp sửa hoặc xóa; trường có `default: now` ghi chú rằng để trống thì lấy lúc tạo hồ sơ.
-  Nút Lưu của biểu mẫu tạo bấm được ngay, và lưu khi còn thiếu trường bắt buộc thì báo lỗi ở ô đó.
-  Số có nhiều chữ số hơn mức trình duyệt giữ được thì ô để trống và ghi chú giá trị sẽ lấy.
-  Metadata trả thêm `defaultValue` và `mandatory` của mỗi trường.
-- Danh sách trên web lọc được theo người tạo, người xử lý, trường `user` và trường `reference`; trường trỏ tới loại hồ sơ mà người xem không đọc được thì không có bộ lọc.
-- Hành động đưa lượt đặt chỗ tới trạng thái vắng mặt chỉ làm được từ giờ bắt đầu của lượt; metadata nêu các hành động này ở `process.afterStart`.
-  Người chỉ làm được hành động này thấy lượt ở Hộp việc từ giờ bắt đầu, trừ khi lượt đã leo thang tới vai của họ.
-  **Đổi hành vi khi nâng cấp:** gọi `no_show` trước giờ bắt đầu trả `409` (`NOT_STARTED`) và lượt vẫn giữ chỗ.
-- Gợi ý ở `ui.hints` hiện cả ở ô ngày giờ, ô chọn người và ô chọn hồ sơ.
-
-### Sửa lỗi
-
-- Dòng leo thang trong lịch sử ghi mô tả của vai nhận thay cho tên vai.
-- Lọc một trường số bằng giá trị không phải số trả `400` kèm "must be a number", kể cả khi giá trị rỗng.
-- Số có quá 1000 chữ số, như `1e400000`, bị từ chối `400` khi lọc và khi ghi, kèm tên trường.
-- Kịch bản kiểm sinh từ quy trình đặt chỗ dùng ngày đã qua, nên bước Vắng mặt chạy được.
-- Sửa một hồ sơ trên web không ghi lại các trường số mà người dùng không đổi, nên số có nhiều chữ số không bị làm tròn.
-- `GET /api/v1/meta/models/{model}/entities/{entity}` trả `403` (`NO_ROLE_FOR_ENTITY`) cho người không có vai nào đọc được loại hồ sơ; `ADMIN` vẫn đọc được.
-- Nút xử lý hàng loạt xét cả các hồ sơ đã chọn ở trang khác của danh sách.
-- Ứng dụng web khác nguồn nằm trong `CORS_ALLOWED_ORIGINS` đọc được giờ máy chủ và tên tệp tải về.
-
-### Tài liệu
-
-- API dữ liệu có bảng đủ các phép lọc, dạng giá trị theo kiểu trường và các cột có sẵn.
-
 ## [2.4.1] - 2026-12-25
 
-Tệp mô hình khai thêm được ai điền trường nào, người nộp sửa được ở trạng thái nào, hạn riêng cho từng hồ sơ và tệp bắt buộc theo điều kiện; Hộp việc, Thống kê và lịch đặt chỗ cho biết ai nộp, ai xử lý và phòng nào; hồ sơ đã đóng không còn chặn luật mới của một trường, trừ luật không trùng.
+Tệp mô hình khai thêm được ai điền trường nào, người nộp sửa được ở trạng thái nào, hạn riêng cho từng hồ sơ và tệp bắt buộc theo điều kiện; Hộp việc, Thống kê và lịch đặt chỗ cho biết ai nộp, ai xử lý và phòng nào; biểu mẫu hiện sẵn giá trị mặc định và danh sách lọc được theo người; hồ sơ đã đóng không còn chặn luật mới của một trường, trừ luật không trùng.
 Nâng cấp từ `2.4.0` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
-Bốn hành vi đổi khi nâng cấp:
+Sáu hành vi đổi khi nâng cấp:
 
 - Hành động `start` của họ `work_item` ghi người bấm làm người nhận khi hồ sơ chưa giao cho ai, trừ khi một bước sau cần người khác.
 - `report` tính tháng theo giờ Việt Nam.
 - Tìm người không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
 - Tệp PDF, ảnh, Office và ZIP có nội dung không khớp đuôi tệp bị từ chối.
+- Hành động đưa lượt đặt chỗ tới trạng thái vắng mặt trước giờ bắt đầu bị từ chối.
+- Metadata của một loại hồ sơ chỉ dành cho người đọc được loại hồ sơ đó và ADMIN.
 
 ### Tính năng
 
@@ -68,6 +43,15 @@ Bốn hành vi đổi khi nâng cấp:
 - Lịch đặt chỗ ghi tên phòng hoặc thiết bị ở mỗi ô, có ô chọn để xem riêng một phòng, và gộp các lượt cùng giờ thành "+n" khi không đủ chỗ.
   Lịch mở ra ở 7 giờ và chỉ hiện lượt còn giữ chỗ; bấm nhãn trạng thái để xem cả lượt đã hoàn tất, bị từ chối, vắng mặt hay đã rút.
   Lượt người khác vừa đặt tự hiện trên lịch đang mở, và lượt người xem không được sửa thì không kéo được.
+- Biểu mẫu tạo hồ sơ và dòng mới hiện sẵn giá trị `default` để người nộp sửa hoặc xóa; trường có `default: now` ghi chú rằng để trống thì lấy lúc tạo hồ sơ.
+  Nút Lưu của biểu mẫu tạo bấm được ngay, và lưu khi còn thiếu trường bắt buộc thì báo lỗi ở ô đó.
+  Số có nhiều chữ số hơn mức trình duyệt giữ được thì ô để trống và ghi chú giá trị sẽ lấy.
+  Metadata trả thêm `defaultValue` và `mandatory` của mỗi trường.
+- Danh sách trên web lọc được theo người tạo, người xử lý, trường `user` và trường `reference`; trường trỏ tới loại hồ sơ mà người xem không đọc được thì không có bộ lọc.
+- Hành động đưa lượt đặt chỗ tới trạng thái vắng mặt chỉ làm được từ giờ bắt đầu của lượt; metadata nêu các hành động này ở `process.afterStart`.
+  Người chỉ làm được hành động này thấy lượt ở Hộp việc từ giờ bắt đầu, trừ khi lượt đã leo thang tới vai của họ.
+  **Đổi hành vi khi nâng cấp:** gọi `no_show` trước giờ bắt đầu trả `409` (`NOT_STARTED`) và lượt vẫn giữ chỗ.
+- Gợi ý ở `ui.hints` hiện cả ở ô ngày giờ, ô chọn người và ô chọn hồ sơ.
 
 ### Sửa lỗi
 
@@ -110,6 +94,13 @@ Bốn hành vi đổi khi nâng cấp:
 - Trang Mô hình hiện đủ thẻ bằng một yêu cầu dù có bao nhiêu mô hình, và ghi "Tự khai báo" cho loại hồ sơ tự khai quy trình.
   `GET /models?summary=true` trả thêm `summary`: các loại hồ sơ kèm họ quy trình, số vai và số đơn vị của từng mô hình.
 - `DEPENDENCIES.txt` nêu cả các ngoại lệ giấy phép nằm trong Keycloak, trong ClamAV và của bộ máy quét CodeQL.
+- Dòng leo thang trong lịch sử ghi mô tả của vai nhận thay cho tên vai.
+- Lọc một trường số bằng giá trị không phải số trả `400` kèm "must be a number", kể cả khi giá trị rỗng.
+- Số có quá 1000 chữ số, như `1e400000`, bị từ chối `400` khi lọc và khi ghi, kèm tên trường.
+- Kịch bản kiểm sinh từ quy trình đặt chỗ dùng ngày đã qua, nên bước Vắng mặt chạy được.
+- Sửa một hồ sơ trên web không ghi lại các trường số mà người dùng không đổi, nên số có nhiều chữ số không bị làm tròn.
+- Nút xử lý hàng loạt xét cả các hồ sơ đã chọn ở trang khác của danh sách.
+- Ứng dụng web khác nguồn nằm trong `CORS_ALLOWED_ORIGINS` đọc được giờ máy chủ và tên tệp tải về.
 
 ### Bảo mật
 
@@ -118,6 +109,11 @@ Bốn hành vi đổi khi nâng cấp:
 - Trang tài liệu dùng `parse5` 8.1.1 và `postcss-selector-parser` 7.2.1, dịch vụ soạn mô hình dùng `hono` 4.13.28: các bản đã sửa CVE-2026-133245 (mức cao), CVE-2026-144684 và CVE-2026-154431.
 - Trang tài liệu bỏ gói vẽ sơ đồ Mermaid mà không trang nào còn dùng, bớt 116 gói.
 - Backend dùng Spring Boot 4.1.4, mang Tomcat 11.0.30 đã sửa CVE-2026-118028.
+- **Đổi hành vi khi nâng cấp:** `GET /api/v1/meta/models/{model}/entities/{entity}` trả `403` (`NO_ROLE_FOR_ENTITY`) cho người không có vai nào đọc được loại hồ sơ; `ADMIN` vẫn đọc được.
+
+### Tài liệu
+
+- API dữ liệu có bảng đủ các phép lọc, dạng giá trị theo kiểu trường và các cột có sẵn.
 
 ### Phát hành
 
