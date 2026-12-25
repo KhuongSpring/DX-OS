@@ -12,7 +12,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | Nhóm | Số gói |
 |---|---|
 | npm: frontend | 290 |
-| npm: website | 1366 |
+| npm: website | 1252 |
 | npm: assistant | 79 |
 | npm: authoring | 96 |
 | npm: e2e/web | 3 |
@@ -349,7 +349,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@algolia/requester-browser-xhr` | 5.61.0 | MIT | prod |  |
 | `@algolia/requester-fetch` | 5.61.0 | MIT | prod |  |
 | `@algolia/requester-node-http` | 5.61.0 | MIT | prod |  |
-| `@antfu/install-pkg` | 2.1.0 | MIT | prod |  |
 | `@babel/code-frame` | 7.29.7 | MIT | prod |  |
 | `@babel/compat-data` | 7.29.7 | MIT | prod |  |
 | `@babel/core` | 7.29.7 | MIT | prod |  |
@@ -453,12 +452,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@babel/template` | 7.29.7 | MIT | prod |  |
 | `@babel/traverse` | 7.29.12 | MIT | prod |  |
 | `@babel/types` | 7.29.11 | MIT | prod |  |
-| `@braintree/sanitize-url` | 7.1.2 | MIT | prod |  |
-| `@chevrotain/cst-dts-gen` | 13.2.0 | Apache-2.0 | prod |  |
-| `@chevrotain/gast` | 13.2.0 | Apache-2.0 | prod |  |
-| `@chevrotain/regexp-to-ast` | 13.2.0 | Apache-2.0 | prod |  |
-| `@chevrotain/types` | 13.2.0 | Apache-2.0 | prod |  |
-| `@chevrotain/utils` | 13.2.0 | Apache-2.0 | prod |  |
 | `@colors/colors` | 1.5.0 | MIT | prod |  |
 | `@csstools/cascade-layer-name-parser` | 2.0.5 | MIT | prod |  |
 | `@csstools/color-helpers` | 5.1.0 | MIT-0 | prod |  |
@@ -535,7 +528,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@docusaurus/preset-classic` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/theme-classic` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/theme-common` | 3.10.2 | MIT | prod |  |
-| `@docusaurus/theme-mermaid` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/theme-search-algolia` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/theme-translations` | 3.10.2 | MIT | prod |  |
 | `@docusaurus/types` | 3.10.2 | MIT | prod |  |
@@ -549,8 +541,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@emnapi/wasi-threads` | 1.2.3 | MIT | prod |  |
 | `@hapi/hoek` | 9.3.0 | BSD-3-Clause | prod |  |
 | `@hapi/topo` | 5.1.0 | BSD-3-Clause | prod |  |
-| `@iconify/types` | 2.0.0 | MIT | prod |  |
-| `@iconify/utils` | 3.1.7 | MIT | prod |  |
 | `@jest/schemas` | 29.6.3 | MIT | prod |  |
 | `@jest/types` | 29.6.3 | MIT | prod |  |
 | `@jridgewell/gen-mapping` | 0.3.13 | MIT | prod |  |
@@ -582,7 +572,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@leichtgewicht/ip-codec` | 2.0.5 | MIT | prod |  |
 | `@mdx-js/mdx` | 3.1.1 | MIT | prod |  |
 | `@mdx-js/react` | 3.1.1 | MIT | prod |  |
-| `@mermaid-js/parser` | 2.0.1 | MIT | prod |  |
 | `@module-federation/error-codes` | 0.22.0 | MIT | prod |  |
 | `@module-federation/runtime` | 0.22.0 | MIT | prod |  |
 | `@module-federation/runtime-core` | 0.22.0 | MIT | prod |  |
@@ -694,43 +683,11 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@types/bonjour` | 3.5.13 | MIT | prod |  |
 | `@types/connect` | 3.4.38 | MIT | prod |  |
 | `@types/connect-history-api-fallback` | 1.5.4 | MIT | prod |  |
-| `@types/d3` | 7.4.3 | MIT | prod |  |
-| `@types/d3-array` | 3.2.2 | MIT | prod |  |
-| `@types/d3-axis` | 3.0.6 | MIT | prod |  |
-| `@types/d3-brush` | 3.0.6 | MIT | prod |  |
-| `@types/d3-chord` | 3.0.6 | MIT | prod |  |
-| `@types/d3-color` | 3.1.3 | MIT | prod |  |
-| `@types/d3-contour` | 3.0.6 | MIT | prod |  |
-| `@types/d3-delaunay` | 6.0.4 | MIT | prod |  |
-| `@types/d3-dispatch` | 3.0.7 | MIT | prod |  |
-| `@types/d3-drag` | 3.0.7 | MIT | prod |  |
-| `@types/d3-dsv` | 3.0.7 | MIT | prod |  |
-| `@types/d3-ease` | 3.0.2 | MIT | prod |  |
-| `@types/d3-fetch` | 3.0.7 | MIT | prod |  |
-| `@types/d3-force` | 3.0.10 | MIT | prod |  |
-| `@types/d3-format` | 3.0.4 | MIT | prod |  |
-| `@types/d3-geo` | 3.1.1 | MIT | prod |  |
-| `@types/d3-hierarchy` | 3.1.7 | MIT | prod |  |
-| `@types/d3-interpolate` | 3.0.4 | MIT | prod |  |
-| `@types/d3-path` | 3.1.1 | MIT | prod |  |
-| `@types/d3-polygon` | 3.0.2 | MIT | prod |  |
-| `@types/d3-quadtree` | 3.0.6 | MIT | prod |  |
-| `@types/d3-random` | 3.0.4 | MIT | prod |  |
-| `@types/d3-scale` | 4.0.9 | MIT | prod |  |
-| `@types/d3-scale-chromatic` | 3.1.0 | MIT | prod |  |
-| `@types/d3-selection` | 3.0.12 | MIT | prod |  |
-| `@types/d3-shape` | 3.2.0 | MIT | prod |  |
-| `@types/d3-time` | 3.0.4 | MIT | prod |  |
-| `@types/d3-time-format` | 4.0.3 | MIT | prod |  |
-| `@types/d3-timer` | 3.0.2 | MIT | prod |  |
-| `@types/d3-transition` | 3.0.9 | MIT | prod |  |
-| `@types/d3-zoom` | 3.0.9 | MIT | prod |  |
 | `@types/debug` | 4.1.13 | MIT | prod |  |
 | `@types/estree` | 1.0.10 | MIT | prod |  |
 | `@types/estree-jsx` | 1.0.5 | MIT | prod |  |
 | `@types/express` | 4.17.25 | MIT | prod |  |
 | `@types/express-serve-static-core` | 4.19.9 | MIT | prod |  |
-| `@types/geojson` | 7946.0.16 | MIT | prod |  |
 | `@types/hast` | 3.0.5 | MIT | prod |  |
 | `@types/history` | 4.7.11 | MIT | prod |  |
 | `@types/html-minifier-terser` | 6.1.0 | MIT | prod |  |
@@ -761,14 +718,12 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@types/serve-index` | 1.9.4 | MIT | prod |  |
 | `@types/serve-static` | 1.15.10 | MIT | prod |  |
 | `@types/sockjs` | 0.3.36 | MIT | prod |  |
-| `@types/trusted-types` | 2.0.7 | MIT | prod |  |
 | `@types/unist` | 2.0.11 | MIT | prod |  |
 | `@types/unist` | 3.0.3 | MIT | prod |  |
 | `@types/ws` | 8.18.2 | MIT | prod |  |
 | `@types/yargs` | 17.0.35 | MIT | prod |  |
 | `@types/yargs-parser` | 21.0.3 | MIT | prod |  |
 | `@ungap/structured-clone` | 1.4.0 | ISC | prod |  |
-| `@upsetjs/venn.js` | 2.0.0 | MIT | prod |  |
 | `@webassemblyjs/ast` | 1.14.1 | MIT | prod |  |
 | `@webassemblyjs/floating-point-hex-parser` | 1.13.2 | MIT | prod |  |
 | `@webassemblyjs/helper-api-error` | 1.13.2 | MIT | prod |  |
@@ -861,7 +816,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `cheerio` | 1.0.0-rc.12 | MIT | prod |  |
 | `cheerio` | 1.2.0 | MIT | prod |  |
 | `cheerio-select` | 2.1.0 | BSD-2-Clause | prod |  |
-| `chevrotain` | 13.2.0 | Apache-2.0 | prod |  |
 | `chokidar` | 3.6.0 | MIT | prod |  |
 | `chrome-trace-event` | 1.0.4 | MIT | prod |  |
 | `ci-info` | 3.9.0 | MIT | prod |  |
@@ -880,7 +834,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `comlink` | 4.4.2 | Apache-2.0 | prod |  |
 | `comma-separated-tokens` | 2.0.3 | MIT | prod |  |
 | `commander` | 10.0.1 | MIT | prod |  |
-| `commander` | 15.1.0 | MIT | prod |  |
 | `commander` | 2.20.3 | MIT | prod |  |
 | `commander` | 5.1.0 | MIT | prod |  |
 | `commander` | 7.2.0 | MIT | prod |  |
@@ -904,8 +857,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `core-js` | 3.51.0 | MIT | prod |  |
 | `core-js-compat` | 3.51.0 | MIT | prod |  |
 | `core-util-is` | 1.0.3 | MIT | prod |  |
-| `cose-base` | 1.0.3 | MIT | prod |  |
-| `cose-base` | 2.2.0 | MIT | prod |  |
 | `cosmiconfig` | 8.3.6 | MIT | prod |  |
 | `cross-spawn` | 7.1.2 | MIT | prod |  |
 | `crypto-random-string` | 4.0.0 | MIT | prod |  |
@@ -928,46 +879,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `cssnano-utils` | 4.0.2 | MIT | prod |  |
 | `csso` | 5.0.5 | MIT | prod |  |
 | `csstype` | 3.2.3 | MIT | prod |  |
-| `cytoscape` | 3.35.0 | MIT | prod |  |
-| `cytoscape-cose-bilkent` | 4.1.0 | MIT | prod |  |
-| `cytoscape-fcose` | 2.2.0 | MIT | prod |  |
-| `d3` | 7.9.2 | ISC | prod |  |
-| `d3-array` | 2.12.1 | BSD-3-Clause | prod |  |
-| `d3-array` | 3.2.5 | ISC | prod |  |
-| `d3-axis` | 3.0.1 | ISC | prod |  |
-| `d3-brush` | 3.0.1 | ISC | prod |  |
-| `d3-chord` | 3.0.2 | ISC | prod |  |
-| `d3-color` | 3.1.1 | ISC | prod |  |
-| `d3-contour` | 4.0.3 | ISC | prod |  |
-| `d3-delaunay` | 6.0.6 | ISC | prod |  |
-| `d3-dispatch` | 3.0.2 | ISC | prod |  |
-| `d3-drag` | 3.0.1 | ISC | prod |  |
-| `d3-dsv` | 3.0.2 | ISC | prod |  |
-| `d3-ease` | 3.0.2 | BSD-3-Clause | prod |  |
-| `d3-fetch` | 3.0.2 | ISC | prod |  |
-| `d3-force` | 3.0.1 | ISC | prod |  |
-| `d3-format` | 3.1.3 | ISC | prod |  |
-| `d3-geo` | 3.1.2 | ISC | prod |  |
-| `d3-hierarchy` | 3.1.3 | ISC | prod |  |
-| `d3-interpolate` | 3.0.2 | ISC | prod |  |
-| `d3-path` | 1.0.9 | BSD-3-Clause | prod |  |
-| `d3-path` | 3.1.1 | ISC | prod |  |
-| `d3-polygon` | 3.0.2 | ISC | prod |  |
-| `d3-quadtree` | 3.0.2 | ISC | prod |  |
-| `d3-random` | 3.0.2 | ISC | prod |  |
-| `d3-sankey` | 0.12.3 | BSD-3-Clause | prod |  |
-| `d3-scale` | 4.0.3 | ISC | prod |  |
-| `d3-scale-chromatic` | 3.1.1 | ISC | prod |  |
-| `d3-selection` | 3.0.1 | ISC | prod |  |
-| `d3-shape` | 1.3.7 | BSD-3-Clause | prod |  |
-| `d3-shape` | 3.2.1 | ISC | prod |  |
-| `d3-time` | 3.1.1 | ISC | prod |  |
-| `d3-time-format` | 4.1.1 | ISC | prod |  |
-| `d3-timer` | 3.0.2 | ISC | prod |  |
-| `d3-transition` | 3.0.2 | ISC | prod |  |
-| `d3-zoom` | 3.0.1 | ISC | prod |  |
-| `dagre-d3-es` | 7.0.14 | MIT | prod |  |
-| `dayjs` | 1.11.23 | MIT | prod |  |
 | `debounce` | 1.2.1 | MIT | prod |  |
 | `debug` | 2.6.9 | MIT | prod |  |
 | `debug` | 4.4.3 | MIT | prod |  |
@@ -982,7 +893,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `define-lazy-prop` | 2.0.0 | MIT | prod |  |
 | `define-lazy-prop` | 3.0.0 | MIT | prod |  |
 | `define-properties` | 1.2.1 | MIT | prod |  |
-| `delaunator` | 5.1.0 | ISC | prod |  |
 | `depd` | 1.1.2 | MIT | prod |  |
 | `depd` | 2.0.0 | MIT | prod |  |
 | `dequal` | 2.0.3 | MIT | prod |  |
@@ -999,7 +909,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `domelementtype` | 2.3.0 | BSD-2-Clause | prod |  |
 | `domhandler` | 4.3.1 | BSD-2-Clause | prod |  |
 | `domhandler` | 5.0.3 | BSD-2-Clause | prod |  |
-| `dompurify` | 3.5.1 | MPL-2.0 OR Apache-2.0 | prod |  |
 | `domutils` | 2.8.0 | BSD-2-Clause | prod |  |
 | `domutils` | 3.2.2 | BSD-2-Clause | prod |  |
 | `dot-case` | 3.0.4 | MIT | prod |  |
@@ -1009,7 +918,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `eastasianwidth` | 0.2.0 | MIT | prod |  |
 | `ee-first` | 1.1.1 | MIT | prod |  |
 | `electron-to-chromium` | 1.5.468 | ISC | prod |  |
-| `elkjs` | 0.12.1 | EPL-2.0 OR GPL-3.0-or-later | prod |  |
 | `emoji-regex` | 8.0.0 | MIT | prod |  |
 | `emoji-regex` | 9.2.2 | MIT | prod |  |
 | `emojilib` | 2.4.0 | MIT | prod |  |
@@ -1027,7 +935,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `es-errors` | 1.3.0 | MIT | prod |  |
 | `es-module-lexer` | 2.3.2 | MIT | prod |  |
 | `es-object-atoms` | 1.1.2 | MIT | prod |  |
-| `es-toolkit` | 1.53.2 | MIT | prod |  |
 | `esast-util-from-estree` | 2.0.0 | MIT | prod |  |
 | `esast-util-from-js` | 2.0.1 | MIT | prod |  |
 | `escalade` | 3.2.0 | MIT | prod |  |
@@ -1094,7 +1001,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `graceful-fs` | 4.2.10 | ISC | prod |  |
 | `graceful-fs` | 4.2.11 | ISC | prod |  |
 | `gzip-size` | 6.0.0 | MIT | prod |  |
-| `hachure-fill` | 0.5.2 | MIT | prod |  |
 | `handle-thing` | 2.0.1 | MIT | prod |  |
 | `has-flag` | 4.0.0 | MIT | prod |  |
 | `has-property-descriptors` | 1.0.2 | MIT | prod |  |
@@ -1140,7 +1046,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `immediate` | 3.3.0 | MIT | prod |  |
 | `import-fresh` | 3.3.1 | MIT | prod |  |
 | `import-lazy` | 4.0.0 | MIT | prod |  |
-| `import-meta-resolve` | 4.2.0 | MIT | prod |  |
 | `imurmurhash` | 0.1.4 | MIT | prod |  |
 | `indent-string` | 4.0.0 | MIT | prod |  |
 | `infima` | 0.2.0-alpha.45 | MIT | prod |  |
@@ -1148,8 +1053,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `ini` | 1.3.8 | ISC | prod |  |
 | `ini` | 2.0.0 | ISC | prod |  |
 | `inline-style-parser` | 0.2.7 | MIT | prod |  |
-| `internmap` | 1.0.1 | ISC | prod |  |
-| `internmap` | 2.0.3 | ISC | prod |  |
 | `invariant` | 2.2.4 | MIT | prod |  |
 | `ipaddr.js` | 1.9.1 | MIT | prod |  |
 | `ipaddr.js` | 2.5.0 | MIT | prod |  |
@@ -1202,16 +1105,12 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `json-schema-traverse` | 1.0.0 | MIT | prod |  |
 | `json5` | 2.2.3 | MIT | prod |  |
 | `jsonfile` | 6.2.1 | MIT | prod |  |
-| `katex` | 0.18.10 | MIT | prod |  |
 | `keyv` | 4.5.4 | MIT | prod |  |
-| `khroma` | 2.1.0 | (not declared) | prod | MIT text in its license file (Fabio Spampinato, Andrew Maney); the package metadata has no license field. Needed by Docusaurus theme-mermaid (through mermaid). |
 | `kind-of` | 6.0.3 | MIT | prod |  |
 | `klaw-sync` | 6.0.0 | MIT | prod |  |
 | `kleur` | 3.0.3 | MIT | prod |  |
 | `latest-version` | 7.0.0 | MIT | prod |  |
 | `launch-editor` | 2.14.2 | MIT | prod |  |
-| `layout-base` | 1.0.2 | MIT | prod |  |
-| `layout-base` | 2.0.1 | MIT | prod |  |
 | `leven` | 3.1.0 | MIT | prod |  |
 | `lightningcss` | 1.33.0 | MPL-2.0 | prod |  |
 | `lightningcss-android-arm64` | 1.33.0 | MPL-2.0 | prod |  |
@@ -1230,7 +1129,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `loader-utils` | 2.0.4 | MIT | prod |  |
 | `locate-path` | 7.2.0 | MIT | prod |  |
 | `lodash` | 4.18.1 | MIT | prod |  |
-| `lodash-es` | 4.18.1 | MIT | prod |  |
 | `lodash.debounce` | 4.0.8 | MIT | prod |  |
 | `lodash.memoize` | 4.1.2 | MIT | prod |  |
 | `lodash.uniq` | 4.5.0 | MIT | prod |  |
@@ -1244,7 +1142,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `mark.js` | 8.11.1 | MIT | prod |  |
 | `markdown-extensions` | 2.0.0 | MIT | prod |  |
 | `markdown-table` | 3.0.4 | MIT | prod |  |
-| `marked` | 16.4.2 | MIT | prod |  |
 | `math-intrinsics` | 1.1.0 | MIT | prod |  |
 | `mdast-util-directive` | 3.1.1 | MIT | prod |  |
 | `mdast-util-find-and-replace` | 3.0.4 | MIT | prod |  |
@@ -1271,7 +1168,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `merge-descriptors` | 1.0.3 | MIT | prod |  |
 | `merge-stream` | 2.0.0 | MIT | prod |  |
 | `merge2` | 1.4.1 | MIT | prod |  |
-| `mermaid` | 12.3.0 | MIT | prod |  |
 | `methods` | 1.1.2 | MIT | prod |  |
 | `micromark` | 4.0.3 | MIT | prod |  |
 | `micromark-core-commonmark` | 2.0.4 | MIT | prod |  |
@@ -1367,7 +1263,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `p-retry` | 6.2.1 | MIT | prod |  |
 | `p-timeout` | 3.2.0 | MIT | prod |  |
 | `package-json` | 8.1.1 | MIT | prod |  |
-| `package-manager-detector` | 1.9.0 | MIT | prod |  |
 | `param-case` | 3.0.4 | MIT | prod |  |
 | `parent-module` | 1.0.1 | MIT | prod |  |
 | `parse-entities` | 4.0.2 | MIT | prod |  |
@@ -1378,7 +1273,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `parse5-parser-stream` | 7.1.2 | MIT | prod |  |
 | `parseurl` | 1.3.3 | MIT | prod |  |
 | `pascal-case` | 3.1.2 | MIT | prod |  |
-| `path-data-parser` | 0.1.0 | MIT | prod |  |
 | `path-exists` | 5.0.0 | MIT | prod |  |
 | `path-is-inside` | 1.0.2 | WTFPL OR MIT | prod |  |
 | `path-key` | 3.1.1 | MIT | prod |  |
@@ -1391,8 +1285,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `picomatch` | 2.3.2 | MIT | prod |  |
 | `pkg-dir` | 7.0.0 | MIT | prod |  |
 | `pkijs` | 3.4.3 | BSD-3-Clause | prod |  |
-| `points-on-curve` | 0.2.0 | MIT | prod |  |
-| `points-on-path` | 0.2.1 | MIT | prod |  |
 | `postcss` | 8.5.32 | MIT | prod |  |
 | `postcss-attribute-case-insensitive` | 7.0.1 | MIT | prod |  |
 | `postcss-calc` | 9.0.1 | MIT | prod |  |
@@ -1531,12 +1423,9 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `responselike` | 3.0.0 | MIT | prod |  |
 | `retry` | 0.13.1 | MIT | prod |  |
 | `reusify` | 1.1.0 | MIT | prod |  |
-| `robust-predicates` | 3.0.3 | Unlicense | prod |  |
-| `roughjs` | 4.6.6 | MIT | prod |  |
 | `rtlcss` | 4.3.0 | MIT | prod |  |
 | `run-applescript` | 7.1.0 | MIT | prod |  |
 | `run-parallel` | 1.2.0 | MIT | prod |  |
-| `rw` | 1.3.3 | BSD-3-Clause | prod |  |
 | `safe-buffer` | 5.1.2 | MIT | prod |  |
 | `safe-buffer` | 5.2.1 | MIT | prod |  |
 | `safer-buffer` | 2.1.2 | MIT | prod |  |
@@ -1604,7 +1493,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `style-to-js` | 1.1.21 | MIT | prod |  |
 | `style-to-object` | 1.0.14 | MIT | prod |  |
 | `stylehacks` | 6.1.1 | MIT | prod |  |
-| `stylis` | 4.4.0 | MIT | prod |  |
 | `supports-color` | 7.2.0 | MIT | prod |  |
 | `supports-color` | 8.1.1 | MIT | prod |  |
 | `supports-preserve-symlinks-flag` | 1.0.0 | MIT | prod |  |
@@ -1618,7 +1506,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `thunky` | 1.1.0 | MIT | prod |  |
 | `tiny-invariant` | 1.3.3 | MIT | prod |  |
 | `tiny-warning` | 1.0.3 | MIT | prod |  |
-| `tinyexec` | 1.3.1 | MIT | prod |  |
 | `tinypool` | 2.2.0 | MIT | prod |  |
 | `to-regex-range` | 5.0.1 | MIT | prod |  |
 | `toidentifier` | 1.0.1 | MIT | prod |  |
@@ -1626,7 +1513,6 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `tree-dump` | 1.1.0 | Apache-2.0 | prod |  |
 | `trim-lines` | 3.0.1 | MIT | prod |  |
 | `trough` | 2.2.0 | MIT | prod |  |
-| `ts-dedent` | 2.3.0 | MIT | prod |  |
 | `tslib` | 1.14.1 | 0BSD | prod |  |
 | `tslib` | 2.8.1 | 0BSD | prod |  |
 | `tsyringe` | 4.10.0 | MIT | prod |  |

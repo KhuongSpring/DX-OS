@@ -4,7 +4,6 @@
   "config-chain@1.1.13": "MIT text in its LICENCE file (Dominic Tarr); the package metadata only gives a license object without an SPDX id. Needed by Docusaurus (through update-notifier).",
   "caniuse-lite": "CC-BY-4.0 browser support data, not code. Read only while the docs site is built (browserslist) and absent from the published pages.",
   "mdn-data": "CC0-1.0 CSS reference data, not code. Read only while the docs site is built (css-tree) and absent from the published pages.",
-  "khroma": "MIT text in its license file (Fabio Spampinato, Andrew Maney); the package metadata has no license field. Needed by Docusaurus theme-mermaid (through mermaid).",
   "org.jdom:jdom2": "JDOM licence: the Apache-1.1 text without its acknowledgment clause, a BSD-style licence the OSI does not list under this text. Used only by SpotBugs while the backend is built; it is in no image or jar of the product.",
   "org.tukaani:xz@1.9": "Public domain dedication of the xz Java library, not an OSI licence (later versions are 0BSD). Used only by a Maven plugin while the backend is built; the product uses the 0BSD versions or none.",
   "eval@0.1.8": "MIT in its package.json (licenses) and in its LICENSE file (Pierre Curto); the lockfile has no license field. Needed by Docusaurus.",

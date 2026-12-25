@@ -174,9 +174,8 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
 +--------------------------------------------------------------+--------------+--------------------------------------+
 | node-polyglot (qua ra-i18n-polyglot)                         | BSD-2-Clause | Dịch chữ của react-admin             |
 +--------------------------------------------------------------+--------------+--------------------------------------+
-| Docusaurus (core, preset-classic, faster, theme-mermaid),    | MIT          | Trang tài liệu website/, chỉ dựng ra |
-| mermaid (qua theme-mermaid), @mdx-js/react, clsx,            |              | file tĩnh; mermaid vẽ sơ đồ          |
-| prism-react-renderer                                         |              | của trang kiến trúc                  |
+| Docusaurus (core, preset-classic, faster), @mdx-js/react,    | MIT          | Trang tài liệu website/, chỉ dựng ra |
+| clsx, prism-react-renderer                                   |              | file tĩnh                            |
 +--------------------------------------------------------------+--------------+--------------------------------------+
 | @easyops-cn/docusaurus-search-local, lunr, mark.js,          | MIT          | Tìm kiếm trên trang tài liệu: chỉ   |
 | comlink, cheerio, fs-extra, htmlparser2 (qua plugin)         |              | mục dựng lúc build, tìm trong trình  |
@@ -525,7 +524,7 @@ Công cụ dựng backend (plugin Maven), không có trong image hay jar của s
   - org.tukaani:xz 1.9: phạm vi công cộng; do một plugin Maven dùng.
 
 Gói mà lockfile thiếu trường giấy phép nhưng văn bản giấy phép của gói là MIT hoặc BSD-3-Clause, nên thuộc OSI:
-  - eval, format, khroma, require-like, css-mediaquery, config-chain.
+  - eval, format, require-like, css-mediaquery, config-chain.
 
 Mô-đun Go biên dịch vào pgschema, tệp chạy mà image backend chép từ image upstream và phát hành:
   - github.com/xi2/xz: phạm vi công cộng theo tệp giấy phép của mô-đun; văn bản nằm ở /licenses/THIRD-PARTY-LICENSES-pgschema.txt trong image backend.

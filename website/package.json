@@ -19,7 +19,6 @@
     "@docusaurus/core": "3.10.2",
     "@docusaurus/faster": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",
-    "@docusaurus/theme-mermaid": "3.10.2",
     "@easyops-cn/docusaurus-search-local": "0.55.3",
     "@mdx-js/react": "^3.0.0",
     "clsx": "^2.0.0",
@@ -48,7 +47,6 @@
     "node": ">=20.19"
   },
   "overrides": {
-    "dompurify": "^3.5.1",
     "serialize-javascript": "^7.0.3",
     "tinypool": "^2.1.2",
     "websocket-driver": "^0.8.3",
