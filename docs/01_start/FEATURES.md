@@ -12,6 +12,9 @@ Tệp viết theo kiểu cũ vẫn chạy được, và có lệnh đưa lên ki
 |---|---|
 | Mã hồ sơ dễ đọc | Khuôn mã gồm tiền tố, năm và số thứ tự; mỗi hồ sơ một mã không trùng, kể cả khi nhiều người nộp cùng lúc |
 | Quy tắc dữ liệu | Đúng/sai, ngày, chọn nhiều giá trị, giới hạn, mẫu chuỗi và điều kiện bắt buộc khai ngay trong tệp; cơ sở dữ liệu cũng từ chối giá trị sai |
+| Tệp bắt buộc khi cần | Chỉ đòi chứng từ khi hồ sơ rơi vào trường hợp đã khai, như nghỉ ốm thì phải có giấy; thiếu tệp thì không lưu được |
+| Ai điền gì, sửa khi nào | Một trường dành riêng cho vai điền nó, như ngày chi do thu ngân điền; người nộp chỉ sửa hồ sơ ở những trạng thái đã khai |
+| Đơn vị theo người nộp | Người nộp chỉ chọn được đơn vị của mình; ai chỉ thuộc một đơn vị thì ô đó được điền sẵn |
 | Giá trị điền sẵn | Ngày, giờ lúc tạo hồ sơ và người đang đăng nhập được điền sẵn, người nộp không phải nhập |
 | Không trùng khi ghép trường | Khai hai đến năm trường không được trùng nhau cùng lúc, như một người chỉ đăng ký một lần cho mỗi đợt; kế hoạch báo trước số dòng đang trùng |
 | Chọn nhiều hồ sơ | Một hồ sơ nêu nhiều hồ sơ khác, như những người cùng tham gia; hồ sơ còn được nêu thì không xóa được |
@@ -20,8 +23,9 @@ Tệp viết theo kiểu cũ vẫn chạy được, và có lệnh đưa lên ki
 | So sánh hai trường | Điều kiện so được hai trường của cùng hồ sơ, như ngày kết thúc không trước ngày bắt đầu |
 | Quy trình tùy biến | Ba mẫu có sẵn (phê duyệt, công việc cần xử lý, đặt chỗ theo khung giờ có kiểm sức chứa), thêm bớt bước, giao cho vai riêng, hoặc tự khai báo |
 | Luật của bước | Một bước có thể chỉ mở khi hồ sơ đạt điều kiện; từ chối và trả lại cần lý do; không ai tự duyệt hồ sơ của mình; hành động đòi một trường còn thiếu thì nút mờ và nêu trường cần điền |
+| Hạn xử lý | Đếm theo giờ làm và ngày nghỉ, khác nhau theo mức ưu tiên hay loại việc, hoặc lấy từ một ngày giờ ghi trong hồ sơ; quá hạn thì báo lên vai khác theo từng mức |
 | Người xử lý theo hồ sơ | Hành động dành riêng cho người được ghi trong một trường của hồ sơ, hoặc cần từ hai bên cùng đồng ý trước khi hồ sơ chuyển |
-| Đổi nghiệp vụ khi đã có dữ liệu | Xem trước tác động, cảnh báo rủi ro, giữ nguyên dữ liệu khi đổi tên và quay về được phiên bản trước; hồ sơ đang mở chạy nốt theo luật quy trình lúc được nộp, trừ nhãn, vai xử lý, trường hành động đòi và cách chỉ định người, các mục này theo bản mới nhất |
+| Đổi nghiệp vụ khi đã có dữ liệu | Xem trước tác động, cảnh báo rủi ro, giữ nguyên dữ liệu khi đổi tên và quay về được phiên bản trước; hồ sơ đang mở chạy nốt theo luật quy trình lúc được nộp, trừ nhãn, vai xử lý, trường hành động đòi và cách chỉ định người, các mục này theo bản mới nhất; hồ sơ đã đóng giữ giá trị và nhãn cũ, không cản luật mới |
 
 ## Soạn mô hình không cần viết tệp
 
@@ -57,7 +61,7 @@ Quản trị viên mô tả bằng lời; người bấm áp dụng luôn là qu
 | Số đo thiết bị qua MQTT (tùy chọn) | Thêm một broker và một cầu nối nhỏ; bản tin thành hồ sơ qua đúng quyền và quy trình; gửi hai lần chỉ tạo một hồ sơ, và lõi ngừng thì bản tin được giữ lại |
 | Thu số đo có sẵn (tùy chọn) | Bật thêm Prometheus đã nối sẵn với số đo của lõi về hồ sơ, hạn xử lý, hàng đợi sự kiện và lần áp dụng mô hình |
 | Gom và quản trị theo dự án | Nhiều hệ thống dùng chung một bản cài thì mô hình và ứng dụng ngoài gom theo dự án; quản trị viên dự án tự gán vai cho thành viên mà không cần quyền cả hệ thống; đây là phân chia việc quản trị, không tách dữ liệu |
-| In giấy tờ từ hồ sơ | Tệp mô hình khai báo mẫu giấy xác nhận, phiếu hay biên bản; hồ sơ thành PDF tiếng Việt cho đúng người được xem, chỉ in ở trạng thái mẫu cho phép |
+| In giấy tờ từ hồ sơ | Tệp mô hình khai báo mẫu giấy xác nhận, phiếu hay biên bản; hồ sơ thành PDF tiếng Việt cho đúng người được xem, chỉ in ở trạng thái mẫu cho phép; bảng dòng có dòng cộng, số tiền đọc được thành chữ |
 
 ## Dùng và vận hành
 
@@ -65,7 +69,10 @@ Quản trị viên mô tả bằng lời; người bấm áp dụng luôn là qu
 |---|---|
 | Giao diện theo khai báo | Tệp mô hình chọn biểu tượng, nhóm menu, cột, sắp xếp mặc định, cách chia nhóm biểu mẫu và lời gợi ý; chọn nhiều hồ sơ để xử lý cùng lúc, mỗi hồ sơ vẫn qua đủ luật |
 | Xem theo trạng thái, tìm và xuất | Danh sách có quy trình xem được như bảng theo trạng thái; tìm theo chữ không cần gõ dấu; xuất CSV đúng phần người xem được quyền thấy |
-| Hộp việc tự cập nhật | Khi hồ sơ đổi, hộp việc, danh sách và trang chi tiết đang mở tự làm mới; người nộp xem hồ sơ mình đã gửi ngay ở hộp việc |
+| Hộp việc tự cập nhật | Khi hồ sơ đổi, hộp việc, danh sách, lịch và trang chi tiết đang mở tự làm mới; người duyệt thấy ai đã nộp, hồ sơ quá hạn hiện cả ở vai được báo lên, người nộp xem hồ sơ mình đã gửi |
+| Không quyết định trên bản cũ | Hồ sơ đổi trong lúc người xử lý đang đọc thì quyết định bị từ chối để xem lại; ghi chú đang gõ còn nguyên, kể cả khi mất kết nối |
+| Thống kê và báo cáo | Số hồ sơ theo trạng thái, thời gian xử lý, tỉ lệ đúng hạn; gộp theo người, đơn vị, danh mục hay tháng, lọc theo trạng thái và khoảng ngày |
+| Lịch đặt chỗ | Mỗi lượt ghi tên phòng hoặc thiết bị; xem riêng từng phòng, kéo để đặt hay đổi giờ |
 | Dùng thử ngay | Một lệnh tạo tài khoản thử cho từng vai cùng hồ sơ mẫu ở nhiều trạng thái |
 | Ngừng dùng một mô hình | Mô hình vẫn đọc được nhưng không ghi; mở lại thì hạn xử lý dời đúng thời gian đã ngừng; gỡ hẳn khi không cần nữa, lịch sử vẫn giữ |
 | Cài và vận hành đơn giản | Một lệnh cài, một lệnh chạy; sao lưu kiểm được, tự khởi động lại dịch vụ, quét mã độc cho tệp đính kèm, số đo vận hành đọc bằng công cụ giám sát có sẵn của bạn |

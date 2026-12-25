@@ -12,6 +12,9 @@ A file written in the older style still runs, and a command moves it to the new 
 |---|---|
 | Readable record codes | A code pattern of a prefix, the year and a running number; each record gets its own code, even when many people submit at once |
 | Data rules | True/false, dates, multiple choices, limits, string patterns and required-when conditions are declared in the file; the database refuses wrong values too |
+| Files required when needed | A document is asked for only in the declared case, such as a doctor's note for sick leave; without the file the record cannot be saved |
+| Who fills what, and when | A field can be reserved for the role that fills it, such as a payment date filled by the cashier; the submitter edits the record only in the declared states |
+| Unit of the submitter | Submitters choose only among their own units; the box is filled in for someone who belongs to one unit |
 | Prefilled values | The day and time a record is created and the person signed in are filled in, so the sender does not type them |
 | No repeats across fields | Declare two to five fields that must not repeat together, such as one signup per person for each round; the plan tells how many rows already repeat |
 | Choose several records | One record names several other records, such as the people taking part; a record that is still named cannot be deleted |
@@ -20,8 +23,9 @@ A file written in the older style still runs, and a command moves it to the new 
 | Compare two fields | A condition can compare two fields of the same record, such as an end date that is not before the start date |
 | Customizable workflows | Three ready templates (approval, a task to handle, a booking by time slot with a capacity check), add or remove steps, give them to a role, or declare your own |
 | Rules of a step | A step can open only when the record meets a condition; refusing and returning need a reason; nobody approves their own record; an action that asks for a field that is still empty shows a dimmed button that names the field |
+| Deadlines | Counted in working hours and days off, different by priority or kind of work, or taken from a date and time in the record; an overdue record is reported to other roles level by level |
 | Handler named in the record | An action reserved for the person named in a field of the record, or one that needs two or more parties to agree before the record moves |
-| Change the business with data in place | Preview the impact, see risk warnings, keep data when renaming and go back to the previous version; records still open finish under the workflow rules they were submitted with, except labels, handler roles, the fields an action asks for and who is designated, which follow the newest version |
+| Change the business with data in place | Preview the impact, see risk warnings, keep data when renaming and go back to the previous version; records still open finish under the workflow rules they were submitted with, except labels, handler roles, the fields an action asks for and who is designated, which follow the newest version; closed records keep their values and old labels and do not hold up a new rule |
 
 ## Authoring a model without writing the file
 
@@ -57,7 +61,7 @@ The administrator describes the model in words; the one who applies it is always
 | Device readings over MQTT (optional) | Add a broker and a small bridge; a message becomes a record through the right permissions and workflow; sent twice it makes one record, and if the core stops the messages are kept |
 | Ready metrics (optional) | Turn on a Prometheus already wired to the core metrics for records, due dates, the event queue and model applies |
 | Group and administer by project | When several systems share one install, models and outside applications are grouped by project; a project administrator assigns roles to members without rights over the whole system; this divides the administration and does not separate data |
-| Print papers from records | The model file declares a template of a certificate, slip or minutes; the record becomes a Vietnamese PDF for the right viewer, printable only in the states the template allows |
+| Print papers from records | The model file declares a template of a certificate, slip or minutes; the record becomes a Vietnamese PDF for the right viewer, printable only in the states the template allows; a table of lines has a total row and an amount can be read out in Vietnamese words |
 
 ## Use and operation
 
@@ -65,7 +69,10 @@ The administrator describes the model in words; the one who applies it is always
 |---|---|
 | Interface from the declaration | The model file chooses icons, menu groups, columns, default sorting, how forms are grouped and hints; pick many records and handle them together, each still through every rule |
 | View by status, search and export | A list of a workflow can be viewed as a table by status; search by words without typing accents; export CSV with exactly what the viewer may see |
-| An inbox that updates itself | When a record changes, the open inbox, list and detail page refresh themselves; submitters see the records they sent in the inbox |
+| An inbox that updates itself | When a record changes, the open inbox, list, calendar and detail page refresh themselves; approvers see who sent a record, an overdue record also shows for the role it was reported to, and submitters see the records they sent |
+| No decision on an old copy | When a record changes while its handler is reading it, the decision is refused so they can look again; the note being typed is kept, even when the connection drops |
+| Statistics and reports | Records by status, handling time and the share closed on time; grouped by person, unit, category or month, filtered by status and date range |
+| Booking calendar | Each booking shows the name of its room or device; view one room alone, drag to book or to change the time |
 | Try it at once | One command creates a trial account for each role and sample records in several states |
 | Retire a model | A retired model can still be read but not written; reopening moves the deadlines by the time it was retired; remove it when it is no longer needed, and its history stays |
 | Simple install and operation | One command to install, one to run; checkable backups, services restart themselves, attachments are scanned for malware, and operating metrics are readable by the monitoring tool you already have |

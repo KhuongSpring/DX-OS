@@ -57,7 +57,8 @@ Operators by type of field:
 - An edit takes the `version` and `modelVersion` that were read.
 - A record that has changed gives `409` with `ERR_CONCURRENT_MODIFICATION`, even when the value does not change.
 - A model that has changed gives `409` with `data.reason` of `MODEL_VERSION_CHANGED`.
-- On `409`, read the record again, then edit.
+- On either of these two errors, read the record again, then edit.
+- A model can limit the states in which the submitter edits (`409` with `RECORD_LOCKED`) and the roles that fill a field (`403` with `FIELD_ROLE_ONLY`); reading the record again does not clear these two.
 
 > [!WARNING]
 > The status changes only through the actions of the workflow (`.../{id}/actions/<name>`); never edit the `status` field directly.

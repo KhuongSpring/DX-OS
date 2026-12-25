@@ -93,8 +93,8 @@ Lệnh `python3 .github/scripts/check_coverage.py backend` (chạy ở thư mụ
 | `dx-model` | 72,4% | 59,8% |
 | `dx-engine` | 71,1% | 64,1% |
 | `dx-core` | 52,1% | 46,1% |
-| `dx-monitor` | 64,4% | 47,5% |
-| Toàn backend | 69,2% | 61,1% |
+| `dx-monitor` | 63,2% | 47,5% |
+| Toàn backend | 69,1% | 61,1% |
 | Mã web | 29,3% | 22,5% |
 
 Số đo của backend không gồm các script `e2e/api/check_*.py` và kịch bản trình duyệt.
