@@ -287,6 +287,9 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
 | Trivy 0.58.1                         | Apache-2.0                           | Quét lỗ hổng phụ thuộc trong CI,     |
 |                                      |                                      | chạy trong container                 |
 +--------------------------------------+--------------------------------------+--------------------------------------+
+| CodeQL CLI (github/codeql-cli-       | Điều khoản riêng của GitHub, không   | Quét mã tĩnh trong CI, tùy chọn;     |
+| binaries)                            | thuộc OSI (xem phần 7)               | github/codeql-action tải về          |
++--------------------------------------+--------------------------------------+--------------------------------------+
 | restic 0.17.3                        | BSD-2-Clause                         | Sao lưu mã hóa (deploy/backup.sh),   |
 |                                      |                                      | chạy trong container                 |
 |                                      |                                      |                                      |
@@ -465,6 +468,7 @@ pgschema         https://www.pgschema.com | https://github.com/pgplex/pgschema
 Flowable         https://www.flowable.org | https://github.com/flowable/flowable-engine
 Trivy            https://trivy.dev | https://github.com/aquasecurity/trivy
 gitleaks         https://gitleaks.io | https://github.com/gitleaks/gitleaks
+CodeQL           https://codeql.github.com | https://github.com/github/codeql (truy vấn), https://github.com/github/codeql-cli-binaries (bộ máy)
 actionlint       https://rhysd.github.io/actionlint/ | https://github.com/rhysd/actionlint
 Playwright       https://playwright.dev | https://github.com/microsoft/playwright
 restic           https://restic.net | https://github.com/restic/restic
@@ -529,6 +533,9 @@ Mô-đun Go biên dịch vào pgschema, tệp chạy mà image backend chép t�
 Công cụ không phân phối:
   - reuse (pipx run, chỉ trong CI): mã theo Apache-2.0 và GPL-3.0-or-later; tài liệu của công cụ theo CC0-1.0 và CC-BY-SA-4.0, không dùng và không phân phối.
   - Docker Desktop: sản phẩm riêng, không thuộc OSI, DX-OS không cần (xem [8]).
+  - CodeQL (chỉ trong CI, tùy chọn): action github/codeql-action và các truy vấn theo MIT; bộ máy CodeQL CLI mà action tải về theo GitHub CodeQL Terms and Conditions, không thuộc OSI.
+    Điều khoản chỉ cho quét tự động miễn phí với mã nguồn theo giấy phép OSI đặt trên GitHub.com.
+    Không bước dựng, test hay kiểm bắt buộc nào cần CodeQL; bản sao của repository ở nơi khác hoặc để riêng tư thì bỏ .github/workflows/codeql.yml.
 
 Lớp nền của image dự án phát hành lên GHCR được phân phối lại cùng image:
   - backend, monitor: eclipse-temurin:21-jre-alpine, không sửa.

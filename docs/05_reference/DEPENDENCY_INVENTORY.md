@@ -23,7 +23,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | Keycloak trong image sso | 438 |
 | ClamAV: phần nhúng trong image clamav | 13 |
 | Image | 21 |
-| Công cụ CI và dựng | 22 |
+| Công cụ CI và dựng | 23 |
 | Công cụ của máy chạy | 8 |
 | Thư viện Python | 1 |
 | Phông và model | 10 |
@@ -1020,8 +1020,8 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `enhanced-resolve` | 5.26.0 | MIT | prod |  |
 | `entities` | 2.2.0 | BSD-2-Clause | prod |  |
 | `entities` | 4.5.0 | BSD-2-Clause | prod |  |
-| `entities` | 6.0.1 | BSD-2-Clause | prod |  |
 | `entities` | 7.0.1 | BSD-2-Clause | prod |  |
+| `entities` | 9.0.0 | BSD-2-Clause | prod |  |
 | `error-ex` | 1.3.4 | MIT | prod |  |
 | `es-define-property` | 1.0.1 | MIT | prod |  |
 | `es-errors` | 1.3.0 | MIT | prod |  |
@@ -1373,7 +1373,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `parse-entities` | 4.0.2 | MIT | prod |  |
 | `parse-json` | 5.2.0 | MIT | prod |  |
 | `parse-numeric-range` | 1.3.0 | ISC | prod |  |
-| `parse5` | 7.3.0 | MIT | prod |  |
+| `parse5` | 8.1.1 | MIT | prod |  |
 | `parse5-htmlparser2-tree-adapter` | 7.1.0 | MIT | prod |  |
 | `parse5-parser-stream` | 7.1.2 | MIT | prod |  |
 | `parseurl` | 1.3.3 | MIT | prod |  |
@@ -1453,8 +1453,8 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `postcss-reduce-transforms` | 6.0.2 | MIT | prod |  |
 | `postcss-replace-overflow-wrap` | 4.0.0 | MIT | prod |  |
 | `postcss-selector-not` | 8.0.1 | MIT | prod |  |
-| `postcss-selector-parser` | 6.1.5 | MIT | prod |  |
-| `postcss-selector-parser` | 7.1.7 | MIT | prod |  |
+| `postcss-selector-parser` | 6.1.6 | MIT | prod |  |
+| `postcss-selector-parser` | 7.2.1 | MIT | prod |  |
 | `postcss-sort-media-queries` | 5.2.0 | MIT | prod |  |
 | `postcss-svgo` | 6.0.3 | MIT | prod |  |
 | `postcss-unique-selectors` | 6.0.4 | MIT | prod |  |
@@ -1839,7 +1839,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `fastify-plugin` | 6.0.1 | MIT | prod |  |
 | `fastq` | 1.20.3 | ISC | prod |  |
 | `find-my-way` | 9.10.0 | MIT | prod |  |
-| `hono` | 4.13.23 | MIT | prod |  |
+| `hono` | 4.13.28 | MIT | prod |  |
 | `ipaddr.js` | 2.5.0 | MIT | prod |  |
 | `isexe` | 2.0.0 | ISC | dev |  |
 | `jose` | 6.2.19 | MIT | prod |  |
@@ -2957,11 +2957,12 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | Tên | Phiên bản | Giấy phép | Phạm vi | Ngoại lệ |
 |---|---|---|---|---|
 | `@cyclonedx/cyclonedx-npm` | 6.0.1 | Apache-2.0 | ci |  |
+| `CodeQL CLI` | set by codeql-action | GitHub CodeQL Terms and Conditions | ci | GitHub CodeQL Terms and Conditions (LICENSE.md of github/codeql-cli-binaries), not an open-source license: automated analysis is free only for an open-source codebase hosted on GitHub.com. github/codeql-action (MIT) downloads it in CI for an optional scan that no build, test or required check needs; it is no part of the product. |
 | `DuckDB` | 1.4.1 | MIT | runtime |  |
 | `DuckDB httpfs` | 1.4.1 | MIT | runtime |  |
 | `DuckDB postgres` | 1.4.1 | MIT | runtime |  |
 | `FFmpeg` | machine | GPL-2.0-or-later | dev |  |
-| `Maven` | 3.10.0 | Apache-2.0 | build |  |
+| `Maven` | 3.10.3 | Apache-2.0 | build |  |
 | `Maven Wrapper` | 3.3.4 | Apache-2.0 | build |  |
 | `Trivy` | 0.58.1 | Apache-2.0 | ci |  |
 | `actionlint` | 1.7.12 | MIT | ci |  |

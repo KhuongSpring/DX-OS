@@ -76,6 +76,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 - Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
 - Tệp đính kèm có các byte đầu không khớp đuôi (ví dụ tệp HTML đặt tên `.pdf`) bị từ chối.
+- Trang tài liệu dùng `parse5` 8.1.1 và `postcss-selector-parser` 7.2.1, dịch vụ soạn mô hình dùng `hono` 4.13.28: các bản đã sửa CVE-2026-133245 (mức cao), CVE-2026-144684 và CVE-2026-154431.
 
 ## [2.4.0] - 2026-12-18
 

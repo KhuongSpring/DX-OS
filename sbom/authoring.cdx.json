@@ -3,9 +3,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
   "version": 1,
-  "serialNumber": "urn:uuid:b4227fc4-02fb-4536-b26c-7fa0806ed7a9",
+  "serialNumber": "urn:uuid:71d1f4fa-c405-4295-8475-c69c6e71b00b",
   "metadata": {
-    "timestamp": "2026-12-18T07:24:22.976Z",
+    "timestamp": "2026-12-25T02:49:21.613Z",
     "tools": {
       "components": [
         {
@@ -761,8 +761,8 @@
     {
       "type": "library",
       "name": "hono",
-      "version": "4.13.23",
-      "bom-ref": "dxos-authoring@2.4.0|hono@4.13.23",
+      "version": "4.13.28",
+      "bom-ref": "dxos-authoring@2.4.0|hono@4.13.28",
       "author": "Yusuke Wada",
       "description": "Web framework built on Web Standards",
       "licenses": [
@@ -773,7 +773,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/hono@4.13.23",
+      "purl": "pkg:npm/hono@4.13.28",
       "externalReferences": [
         {
           "url": "git+https://github.com/honojs/hono.git",
@@ -791,12 +791,12 @@
           "comment": "as detected from PackageJson property \"bugs.url\""
         },
         {
-          "url": "https://registry.npmjs.org/hono/-/hono-4.13.23.tgz",
+          "url": "https://registry.npmjs.org/hono/-/hono-4.13.28.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "392f74763edd72c7ed10458239e7fc8d16e71c4e656eb3aad21351aa34b23ec3a768666fbdfa1fd4a4b4e6140d6f89143827c3ab5986dcf987a17dfb0cc9c742"
+              "content": "2dab0a3daab664f9154c03998f7ef8b61ee50f5517271dcf97a741986ccc8b5280a0b77d2488910013fc9a5037a0a285e49426543dc4b413148d563a0ad0b0b7"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -3682,7 +3682,7 @@
       "dependsOn": [
         "dxos-authoring@2.4.0|@hono/node-server@2.1.11",
         "dxos-authoring@2.4.0|@modelcontextprotocol/server@2.5.0",
-        "dxos-authoring@2.4.0|hono@4.13.23"
+        "dxos-authoring@2.4.0|hono@4.13.28"
       ]
     },
     {
@@ -3742,11 +3742,11 @@
     {
       "ref": "dxos-authoring@2.4.0|@hono/node-server@2.1.11",
       "dependsOn": [
-        "dxos-authoring@2.4.0|hono@4.13.23"
+        "dxos-authoring@2.4.0|hono@4.13.28"
       ]
     },
     {
-      "ref": "dxos-authoring@2.4.0|hono@4.13.23"
+      "ref": "dxos-authoring@2.4.0|hono@4.13.28"
     },
     {
       "ref": "dxos-authoring@2.4.0|@modelcontextprotocol/core@2.5.0",

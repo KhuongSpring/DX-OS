@@ -88,7 +88,7 @@ The full list and the reasons are in [`BACKLOG.md`](./docs/dynamic-core/BACKLOG.
 ## License
 
 DX-OS is released under the [Apache License 2.0](./LICENSE), including the source code, documents, screenshots, videos and diagrams.
-Third-party components keep their own licenses, all approved by the OSI except a few small exceptions such as data (including the data of the record classifier, CC-BY-4.0), fonts and build tools; each exception is named with its reason in [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) and [`NOTICE`](./NOTICE).
+Third-party components keep their own licenses, all approved by the OSI except a few small exceptions such as data (including the data of the record classifier, CC-BY-4.0), fonts, build tools and tools that run only in CI; each exception is named with its reason in [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) and [`NOTICE`](./NOTICE).
 ClamAV (GPL-2.0) runs as a separate service and talks over the network, with no code linked to DX-OS.
 
 ## References

@@ -3,9 +3,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
   "version": 1,
-  "serialNumber": "urn:uuid:f5796fef-aa52-4eb9-8c15-bc0065df4229",
+  "serialNumber": "urn:uuid:955bca73-bf79-41ac-8fbe-8c69d7ca50a3",
   "metadata": {
-    "timestamp": "2026-12-18T07:24:20.023Z",
+    "timestamp": "2026-12-25T02:49:24.401Z",
     "tools": {
       "components": [
         {
@@ -19609,8 +19609,8 @@
     {
       "type": "library",
       "name": "parse5",
-      "version": "7.3.0",
-      "bom-ref": "dx-os-docs@2.4.0|parse5@7.3.0",
+      "version": "8.1.1",
+      "bom-ref": "dx-os-docs@2.4.0|parse5@8.1.1",
       "author": "Ivan Nikulin",
       "description": "HTML parser and serializer.",
       "licenses": [
@@ -19621,7 +19621,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/parse5@7.3.0",
+      "purl": "pkg:npm/parse5@8.1.1",
       "externalReferences": [
         {
           "url": "git://github.com/inikulin/parse5.git",
@@ -19639,7 +19639,7 @@
           "comment": "as detected from PackageJson property \"bugs.url\""
         },
         {
-          "url": "https://registry.npmjs.org/parse5/-/parse5-7.3.0.tgz",
+          "url": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
           "type": "distribution",
           "comment": "as detected from npm-ls property \"resolved\""
         }
@@ -19654,8 +19654,8 @@
         {
           "type": "library",
           "name": "entities",
-          "version": "6.0.1",
-          "bom-ref": "dx-os-docs@2.4.0|parse5@7.3.0|entities@6.0.1",
+          "version": "9.0.0",
+          "bom-ref": "dx-os-docs@2.4.0|parse5@8.1.1|entities@9.0.0",
           "author": "Felix Boehm",
           "description": "Encode & decode XML and HTML entities with ease & speed",
           "licenses": [
@@ -19666,10 +19666,10 @@
               }
             }
           ],
-          "purl": "pkg:npm/entities@6.0.1",
+          "purl": "pkg:npm/entities@9.0.0",
           "externalReferences": [
             {
-              "url": "git://github.com/fb55/entities.git",
+              "url": "git+https://github.com/fb55/entities.git",
               "type": "vcs",
               "comment": "as detected from PackageJson property \"repository.url\""
             },
@@ -19684,7 +19684,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/entities/-/entities-6.0.1.tgz",
+              "url": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -19692,7 +19692,7 @@
           "properties": [
             {
               "name": "cdx:npm:package:constraint:engine:node",
-              "value": ">=0.12"
+              "value": ">=20.19.0"
             },
             {
               "name": "cdx:npm:package:path",
@@ -24932,8 +24932,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-modules-local-by-default@4.2.0|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-modules-local-by-default@4.2.0|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -24943,7 +24943,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -24961,7 +24961,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -25031,8 +25031,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-modules-scope@3.2.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-modules-scope@3.2.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -25042,7 +25042,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -25060,7 +25060,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -25900,8 +25900,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -25911,7 +25911,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -25929,7 +25929,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -26690,8 +26690,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -26701,7 +26701,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -26719,7 +26719,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -27576,8 +27576,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|@csstools/postcss-scope-pseudo-class@4.0.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|@csstools/postcss-scope-pseudo-class@4.0.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -27587,7 +27587,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -27605,7 +27605,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -28066,8 +28066,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|css-blank-pseudo@7.0.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|css-blank-pseudo@7.0.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -28077,7 +28077,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -28095,7 +28095,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -28213,8 +28213,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -28224,7 +28224,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -28242,7 +28242,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -28403,8 +28403,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-attribute-case-insensitive@7.0.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-attribute-case-insensitive@7.0.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -28414,7 +28414,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -28432,7 +28432,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -28792,8 +28792,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-custom-selectors@8.0.5|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-custom-selectors@8.0.5|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -28803,7 +28803,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -28821,7 +28821,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -28890,8 +28890,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-dir-pseudo-class@9.0.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-dir-pseudo-class@9.0.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -28901,7 +28901,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -28919,7 +28919,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -29037,8 +29037,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-focus-visible@10.0.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-focus-visible@10.0.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -29048,7 +29048,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -29066,7 +29066,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -29135,8 +29135,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-focus-within@9.0.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-focus-within@9.0.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -29146,7 +29146,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -29164,7 +29164,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -29570,8 +29570,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -29581,7 +29581,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -29599,7 +29599,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -29858,8 +29858,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-pseudo-class-any-link@10.0.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-pseudo-class-any-link@10.0.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -29869,7 +29869,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -29887,7 +29887,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -30001,8 +30001,8 @@
         {
           "type": "library",
           "name": "postcss-selector-parser",
-          "version": "7.1.7",
-          "bom-ref": "dx-os-docs@2.4.0|postcss-selector-not@8.0.1|postcss-selector-parser@7.1.7",
+          "version": "7.2.1",
+          "bom-ref": "dx-os-docs@2.4.0|postcss-selector-not@8.0.1|postcss-selector-parser@7.2.1",
           "description": "Selector parser with built in methods for working with selector strings.",
           "licenses": [
             {
@@ -30012,7 +30012,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/postcss-selector-parser@7.1.7",
+          "purl": "pkg:npm/postcss-selector-parser@7.2.1",
           "externalReferences": [
             {
               "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -30030,7 +30030,7 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.1.7.tgz",
+              "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
               "type": "distribution",
               "comment": "as detected from npm-ls property \"resolved\""
             }
@@ -59687,8 +59687,8 @@
     {
       "type": "library",
       "name": "postcss-selector-parser",
-      "version": "6.1.5",
-      "bom-ref": "dx-os-docs@2.4.0|postcss-selector-parser@6.1.5",
+      "version": "6.1.6",
+      "bom-ref": "dx-os-docs@2.4.0|postcss-selector-parser@6.1.6",
       "description": "Selector parser with built in methods for working with selector strings.",
       "licenses": [
         {
@@ -59698,7 +59698,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/postcss-selector-parser@6.1.5",
+      "purl": "pkg:npm/postcss-selector-parser@6.1.6",
       "externalReferences": [
         {
           "url": "git+https://github.com/postcss/postcss-selector-parser.git",
@@ -59716,7 +59716,7 @@
           "comment": "as detected from PackageJson property \"bugs.url\""
         },
         {
-          "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-6.1.5.tgz",
+          "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-6.1.6.tgz",
           "type": "distribution",
           "comment": "as detected from npm-ls property \"resolved\""
         }
@@ -68537,7 +68537,7 @@
         "dx-os-docs@2.4.0|@easyops-cn/docusaurus-search-local@0.55.3|htmlparser2@10.1.0",
         "dx-os-docs@2.4.0|parse5-htmlparser2-tree-adapter@7.1.0",
         "dx-os-docs@2.4.0|parse5-parser-stream@7.1.2",
-        "dx-os-docs@2.4.0|parse5@7.3.0",
+        "dx-os-docs@2.4.0|parse5@8.1.1",
         "dx-os-docs@2.4.0|undici@7.30.5",
         "dx-os-docs@2.4.0|whatwg-mimetype@4.0.0"
       ]
@@ -71149,7 +71149,7 @@
         "dx-os-docs@2.4.0|domutils@3.2.2",
         "dx-os-docs@2.4.0|htmlparser2@8.0.2",
         "dx-os-docs@2.4.0|parse5-htmlparser2-tree-adapter@7.1.0",
-        "dx-os-docs@2.4.0|parse5@7.3.0"
+        "dx-os-docs@2.4.0|parse5@8.1.1"
       ]
     },
     {
@@ -71577,23 +71577,23 @@
       "ref": "dx-os-docs@2.4.0|parse5-htmlparser2-tree-adapter@7.1.0",
       "dependsOn": [
         "dx-os-docs@2.4.0|domhandler@5.0.3",
-        "dx-os-docs@2.4.0|parse5@7.3.0"
+        "dx-os-docs@2.4.0|parse5@8.1.1"
       ]
     },
     {
       "ref": "dx-os-docs@2.4.0|parse5-parser-stream@7.1.2",
       "dependsOn": [
-        "dx-os-docs@2.4.0|parse5@7.3.0"
+        "dx-os-docs@2.4.0|parse5@8.1.1"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|parse5@7.3.0",
+      "ref": "dx-os-docs@2.4.0|parse5@8.1.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|parse5@7.3.0|entities@6.0.1"
+        "dx-os-docs@2.4.0|parse5@8.1.1|entities@9.0.0"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|parse5@7.3.0|entities@6.0.1"
+      "ref": "dx-os-docs@2.4.0|parse5@8.1.1|entities@9.0.0"
     },
     {
       "ref": "dx-os-docs@2.4.0|undici@7.30.5"
@@ -72349,29 +72349,27 @@
       "ref": "dx-os-docs@2.4.0|postcss-modules-local-by-default@4.2.0",
       "dependsOn": [
         "dx-os-docs@2.4.0|icss-utils@5.1.0",
-        "dx-os-docs@2.4.0|postcss-modules-local-by-default@4.2.0|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-modules-local-by-default@4.2.0|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss-value-parser@4.2.0",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-modules-local-by-default@4.2.0|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-modules-local-by-default@4.2.0|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
     {
       "ref": "dx-os-docs@2.4.0|postcss-modules-scope@3.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-modules-scope@3.2.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-modules-scope@3.2.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-modules-scope@3.2.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-modules-scope@3.2.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -72503,20 +72501,19 @@
       "ref": "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2",
       "dependsOn": [
         "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|@csstools/selector-specificity@5.0.0",
-        "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
       "ref": "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|@csstools/selector-specificity@5.0.0",
       "dependsOn": [
-        "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|postcss-selector-parser@7.1.7"
+        "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|postcss-selector-parser@7.2.1"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|@csstools/postcss-cascade-layers@5.0.2|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -72652,20 +72649,19 @@
       "ref": "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3",
       "dependsOn": [
         "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|@csstools/selector-specificity@5.0.0",
-        "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
       "ref": "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|@csstools/selector-specificity@5.0.0",
       "dependsOn": [
-        "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|postcss-selector-parser@7.1.7"
+        "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|postcss-selector-parser@7.2.1"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|@csstools/postcss-is-pseudo-class@5.0.3|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -72801,14 +72797,13 @@
     {
       "ref": "dx-os-docs@2.4.0|@csstools/postcss-scope-pseudo-class@4.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|@csstools/postcss-scope-pseudo-class@4.0.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|@csstools/postcss-scope-pseudo-class@4.0.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|@csstools/postcss-scope-pseudo-class@4.0.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|@csstools/postcss-scope-pseudo-class@4.0.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -72882,14 +72877,13 @@
     {
       "ref": "dx-os-docs@2.4.0|css-blank-pseudo@7.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|css-blank-pseudo@7.0.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|css-blank-pseudo@7.0.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|css-blank-pseudo@7.0.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|css-blank-pseudo@7.0.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -72897,7 +72891,7 @@
       "ref": "dx-os-docs@2.4.0|css-has-pseudo@7.0.3",
       "dependsOn": [
         "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|@csstools/selector-specificity@5.0.0",
-        "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss-value-parser@4.2.0",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
@@ -72905,13 +72899,12 @@
     {
       "ref": "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|@csstools/selector-specificity@5.0.0",
       "dependsOn": [
-        "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|postcss-selector-parser@7.1.7"
+        "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|postcss-selector-parser@7.2.1"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|css-has-pseudo@7.0.3|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -72927,14 +72920,13 @@
     {
       "ref": "dx-os-docs@2.4.0|postcss-attribute-case-insensitive@7.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-attribute-case-insensitive@7.0.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-attribute-case-insensitive@7.0.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-attribute-case-insensitive@7.0.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-attribute-case-insensitive@7.0.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -72999,28 +72991,26 @@
         "dx-os-docs@2.4.0|@csstools/cascade-layer-name-parser@2.0.5",
         "dx-os-docs@2.4.0|@csstools/css-parser-algorithms@3.0.5",
         "dx-os-docs@2.4.0|@csstools/css-tokenizer@3.0.4",
-        "dx-os-docs@2.4.0|postcss-custom-selectors@8.0.5|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-custom-selectors@8.0.5|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-custom-selectors@8.0.5|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-custom-selectors@8.0.5|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
     {
       "ref": "dx-os-docs@2.4.0|postcss-dir-pseudo-class@9.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-dir-pseudo-class@9.0.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-dir-pseudo-class@9.0.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-dir-pseudo-class@9.0.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-dir-pseudo-class@9.0.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -73036,28 +73026,26 @@
     {
       "ref": "dx-os-docs@2.4.0|postcss-focus-visible@10.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-focus-visible@10.0.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-focus-visible@10.0.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-focus-visible@10.0.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-focus-visible@10.0.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
     {
       "ref": "dx-os-docs@2.4.0|postcss-focus-within@9.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-focus-within@9.0.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-focus-within@9.0.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-focus-within@9.0.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-focus-within@9.0.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -73104,26 +73092,25 @@
       "dependsOn": [
         "dx-os-docs@2.4.0|postcss-nesting@13.0.2|@csstools/selector-resolve-nested@3.1.0",
         "dx-os-docs@2.4.0|postcss-nesting@13.0.2|@csstools/selector-specificity@5.0.0",
-        "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
       "ref": "dx-os-docs@2.4.0|postcss-nesting@13.0.2|@csstools/selector-resolve-nested@3.1.0",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.1.7"
+        "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.2.1"
       ]
     },
     {
       "ref": "dx-os-docs@2.4.0|postcss-nesting@13.0.2|@csstools/selector-specificity@5.0.0",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.1.7"
+        "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.2.1"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-nesting@13.0.2|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -73156,14 +73143,13 @@
     {
       "ref": "dx-os-docs@2.4.0|postcss-pseudo-class-any-link@10.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-pseudo-class-any-link@10.0.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-pseudo-class-any-link@10.0.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-pseudo-class-any-link@10.0.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-pseudo-class-any-link@10.0.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -73176,14 +73162,13 @@
     {
       "ref": "dx-os-docs@2.4.0|postcss-selector-not@8.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-selector-not@8.0.1|postcss-selector-parser@7.1.7",
+        "dx-os-docs@2.4.0|postcss-selector-not@8.0.1|postcss-selector-parser@7.2.1",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-selector-not@8.0.1|postcss-selector-parser@7.1.7",
+      "ref": "dx-os-docs@2.4.0|postcss-selector-not@8.0.1|postcss-selector-parser@7.2.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -73460,7 +73445,7 @@
         "dx-os-docs@2.4.0|hast-util-to-parse5@8.0.1",
         "dx-os-docs@2.4.0|html-void-elements@3.0.0",
         "dx-os-docs@2.4.0|mdast-util-to-hast@13.2.1",
-        "dx-os-docs@2.4.0|parse5@7.3.0",
+        "dx-os-docs@2.4.0|parse5@8.1.1",
         "dx-os-docs@2.4.0|unist-util-position@5.0.0",
         "dx-os-docs@2.4.0|unist-util-visit@5.2.0",
         "dx-os-docs@2.4.0|vfile@6.0.3",
@@ -75201,7 +75186,7 @@
     {
       "ref": "dx-os-docs@2.4.0|postcss-discard-unused@6.0.5",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.5",
+        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.6",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
@@ -75274,7 +75259,7 @@
     {
       "ref": "dx-os-docs@2.4.0|postcss-calc@9.0.1",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.5",
+        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.6",
         "dx-os-docs@2.4.0|postcss-value-parser@4.2.0",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
@@ -75335,7 +75320,7 @@
         "dx-os-docs@2.4.0|browserslist@4.29.5",
         "dx-os-docs@2.4.0|caniuse-api@3.0.0",
         "dx-os-docs@2.4.0|cssnano-utils@4.0.2",
-        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.5",
+        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.6",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
@@ -75367,7 +75352,7 @@
     {
       "ref": "dx-os-docs@2.4.0|postcss-minify-selectors@6.0.4",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.5",
+        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.6",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
@@ -75468,7 +75453,7 @@
     {
       "ref": "dx-os-docs@2.4.0|postcss-unique-selectors@6.0.4",
       "dependsOn": [
-        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.5",
+        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.6",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },
@@ -76849,9 +76834,8 @@
       "ref": "dx-os-docs@2.4.0|es-errors@1.3.0"
     },
     {
-      "ref": "dx-os-docs@2.4.0|postcss-selector-parser@6.1.5",
+      "ref": "dx-os-docs@2.4.0|postcss-selector-parser@6.1.6",
       "dependsOn": [
-        "dx-os-docs@2.4.0|cssesc@3.0.0",
         "dx-os-docs@2.4.0|util-deprecate@1.0.2"
       ]
     },
@@ -76905,7 +76889,7 @@
       "ref": "dx-os-docs@2.4.0|stylehacks@6.1.1",
       "dependsOn": [
         "dx-os-docs@2.4.0|browserslist@4.29.5",
-        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.5",
+        "dx-os-docs@2.4.0|postcss-selector-parser@6.1.6",
         "dx-os-docs@2.4.0|postcss@8.5.32"
       ]
     },

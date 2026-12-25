@@ -9,6 +9,7 @@
   "org.tukaani:xz@1.9": "Public domain dedication of the xz Java library, not an OSI licence (later versions are 0BSD). Used only by a Maven plugin while the backend is built; the product uses the 0BSD versions or none.",
   "eval@0.1.8": "MIT in its package.json (licenses) and in its LICENSE file (Pierre Curto); the lockfile has no license field. Needed by Docusaurus.",
   "format@0.2.2": "MIT in its package.json (licenses, sjs.mit-license.org); the package has no license file and the lockfile has no license field. Needed by Docusaurus.",
+  "CodeQL CLI": "GitHub CodeQL Terms and Conditions (LICENSE.md of github/codeql-cli-binaries), not an open-source license: automated analysis is free only for an open-source codebase hosted on GitHub.com. github/codeql-action (MIT) downloads it in CI for an optional scan that no build, test or required check needs; it is no part of the product.",
   "github.com/xi2/xz": "Public domain dedication of its authors in the license file of the module (XZ Embedded), not an OSI license. Linked into the pgschema binary that the backend image carries.",
   "Codicons (codicon.ttf in monaco-editor)": "Icon font of Microsoft vscode-codicons under CC-BY-4.0 (its code is MIT), shipped as codicon.ttf inside monaco-editor. It is an asset, not code; the web bundle carries its attribution in third-party-licenses.txt.",
   "org.jboss:jboss-transaction-spi": "Declared Public Domain in its POM, not an OSI license. A library of the Keycloak distribution in the sso image.",
