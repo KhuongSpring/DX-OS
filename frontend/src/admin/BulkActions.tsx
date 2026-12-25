@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -48,6 +48,13 @@ export default function BulkActions({ model, entity }: Props) {
   const unselectAll = useUnselectAll(resource);
   const refresh = useRefresh();
   const [pending, setPending] = useState<ProcessAction | null>(null);
+  // The version of each record as the list last showed it, kept for those selected on another page of the list.
+  const shown = useRef(new Map<unknown, unknown>());
+  useEffect(() => {
+    for (const record of data ?? []) shown.current.set(record.id, record.version);
+  }, [data]);
+  // Those versions when the action was chosen, since the list goes on changing behind the dialog.
+  const [seen, setSeen] = useState(new Map<unknown, unknown>());
   const [note, setNote] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [outcomes, setOutcomes] = useState<Outcome[] | null>(null);
@@ -80,6 +87,7 @@ export default function BulkActions({ model, entity }: Props) {
 
   const openNote = (action: ProcessAction) => {
     setNote("");
+    setSeen(new Map(shown.current));
     setPending(action);
   };
 
@@ -101,7 +109,6 @@ export default function BulkActions({ model, entity }: Props) {
 
   const run = async (action: ProcessAction, text: string | undefined) => {
     const ids = [...selectedIds] as number[];
-    const rows = new Map(selected.map((record) => [record.id, record]));
     const results: Outcome[] = [];
     let next = 0;
     let done = 0;
@@ -111,7 +118,7 @@ export default function BulkActions({ model, entity }: Props) {
         const index = next++;
         const id = ids[index];
         try {
-          await takeAction(model, entity.name, id, action.name, text, { version: rows.get(id)?.version, modelVersion: entity.modelVersion });
+          await takeAction(model, entity.name, id, action.name, text, { version: seen.get(id), modelVersion: entity.modelVersion });
           results[index] = { id, error: null };
         } catch (error) {
           results[index] = { id, error: error instanceof Error ? error.message : t("Không xử lý được") };

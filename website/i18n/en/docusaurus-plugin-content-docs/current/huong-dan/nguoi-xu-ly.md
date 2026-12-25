@@ -28,10 +28,11 @@ Some actions have more conditions:
 - A dimmed button with a note means the record still lacks a field the action asks for; click **Fill the missing fields** to open the edit form, if you may edit the record.
 - An action reserved for the person named in the record, such as the direct manager: others of the same role are refused, and the record shows in their Inbox only when the state has another action meant for them; if the field is empty, every holder of the role can do it.
 - An action that needs several parties to agree: each party clicks once and the record moves when all have; the **Parties that must agree** section of the record page shows who has agreed and updates itself while the page is open.
-  The button shows only to the people still awaited.
+  The button shows to the people still awaited; once you have agreed, it is gone.
 
-The page says **The record could not be read again** when the system is busy or the connection is lost.
-The note you are typing stays; click **Try again** to read the new version.
+If someone else has just changed the record, the action is refused and the page shows the new version for you to check.
+The page says **The record could not be read again** when the system is busy or the connection is lost; click **Try again** to read the new version.
+The note you are typing is still there when you close the dialog and click the action again, as long as the record page stays open.
 
 ## Print documents {#in-giấy-tờ}
 
@@ -60,7 +61,7 @@ When the business declares escalation, the history also records each time an ove
 ## Handle many records at once {#xử-lý-nhiều-hồ-sơ-cùng-lúc}
 
 Select several records in the list and click an action; up to 50 records at a time.
-Each record still goes through all of its own rules: a record that cannot be handled is reported with a reason, and the others still run.
+Each record still goes through all of its own rules: a record that cannot be handled, or that is no longer as the list showed it to you, is reported with a reason, and the others still run.
 There is no undo button; a record handled by mistake is handled further along the workflow, for example reopened or returned if the workflow has that.
 
 ## Business assistant {#trợ-lý-nghiệp-vụ}

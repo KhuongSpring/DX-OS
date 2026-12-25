@@ -137,16 +137,23 @@ describe("the live change stream", () => {
     off();
   });
 
-  it("stays quiet when the server closes a stream soon after it opened, to make room for another screen", async () => {
-    const first = stream();
-    fetchMock.mockResolvedValueOnce({ ok: true, body: first.body }).mockResolvedValueOnce({ ok: true, body: stream().body });
+  it("tells the listener after every turn, each after a longer wait, when the server closes streams for other screens", async () => {
+    let live = stream();
+    fetchMock.mockImplementation(async () => {
+      live = stream();
+      return { ok: true, body: live.body };
+    });
     const listener = vi.fn();
     const off = onLiveChange(listener);
-    await vi.advanceTimersByTimeAsync(24_000);
-    first.end();
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(listener).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(20_000);
+    for (const [turn, wait] of [3000, 6000, 12_000].entries()) {
+      live.end();
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(fetchMock).toHaveBeenCalledTimes(turn + 1);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(fetchMock).toHaveBeenCalledTimes(turn + 2);
+      expect(listener).toHaveBeenCalledTimes(turn + 1);
+    }
     off();
   });
 
@@ -163,7 +170,8 @@ describe("the live change stream", () => {
   });
 
   it("holds no stream while the tab is out of sight, and tells the listener once it is back", async () => {
-    fetchMock.mockImplementation(async () => ({ ok: true, body: stream().body }));
+    const live = stream();
+    fetchMock.mockResolvedValueOnce({ ok: true, body: live.body }).mockResolvedValueOnce({ ok: true, body: stream().body });
     const listener = vi.fn();
     const off = onLiveChange(listener);
     await vi.advanceTimersByTimeAsync(5000);
@@ -171,6 +179,8 @@ describe("the live change stream", () => {
       Object.assign(document, { hidden });
       document.dispatchEvent(new Event("visibilitychange"));
     };
+    live.send("event: changed\n\n");
+    await vi.advanceTimersByTimeAsync(0);
     show(true);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetchMock.mock.calls.map(([, init]) => init.signal.aborted)).toEqual([true]);

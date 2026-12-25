@@ -188,8 +188,11 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
   const notify = useNotify();
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
-  const [noteFor, setNoteFor] = useState<ProcessAction | null>(null);
-  const [note, setNote] = useState("");
+  // The action whose note is being written, and the version of the record it was opened on: a change that comes
+  // behind the dialog has not been seen, so the decision must be refused rather than taken for the new version.
+  const [writing, setWriting] = useState<{ action: ProcessAction; version: unknown } | null>(null);
+  // The notes by action, kept until an action is taken: the record may have to be read again before that.
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const process = processOf(entity, record);
   const { data: waiting, failed: approvalsFailed, retry: retryApprovals } = approvals;
   const { data: designation, failed: designationFailed, retry: retryDesignation } = useDesignation(model, entity);
@@ -213,28 +216,23 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
   // What the actions this user could take still wait for, by label, to point at the edit form.
   const fill = [...new Set(allowed.flatMap((action) => missingFields(action, entity.fields, record).map((field) => field.label)))];
 
-  const openNote = (action: ProcessAction) => {
-    setNote("");
-    setNoteFor(action);
-  };
+  const noteFor = writing?.action;
+  const note = noteFor ? (notes[noteFor.name] ?? "") : "";
+  const closeNote = () => setWriting(null);
 
-  const closeNote = () => {
-    setNoteFor(null);
-    setNote("");
-  };
-
-  const send = async (action: ProcessAction, text?: string) => {
+  const send = async (action: ProcessAction, version: unknown, text?: string) => {
     setBusy(true);
     try {
-      await takeAction(model, entity.name, record.id, action.name, text, { version: record.version, modelVersion: entity.modelVersion });
+      await takeAction(model, entity.name, record.id, action.name, text, { version, modelVersion: entity.modelVersion });
       notify(t("{action}: xong", { action: ta(action.label) }), { type: "success" });
       window.dispatchEvent(new Event(ACTION_TAKEN));
       closeNote();
+      setNotes({});
       refresh();
     } catch (error) {
       notify(message(error), { type: "error" });
       if (changed(error)) {
-        setNoteFor(null);
+        closeNote();
         refresh();
       }
     } finally {
@@ -253,7 +251,7 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
             {...actionStyle(action)}
             sx={{ ml: 1 }}
             disabled={busy || waiting || missing.length > 0}
-            onClick={() => (action.needsNote || action.name === WITHDRAW ? openNote(action) : send(action))}
+            onClick={() => (action.needsNote || action.name === WITHDRAW ? setWriting({ action, version: record.version }) : send(action, record.version))}
           >
             {ta(action.label)}
           </Button>
@@ -295,7 +293,7 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
           </span>
         </Tooltip>
       )}
-      <Dialog open={noteFor !== null} onClose={closeNote} fullWidth>
+      <Dialog open={writing !== null} onClose={closeNote} fullWidth>
         <DialogTitle>{noteFor ? ta(noteFor.label) : null}</DialogTitle>
         <DialogContent>
           {noteFor?.name === WITHDRAW && (
@@ -308,14 +306,14 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
             minRows={3}
             label={noteFor?.needsNote ? t("Ghi chú") : t("Lý do (không bắt buộc)")}
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={(event) => noteFor && setNotes({ ...notes, [noteFor.name]: event.target.value })}
           />
         </DialogContent>
         <DialogActions>
           <Button onClick={closeNote}>{t("Hủy")}</Button>
           <Button
             disabled={busy || (noteFor?.needsNote === true && !note.trim())}
-            onClick={() => noteFor && send(noteFor, note.trim() || undefined)}
+            onClick={() => writing && send(writing.action, writing.version, note.trim() || undefined)}
           >
             {noteFor?.name === WITHDRAW ? t("Rút lại") : t("Gửi")}
           </Button>

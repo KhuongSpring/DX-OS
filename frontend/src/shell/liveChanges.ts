@@ -10,8 +10,9 @@ const RETRY_MS = 3000;
 const RETRY_MAX_MS = 30000;
 // Notices that arrive within this time reach the screens as one.
 const COALESCE_MS = 1000;
-// The server closes the oldest stream of a person who opens more than it serves, so with many screens in
-// sight the streams take turns and each one ends sooner than this.
+// The server closes the oldest stream of a person who opens more than it serves. A stream that ends sooner than
+// this was likely closed for another screen, so the wait before the next one keeps growing: screens that take
+// turns read again a few times a minute, not every few seconds.
 const TURN_MS = 60000;
 
 const listeners = new Set<() => void>();
@@ -63,7 +64,6 @@ async function run(signal: AbortSignal, back: boolean) {
   // Nobody is told about what changed while no stream was open, so the screens read again once there is one.
   let missed = back;
   while (!signal.aborted) {
-    let turn = false;
     try {
       const token = await getToken();
       if (token) {
@@ -72,18 +72,18 @@ async function run(signal: AbortSignal, back: boolean) {
           signal,
         });
         if (response.ok && response.body) {
+          const grown = delay;
           delay = RETRY_MS;
           if (missed) notify();
           const opened = Date.now();
           await read(response.body);
-          turn = Date.now() - opened < TURN_MS;
+          if (Date.now() - opened < TURN_MS) delay = grown;
         }
       }
     } catch {
       // A dropped connection is retried below.
     }
-    // Screens that take turns would read again every few seconds without anything having changed.
-    missed = !turn;
+    missed = true;
     await sleep(delay, signal);
     delay = Math.min(delay * 2, RETRY_MAX_MS);
   }
@@ -93,7 +93,12 @@ async function run(signal: AbortSignal, back: boolean) {
 // a person. A tab in sight gets a new one, as the old one can be dead for minutes before anything says so.
 function open(back: boolean) {
   stop?.abort();
-  if (document.hidden) return;
+  if (document.hidden) {
+    // The screens read again when the tab is back in sight, so a notice on its way to them is dropped.
+    if (timer) clearTimeout(timer);
+    timer = null;
+    return;
+  }
   stop = new AbortController();
   void run(stop.signal, back);
 }

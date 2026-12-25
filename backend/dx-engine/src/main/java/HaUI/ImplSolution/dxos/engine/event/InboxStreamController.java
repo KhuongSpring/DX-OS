@@ -37,8 +37,9 @@ public class InboxStreamController {
               + " line \": ping\" comes every 20 seconds, and the server closes the stream after 10"
               + " minutes, so connect again with a fresh token. A change made while no stream is"
               + " open is not sent later, so read again once after connecting again. A person holds"
-              + " up to 8 streams, and opening another closes the oldest. 503 when the server already"
-              + " holds as many streams as it serves.")
+              + " up to 8 streams, and opening another closes the oldest, so wait longer each time a"
+              + " stream ends soon after it opened. 503 when the server already holds as many streams"
+              + " as it serves.")
   public ResponseEntity<SseEmitter> stream() {
     return signal
         .open(user.currentUserId())

@@ -48,4 +48,6 @@ test("a read that fails for a while keeps the page and the note being typed", as
   await page.getByRole("button", { name: "Hủy" }).click();
   await page.getByRole("alert").getByRole("button", { name: "Thử lại" }).click();
   await expect(page.getByText(/^Chưa đọc lại được hồ sơ/)).toBeHidden();
+  await page.getByRole("button", { name: "Từ chối" }).click();
+  await expect(page.getByLabel("Ghi chú")).toHaveValue("Thiếu báo giá");
 });
