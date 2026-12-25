@@ -224,7 +224,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Ô lịch ghi tên phòng trước; sáu lượt cùng giờ ở sáu phòng gộp thành "+n", bấm vào ra danh sách có tên từng phòng.
     Lượt bị từ chối, đã rút, vắng mặt, đã hoàn tất chỉ hiện khi bật nhãn trạng thái của nó.
     Chọn một phòng rồi kéo chọn giờ thì phiếu mới điền sẵn phòng và giờ; mở một lượt rồi quay lại vẫn ở phòng đó.
-    Lượt đã xác nhận chưa tới giờ: trang hồ sơ và thanh thao tác hàng loạt không có nút Vắng mặt, gọi `no_show` bằng API thì `409` (`NOT_STARTED`) và khung giờ vẫn được giữ; để trang mở tới giờ bắt đầu thì nút tự hiện và bấm được.
+    Lượt đã xác nhận chưa tới giờ: trang hồ sơ và thanh thao tác hàng loạt (kể cả khi lượt đó được chọn ở trang khác của danh sách) không có nút Vắng mặt, gọi `no_show` bằng API thì `409` (`NOT_STARTED`) và khung giờ vẫn được giữ; để trang mở tới giờ bắt đầu thì nút tự hiện và bấm được.
     Trên điện thoại, tiêu đề cột của chế độ tuần không chồng lên nhau.
     Dừng backend rồi chuyển tuần: dòng "Không tải được lịch" ở lại trên màn đến khi tải lại được.
     Bỏ một trạng thái tự thêm khỏi mô hình khi còn lượt đang mở ở trạng thái đó: lượt vẫn hiện trên lịch với nhãn cũ.

@@ -146,6 +146,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | Đường dẫn | Việc | Quyền |
 |---|---|---|
 | `GET /api/v1/meta/models` | Metadata mà người gọi được xem | Người đăng nhập |
+| `GET /api/v1/meta/models/{model}/entities/{entity}` | Metadata của một loại hồ sơ | Người đọc được loại hồ sơ đó, hoặc `ADMIN` |
 | `GET /api/v1/meta/models/{model}/openapi` | Tài liệu OpenAPI của một mô hình đang chạy | Người đăng nhập |
 
 **Metadata**
@@ -153,8 +154,10 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 - Kèm `modelVersion` và `aiTasks` của thực thể khi có khai báo.
 - Mô hình đang bị giữ hiện với `held`, `modelVersion=null` và không có thực thể.
 - Mỗi trường có thêm `multiple`, `min`, `max`, `pattern`, `requiredWhen` và `validWhen` (`{field, op, value}`, với `value` là `{field}` khi so với một trường khác; điều kiện nối bằng `and` hoặc `or` là `{op, conditions}`), `formula`, `rollup` và `copy` (văn bản khai báo) khi tệp mô hình khai báo; trường có `formula`, `rollup` hoặc `copy` chỉ đọc.
-- Mỗi trường có `defaultValue`: giá trị khai ở `default`, đúng kiểu của trường, hoặc `today`, `now`, `me`; `null` khi không khai.
-- `required=true` là phải gửi trường khi tạo hồ sơ; `mandatory=true` là hồ sơ không được để trống trường, kể cả khi `default` điền giúp lúc tạo.
+- Mỗi trường có `defaultValue`: giá trị khai ở `default` theo kiểu của trường, hoặc `today`, `now`, `me`; `null` khi không khai.
+  Số được trả ở dạng chữ như `min` và `max`, để client không làm tròn số có nhiều chữ số.
+- `required=true` là phải gửi trường khi tạo hồ sơ; `mandatory=true` là không lần ghi nào được để trống trường, kể cả khi `default` điền giúp lúc tạo.
+  Hồ sơ đã đóng trước khi trường thành bắt buộc vẫn có thể không có giá trị (`null`).
 - Mỗi trường có `formerOptions` (`{name, label}`): lựa chọn hay đơn vị mà mô hình đã bỏ nhưng hồ sơ đã đóng còn giữ, để hiện nhãn và lọc; không lần ghi nào nhận chúng.
   Danh sách này chỉ tính các hồ sơ người gọi đọc được.
 - Mỗi thực thể có `ui` (`icon`, `menu`, `list`, `form`, `hints`) khi khai báo.

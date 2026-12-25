@@ -9,7 +9,7 @@ import AddIcon from "@mui/icons-material/Add";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import { Link } from "react-router-dom";
 import { MAX_UPLOAD_BYTES } from "./api";
-import { body, type WriteRequest } from "./dataProvider";
+import { body, edited, type WriteRequest } from "./dataProvider";
 import { newValues, startingValues } from "./defaults";
 import { copied, withCalculated } from "./formula";
 import { isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
@@ -214,7 +214,7 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
       delete earlier[child.ownerVia as string];
       if (JSON.stringify(values) !== JSON.stringify(earlier)) {
         at.update.push(index);
-        change.update.push({ id: row.id, version: original.version, ...values });
+        change.update.push({ id: row.id, version: original.version, ...edited(child, values, earlier) });
       }
     });
     change.delete = [...old.keys()];

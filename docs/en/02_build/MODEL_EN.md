@@ -189,6 +189,7 @@ entities:
 - Fields of other types still take a fixed value such as `default: 0` or `default: Mới`.
 - The form of a new record, and a new line, show this value for the sender to change or clear; a required field that is cleared cannot be saved.
 - A field with `default: now` shows an empty box with a note: left empty, it takes the time the record is created.
+  A `number` field whose default has more digits than a browser holds shows an empty box too, with the number it takes.
 
 **`user`**
 

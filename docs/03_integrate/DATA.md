@@ -38,7 +38,7 @@
 | `like` | Chứa đoạn chữ, không phân biệt hoa thường nhưng phân biệt dấu | Trường `text`, `code`, `choice`, `unit`, `user` | `filter.title.like=máy in` |
 | `contains` | Có giá trị đó trong danh sách | Trường nhiều giá trị, và chỉ nhận phép này | `filter.friends.contains=12` |
 
-- Hồ sơ để trống trường thì không khớp phép nào, kể cả `ne`.
+- Trường không có giá trị (`null`) thì không khớp phép nào, kể cả `ne`; chuỗi rỗng `""` của trường `text` là một giá trị và vẫn được so như mọi chuỗi khác.
 - Hai phép trên cùng một trường tạo thành khoảng, ví dụ `filter.amount.gte=1000&filter.amount.lt=2000`.
 - Phép hoặc trường không có, hay giá trị sai kiểu thì trả `400`; `data` nêu tên trường hoặc bộ lọc sai.
 - Trường `file` không giữ giá trị để lọc.

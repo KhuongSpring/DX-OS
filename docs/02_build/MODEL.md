@@ -189,6 +189,7 @@ entities:
 - Trường kiểu khác vẫn nhận giá trị cố định như `default: 0` hay `default: Mới`.
 - Biểu mẫu tạo hồ sơ và dòng mới hiện sẵn giá trị này để người nộp sửa hoặc xóa; xóa ô của trường bắt buộc thì không lưu được.
 - Trường có `default: now` hiện ô trống kèm ghi chú: để trống thì lấy lúc tạo hồ sơ.
+  Trường `number` có mặc định nhiều chữ số hơn mức trình duyệt giữ được cũng hiện ô trống, kèm số sẽ lấy.
 
 **`user`**
 

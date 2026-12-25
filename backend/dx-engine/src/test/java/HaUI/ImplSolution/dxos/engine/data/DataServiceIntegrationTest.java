@@ -28,6 +28,7 @@ import HaUI.ImplSolution.dxos.engine.event.RecordEventPublisher;
 import HaUI.ImplSolution.dxos.engine.exception.ModelValidationException;
 import HaUI.ImplSolution.dxos.engine.files.AttachmentCleaner;
 import HaUI.ImplSolution.dxos.engine.files.AttachmentService;
+import HaUI.ImplSolution.dxos.engine.meta.MetaController;
 import HaUI.ImplSolution.dxos.engine.process.BookingGuard;
 import HaUI.ImplSolution.dxos.engine.process.Deadlines;
 import HaUI.ImplSolution.dxos.engine.process.ProcessRules;
@@ -414,6 +415,10 @@ class DataServiceIntegrationTest {
   void aValueOfTheWrongTypeOrOutsideTheBoundsIsRefused() {
     assertEquals(
         "must be a number", errors(() -> create("title", "A", "amount", "many")).get("amount"));
+    // One digit and a thousand zeros.
+    assertEquals(
+        "must have at most 1000 digits",
+        errors(() -> create("title", "A", "amount", "1e1000")).get("amount"));
     assertTrue(errors(() -> create("title", "A", "amount", -1)).containsKey("amount"));
     assertTrue(errors(() -> create("title", "A", "amount", 1001)).containsKey("amount"));
     assertTrue(errors(() -> create("title", "A", "kind", "Khác")).containsKey("kind"));
@@ -437,6 +442,13 @@ class DataServiceIntegrationTest {
     assertEquals(
         "NO_ROLE_FOR_ENTITY",
         assertThrows(ActionNotAllowedException.class, () -> data.list(model, order, Map.of()))
+            .getReason());
+    // Nor learn how the entity is set up.
+    when(registry.require(model.name())).thenReturn(model);
+    MetaController meta = new MetaController(registry, data, USER);
+    assertEquals(
+        "NO_ROLE_FOR_ENTITY",
+        assertThrows(ActionNotAllowedException.class, () -> meta.entity(model.name(), order.name()))
             .getReason());
   }
 

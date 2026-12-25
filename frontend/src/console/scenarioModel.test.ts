@@ -69,6 +69,18 @@ describe("scenarios of a booking", () => {
     const made = generateFlows(booking, []).flows[0]?.steps.find((step) => step.operationId === "createAsk");
     expect(made?.values).toMatchObject({ starts: "2026-01-15T09:00:00+07:00", ends: "2026-01-15T10:00:00+07:00" });
   });
+
+  it("write the times that have a default too, so they go with the others, and keep a day inside its bounds", () => {
+    const booking = structuredClone(context);
+    booking.entities[1]?.fields.push(
+      field("starts", "datetime", { defaultValue: "now" }) as never,
+      field("ends", "datetime") as never,
+      field("asked", "date", { required: false, defaultValue: "today" }) as never,
+      field("due", "date", { min: "2026-06-01" }) as never,
+    );
+    const made = generateFlows(booking, []).flows[0]?.steps.find((step) => step.operationId === "createAsk");
+    expect(made?.values).toMatchObject({ starts: "2026-01-15T09:00:00+07:00", ends: "2026-01-15T10:00:00+07:00", asked: "2026-01-15", due: "2026-06-01" });
+  });
 });
 
 describe("a scenario recorded from a trial", () => {

@@ -12,7 +12,9 @@ const fields = [
   field("title", "text"),
   field("level", "choice", "Vừa"),
   field("tags", "choice", ["a", "b"]),
-  field("amount", "number", 0),
+  field("amount", "number", "0"),
+  field("long", "number", "9007199254740993"),
+  field("fine", "number", "0.12345678901234567"),
   field("urgent", "boolean", false),
   field("day", "date", "today"),
   field("at", "datetime", "now"),
@@ -20,7 +22,7 @@ const fields = [
 ];
 
 describe("startingValues", () => {
-  it("shows each default, the day as the server counts it, and leaves the moment of saving out", () => {
+  it("shows each default, the day as the server counts it, and leaves out the moment of saving and a number the browser would round", () => {
     expect(startingValues(fields, "u1")).toEqual({
       level: "Vừa",
       tags: ["a", "b"],
@@ -34,7 +36,7 @@ describe("startingValues", () => {
 
 describe("newValues", () => {
   it("empties a default the person cleared and leaves the other empty values to the server", () => {
-    expect(newValues(fields, { title: null, level: null, amount: 0, urgent: false, day: "", at: null, owner: "u2", _lines_item: [] })).toEqual({
+    expect(newValues(fields, { title: null, level: null, amount: 0, long: null, urgent: false, day: "", at: null, owner: "u2", _lines_item: [] })).toEqual({
       level: null,
       amount: 0,
       urgent: false,

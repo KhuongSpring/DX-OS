@@ -59,18 +59,20 @@ export default function BulkActions({ model, entity }: Props) {
   const [note, setNote] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [outcomes, setOutcomes] = useState<Outcome[] | null>(null);
-  // The selected records the page does not show are read for the warning of the confirmation.
+  const tooMany = selectedIds.length > MAX_BATCH;
+  // The selected records the page does not show are read, so that they are judged like those it shows.
   const offPage = selectedIds.filter((id) => !(data ?? []).some((record) => record.id === id));
-  const { data: others, isPending: readingOthers } = useGetMany(resource, { ids: offPage }, { enabled: pending !== null && offPage.length > 0 });
-  const selected = (data ?? []).filter((record) => selectedIds.includes(record.id));
+  const readOthers = offPage.length > 0 && !tooMany;
+  const { data: others, isPending } = useGetMany(resource, { ids: offPage }, { enabled: readOthers });
+  const readingOthers = readOthers && isPending;
+  const selected = [...(data ?? []).filter((record) => selectedIds.includes(record.id)), ...((readOthers && others) || [])];
   const now = useServerClock(selected.flatMap((record) => entity.process?.actions.map((action) => opensAt(entity, action, record)) ?? []));
   if (!entity.process) return null;
 
   const me = identity?.id;
-  const tooMany = selectedIds.length > MAX_BATCH;
 
-  // An action is offered when it fits every selected record this page shows, as the rules each of
-  // them runs set it: records of different versions of the rules are offered what they share.
+  // An action is offered when it fits every selected record, as the rules each of them runs set it:
+  // records of different versions of the rules are offered what they share.
   const offered = entity.process.actions.filter(
     (action) =>
       action.by === "HANDLER" &&
@@ -96,7 +98,7 @@ export default function BulkActions({ model, entity }: Props) {
 
   // The selected records that lack a field the chosen action requires, and which fields those are.
   const lacking = pending
-    ? [...selected, ...(others ?? [])]
+    ? selected
         .map((record) => ({
           record,
           fields: missingFields(processOf(entity, record)?.actions.find((candidate) => candidate.name === pending.name), entity.fields, record),
@@ -150,7 +152,7 @@ export default function BulkActions({ model, entity }: Props) {
       {offered.map((action) => {
         const button = (
           // biome-ignore lint/correctness/useJsxKeyInIterable: the key is set on the wrapper that holds the button
-          <Button {...style(action)} size="small" disabled={tooMany} sx={{ ml: 1 }} onClick={() => openNote(action)}>
+          <Button {...style(action)} size="small" disabled={tooMany || readingOthers} sx={{ ml: 1 }} onClick={() => openNote(action)}>
             {ta(action.label)}
           </Button>
         );
@@ -190,7 +192,7 @@ export default function BulkActions({ model, entity }: Props) {
             {t("Hủy")}
           </Button>
           <Button
-            disabled={progress !== null || (offPage.length > 0 && readingOthers) || (pending?.needsNote === true && !note.trim())}
+            disabled={progress !== null || readingOthers || (pending?.needsNote === true && !note.trim())}
             onClick={() => pending && run(pending, note.trim() || undefined)}
           >
             {progress ? t("Đang xử lý {done}/{total}", { done: progress.done, total: progress.total }) : t("Thực hiện")}

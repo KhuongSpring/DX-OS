@@ -181,6 +181,9 @@ public class SecurityConfig {
     configuration.setAllowedOrigins(CorsOrigins.validate(configuredOrigins));
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     configuration.setAllowedHeaders(List.of("*"));
+    // A browser hides these from a web app of another origin: the clock of the server and the name
+    // of a downloaded file.
+    configuration.setExposedHeaders(List.of("Date", "Content-Disposition"));
 
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/api/**", configuration);

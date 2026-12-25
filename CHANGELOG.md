@@ -11,6 +11,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 - Biểu mẫu tạo hồ sơ và dòng mới hiện sẵn giá trị `default` để người nộp sửa hoặc xóa; trường có `default: now` ghi chú rằng để trống thì lấy lúc tạo hồ sơ.
   Nút Lưu của biểu mẫu tạo bấm được ngay, và lưu khi còn thiếu trường bắt buộc thì báo lỗi ở ô đó.
+  Số có nhiều chữ số hơn mức trình duyệt giữ được thì ô để trống và ghi chú giá trị sẽ lấy.
   Metadata trả thêm `defaultValue` và `mandatory` của mỗi trường.
 - Danh sách trên web lọc được theo người tạo, người xử lý, trường `user` và trường `reference`; trường trỏ tới loại hồ sơ mà người xem không đọc được thì không có bộ lọc.
 - Hành động đưa lượt đặt chỗ tới trạng thái vắng mặt chỉ làm được từ giờ bắt đầu của lượt; metadata nêu các hành động này ở `process.afterStart`.
@@ -24,6 +25,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Lọc một trường số bằng giá trị không phải số trả `400` kèm "must be a number", kể cả khi giá trị rỗng.
 - Số có quá 1000 chữ số, như `1e400000`, bị từ chối `400` khi lọc và khi ghi, kèm tên trường.
 - Kịch bản kiểm sinh từ quy trình đặt chỗ dùng ngày đã qua, nên bước Vắng mặt chạy được.
+- Sửa một hồ sơ trên web không ghi lại các trường số mà người dùng không đổi, nên số có nhiều chữ số không bị làm tròn.
+- `GET /api/v1/meta/models/{model}/entities/{entity}` trả `403` (`NO_ROLE_FOR_ENTITY`) cho người không có vai nào đọc được loại hồ sơ; `ADMIN` vẫn đọc được.
+- Nút xử lý hàng loạt xét cả các hồ sơ đã chọn ở trang khác của danh sách.
+- Ứng dụng web khác nguồn nằm trong `CORS_ALLOWED_ORIGINS` đọc được giờ máy chủ và tên tệp tải về.
 
 ### Tài liệu
 

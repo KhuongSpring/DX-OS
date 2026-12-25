@@ -38,7 +38,7 @@
 | `like` | Contains the piece of text, ignoring case but not diacritics | A `text`, `code`, `choice`, `unit` or `user` field | `filter.title.like=máy in` |
 | `contains` | Has the value in its list | A field with several values, which takes only this operator | `filter.friends.contains=12` |
 
-- A record whose field is empty matches no operator, `ne` included.
+- A field without a value (`null`) matches no operator, `ne` included; the empty string `""` of a `text` field is a value and is compared like any other string.
 - Two operators on the same field make a range, for example `filter.amount.gte=1000&filter.amount.lt=2000`.
 - An unknown operator or field, or a value of the wrong type, answers `400`; `data` names the wrong field or filter.
 - A `file` field holds no value to filter by.

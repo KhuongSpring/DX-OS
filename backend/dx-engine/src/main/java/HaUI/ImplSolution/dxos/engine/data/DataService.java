@@ -3188,7 +3188,9 @@ public class DataService {
     } catch (NumberFormatException e) {
       throw new IllegalArgumentException("must be a number");
     }
-    if (number.precision() > MAX_DIGITS || Math.abs((long) number.scale()) > MAX_DIGITS) {
+    // The digits before the point when the exponent adds zeros to them, or those after it.
+    long digits = Math.max((long) number.precision() - Math.min(number.scale(), 0), number.scale());
+    if (digits > MAX_DIGITS) {
       throw new IllegalArgumentException("must have at most " + MAX_DIGITS + " digits");
     }
     return number;

@@ -117,6 +117,13 @@ describe("writing", () => {
     expect(JSON.parse(String(sentInit().body))).toEqual({ title: "B", version: 4 });
   });
 
+  it("leaves out a number nobody changed, which the browser may have rounded", async () => {
+    request.mockResolvedValue({ id: 9 });
+    const numbers = createDataProvider(() => ({ fields: ["big", "small"].map((name) => ({ name, type: "number" })) }) as unknown as EntityMeta);
+    await numbers.update("support-ticket", { id: 9, data: { big: 9007199254740992, small: 2 }, previousData: { id: 9, version: 4, big: 9007199254740992, small: 1 } });
+    expect(JSON.parse(String(sentInit().body))).toEqual({ small: 2, version: 4 });
+  });
+
   it("sends no version for a record without one", async () => {
     request.mockResolvedValue({ id: 9 });
     await provider.update("support-ticket", { id: 9, data: { title: "B" }, previousData: { id: 9 } as never });

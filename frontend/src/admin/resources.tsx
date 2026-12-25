@@ -71,7 +71,7 @@ import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
 import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
-import { newValues, startingValues, startsNow } from "./defaults";
+import { leftToServer, newValues, startingValues } from "./defaults";
 import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { useModelColumns } from "./listColumns";
 import { PersonField, PersonInput, PersonName } from "./people";
@@ -245,11 +245,13 @@ type FileMode = "all" | "none" | "line";
 
 // The inputs of a form: in the groups the model file declares, with the fields it did not list last.
 function formInputs(given: EntityMeta, catalog: Catalog, files: FileMode = "none") {
-  // An input shows the default, so emptying one that no record may be without is refused at once. The moment of
-  // saving is not shown, so its input on a new record may stay empty.
-  const entity = { ...given, fields: given.fields.map((field) => (field.mandatory && (files === "none" || !startsNow(field)) ? { ...field, required: true } : field)) };
+  // An input shows the default, so emptying one that may not be empty is refused at once. A default the server fills is
+  // only named, so its input on a new record may stay empty.
+  const entity = { ...given, fields: given.fields.map((field) => (field.mandatory && (files === "none" || !leftToServer(field)) ? { ...field, required: true } : field)) };
+  const filled = (field: FieldMeta) =>
+    field.type === "datetime" ? t("Để trống thì lấy lúc tạo hồ sơ") : t("Để trống thì lấy {value}", { value: String(field.defaultValue) });
   const hintOf = (field: FieldMeta, fresh: boolean) =>
-    [entity.ui?.hints?.[field.name], fresh && startsNow(field) && t("Để trống thì lấy lúc tạo hồ sơ")].filter(Boolean).join(" · ") || undefined;
+    [entity.ui?.hints?.[field.name], fresh && leftToServer(field) && filled(field)].filter(Boolean).join(" · ") || undefined;
   // A code is made when the record is created and cannot be typed or changed. The record a line
   // belongs to is the one of the form.
   const fields = entity.fields.filter((field) => field.type !== "code" && field.writable !== false && !(files === "line" && field.name === entity.ownerVia));
@@ -290,7 +292,7 @@ function formInputs(given: EntityMeta, catalog: Catalog, files: FileMode = "none
       ) : null
     ) : isCalculated(field) ? (
       <CalculatedInput key={field.name} field={field} fields={entity.fields} entities={catalog.entities} hint={entity.ui?.hints?.[field.name]} />
-    ) : field.requiredWhen || startsNow(field) ? (
+    ) : field.requiredWhen || leftToServer(field) ? (
       <RequiredWhenInput
         key={field.name}
         field={field}

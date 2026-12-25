@@ -8,6 +8,7 @@ export const app: Record<string, string> = {
   "Bắt buộc nhập khi {condition}": "Required when {condition}",
   "Bắt buộc khi {condition}": "Required when {condition}",
   "Để trống thì lấy lúc tạo hồ sơ": "Leave empty to take the time the record is created",
+  "Để trống thì lấy {value}": "Leave empty to take {value}",
   "Phải thỏa: {condition}": "Must satisfy: {condition}",
   "Tự tính: {formula}": "Calculated: {formula}",
   "làm tròn": "round",

@@ -35,9 +35,9 @@ export interface FieldMeta {
   writableUnits?: string[] | null;
   // The choices or units that closed records still hold though the model no longer offers them.
   formerOptions?: UnitMeta[];
-  // What a new record holds when the field is not given: a value of the field, or today, now or me.
+  // What a new record holds when the field is not given: a value of the field, a number as text, or today, now or me.
   defaultValue?: unknown;
-  // No record is without a value; required is false for such a field when a default fills it.
+  // A write may not leave it empty; required is false for such a field when a default fills it.
   mandatory?: boolean;
 }
 
