@@ -15,7 +15,7 @@ Tệp viết theo kiểu cũ vẫn chạy được, và có lệnh đưa lên ki
 | Tệp bắt buộc khi cần | Chỉ đòi chứng từ khi hồ sơ rơi vào trường hợp đã khai, như nghỉ ốm thì phải có giấy; thiếu tệp thì không lưu được |
 | Ai điền gì, sửa khi nào | Một trường dành riêng cho vai điền nó, như ngày chi do thu ngân điền; người nộp chỉ sửa hồ sơ ở những trạng thái đã khai |
 | Đơn vị theo người nộp | Có thể giới hạn để người nộp chỉ chọn đơn vị của mình; ai chỉ thuộc một đơn vị thì ô đó được điền sẵn |
-| Giá trị điền sẵn | Ngày, giờ lúc tạo hồ sơ và người đang đăng nhập được điền sẵn, người nộp không phải nhập |
+| Giá trị điền sẵn | Biểu mẫu hiện sẵn các giá trị mặc định đã khai, như ngày tạo hay người đang đăng nhập, để sửa khi cần; trường lấy giờ tạo hồ sơ thì được ghi khi lưu |
 | Không trùng khi ghép trường | Khai hai đến năm trường không được trùng nhau cùng lúc, như một người chỉ đăng ký một lần cho mỗi đợt; kế hoạch báo trước số dòng đang trùng |
 | Chọn nhiều hồ sơ | Một hồ sơ nêu nhiều hồ sơ khác, như những người cùng tham gia; hồ sơ còn được nêu thì không xóa được |
 | Trường tự tính | Giá trị tính từ trường khác, cộng từ các dòng con hoặc chép từ hồ sơ liên quan; máy chủ điền, người dùng không sửa |

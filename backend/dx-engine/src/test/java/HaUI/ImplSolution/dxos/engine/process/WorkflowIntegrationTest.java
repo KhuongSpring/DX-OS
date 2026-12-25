@@ -43,6 +43,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -200,6 +201,22 @@ class WorkflowIntegrationTest {
               pick: {from: todo, to: done, role: OFFICER, by_field: manager}
               sign: {from: todo, to: done, approvals: [OFFICER, SUPERVISOR]}
               settle: {from: todo, to: done, role: OFFICER, approvals: ["field:manager", SUPERVISOR]}
+        room:
+          label: Phòng
+          fields:
+            title: {type: text, label: Tên, required: true}
+          access: {STUDENT: read, OFFICER: all}
+        booking:
+          label: Lượt đặt
+          fields:
+            room: {type: reference, label: Phòng, to: room, required: true}
+            starts: {type: datetime, label: Từ, required: true}
+            ends: {type: datetime, label: Đến, required: true}
+          access: {STUDENT: own, OFFICER: all}
+          process:
+            family: reservation
+            handler: OFFICER
+            booking: {resource: room, starts: starts, ends: ends}
       """;
 
   @Container
@@ -348,7 +365,7 @@ class WorkflowIntegrationTest {
     configuration.setAsyncExecutorActivate(false);
     configuration.setBeans(new java.util.HashMap<>(Map.of("recordStatus", status)));
     engine = configuration.buildProcessEngine();
-    for (String name : List.of("approval", "work_item")) {
+    for (String name : List.of("approval", "work_item", "reservation")) {
       engine
           .getRepositoryService()
           .createDeployment()
@@ -408,7 +425,14 @@ class WorkflowIntegrationTest {
   @BeforeEach
   void emptyTables() {
     for (Model.Entity entity :
-        List.of(request, ticket, memo, claim, incident, model.entities().get("purchase"))) {
+        List.of(
+            request,
+            ticket,
+            memo,
+            claim,
+            incident,
+            model.entities().get("purchase"),
+            model.entities().get("room"))) {
       engine
           .getRuntimeService()
           .createProcessInstanceQuery()
@@ -948,6 +972,44 @@ class WorkflowIntegrationTest {
 
     officer("boss", "NORTH");
     assertEquals("done", act(memo, id, "pick", null).get("status"));
+  }
+
+  @Test
+  void aBookingIsMissedOnlyOnceItsTimeHasStarted() {
+    Model.Entity booking = model.entities().get("booking");
+    OffsetDateTime now = OffsetDateTime.now();
+    officer("desk", "NORTH");
+    long room =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        model.entities().get("room"),
+                        new LinkedHashMap<>(Map.of("title", "P101")))));
+    Map<String, Object> slot =
+        Map.of(
+            "room",
+            room,
+            "starts",
+            now.plusHours(1).toString(),
+            "ends",
+            now.plusHours(2).toString());
+    student("stu");
+    long id = id(tx(() -> data.create(model, booking, new LinkedHashMap<>(slot))));
+
+    officer("desk", "NORTH");
+    act(booking, id, "confirm", null);
+    assertEquals("NOT_STARTED", refusal(booking, id, "no_show", null));
+    assertEquals("confirmed", tx(() -> data.get(model, booking, id)).get("status"));
+    InvalidStateException taken =
+        assertThrows(
+            InvalidStateException.class,
+            () -> tx(() -> data.create(model, booking, new LinkedHashMap<>(slot))));
+    assertEquals("SLOT_TAKEN", taken.getReason());
+
+    jdbc.update("UPDATE " + table(booking) + " SET starts = now() WHERE id = ?", id);
+    assertEquals("no_show", act(booking, id, "no_show", null).get("status"));
   }
 
   @Test

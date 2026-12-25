@@ -149,6 +149,8 @@ export interface Completion {
 export interface EscalationLevel {
   afterSeconds: number;
   to: string[];
+  // What people read for each role of to.
+  toLabels?: string[];
   everySeconds: number | null;
   times: number;
 }

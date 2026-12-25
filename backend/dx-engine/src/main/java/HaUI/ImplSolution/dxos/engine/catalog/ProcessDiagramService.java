@@ -65,13 +65,13 @@ public class ProcessDiagramService {
     List<ProcessView> processes = new ArrayList<>();
     for (Entity entity : model.entities().values()) {
       if (entity.process() != null) {
-        processes.add(view(entity));
+        processes.add(view(model, entity));
       }
     }
     return processes;
   }
 
-  private static ProcessView view(Entity entity) {
+  private static ProcessView view(Model model, Entity entity) {
     Process process = entity.process();
     ProcessFamily family = process.definition();
     List<StateView> states =
@@ -101,7 +101,7 @@ public class ProcessDiagramService {
         process.editableIn(),
         seconds(process.deadline()),
         ProcessInfo.DeadlineRules.of(process.due()),
-        ProcessInfo.EscalationInfo.of(process.escalations()),
+        ProcessInfo.EscalationInfo.of(model, process.escalations()),
         seconds(process.autoClose()),
         process.autoCloseAction(),
         process.booking(),

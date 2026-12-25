@@ -397,6 +397,14 @@ public record ProcessFamily(String name, String initial, List<State> states, Lis
         && action.name().equals(TAKING_ACTION.get(name));
   }
 
+  // The state of a family that says a booked time passed without its person.
+  private static final Map<String, String> MISSED_STATE = Map.of("reservation", "no_show");
+
+  // Whether the action is taken only once the time the record books has started.
+  public boolean waitsForStart(Action action) {
+    return action.to().equals(MISSED_STATE.get(name));
+  }
+
   // The handler actions a record can still meet from a state on, those its holder has to take.
   public List<Action> handlerActionsFrom(String state) {
     Set<String> reached = new java.util.HashSet<>(Set.of(state));

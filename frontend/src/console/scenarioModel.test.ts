@@ -62,6 +62,27 @@ describe("scenarios made from the process", () => {
   });
 });
 
+describe("scenarios of a booking", () => {
+  it("book a time gone by, as marking a no-show is refused before the start", () => {
+    const booking = structuredClone(context);
+    booking.entities[1]?.fields.push(field("starts", "datetime") as never, field("ends", "datetime") as never);
+    const made = generateFlows(booking, []).flows[0]?.steps.find((step) => step.operationId === "createAsk");
+    expect(made?.values).toMatchObject({ starts: "2026-01-15T09:00:00+07:00", ends: "2026-01-15T10:00:00+07:00" });
+  });
+
+  it("write the times that have a default too, so they go with the others, and keep a day inside its bounds", () => {
+    const booking = structuredClone(context);
+    booking.entities[1]?.fields.push(
+      field("starts", "datetime", { defaultValue: "now" }) as never,
+      field("ends", "datetime") as never,
+      field("asked", "date", { required: false, defaultValue: "today" }) as never,
+      field("due", "date", { min: "2026-06-01" }) as never,
+    );
+    const made = generateFlows(booking, []).flows[0]?.steps.find((step) => step.operationId === "createAsk");
+    expect(made?.values).toMatchObject({ starts: "2026-01-15T09:00:00+07:00", ends: "2026-01-15T10:00:00+07:00", asked: "2026-01-15", due: "2026-06-01" });
+  });
+});
+
 describe("a scenario recorded from a trial", () => {
   const call = (more: Partial<Call>): Call => ({ role: "AGENT", operationId: "createRoom", values: {}, recordId: null, status: 201, createdId: null, state: null, ...more });
 

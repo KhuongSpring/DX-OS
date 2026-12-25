@@ -3,8 +3,10 @@
 package HaUI.ImplSolution.dxos.engine.meta;
 
 import HaUI.ImplSolution.dxos.core.api.dto.ApiResponse;
+import HaUI.ImplSolution.dxos.core.api.exception.ActionNotAllowedException;
 import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
 import HaUI.ImplSolution.dxos.engine.data.DataService.Access;
 import HaUI.ImplSolution.dxos.engine.process.ProcessInfo;
@@ -17,6 +19,7 @@ import HaUI.ImplSolution.dxos.model.ProcessFamily.Actor;
 import HaUI.ImplSolution.dxos.model.Scope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -43,6 +46,11 @@ public class MetaController {
   // field that takes only the units of its writer, and null when any unit may be given.
   // formerOptions are the choices or units that closed records still hold though the model no
   // longer offers them, with the label people read.
+  // defaultValue is what a new record holds when nobody gives the field: a value of the field, a
+  // number as text like min and max so that no digit is lost, or today, now or me for the day, the
+  // moment or the person of the request, null without one.
+  // required says a new record must be given the field; mandatory says a write may not empty it,
+  // even where a default lets a new record leave the field out.
   public record FieldMeta(
       String name,
       String label,
@@ -64,7 +72,9 @@ public class MetaController {
       List<String> filledBy,
       boolean writable,
       List<String> writableUnits,
-      List<Model.Unit> formerOptions) {}
+      List<Model.Unit> formerOptions,
+      Object defaultValue,
+      boolean mandatory) {}
 
   public record EntityMeta(
       String name,
@@ -177,12 +187,27 @@ public class MetaController {
               + " so a client shows only the buttons that can work. fields[].formerOptions are the choices or units the model no longer offers that closed records the caller reads still hold; no write takes one. process.actions[].when, when not"
               + " null, is {field, op, value}: the action is taken only on a record whose field meets"
               + " the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never"
-              + " does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET.")
+              + " does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET."
+              + " process.afterStart lists the actions of a booking taken only once its time has"
+              + " started, refused with 409 and data.reason NOT_STARTED before."
+              + " process.escalations[].toLabels is what people read for the roles in to."
+              + " fields[].defaultValue is what a new record holds when the field is not sent: a"
+              + " value of the field, a number as text like min and max, or today, now or me for the"
+              + " day, the moment or the person of the request. fields[].mandatory is true when a"
+              + " write may not leave the field empty; required is false for such a field with a"
+              + " default, which a new record may leave out. A record closed before the field became"
+              + " mandatory may still hold no value. 403 with data.reason NO_ROLE_FOR_ENTITY when no"
+              + " role of the caller reaches the entity; an ADMIN reads the description of every"
+              + " entity.")
   public ApiResponse<EntityMeta> entity(@PathVariable String model, @PathVariable String entity) {
     Model m = registry.require(model);
     Entity e =
         m.entity(entity)
             .orElseThrow(() -> new ResourceNotFoundException("Entity " + entity + " not found"));
+    if (!user.hasRole("ADMIN") && !data.access(m, e).read()) {
+      throw new ActionNotAllowedException(
+          "Your roles cannot reach this entity", "NO_ROLE_FOR_ENTITY");
+    }
     return ApiResponse.success(describe(m, e, registry.version(model)));
   }
 
@@ -214,9 +239,11 @@ public class MetaController {
                         f.filledBy(),
                         data.canFill(model, f),
                         data.writableUnits(model, entity, f),
-                        data.formerOptions(model, entity, f)))
+                        data.formerOptions(model, entity, f),
+                        startingValue(f),
+                        f.required()))
             .toList();
-    ProcessInfo process = entity.process() == null ? null : processInfo(entity);
+    ProcessInfo process = entity.process() == null ? null : processInfo(model, entity);
     Integer current = entity.process() == null ? null : registry.processVersion(model, entity);
     Map<Integer, ProcessInfo> older = new LinkedHashMap<>();
     if (entity.process() != null) {
@@ -224,7 +251,8 @@ public class MetaController {
         if (version != current) {
           older.put(
               version,
-              processInfo(entity.withProcess(registry.rulesOf(model, entity, version).process())));
+              processInfo(
+                  model, entity.withProcess(registry.rulesOf(model, entity, version).process())));
         }
       }
     }
@@ -255,7 +283,24 @@ public class MetaController {
         entity.uniques());
   }
 
-  private ProcessInfo processInfo(Entity entity) {
+  // The default as the API writes a value of the field; a number is text, since a client that reads
+  // it as a floating-point number would send back another one.
+  private static Object startingValue(Model.Field field) {
+    String value = field.defaultValue();
+    if (value == null || field.dynamicDefault()) {
+      return value;
+    }
+    if (field.multiple()) {
+      return DdlGenerator.defaultOptions(field);
+    }
+    return switch (field.type()) {
+      case NUMBER -> new BigDecimal(value).stripTrailingZeros().toPlainString();
+      case BOOLEAN -> Boolean.valueOf(value);
+      default -> value;
+    };
+  }
+
+  private ProcessInfo processInfo(Model model, Entity entity) {
     return new ProcessInfo(
         entity.process().family(),
         entity.process().handlers(),
@@ -263,11 +308,15 @@ public class MetaController {
         entity.process().editableIn(),
         entity.process().deadline() == null ? null : entity.process().deadline().toSeconds(),
         ProcessInfo.DeadlineRules.of(entity.process().due()),
-        ProcessInfo.EscalationInfo.of(entity.process().escalations()),
+        ProcessInfo.EscalationInfo.of(model, entity.process().escalations()),
         entity.process().booking(),
         entity.process().definition().states(),
         entity.process().definition().actions(),
-        effects(entity));
+        effects(entity),
+        entity.process().definition().actions().stream()
+            .filter(entity.process().definition()::waitsForStart)
+            .map(ProcessFamily.Action::name)
+            .toList());
   }
 
   private Map<String, List<ProcessInfo.Effect>> effects(Entity entity) {

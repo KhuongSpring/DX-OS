@@ -35,6 +35,10 @@ export interface FieldMeta {
   writableUnits?: string[] | null;
   // The choices or units that closed records still hold though the model no longer offers them.
   formerOptions?: UnitMeta[];
+  // What a new record holds when the field is not given: a value of the field, a number as text, or today, now or me.
+  defaultValue?: unknown;
+  // A write may not leave it empty; required is false for such a field when a default fills it.
+  mandatory?: boolean;
 }
 
 // A field the server fills: a form shows it and never sends it.
@@ -97,6 +101,8 @@ export interface ProcessInfo {
   booking: { resource: string; starts: string; ends: string; capacity: number } | null;
   states: ProcessState[];
   actions: ProcessAction[];
+  // The actions of a booking taken only once its time has started.
+  afterStart?: string[];
 }
 
 export interface AiTask {
@@ -267,6 +273,13 @@ export function processOf(entity: EntityMeta, record?: RuledRecord): ProcessInfo
   const version = record?.process_version;
   const earlier = typeof version === "number" ? entity.processVersions?.[String(version)] : undefined;
   return earlier ?? entity.process;
+}
+
+// When the action opens on the record, for one that waits for the start of a booking; NaN for any other. The rules name
+// the action, and the fields of the booking are those the entity has now.
+export function opensAt(entity: EntityMeta, action: ProcessAction, record?: RuledRecord): number {
+  const waits = processOf(entity, record)?.afterStart?.includes(action.name);
+  return waits ? Date.parse(String(record?.[entity.process?.booking?.starts ?? ""])) : Number.NaN;
 }
 
 // Whether the state is final in the rules the record runs.

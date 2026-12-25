@@ -32,7 +32,7 @@ export function fromTyped(text: string): string {
 
 const typedCorrectly: Validator = (value) => (value && !ISO.test(String(value)) ? DATE_TIME_HINT : undefined);
 
-export default function DateTimeViInput({ source, label, isRequired }: { source: string; label: string; isRequired: boolean }) {
+export default function DateTimeViInput({ source, label, isRequired, helperText }: { source: string; label: string; isRequired: boolean; helperText?: string }) {
   return (
     <TextInput
       source={source}
@@ -40,6 +40,7 @@ export default function DateTimeViInput({ source, label, isRequired }: { source:
       placeholder="31/12/2026 14:30"
       format={toTyped}
       parse={fromTyped}
+      helperText={helperText}
       validate={isRequired ? [required(), typedCorrectly] : typedCorrectly}
     />
   );

@@ -24,14 +24,42 @@
 |---|---|
 | `page`, `size` | Pages count from 0; `size` is at most 200, and a larger one becomes 200 |
 | `sort`, `order` | The field to sort by, and `asc` or `desc` |
-| `filter.<field>[.<operator>]` | Filter by one field, for example `filter.status=approved` |
+| `filter.<field>[.<operator>]` | Filter by one field, for example `filter.status=approved`; with several filters a record must match all of them |
 | `q` | The words to look for |
 
-Operators by type of field:
+**Operators**
 
-- A `boolean` field compares only for equality.
-- A `date` field compares for equality and has `gte` and `lte`, for example `filter.date.gte=2026-01-01`.
-- A multiple-choice field and a `reference` field to several records accept only `contains`, for example `filter.friends.contains=12` with the id of a record.
+| Operator | Finds records whose field | For | Example |
+|---|---|---|---|
+| `eq`, or no operator | Equals the value | A field with one value | `filter.level=Cao` |
+| `ne` | Differs from the value | A field with one value | `filter.status.ne=approved` |
+| `lt`, `lte`, `gt`, `gte` | Is less, less or equal, greater, greater or equal | A field with one value | `filter.date.gte=2026-01-01` |
+| `in` | Equals one of the values, separated by commas | A field with one value | `filter.status.in=submitted,returned` |
+| `like` | Contains the piece of text, ignoring case but not diacritics | A `text`, `code`, `choice`, `unit` or `user` field | `filter.title.like=máy in` |
+| `contains` | Has the value in its list | A field with several values, which takes only this operator | `filter.friends.contains=12` |
+
+- A field without a value (`null`) matches no operator, `ne` included; the empty string `""` of a `text` field is a value and is compared like any other string.
+- Two operators on the same field make a range, for example `filter.amount.gte=1000&filter.amount.lt=2000`.
+- An unknown operator or field, or a value of the wrong type, answers `400`; `data` names the wrong field or filter.
+- A `file` field holds no value to filter by.
+
+**Values by type of field**
+
+| Type | Value |
+|---|---|
+| `number` | A number with a dot before the decimals, for example `1500.5` |
+| `boolean` | `true` or `false` |
+| `date` | `YYYY-MM-DD` |
+| `datetime` | An ISO 8601 date and time with its offset, for example `2026-12-14T07:50:00Z`; the `+` of an offset is written `%2B` |
+| `choice` | The option exactly as the model declares it |
+| `unit` | The name of the unit (`name`), not its label |
+| `user` | The account id |
+| `reference` | The `id` of the record referred to |
+
+**Built-in columns**
+
+- Every entity can be filtered by `id`, `version`, `created_by`, `created_at` and `updated_at`.
+- An entity with a workflow can also be filtered by `status`, `assignee`, `decided_by`, `decided_at` and `handle_by` (the deadline).
 
 `q` is the words to look for:
 

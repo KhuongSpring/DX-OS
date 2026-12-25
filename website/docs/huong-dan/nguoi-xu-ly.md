@@ -20,6 +20,7 @@ Mỗi nghiệp vụ chọn một họ quy trình để bắt đầu:
 | Công việc cần xử lý | **Nhận xử lý**, **Xử lý xong**, **Từ chối** |
 | Đặt chỗ | **Xác nhận**, **Từ chối**, **Bắt đầu sử dụng**, **Hoàn tất**, **Vắng mặt** |
 
+**Vắng mặt** chỉ hiện từ giờ bắt đầu của lượt đặt.
 Từ chối và yêu cầu bổ sung bắt buộc có lý do; người nộp đọc lý do đó ở lịch sử.
 Nghiệp vụ có thể thêm hoặc đổi hành động, và có hành động chỉ hiện khi hồ sơ đạt điều kiện, ví dụ số tiền vượt mức thì phải chuyển lên cấp duyệt cao hơn.
 
@@ -44,6 +45,7 @@ Bấm nút để tải tệp PDF của hồ sơ.
 Ô **Tìm theo chữ** ở đầu danh sách nhận một hoặc vài từ; hồ sơ hiện ra khi chứa đủ các từ đó trong các trường chữ, mã hoặc lựa chọn của nó.
 Không cần gõ dấu và không phân biệt hoa thường, nên `don nghi` tìm được "Đơn xin nghỉ phép".
 Nghiệp vụ cấp mã hồ sơ thì gõ cả mã hoặc một phần của nó vào cùng ô.
+Bấm **Thêm bộ lọc** để lọc danh sách theo người tạo, người xử lý, hoặc theo trường lựa chọn, ngày, người và hồ sơ liên quan mà bạn xem được; ô chọn người cần gõ ít nhất 2 ký tự của tên.
 Mã nằm ở đầu trang chi tiết kèm nút sao chép, tiện dán vào trao đổi hay biên bản.
 
 ## Nhận và giao việc

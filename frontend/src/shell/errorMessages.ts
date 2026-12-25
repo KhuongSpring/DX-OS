@@ -35,6 +35,7 @@ const REASON_MESSAGES: Record<string, string> = {
   SELF_DECISION: t("Người tạo hồ sơ không được tự xử lý hồ sơ của mình"),
   WRONG_STATE: t("Hồ sơ không thực hiện được thao tác này ở trạng thái hiện tại"),
   CONDITION_NOT_MET: t("Hồ sơ chưa đạt điều kiện của hành động này"),
+  NOT_STARTED: t("Lượt đặt chưa tới giờ bắt đầu"),
   ASSIGNED_TO_OTHER: t("Hồ sơ đang được giao cho người khác"),
   ALREADY_APPROVED: t("Bạn đã đồng ý với hành động này rồi"),
   NOT_A_PARTY: t("Bạn không thuộc bên nào mà hành động này còn chờ"),

@@ -283,7 +283,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   "entities.process.auto_close": t("Tự đóng hồ sơ chờ người nộp: 7d (mẫu work_item) hoặc {after: 7d, action: <hành động của người nộp>}."),
   "entities.process.auto_close.after": t("Thời gian chờ, ví dụ 7d."),
   "entities.process.auto_close.action": t("Hành động của người nộp mà hệ thống thực hiện thay họ khi hết thời gian chờ."),
-  "entities.process.booking": t("Chỉ với mẫu reservation: trường tài nguyên, thời gian bắt đầu, kết thúc và sức chứa. Lượt đặt vượt sức chứa bị từ chối. Danh sách của loại hồ sơ này có thêm nút Lịch, ghi tên tài nguyên ở mỗi lượt."),
+  "entities.process.booking": t("Chỉ với mẫu reservation: trường tài nguyên, thời gian bắt đầu, kết thúc và sức chứa. Lượt đặt vượt sức chứa bị từ chối; Vắng mặt chỉ bấm được từ giờ bắt đầu của lượt. Danh sách của loại hồ sơ này có thêm nút Lịch, ghi tên tài nguyên ở mỗi lượt."),
   "entities.process.booking.resource": t("Tên trường reference chỉ tài nguyên được đặt."),
   "entities.process.booking.starts": t("Tên trường datetime chỉ giờ bắt đầu."),
   "entities.process.booking.ends": t("Tên trường datetime chỉ giờ kết thúc."),

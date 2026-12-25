@@ -28,6 +28,16 @@ public record Model(
     // The name people read on the screens, null when the model gives none.
     String label) {
 
+  // What people read for a role: its description, or its name when it has none.
+  public String roleLabel(String roleName) {
+    return roles.stream()
+        .filter(role -> role.name().equals(roleName))
+        .map(Role::description)
+        .filter(description -> description != null && !description.isBlank())
+        .findFirst()
+        .orElse(roleName);
+  }
+
   // The days of the week a calendar works, the working hours of each of those days and the dates
   // that are off. An end of 24:00 is stored as midnight.
   public record Calendar(Set<DayOfWeek> days, List<TimeRange> hours, Set<LocalDate> holidays) {}

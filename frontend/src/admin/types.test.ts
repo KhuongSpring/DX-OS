@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { type EntityMeta, isClosed, isEditLocked, modelTitles, openStates, optionLabel, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
+import { type EntityMeta, isClosed, isEditLocked, modelTitles, openStates, opensAt, optionLabel, type ProcessAction, type ProcessInfo, processOf, resourceName, splitResource } from "./types";
 
 describe("resource names", () => {
   it("joins the model and the entity with a hyphen and splits them back", () => {
@@ -35,6 +35,15 @@ describe("the rules of a record", () => {
     expect(processOf(entity, { process_version: 3 })).toBe(entity.process);
     expect(processOf(entity, { process_version: 2 })).toBe(entity.process);
     expect(processOf(entity, null)).toBe(entity.process);
+  });
+
+  it("opens an action that waits for the start of a booking then, by the rules the record runs", () => {
+    const booking = { ...entity, process: { ...rules("done"), afterStart: ["no_show"], booking: { starts: "from" } } } as unknown as EntityMeta;
+    const missed = { name: "no_show" } as ProcessAction;
+    const from = "2026-12-25T09:00:00Z";
+    expect(opensAt(booking, missed, { process_version: 3, from })).toBe(1798189200000);
+    expect(opensAt(booking, { name: "start" } as ProcessAction, { process_version: 3, from })).toBeNaN();
+    expect(opensAt(booking, missed, { process_version: 1, from })).toBeNaN();
   });
 
   it("judges a final state by the rules the record runs", () => {

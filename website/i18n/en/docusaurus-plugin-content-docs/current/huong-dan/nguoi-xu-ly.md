@@ -20,6 +20,7 @@ Each business picks a workflow family to start from:
 | Work item | **Start handling**, **Mark as resolved**, **Reject** |
 | Booking | **Confirm**, **Reject**, **Start using**, **Complete**, **No-show** |
 
+**No-show** shows only from the start of the booking.
 Rejecting and asking for more information both need a reason; the submitter reads that reason in the history.
 A business can add or change actions, and some actions show only when the record meets a condition, for example an amount over a limit must go up to a higher level of approval.
 
@@ -44,6 +45,7 @@ Click the button to download the PDF of the record.
 The **Search by words** box at the top of the list takes one or a few words; a record shows up when it contains all of them in its text fields, its code or its choices.
 You need not type accents and case does not matter, so `don nghi` finds "Đơn xin nghỉ phép".
 If the business assigns record codes, type the whole code or part of it in the same box.
+Click **Add filter** to filter the list by creator, handler, or the choice, date and person fields and the linked records you may see; a person box needs at least 2 characters of the name.
 The code is at the top of the detail page with a copy button, handy for pasting into a conversation or minutes.
 
 ## Take and assign work {#nhận-và-giao-việc}

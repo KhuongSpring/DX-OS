@@ -13,6 +13,7 @@ Bạn chỉ thấy hồ sơ của chính mình.
 
 1. Mở mục của nghiệp vụ trong menu, bấm **Tạo mới**.
 2. Điền biểu mẫu; trường bắt buộc có dấu đánh dấu, và giá trị sai (số ngoài giới hạn, chuỗi sai mẫu, lựa chọn không có) bị từ chối ngay kèm lời nhắc.
+   Ô có giá trị mặc định thì hiện sẵn giá trị đó để bạn sửa khi cần; ô ghi "Để trống thì lấy ..." không cần điền.
 3. Nếu có ô **Đơn vị xử lý**, chọn nơi sẽ xử lý hồ sơ.
    Có nghiệp vụ chỉ cho chọn đơn vị của chính bạn, và điền sẵn khi bạn chỉ thuộc một đơn vị.
 4. Nếu hồ sơ có nhiều dòng (ví dụ danh sách hàng), bấm nút thêm ở bảng dòng và nhập từng dòng ngay trên biểu mẫu.

@@ -224,6 +224,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Ô lịch ghi tên phòng trước; sáu lượt cùng giờ ở sáu phòng gộp thành "+n", bấm vào ra danh sách có tên từng phòng.
     Lượt bị từ chối, đã rút, vắng mặt, đã hoàn tất chỉ hiện khi bật nhãn trạng thái của nó.
     Chọn một phòng rồi kéo chọn giờ thì phiếu mới điền sẵn phòng và giờ; mở một lượt rồi quay lại vẫn ở phòng đó.
+    Lượt đã xác nhận chưa tới giờ: trang hồ sơ và thanh thao tác hàng loạt (kể cả khi lượt đó được chọn ở trang khác của danh sách) không có nút Vắng mặt, gọi `no_show` bằng API thì `409` (`NOT_STARTED`) và khung giờ vẫn được giữ; để trang mở tới giờ bắt đầu thì nút tự hiện và bấm được.
     Trên điện thoại, tiêu đề cột của chế độ tuần không chồng lên nhau.
     Dừng backend rồi chuyển tuần: dòng "Không tải được lịch" ở lại trên màn đến khi tải lại được.
     Bỏ một trạng thái tự thêm khỏi mô hình khi còn lượt đang mở ở trạng thái đó: lượt vẫn hiện trên lịch với nhãn cũ.
@@ -247,6 +248,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
 14. **Hành động hàng loạt:** chọn nhiều hồ sơ chờ xử lý, trong đó có ít nhất một hồ sơ còn thiếu trường mà hành động đòi, thanh trên bảng hiện các hành động hợp lệ; hộp xác nhận nêu số hồ sơ, kèm dòng cảnh báo số hồ sơ còn thiếu trường mà hành động đòi (các hồ sơ đó bị từ chối), và bảng kết quả báo từng hồ sơ; hồ sơ đã bị người khác xử lý báo lý do, các hồ sơ còn lại vẫn xong.
     Hành động cần ghi chú bắt buộc nhập ghi chú; chọn hơn 50 hồ sơ thì nút mờ; vai không có quyền xử lý không có ô chọn.
 15. **Bảng theo trạng thái:** chuyển sang bảng thì bộ lọc của danh sách được xóa; ở 360 px các cột cuộn bên trong, trang không tràn ngang.
+    Ở chế độ danh sách, Thêm bộ lọc có người tạo, người xử lý, trường `user` và trường `reference`; lọc rồi tải lại trang thì bộ lọc và tên đã chọn còn nguyên, và vai không đọc được loại hồ sơ đích không có bộ lọc của trường đó.
 16. **Xuất CSV:** tệp `<loại hồ sơ>-<ngày>.csv` có BOM, một dòng tiêu đề, cột người tạo ghi bằng tên và đúng số dòng của danh sách đã lọc; ô bắt đầu bằng `=` hoặc `@` được thêm dấu nháy; vai chỉ thấy hồ sơ của mình chỉ nhận các dòng đó; hồ sơ có bảng dòng chọn được "Kèm …", khi đó mỗi dòng con một hàng và tệp tên `<loại hồ sơ>-<loại dòng>-<ngày>.csv`.
     Khi cổng API trả 429 giữa lúc xuất (ví dụ hạ `limit-count` của route `api` xuống vài lượt mỗi phút), nút hiện "Hệ thống đang giới hạn tốc độ, đang chờ để xuất tiếp", chờ tối đa khoảng một phút rồi hỏi lại và xuất đủ; còn bị từ chối thì báo lỗi.
     Khi chỉ việc tra tên người bị từ chối, tệp vẫn được tạo, cột người ghi mã và thông báo cuối nêu "Một số tên người không tra được nên được ghi bằng mã."
@@ -477,6 +479,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     ```
 
     - Tạo một `signup` chỉ gửi `course`: `person` là người gọi, `day` là hôm nay, `at` là lúc gọi; gửi `person: null` thì trường để trống.
+    - Form tạo `signup` hiện sẵn người đang đăng nhập ở `person` và hôm nay ở `day`; ô `at` trống kèm ghi chú lấy lúc tạo hồ sơ; xóa `person` rồi lưu thì hồ sơ để trống trường đó, mở form sửa cũng trống.
     - Tạo lần hai cùng `course` và cùng người: `400`, lỗi ở `course` (`already exists with the same person`); đổi sang `course` khác thì được.
     - Gửi `friends` là mảng id của hai `course`: lưu và trả đúng mảng; gửi một id không có thật thì `400` (`refers to a record that does not exist`); gửi một chuỗi thay cho mảng thì `400`.
     - `GET .../signup?filter.friends.contains=<id>` chỉ trả các `signup` có id đó; xóa một `course` còn nằm trong `friends` thì `409` (`STILL_REFERENCED`).

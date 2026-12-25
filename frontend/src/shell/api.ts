@@ -20,12 +20,20 @@ export class ApiError extends Error {
   }
 }
 
+// How far the clock of the server is ahead of the one of this device, from the time each answer carries.
+let clockSkew = 0;
+
+// The time now as the server, which judges it, counts it.
+export const serverNow = () => Date.now() + clockSkew;
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getToken();
   const headers = new Headers(init?.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   const response = await fetch(`${API_V1}${path}`, { ...init, headers });
+  const answeredAt = Date.parse(response.headers.get("date") ?? "");
+  if (!Number.isNaN(answeredAt)) clockSkew = answeredAt - Date.now();
   const contentType = response.headers.get("content-type") ?? "";
   const body: ApiResponse<T> | null = contentType.includes("application/json")
     ? await response.json()

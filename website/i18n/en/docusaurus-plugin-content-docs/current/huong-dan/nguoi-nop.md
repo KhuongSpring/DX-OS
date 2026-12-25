@@ -13,6 +13,7 @@ You see only your own records.
 
 1. Open the business in the menu and click **Create**.
 2. Fill in the form; required fields are marked, and a wrong value (a number outside its limits, a string in the wrong pattern, a choice that does not exist) is refused at once with a hint.
+   A box with a default value shows it for you to change when needed; a box that says "Leave empty to take ..." need not be filled in.
 3. If there is a **Đơn vị xử lý** (handling unit) box, choose the office that will handle the record.
    Some businesses let you choose only among your own units, and fill it in when you belong to one unit.
 4. If the record has lines (for example a list of goods), press the add button of the line table and type each line on the form.
