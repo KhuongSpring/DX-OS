@@ -187,6 +187,8 @@ entities:
 - Existing records are not filled; adding a required field whose `default` is `today`, `now` or `me` while some records are not closed is refused in the plan with the number of rows.
 - To add a required `date` field to a table that already has rows, declare a fixed date as its `default`; the existing records take that date.
 - Fields of other types still take a fixed value such as `default: 0` or `default: Mới`.
+- The form of a new record, and a new line, show this value for the sender to change or clear; a required field that is cleared cannot be saved.
+- A field with `default: now` shows an empty box with a note: left empty, it takes the time the record is created.
 
 **`user`**
 
@@ -779,6 +781,9 @@ entities:
 
 - A booking that makes the number of concurrent bookings pass the capacity is refused.
 - A booking in a final state (completed, rejected, no-show, withdrawn) no longer holds its place.
+- An action that takes a booking to the state `no_show` works only from the start of the booking.
+  Before then its button is not shown, the API answers `409` with `data.reason` `NOT_STARTED`, and the booking keeps its place.
+  Someone who can take only this action sees the booking in the Inbox only from its start, unless it has escalated to a role of theirs.
 
 The app has a calendar view:
 

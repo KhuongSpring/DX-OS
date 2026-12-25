@@ -118,7 +118,8 @@ public class ModelOpenApi {
                             + " NO_ROLE_FOR_ENTITY, NOT_ASSIGNER, PARENT_OUT_OF_REACH, READ_ONLY,"
                             + " SLOT_TAKEN, STATUS_BY_PROCESS_ONLY, STILL_REFERENCED, UNIT_OUT_OF_REACH,"
                             + " WRONG_STATE, RECORD_CLOSED, RECORD_LOCKED, OWNER_ONLY, HANDLER_ONLY,"
-                            + " SELF_DECISION, ASSIGNED_TO_OTHER, CONDITION_NOT_MET, FIELD_ROLE_ONLY,"
+                            + " SELF_DECISION, ASSIGNED_TO_OTHER, CONDITION_NOT_MET, NOT_STARTED,"
+                            + " FIELD_ROLE_ONLY,"
                             + " MODEL_VERSION_CHANGED or IDEMPOTENCY_KEY_REUSED"))
             .addProperty("timestamp", new DateTimeSchema());
     components.addSchemas("ApiError", error);
@@ -173,7 +174,8 @@ public class ModelOpenApi {
                         "list" + type,
                         "List the records of " + label(entity),
                         "A role sees only the rows its access reaches. filter.<field>=<value>, or"
-                            + " filter.<field>.<op> with op eq, ne, lt, lte, gt, gte, like or in.")
+                            + " filter.<field>.<op> with op eq, ne, lt, lte, gt, gte, like or in; a field"
+                            + " with several values takes only the op contains.")
                     .parameters(listParameters(entity))
                     .responses(
                         responses(
@@ -347,6 +349,9 @@ public class ModelOpenApi {
       }
       if (action.when() != null) {
         text.append(" Only when ").append(action.when().text()).append('.');
+      }
+      if (entity.process().afterStart().contains(action.name())) {
+        text.append(" Only once the time booked has started (409, reason NOT_STARTED before).");
       }
       if (action.byField() != null) {
         text.append(" Taken by the person in ").append(action.byField()).append('.');
@@ -873,7 +878,7 @@ public class ModelOpenApi {
     return switch (field.type()) {
       case "boolean" -> "Rows with this value; " + name + "=true or " + name + "=false";
       case "date" -> "Rows on the date; " + name + ".gte and " + name + ".lte give a range";
-      case "text", "choice", "user", "unit" ->
+      case "text", "code", "choice", "user", "unit" ->
           "Rows whose value equals; " + name + ".<op> takes eq, ne, lt, lte, gt, gte, like or in";
       default -> "Rows whose value equals; " + name + ".<op> takes eq, ne, lt, lte, gt, gte or in";
     };

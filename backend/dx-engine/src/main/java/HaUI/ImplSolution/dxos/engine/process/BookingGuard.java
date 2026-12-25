@@ -8,6 +8,7 @@ import HaUI.ImplSolution.dxos.engine.exception.ModelValidationException;
 import HaUI.ImplSolution.dxos.model.Booking;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
+import HaUI.ImplSolution.dxos.model.ProcessFamily.Action;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -95,6 +96,17 @@ public class BookingGuard {
             selfId == null ? -1L : selfId);
     if (busiest(overlapping, starts.toInstant(), ends.toInstant()) >= booking.capacity()) {
       throw new InvalidStateException("The resource is already booked for this time", "SLOT_TAKEN");
+    }
+  }
+
+  // Refuses an action that waits for the time booked while that time is still ahead. The record is
+  // read with the fields of the booking the entity declares now, which its columns follow.
+  public void requireStarted(Entity entity, Action action, Map<String, Object> record) {
+    OffsetDateTime starts = time(record.get(entity.process().booking().starts()));
+    if (starts != null && starts.isAfter(OffsetDateTime.now())) {
+      throw new InvalidStateException(
+          "The booking has not started, so it cannot take " + action.name() + " yet",
+          "NOT_STARTED");
     }
   }
 

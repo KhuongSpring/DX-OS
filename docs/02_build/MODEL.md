@@ -187,6 +187,8 @@ entities:
 - Hồ sơ đã có không được điền; thêm trường bắt buộc có `default` là `today`, `now` hoặc `me` khi còn hồ sơ chưa đóng thì kế hoạch bị từ chối và nêu số dòng.
 - Muốn thêm trường `date` bắt buộc vào bảng đã có dòng, khai một ngày cố định làm `default`; hồ sơ cũ nhận ngày đó.
 - Trường kiểu khác vẫn nhận giá trị cố định như `default: 0` hay `default: Mới`.
+- Biểu mẫu tạo hồ sơ và dòng mới hiện sẵn giá trị này để người nộp sửa hoặc xóa; xóa ô của trường bắt buộc thì không lưu được.
+- Trường có `default: now` hiện ô trống kèm ghi chú: để trống thì lấy lúc tạo hồ sơ.
 
 **`user`**
 
@@ -779,6 +781,9 @@ entities:
 
 - Lượt đặt làm số lượt chạy cùng lúc vượt sức chứa thì bị từ chối.
 - Lượt ở trạng thái cuối (hoàn tất, từ chối, vắng mặt, đã rút) không giữ chỗ nữa.
+- Hành động đưa lượt tới trạng thái `no_show` chỉ làm được từ giờ bắt đầu của lượt.
+  Trước giờ đó nút không hiện, API trả `409` với `data.reason` là `NOT_STARTED`, và lượt vẫn giữ chỗ.
+  Người chỉ làm được hành động này chỉ thấy lượt ở Hộp việc từ giờ bắt đầu, trừ khi lượt đã leo thang tới vai của họ.
 
 Ứng dụng có chế độ xem lịch:
 

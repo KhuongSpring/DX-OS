@@ -22,8 +22,9 @@ import {
 import { useGetIdentity, useGetMany, useListContext, useRefresh, useUnselectAll } from "react-admin";
 import { takeAction } from "./api";
 import { missingFields } from "./condition";
+import { useServerClock } from "./serverClock";
 import { TONES } from "./StatusChip";
-import { type EntityMeta, type ProcessAction, processOf } from "./types";
+import { type EntityMeta, opensAt, type ProcessAction, processOf } from "./types";
 import { t, ta } from "../shell/t";
 
 // A batch is capped and sent a few at a time, so it stays inside the rate limit of the gateway.
@@ -61,10 +62,11 @@ export default function BulkActions({ model, entity }: Props) {
   // The selected records the page does not show are read for the warning of the confirmation.
   const offPage = selectedIds.filter((id) => !(data ?? []).some((record) => record.id === id));
   const { data: others, isPending: readingOthers } = useGetMany(resource, { ids: offPage }, { enabled: pending !== null && offPage.length > 0 });
+  const selected = (data ?? []).filter((record) => selectedIds.includes(record.id));
+  const now = useServerClock(selected.flatMap((record) => entity.process?.actions.map((action) => opensAt(entity, action, record)) ?? []));
   if (!entity.process) return null;
 
   const me = identity?.id;
-  const selected = (data ?? []).filter((record) => selectedIds.includes(record.id));
   const tooMany = selectedIds.length > MAX_BATCH;
 
   // An action is offered when it fits every selected record this page shows, as the rules each of
@@ -79,6 +81,7 @@ export default function BulkActions({ model, entity }: Props) {
         return (
           theirs?.by === "HANDLER" &&
           theirs.from.includes(record.status) &&
+          !(opensAt(entity, theirs, record) > now) &&
           (rules?.allowSelfDecision || record.created_by !== me) &&
           (!record.assignee || record.assignee === me)
         );

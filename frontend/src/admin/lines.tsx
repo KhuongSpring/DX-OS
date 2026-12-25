@@ -10,6 +10,7 @@ import AttachFileIcon from "@mui/icons-material/AttachFile";
 import { Link } from "react-router-dom";
 import { MAX_UPLOAD_BYTES } from "./api";
 import { body, type WriteRequest } from "./dataProvider";
+import { newValues, startingValues } from "./defaults";
 import { copied, withCalculated } from "./formula";
 import { isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
 import { t } from "../shell/t";
@@ -40,11 +41,12 @@ export function lineEntities(model: ModelMeta, parent: EntityMeta) {
   return childEntities(model, parent).filter((child) => !child.hasProcess && child.canWrite);
 }
 
-function AddLine() {
+function AddLine({ child }: { child: EntityMeta }) {
   const { add } = useSimpleFormIterator();
+  const { data: identity } = useGetIdentity();
   return (
     // Not the button of react-admin, which drops its text on a phone.
-    <MuiButton size="small" startIcon={<AddIcon />} onClick={() => add()}>
+    <MuiButton size="small" startIcon={<AddIcon />} onClick={() => add(startingValues(child.fields, identity?.id as string | undefined))}>
       {t("Thêm dòng")}
     </MuiButton>
   );
@@ -103,7 +105,7 @@ export function LineInputs({ child, inputs }: { child: EntityMeta; inputs: React
         <SimpleFormIterator
           disableReordering
           disableClear
-          addButton={<AddLine />}
+          addButton={<AddLine child={child} />}
           // The remove button shows without pointing at the line first.
           sx={{ "& .RaSimpleFormIterator-action": { visibility: "visible" } }}
         >
@@ -197,8 +199,6 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
       delete values[child.ownerVia as string];
       const original = old.get(row?.id);
       if (!original) {
-        // An empty value of a new line is left out, so the default of the field applies.
-        const given = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined));
         child.fields
           .filter((field) => field.type === "file")
           .forEach((field) => {
@@ -206,7 +206,7 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
             if (file) write.files.push([`${child.name}.${change.create.length}.${field.name}`, file]);
           });
         at.create.push(index);
-        change.create.push(given);
+        change.create.push(newValues(child.fields, values));
         return;
       }
       old.delete(row.id);

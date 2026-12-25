@@ -371,18 +371,21 @@ public final class DdlGenerator {
   // from the JSON list the model keeps, anything else as a literal.
   private static String defaultSql(Field field) {
     if (field.multiple()) {
-      try {
-        List<String> values =
-            new ObjectMapper()
-                .readValue(field.defaultValue(), new TypeReference<List<String>>() {});
-        return "ARRAY["
-            + values.stream().map(Sql::literal).collect(Collectors.joining(", "))
-            + "]::text[]";
-      } catch (JacksonException e) {
-        throw new IllegalStateException("The default of " + field.name() + " is not a list", e);
-      }
+      return "ARRAY["
+          + defaultOptions(field).stream().map(Sql::literal).collect(Collectors.joining(", "))
+          + "]::text[]";
     }
     return field.type() == FieldType.NUMBER ? field.defaultValue() : literal(field.defaultValue());
+  }
+
+  // The options a field with several values starts with.
+  public static List<String> defaultOptions(Field field) {
+    try {
+      return new ObjectMapper()
+          .readValue(field.defaultValue(), new TypeReference<List<String>>() {});
+    } catch (JacksonException e) {
+      throw new IllegalStateException("The default of " + field.name() + " is not a list", e);
+    }
   }
 
   // The column type of a field; a field with several values is an array of text.

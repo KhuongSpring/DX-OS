@@ -15,7 +15,7 @@ A file written in the older style still runs, and a command moves it to the new 
 | Files required when needed | A document is asked for only in the declared case, such as a doctor's note for sick leave; without the file the record cannot be saved |
 | Who fills what, and when | A field can be reserved for the role that fills it, such as a payment date filled by the cashier; the submitter edits the record only in the declared states |
 | Unit of the submitter | Submitters can be limited to their own units; the box is filled in for someone who belongs to one unit |
-| Prefilled values | The day and time a record is created and the person signed in are filled in, so the sender does not type them |
+| Prefilled values | The form shows the declared default values, such as the day of creation or the person signed in, to change when needed; a field that takes the time of creation is filled in on saving |
 | No repeats across fields | Declare two to five fields that must not repeat together, such as one signup per person for each round; the plan tells how many rows already repeat |
 | Choose several records | One record names several other records, such as the people taking part; a record that is still named cannot be deleted |
 | Computed fields | A value worked out from other fields, added up from child lines or copied from a related record; the server fills it and people cannot edit it |

@@ -171,6 +171,9 @@ export function fromArazzo(text: string): Flow[] | null {
   }
 }
 
+// A day gone by, so an action that waits for the start of a booking can be taken on the record.
+const SAMPLE_DAY = "2026-01-15";
+
 // A value of the type of a field, or undefined when none can be made up. The record number n keeps
 // apart the values of a unique field, as all the flows run on the same records.
 function sample(field: FieldFacts, hour: number, units: { name: string }[], n: number): unknown {
@@ -181,8 +184,8 @@ function sample(field: FieldFacts, hour: number, units: { name: string }[], n: n
   }
   if (field.type === "number") return Number(field.min ?? 1) + (field.unique ? n - 1 : 0);
   if (field.type === "boolean") return true;
-  if (field.type === "date") return "2027-01-15";
-  if (field.type === "datetime") return `2027-01-15T${String(9 + hour).padStart(2, "0")}:00:00+07:00`;
+  if (field.type === "date") return SAMPLE_DAY;
+  if (field.type === "datetime") return `${SAMPLE_DAY}T${String(9 + hour).padStart(2, "0")}:00:00+07:00`;
   if (field.type === "choice") return field.options?.[0];
   if (field.type === "unit") return units[0]?.name;
   return undefined;

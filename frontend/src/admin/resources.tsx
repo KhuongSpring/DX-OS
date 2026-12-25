@@ -48,6 +48,7 @@ import {
   required,
   type Validator,
   useRecordContext,
+  useSaveContext,
   useShowContext,
 } from "react-admin";
 import { Alert, Box, Card, TextField as MuiTextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, type Theme } from "@mui/material";
@@ -70,6 +71,7 @@ import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
 import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
+import { newValues, startingValues, startsNow } from "./defaults";
 import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { useModelColumns } from "./listColumns";
 import { PersonField, PersonInput, PersonName } from "./people";
@@ -242,7 +244,12 @@ function MissingFileInput({ field, fields, hint }: { field: FieldMeta; fields: F
 type FileMode = "all" | "none" | "line";
 
 // The inputs of a form: in the groups the model file declares, with the fields it did not list last.
-function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "none") {
+function formInputs(given: EntityMeta, catalog: Catalog, files: FileMode = "none") {
+  // An input shows the default, so emptying one that no record may be without is refused at once. The moment of
+  // saving is not shown, so its input on a new record may stay empty.
+  const entity = { ...given, fields: given.fields.map((field) => (field.mandatory && (files === "none" || !startsNow(field)) ? { ...field, required: true } : field)) };
+  const hintOf = (field: FieldMeta, fresh: boolean) =>
+    [entity.ui?.hints?.[field.name], fresh && startsNow(field) && t("Để trống thì lấy lúc tạo hồ sơ")].filter(Boolean).join(" · ") || undefined;
   // A code is made when the record is created and cannot be typed or changed. The record a line
   // belongs to is the one of the form.
   const fields = entity.fields.filter((field) => field.type !== "code" && field.writable !== false && !(files === "line" && field.name === entity.ownerVia));
@@ -283,15 +290,15 @@ function formInputs(entity: EntityMeta, catalog: Catalog, files: FileMode = "non
       ) : null
     ) : isCalculated(field) ? (
       <CalculatedInput key={field.name} field={field} fields={entity.fields} entities={catalog.entities} hint={entity.ui?.hints?.[field.name]} />
-    ) : field.requiredWhen ? (
+    ) : field.requiredWhen || startsNow(field) ? (
       <RequiredWhenInput
         key={field.name}
         field={field}
         fields={entity.fields}
-        build={(required) => inputField(field, catalog, entity.fields, entity.ui?.hints?.[field.name], required)}
+        build={(required, row) => inputField(field, catalog, entity.fields, hintOf(field, files === "all" || (files === "line" && !row?.id)), required)}
       />
     ) : (
-      inputField(field, catalog, entity.fields, entity.ui?.hints?.[field.name])
+      inputField(field, catalog, entity.fields, hintOf(field, false))
     );
   const groups = files === "line" ? undefined : entity.ui?.form?.groups;
   if (!groups || groups.length === 0) return fields.map(input);
@@ -458,7 +465,7 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
     case "date":
       return <DateInput key={field.name} source={field.name} label={mark(field.label)} validate={validate} helperText={helperText} />;
     case "datetime":
-      return <DateTimeViInput key={field.name} source={field.name} label={mark(field.label)} isRequired={field.required} />;
+      return <DateTimeViInput key={field.name} source={field.name} label={mark(field.label)} isRequired={field.required} helperText={helperText} />;
     case "choice":
     case "unit": {
       const given = field.writableUnits ?? field.options;
@@ -493,6 +500,7 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
               filterToQuery={searchOf(displayField(target))}
               noOptionsText={t("Không có kết quả khớp")}
               validate={validate}
+              helperText={helperText}
             />
           </ReferenceArrayInput>
         );
@@ -510,12 +518,13 @@ function inputField(field: FieldMeta, catalog: Catalog, fields: FieldMeta[], hin
             filterToQuery={searchOf(displayField(target))}
             noOptionsText={t("Không có kết quả khớp")}
             validate={validate}
+            helperText={helperText}
           />
         </ReferenceInput>
       );
     }
     case "user":
-      return <PersonInput key={field.name} source={field.name} label={mark(field.label)} required={field.required} model={catalog.model} />;
+      return <PersonInput key={field.name} source={field.name} label={mark(field.label)} required={field.required} model={catalog.model} helperText={helperText} />;
     case "file":
       return null;
     default:
@@ -636,6 +645,32 @@ function lineInputs(lines: EntityMeta[], catalog: Catalog) {
   return lines.map((child) => <LineInputs key={child.name} child={child} inputs={formInputs(child, catalog, "line")} />);
 }
 
+// A new record can be saved as it opens, since its defaults may be all it needs; an empty required field is
+// pointed out on saving.
+function CreateToolbar() {
+  const { saving } = useSaveContext();
+  return (
+    <Toolbar>
+      <SaveButton alwaysEnable={!saving} />
+    </Toolbar>
+  );
+}
+
+// The form of a new record, shown once the signed-in person is known, as a default may be them.
+function CreateForm({ entity, catalog, lines }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[] }) {
+  const { data: identity, isPending } = useGetIdentity();
+  // Taken once: the form starts over when these change, which would drop what was typed.
+  const starting = useRef<Record<string, unknown>>(undefined);
+  if (isPending) return null;
+  starting.current ??= startingValues(entity.fields, identity?.id as string | undefined);
+  return (
+    <SimpleForm sx={FORM_SX} toolbar={<CreateToolbar />} defaultValues={starting.current}>
+      {formInputs(entity, catalog, "all")}
+      {lineInputs(lines, catalog)}
+    </SimpleForm>
+  );
+}
+
 // The form of an existing record, shown once its lines are read.
 function EditForm({ entity, catalog, lines: allLines, loaded }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
   const record = useRecordContext();
@@ -660,6 +695,8 @@ function EditForm({ entity, catalog, lines: allLines, loaded }: { entity: Entity
 }
 
 // Inputs fill the card, so a long text or a list of choices is as wide as the form.
+// Room for the name of a person in the filter bar, which sizes an input by its content.
+const FILTER_WIDTH = 220;
 const FORM_SX = { "& .MuiFormControl-root, & .RaInput-input": { width: "100%" } };
 // A record with a process is withdrawn by its owner, never deleted.
 const SAVE_ONLY = (
@@ -719,6 +756,23 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
           <DateInput key={`${field.name}.lte`} source={`${field.name}.lte`} label={t("{label} đến", { label: field.label })} />,
         ];
       }
+      if (field.type === "user") return [<PersonInput key={field.name} source={field.name} label={field.label} model={model.name} minWidth={FILTER_WIDTH} />];
+      if (field.type === "reference") {
+        // The records of an entity the person cannot read are not there to choose from.
+        const target = catalog.entities[field.reference ?? ""];
+        if (!target) return [];
+        const source = field.multiple ? `${field.name}.contains` : field.name;
+        return [
+          <ReferenceInput key={field.name} source={source} label={field.label} reference={resourceName(model.name, target.name)}>
+            <AutocompleteInput
+              label={field.label}
+              optionText={displayField(target)}
+              filterToQuery={searchOf(displayField(target))}
+              noOptionsText={t("Không có kết quả khớp")}
+            />
+          </ReferenceInput>,
+        ];
+      }
       // A field with several values is filtered by one option it holds.
       if ((field.type === "choice" || field.type === "unit") && field.multiple) {
         return [<SelectInput key={field.name} source={`${field.name}.contains`} label={field.label} choices={choices} />];
@@ -727,6 +781,8 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
         ? [<SelectInput key={field.name} source={field.name} label={field.label} choices={choices} />]
         : [];
     }),
+    ...(entity.hasProcess ? [<PersonInput key="assignee" source="assignee" label={t("Người xử lý")} model={model.name} minWidth={FILTER_WIDTH} />] : []),
+    <PersonInput key="created_by" source="created_by" label={t("Người tạo")} model={model.name} minWidth={FILTER_WIDTH} />,
   ];
 
   // A person who handles records can take one action on several of them at once.
@@ -915,7 +971,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
       <Box sx={FORM_PAGE}>
         <PageHeader title={t("Tạo {what}", { what: entity.label })} back={back} />
         <Create
-          transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, data)}
+          transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, newValues(entity.fields, data))}
           mutationOptions={{
             onSuccess: (record: { id: unknown }) => {
               notify("ra.notification.created", { type: "info", messageArgs: { smart_count: 1 } });
@@ -924,10 +980,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
           }}
         >
           <LineValues value={{ lines, before: {} }}>
-            <SimpleForm sx={FORM_SX}>
-              {formInputs(entity, catalog, "all")}
-              {lineInputs(lines, catalog)}
-            </SimpleForm>
+            <CreateForm entity={entity} catalog={catalog} lines={lines} />
           </LineValues>
         </Create>
       </Box>

@@ -24,14 +24,42 @@
 |---|---|
 | `page`, `size` | Trang đếm từ 0; `size` tối đa 200, vượt thì lấy 200 |
 | `sort`, `order` | Trường sắp xếp và `asc` hoặc `desc` |
-| `filter.<trường>[.<phép>]` | Lọc theo một trường, ví dụ `filter.status=approved` |
+| `filter.<trường>[.<phép>]` | Lọc theo một trường, ví dụ `filter.status=approved`; nhiều bộ lọc thì hồ sơ phải khớp tất cả |
 | `q` | Các từ cần tìm |
 
-Phép lọc theo kiểu trường:
+**Phép lọc**
 
-- Trường `boolean` chỉ so bằng.
-- Trường `date` so bằng và có `gte`, `lte`, ví dụ `filter.date.gte=2026-01-01`.
-- Trường nhiều lựa chọn và trường `reference` nhiều hồ sơ chỉ nhận `contains`, ví dụ `filter.friends.contains=12` với id của một hồ sơ.
+| Phép | Tìm hồ sơ có trường | Dùng cho | Ví dụ |
+|---|---|---|---|
+| `eq`, hoặc không ghi phép | Bằng giá trị | Trường một giá trị | `filter.level=Cao` |
+| `ne` | Khác giá trị | Trường một giá trị | `filter.status.ne=approved` |
+| `lt`, `lte`, `gt`, `gte` | Nhỏ hơn, nhỏ hơn hoặc bằng, lớn hơn, lớn hơn hoặc bằng | Trường một giá trị | `filter.date.gte=2026-01-01` |
+| `in` | Bằng một trong các giá trị, cách nhau bằng dấu phẩy | Trường một giá trị | `filter.status.in=submitted,returned` |
+| `like` | Chứa đoạn chữ, không phân biệt hoa thường nhưng phân biệt dấu | Trường `text`, `code`, `choice`, `unit`, `user` | `filter.title.like=máy in` |
+| `contains` | Có giá trị đó trong danh sách | Trường nhiều giá trị, và chỉ nhận phép này | `filter.friends.contains=12` |
+
+- Hồ sơ để trống trường thì không khớp phép nào, kể cả `ne`.
+- Hai phép trên cùng một trường tạo thành khoảng, ví dụ `filter.amount.gte=1000&filter.amount.lt=2000`.
+- Phép hoặc trường không có, hay giá trị sai kiểu thì trả `400`; `data` nêu tên trường hoặc bộ lọc sai.
+- Trường `file` không giữ giá trị để lọc.
+
+**Giá trị theo kiểu trường**
+
+| Kiểu | Giá trị |
+|---|---|
+| `number` | Số, dấu chấm trước phần lẻ, ví dụ `1500.5` |
+| `boolean` | `true` hoặc `false` |
+| `date` | `YYYY-MM-DD` |
+| `datetime` | Ngày giờ ISO 8601 có múi giờ, ví dụ `2026-12-14T07:50:00Z`; dấu `+` của múi giờ viết là `%2B` |
+| `choice` | Đúng lựa chọn khai trong mô hình |
+| `unit` | Tên đơn vị (`name`), không phải nhãn |
+| `user` | Mã tài khoản |
+| `reference` | `id` của hồ sơ được tham chiếu |
+
+**Cột có sẵn**
+
+- Mọi loại hồ sơ lọc được theo `id`, `version`, `created_by`, `created_at`, `updated_at`.
+- Loại hồ sơ có quy trình lọc được thêm theo `status`, `assignee`, `decided_by`, `decided_at` và `handle_by` (hạn xử lý).
 
 `q` là các từ cần tìm:
 

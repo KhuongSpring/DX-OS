@@ -31,9 +31,10 @@ import { onLiveChange } from "../shell/liveChanges";
 import { StatusChip, TONES } from "./StatusChip";
 import { conditionMet, conditionText, missingFields } from "./condition";
 import { useNames } from "./people";
+import { useServerClock } from "./serverClock";
 import { MAX_UPLOAD_BYTES, assignRecord, fileLink, listApprovals, listDesignation, listEvents, listFiles, listHandlers, removeFile, takeAction, uploadFile } from "./api";
 import type { EscalationLevel } from "../console/api";
-import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, type Person, type ProcessAction, processOf, type RecordEvent } from "./types";
+import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, opensAt, type Person, type ProcessAction, processOf, type RecordEvent } from "./types";
 import { t, ta } from "../shell/t";
 
 interface Props {
@@ -194,6 +195,7 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
   // The notes by action, kept until an action is taken: the record may have to be read again before that.
   const [notes, setNotes] = useState<Record<string, string>>({});
   const process = processOf(entity, record);
+  const now = useServerClock(process?.actions.map((action) => opensAt(entity, action, record)) ?? []);
   const { data: waiting, failed: approvalsFailed, retry: retryApprovals } = approvals;
   const { data: designation, failed: designationFailed, retry: retryDesignation } = useDesignation(model, entity);
   if (!record || !process) return null;
@@ -202,7 +204,7 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
   // Only a clear no hides the button, so a server that does not answer this yet still judges the action itself.
   const awaited = (action: ProcessAction) => waiting.some((item) => item.action === action.name && item.awaitsCaller !== false);
   const allowed = process.actions.filter((action) => {
-    if (!action.from.includes(record.status)) return false;
+    if (!action.from.includes(record.status) || opensAt(entity, action, record) > now) return false;
     if (action.by === "OWNER") return record.created_by === me;
     if (!entity.canHandle || entity.handlerActions?.includes(action.name) === false) return false;
     if (!process.allowSelfDecision && record.created_by === me) return false;
@@ -426,10 +428,11 @@ export function escalatedDetail(detail: string, levels: EscalationLevel[]): stri
   const level = Number(match[1]);
   const round = Number(match[2]) + 1;
   const step = levels[level - 1];
+  const roles = (step?.toLabels ?? step?.to)?.join(", ") ?? "";
   if (!step) return t("Cấp {level}, lần {round}", { level, round });
   return step.times > 1
-    ? t("Báo {roles}: cấp {level}, lần {round}/{times}", { roles: step.to.join(", "), level, round, times: step.times })
-    : t("Báo {roles}: cấp {level}", { roles: step.to.join(", "), level });
+    ? t("Báo {roles}: cấp {level}, lần {round}/{times}", { roles, level, round, times: step.times })
+    : t("Báo {roles}: cấp {level}", { roles, level });
 }
 
 // Why a completion action was skipped, as the backend records it: "<operation> skipped: the record has no <what>".

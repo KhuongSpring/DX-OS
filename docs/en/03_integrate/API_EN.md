@@ -153,6 +153,8 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 - With `modelVersion` and the `aiTasks` of an entity when declared.
 - A held model shows with `held`, `modelVersion=null` and no entities.
 - Each field also has `multiple`, `min`, `max`, `pattern`, `requiredWhen` and `validWhen` (`{field, op, value}`, with `value` as `{field}` when it compares with another field; a condition joined by `and` or `or` is `{op, conditions}`), `formula`, `rollup` and `copy` (the declared text) when the model file declares them; a field with `formula`, `rollup` or `copy` is read-only.
+- Each field has `defaultValue`: the value of its `default`, in the type of the field, or `today`, `now` or `me`; `null` when none is declared.
+- `required=true` means the field must be sent when a record is created; `mandatory=true` means no record may leave it empty, also when a `default` fills it on creation.
 - Each field has `formerOptions` (`{name, label}`): the choices or units the model has dropped but closed records still hold, to show their labels and to filter by; no write takes one.
   The list counts only the records the caller can read.
 - Each entity has `ui` (`icon`, `menu`, `list`, `form`, `hints`) when declared.
@@ -160,6 +162,8 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 - Each entity with a workflow returns `processVersion`, the current version of the rules for new records, with its rules in `process`.
 - `processVersions` holds only the rules of older versions that records still refer to, closed records included.
 - A record whose `process_version` equals `processVersion` follows the rules in `process`; any other record looks its rules up in `processVersions`.
+- `process.afterStart` names the actions that work only from the start of a booking; empty in other workflows.
+- `process.escalations[].toLabels` are the descriptions of the roles in `to`, in the same order; a role without a description gives its name.
 - `process.effects.asynchronous=true` means the effect was only put into the outbox and its completion is not yet confirmed outside.
 
 **The OpenAPI of a model**

@@ -80,7 +80,9 @@ public class DataController {
       summary = "List records",
       description =
           "filter.<field>=<value> (also filter.<field>.<op> with op eq, ne, lt, lte,"
-              + " gt, gte, like or in; in takes at least one comma-separated value),"
+              + " gt, gte, like or in; in takes at least one comma-separated value; like finds a part of"
+              + " a text, code, choice, unit or user field; a field with several values takes only the op"
+              + " contains, with one value),"
               + " q=<words> (every word, ignoring case and diacritics, in a text, code or"
               + " single-choice field; at most 8 words and 200 characters; stats, report and"
               + " quality take it too), sort=<field>,"
@@ -349,7 +351,8 @@ public class DataController {
               + " actions that say so. 403 when the caller may not take it, or when the record is"
               + " assigned to someone else, with data.reason naming why (for example SELF_DECISION,"
               + " OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another"
-              + " state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED. An action that names a"
+              + " state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has"
+              + " not reached the start its action waits for (NOT_STARTED). An action that names a"
               + " check target is first sent to that service: 403 with data.reason CHECK_DENIED and"
               + " the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE"
               + " when it cannot be asked and the target does not allow the action then, the record"

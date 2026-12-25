@@ -7,6 +7,7 @@ export const app: Record<string, string> = {
   // Field rules and filters
   "Bắt buộc nhập khi {condition}": "Required when {condition}",
   "Bắt buộc khi {condition}": "Required when {condition}",
+  "Để trống thì lấy lúc tạo hồ sơ": "Leave empty to take the time the record is created",
   "Phải thỏa: {condition}": "Must satisfy: {condition}",
   "Tự tính: {formula}": "Calculated: {formula}",
   "làm tròn": "round",
@@ -90,6 +91,7 @@ export const app: Record<string, string> = {
   "Hồ sơ không thực hiện được thao tác này ở trạng thái hiện tại": "The record cannot take this action in its current state",
   "Hồ sơ chưa đạt điều kiện của hành động này": "The record does not meet the condition of this action",
   "Hồ sơ đang được giao cho người khác": "The record is assigned to someone else",
+  "Lượt đặt chưa tới giờ bắt đầu": "The booking has not started yet",
   "Bạn đã đồng ý với hành động này rồi": "You have already agreed to this action",
   "Bạn không thuộc bên nào mà hành động này còn chờ": "You are not a party this action still waits for",
   "Chỉ người được ghi trong hồ sơ mới được thực hiện thao tác này": "Only the person named in the record can do this",

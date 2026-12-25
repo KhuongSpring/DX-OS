@@ -20,6 +20,11 @@ describe("escalatedDetail", () => {
     expect(escalatedDetail("2:1", levels)).toBe("Báo DIRECTOR, HEAD: cấp 2, lần 2/3");
   });
 
+  it("reads the roles as the model describes them", () => {
+    const described = { ...level(["DIRECTOR", "HEAD"], 1), toLabels: ["Giám đốc", "HEAD"] };
+    expect(escalatedDetail("1:0", [described])).toBe("Báo Giám đốc, HEAD: cấp 1");
+  });
+
   it("leaves out the round of a level that notifies once", () => {
     expect(escalatedDetail("1:0", levels)).toBe("Báo MANAGER: cấp 1");
   });

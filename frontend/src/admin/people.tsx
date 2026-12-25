@@ -98,7 +98,7 @@ export function PersonField({ source, label }: { source: string; label?: string 
 }
 
 // Choose a user by name; the record keeps the account id.
-export function PersonInput({ source, label, required, model }: { source: string; label: string; required?: boolean; model: string }) {
+export function PersonInput({ source, label, required, model, helperText, minWidth }: { source: string; label: string; required?: boolean; model: string; helperText?: string | false; minWidth?: number }) {
   const { field, fieldState } = useInput({ source });
   const id: string | null = field.value ? String(field.value) : null;
   const heldName = useName(id);
@@ -136,6 +136,7 @@ export function PersonInput({ source, label, required, model }: { source: string
   return (
     <Autocomplete<Person>
       fullWidth
+      sx={{ minWidth }}
       options={options}
       value={current}
       loading={loading}
@@ -154,7 +155,7 @@ export function PersonInput({ source, label, required, model }: { source: string
           required={required}
           size="small"
           error={fieldState.invalid}
-          helperText={fieldState.error?.message}
+          helperText={helperText === false ? undefined : (fieldState.error?.message ?? helperText ?? " ")}
           slotProps={{
             input: {
               ...params.InputProps,

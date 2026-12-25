@@ -28,6 +28,7 @@ import HaUI.ImplSolution.dxos.engine.process.ProcessService;
 import HaUI.ImplSolution.dxos.engine.process.RecordStatus;
 import HaUI.ImplSolution.dxos.engine.registry.ModelClient;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
+import HaUI.ImplSolution.dxos.model.Booking;
 import HaUI.ImplSolution.dxos.model.Escalation;
 import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
@@ -97,6 +98,7 @@ public class DataService {
   // The most characters a text field takes, so one value cannot be megabytes long.
   private static final int MAX_TEXT_LENGTH = 10_000;
   private static final int MAX_PAGE_SIZE = 200;
+  private static final int MAX_DIGITS = 1000;
   private static final int DEFAULT_PAGE_SIZE = 20;
   private static final int QUERY_TIMEOUT_MS = 10_000;
   private static final Set<String> SYSTEM_COLUMNS =
@@ -996,11 +998,21 @@ public class DataService {
         judged.add(Action.fieldOf(party));
       }
     }
+    boolean afterStart =
+        entity.process().definition().waitsForStart(action)
+            && base.process() != null
+            && base.process().booking() != null;
+    if (afterStart && !judged.contains(base.process().booking().starts())) {
+      judged.add(base.process().booking().starts());
+    }
     Map<String, Object> record = lock(model, entity, access(model, entity), id, judged);
     RecordPreconditions.check(entity.name(), version, record);
     String me = user.currentUserId();
     Set<String> roles = user.clientRoles(ModelClient.of(model.name()));
     rules.checkAction(entity, action, record, me, roles, note);
+    if (afterStart) {
+      bookings.requireStarted(base, action, record);
+    }
     String status = (String) record.get("status");
     requireDesignated(model, entity, action, record, me);
     Runnable agreement = null;
@@ -1474,17 +1486,7 @@ public class DataService {
         boolean field = Action.isFieldParty(party);
         Object named = field ? record.get(Action.fieldOf(party)) : null;
         String label =
-            field
-                ? entity.fields().get(Action.fieldOf(party)).label()
-                : model.roles().stream()
-                    .filter(role -> role.name().equals(party))
-                    .map(
-                        role ->
-                            role.description() == null || role.description().isBlank()
-                                ? role.name()
-                                : role.description())
-                    .findFirst()
-                    .orElse(party);
+            field ? entity.fields().get(Action.fieldOf(party)).label() : model.roleLabel(party);
         parties.add(
             new Party(
                 party,
@@ -1788,7 +1790,9 @@ public class DataService {
     }
     Set<String> mine = user.clientRoles(ModelClient.of(model.name()));
     Set<String> kept = keptFields(model, entity, version);
-    Function<Action, String> when = action -> whenMet(entity, action, mine, kept);
+    Booking booking = model.entities().get(entity.name()).process().booking();
+    Function<Action, String> when =
+        action -> whenMet(entity, action, mine, kept) + started(entity, action, booking);
     Map<String, Set<String>> handler = handlerStates(model, entity, when);
     if (!handler.isEmpty()) {
       List<String> met = new ArrayList<>();
@@ -1879,6 +1883,16 @@ public class DataService {
                     .computeIfAbsent(when.apply(action), key -> new LinkedHashSet<>())
                     .addAll(action.from()));
     return states;
+  }
+
+  // What the wait for the start of a booking adds to the SQL, over the fields the entity books with
+  // now; nothing for an action that does not wait.
+  private static String started(Entity entity, Action action, Booking booking) {
+    if (booking == null || !entity.process().definition().waitsForStart(action)) {
+      return "";
+    }
+    String starts = ident(booking.starts());
+    return " AND (" + starts + " IS NULL OR " + starts + " <= now())";
   }
 
   // What the condition of an action adds to the SQL: nothing without one, when it reads a field a
@@ -2799,13 +2813,7 @@ public class DataService {
         }
         yield text;
       }
-      case NUMBER -> {
-        try {
-          yield new BigDecimal(String.valueOf(value));
-        } catch (NumberFormatException e) {
-          throw new IllegalArgumentException("must be a number");
-        }
-      }
+      case NUMBER -> parseNumber(String.valueOf(value));
       case DATETIME -> parseDate(String.valueOf(value));
       case REFERENCE -> parseId(String.valueOf(value));
       case BOOLEAN -> parseBoolean(String.valueOf(value));
@@ -3159,7 +3167,7 @@ public class DataService {
   private static Object parse(String field, FieldType type, String raw) {
     try {
       return switch (type) {
-        case NUMBER -> new BigDecimal(raw);
+        case NUMBER -> parseNumber(raw);
         case DATETIME -> parseDate(raw);
         case REFERENCE -> parseId(raw);
         case BOOLEAN -> parseBoolean(raw);
@@ -3169,6 +3177,21 @@ public class DataService {
     } catch (IllegalArgumentException e) {
       throw new ModelValidationException("filter." + field, e.getMessage());
     }
+  }
+
+  // A short text such as 1e999999999 stands for a number whose digits would fill the memory once
+  // written out, so the size is judged before the number is used.
+  private static BigDecimal parseNumber(String raw) {
+    BigDecimal number;
+    try {
+      number = new BigDecimal(raw);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("must be a number");
+    }
+    if (number.precision() > MAX_DIGITS || Math.abs((long) number.scale()) > MAX_DIGITS) {
+      throw new IllegalArgumentException("must have at most " + MAX_DIGITS + " digits");
+    }
+    return number;
   }
 
   private static Boolean parseBoolean(String raw) {
