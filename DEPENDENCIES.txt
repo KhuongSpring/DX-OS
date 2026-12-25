@@ -182,7 +182,7 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
 |                                                              |              | duyệt, không gọi dịch vụ ngoài       |
 +--------------------------------------------------------------+--------------+--------------------------------------+
 | lunr-languages (qua plugin tìm kiếm)                         | MPL-1.1      | Tách từ tiếng Việt cho tìm kiếm;     |
-|                                                              |              | dùng nguyên bản, không sửa [5]       |
+|                                                              |              | dùng nguyên bản, không sửa [15]      |
 +--------------------------------------------------------------+--------------+--------------------------------------+
 | RapiDoc                                                      | MIT          | Trang Thử gọi API của trang tài liệu |
 +--------------------------------------------------------------+--------------+--------------------------------------+
@@ -373,10 +373,6 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
     Chúng chỉ được đọc lúc dựng trang tài liệu và không có trong trang đã dựng.
     Hai gói được nêu tên kèm lý do ở .github/licenses/dependency-exceptions.json.
 
-[5] lunr-languages (MPL-1.1, OSI công nhận) là copyleft ở mức tệp: bản đóng gói vào trang tài liệu là nguyên bản của gói,
-    không sửa, nên nghĩa vụ chỉ là giữ giấy phép và chỉ ra nơi lấy mã nguồn của nó (https://github.com/MihaiValentin/lunr-languages).
-    Giấy phép đầy đủ nằm trong build/third-party-licenses.txt của trang đã dựng.
-
 [5] Spotless chạy google-java-format; cả hai chỉ dùng lúc dựng và không nằm trong image chạy.
     Thư viện kèm theo: JGit (BSD-3-Clause), Eclipse OSGi và Solstice (EPL-2.0), concurrent-trees, durian, plexus (Apache-2.0).
 
@@ -441,6 +437,10 @@ ngoại lệ, nếu có, ghi kèm lý do ở .github/licenses/dependency-excepti
     Gói máy chủ mang sẵn mã của một số thư viện trong tệp của nó mà lockfile không liệt kê.
     authoring/licenses/bundled.json kê từng thư viện kèm phiên bản, authoring/scripts/bundled.mjs đối chiếu danh sách với sourcemap của gói đã cài ở mỗi lần chạy test và build image, và thêm chúng vào sbom/authoring.cdx.json.
     Bản quyền và văn bản giấy phép của chúng ở authoring/licenses/THIRD-PARTY-ASSETS.txt, đi vào /licenses/THIRD-PARTY-LICENSES.txt của image.
+
+[15] lunr-languages (MPL-1.1, OSI công nhận) là copyleft ở mức tệp: bản đóng gói vào trang tài liệu là nguyên bản của gói,
+    không sửa, nên nghĩa vụ chỉ là giữ giấy phép và chỉ ra nơi lấy mã nguồn của nó (https://github.com/MihaiValentin/lunr-languages).
+    Giấy phép đầy đủ nằm trong build/third-party-licenses.txt của trang đã dựng.
 
 6. TRANG CHỦ VÀ NGUỒN
 =====================
@@ -528,6 +528,14 @@ Gói mà lockfile thiếu trường giấy phép nhưng văn bản giấy phép 
 
 Mô-đun Go biên dịch vào pgschema, tệp chạy mà image backend chép từ image upstream và phát hành:
   - github.com/xi2/xz: phạm vi công cộng theo tệp giấy phép của mô-đun; văn bản nằm ở /licenses/THIRD-PARTY-LICENSES-pgschema.txt trong image backend.
+
+Thư viện nằm sẵn trong bản phân phối Keycloak của image sso, liệt kê ở /licenses/THIRD-PARTY-LICENSES-keycloak.txt của image:
+  - org.jboss:jboss-transaction-spi 8.0.0.Final: phạm vi công cộng, theo khai báo trong POM.
+  - org.latencyutils:LatencyUtils 2.0.3: CC0-1.0, theo khai báo trong POM.
+
+Mã nằm sẵn trong thư viện libclamav của image clamav, văn bản giấy phép ở /licenses/THIRD-PARTY-LICENSES-clamav.txt của image:
+  - LZMA SDK (7z): phạm vi công cộng.
+  - bzip2: giấy phép bzip2, kiểu BSD.
 
 Công cụ không phân phối:
   - reuse (pipx run, chỉ trong CI): mã theo Apache-2.0 và GPL-3.0-or-later; tài liệu của công cụ theo CC0-1.0 và CC-BY-SA-4.0, không dùng và không phân phối.

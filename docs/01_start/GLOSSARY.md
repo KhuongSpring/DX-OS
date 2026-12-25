@@ -109,4 +109,4 @@ Mỗi từ được giải thích trong một hoặc hai dòng, kèm tài liệu
 | ClamAV | Dịch vụ quét mã độc tệp tải lên; tệp chưa quét được thì bị từ chối | [`OPERATIONS.md`](../04_operate/OPERATIONS.md#quét-mã-độc-tệp-tải-lên) |
 | SPDX, REUSE | Hai dòng `SPDX-FileCopyrightText` và `SPDX-License-Identifier` ở đầu mỗi tệp mã và `REUSE.toml` cho tệp không chèn được; `reuse lint` kiểm cả cây | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) |
 | SBOM | Danh mục thành phần (CycloneDX) của backend, web và trang docs, ở `sbom/` | [`sbom/README.md`](../../sbom/README.md) |
-| OSI | Tổ chức công nhận giấy phép nguồn mở; mọi thành phần của DX-OS dùng giấy phép được OSI công nhận | [`DEPENDENCIES.txt`](../../DEPENDENCIES.txt) |
+| OSI | Tổ chức công nhận giấy phép nguồn mở; DX-OS dùng thành phần có giấy phép được OSI công nhận, trừ vài ngoại lệ có nêu lý do | [`DEPENDENCIES.txt`](../../DEPENDENCIES.txt) |

@@ -309,7 +309,7 @@ Lý do chọn từng công cụ ở [trang thành phần](https://khuongspring.g
 
 - **Bối cảnh:** sản phẩm phải là nguồn mở, và lõi không được phụ thuộc vào một nhà cung cấp.
 - **Phương án:** viết lại các thành phần; sửa hoặc vá mã thượng nguồn; dùng nguyên bản và cấu hình.
-- **Quyết định:** image chính thức ghim tag và digest, không sửa mã thượng nguồn, mọi giấy phép thuộc danh sách OSI và được máy kiểm ở mỗi pull request.
+- **Quyết định:** image chính thức ghim tag và digest, không sửa mã thượng nguồn, giấy phép thuộc danh sách OSI hoặc là ngoại lệ có nêu lý do, và được máy kiểm ở mỗi pull request.
 - **Hệ quả:** thay một thành phần là đổi cấu hình hoặc địa chỉ; đổi lại, phần dự án cần mà thượng nguồn không có phải tự viết ở lớp nối.
 
 ### QĐ-9: Bộ phân loại tại chỗ cho đề xuất một trường

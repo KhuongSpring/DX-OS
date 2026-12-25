@@ -8,7 +8,7 @@ Hai nơi đó được máy kiểm ở mỗi pull request, tài liệu này ch�
 
 - **Dùng cái đã có:** thứ đã có phần mềm nguồn mở trưởng thành thì dùng lại và cấu hình, không viết lại.
   Phần đội tự viết là phần nối các thành phần theo một tệp mô hình: định dạng mô hình, phần điều khiển, API chung, họ mẫu quy trình, bảng điều khiển.
-- **Mọi thứ đều mở:** mã, công cụ build và kiểm thử theo giấy phép OSI; trọng số mô hình AI theo giấy phép OSI, dữ liệu huấn luyện theo giấy phép dữ liệu mở (CC0, CC BY, ODbL).
+- **Mọi thứ đều mở:** mã, công cụ build và kiểm thử theo giấy phép OSI, trừ vài ngoại lệ nêu ở mục 4; trọng số mô hình AI theo giấy phép OSI, dữ liệu huấn luyện theo giấy phép dữ liệu mở (CC0, CC BY, ODbL).
   Không dùng BUSL, SSPL, RSAL, MSCL, và không dùng phần Enterprise của một sản phẩm.
 - **Không sửa mã thượng nguồn:** image bên thứ ba ghim tag và digest trong `deploy/docker-compose.yml`, tùy biến bằng cấu hình.
   Repository không có tệp `.patch`, không có `vendor/`, `node_modules/`, `third_party/` trong cây Git.
@@ -88,8 +88,17 @@ Mã của bản trước (hai ứng dụng nghiệp vụ viết tay, Superset, M
 | Không dependency có lỗ hổng HIGH hoặc CRITICAL đã có bản vá | Trivy, SBOM của Maven | workflow `Dependencies`, chạy cả theo lịch |
 | Không có `vendor/`, `node_modules/`, `third_party/` trong Git | `git ls-files \| grep -E '(^\|/)(vendor\|third_party\|node_modules)/'` | Chạy tay |
 
-Gói mang giấy phép chưa nằm trong danh sách của OSI được nêu tên kèm lý do ở `.github/licenses/dependency-exceptions.json`, và lý do hiện cuối dòng của gói ở `docs/05_reference/DEPENDENCY_INVENTORY.md`.
-Đó là `caniuse-lite` (CC-BY-4.0) và `mdn-data` (CC0-1.0), dữ liệu chứ không phải mã, chỉ đọc lúc dựng trang docs và không có trong trang đã dựng; `jdom2` và `xz` 1.9, chỉ do plugin Maven dùng lúc dựng backend và không có trong sản phẩm; phông Codicons (CC-BY-4.0) trong bản build web, kèm ghi công ở `third-party-licenses.txt`; mô-đun Go `xi2/xz` (phạm vi công cộng) trong tệp chạy `pgschema` của image `backend`; và vài gói mà lockfile thiếu trường giấy phép nhưng văn bản giấy phép của gói là MIT hoặc BSD.
+Gói mang giấy phép chưa nằm trong danh sách của OSI được nêu tên kèm lý do ở `.github/licenses/dependency-exceptions.json`, và lý do hiện cuối dòng của gói ở `docs/05_reference/DEPENDENCY_INVENTORY.md`:
+
+- `caniuse-lite` (CC-BY-4.0) và `mdn-data` (CC0-1.0): dữ liệu chứ không phải mã, chỉ đọc lúc dựng trang docs và không có trong trang đã dựng.
+- `jdom2` và `xz` 1.9: chỉ do plugin Maven dùng lúc dựng backend, không có trong sản phẩm.
+- Phông Codicons (CC-BY-4.0) trong bản build web, kèm ghi công ở `third-party-licenses.txt`.
+- Mô-đun Go `xi2/xz` (phạm vi công cộng) trong tệp chạy `pgschema` của image `backend`.
+- `jboss-transaction-spi` (phạm vi công cộng) và `LatencyUtils` (CC0-1.0) trong bản phân phối Keycloak của image `sso`.
+- LZMA SDK (phạm vi công cộng) và `bzip2` (giấy phép kiểu BSD) trong `libclamav` của image `clamav`.
+- Bộ máy quét mã CodeQL (điều khoản riêng của GitHub): công cụ tùy chọn, chỉ chạy trong CI.
+- Vài gói mà lockfile thiếu trường giấy phép nhưng văn bản giấy phép của gói là MIT hoặc BSD.
+
 Dữ liệu của bộ phân loại hồ sơ (CC-BY-4.0) khai ở `REUSE.toml` và chỉ được nhận ở các đường dẫn nêu trong `check_licenses.py`.
 Dữ liệu đóng trong thư viện PDFBox của image `backend` gồm tệp số đo phông của Adobe (điều khoản riêng), hình Font Awesome (CC-BY-4.0) và hồ sơ màu ICC (CC0-1.0); thư viện được dùng nguyên bản và văn bản giấy phép nằm ở `/licenses` của image.
 Image dự án phát hành chứa nguyên lớp nền `eclipse-temurin`, `nginx` và `node` (`node` đã bỏ npm, corepack, yarn) cùng hệ tệp của `clamav/clamav` không có `libclamunrar`, nên các phần đó được phân phối lại.

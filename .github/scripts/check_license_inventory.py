@@ -302,7 +302,7 @@ Mỗi dòng có tên, phiên bản chính xác đang khóa, giấy phép SPDX c�
 Giấy phép đọc từ lockfile của npm và từ POM của Maven; mã mà một gói mang sẵn trong tệp của nó, cùng giấy phép đầy đủ của gói đó, khai ở `licenses/bundled.json` của `authoring` và `website`; gói cho chọn nhiều giấy phép ghi bằng `OR` và chỉ cần một phương án được OSI công nhận.
 Danh sách OSI nằm ở `.github/licenses/osi-approved.json`, đối chiếu với danh sách SPDX và opensource.org.
 Cột Ngoại lệ nêu lý do khi giấy phép chưa nằm trong danh sách OSI, lấy từ `.github/licenses/dependency-exceptions.json`.
-Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](../DEPENDENCIES.txt); ngoại lệ gộp theo nhóm ở phần "Giấy phép ngoài danh sách OSI" của tệp đó.
+Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](../../DEPENDENCIES.txt); ngoại lệ gộp theo nhóm ở phần "Giấy phép ngoài danh sách OSI" của tệp đó.
 `check` ở mỗi pull request báo đỏ khi thiếu gói, thừa gói hoặc có giấy phép ngoài OSI mà chưa có lý do.
 """
 

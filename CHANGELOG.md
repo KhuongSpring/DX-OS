@@ -71,13 +71,14 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Mục Khôi phục của `OPERATIONS.md` nêu cách nạp bản sao lưu trên máy đã có dữ liệu cũ và đủ bốn dòng lỗi vô hại khi nạp Postgres.
 - Trang Mô hình hiện đủ thẻ bằng một yêu cầu dù có bao nhiêu mô hình, và ghi "Tự khai báo" cho loại hồ sơ tự khai quy trình.
   `GET /models?summary=true` trả thêm `summary`: các loại hồ sơ kèm họ quy trình, số vai và số đơn vị của từng mô hình.
+- `DEPENDENCIES.txt` nêu cả các ngoại lệ giấy phép nằm trong Keycloak, trong ClamAV và của bộ máy quét CodeQL.
 
 ### Bảo mật
 
 - Ô chọn người của trường `user` chỉ tìm trong những người có vai của mô hình; tìm không kèm `model` chỉ dành cho ADMIN và quản trị viên dự án.
 - Tệp đính kèm có các byte đầu không khớp đuôi (ví dụ tệp HTML đặt tên `.pdf`) bị từ chối.
 - Trang tài liệu dùng `parse5` 8.1.1 và `postcss-selector-parser` 7.2.1, dịch vụ soạn mô hình dùng `hono` 4.13.28: các bản đã sửa CVE-2026-133245 (mức cao), CVE-2026-144684 và CVE-2026-154431.
-- Trang tài liệu bỏ gói vẽ sơ đồ Mermaid mà không trang nào còn dùng, bớt 116 gói kéo theo.
+- Trang tài liệu bỏ gói vẽ sơ đồ Mermaid mà không trang nào còn dùng, bớt 116 gói.
 
 ## [2.4.0] - 2026-12-18
 

@@ -309,7 +309,7 @@ The reasons for choosing each tool are on the [components page](https://khuongsp
 
 - **Context:** the product must be open source, and the core must not depend on one vendor.
 - **Options:** rewrite the components; edit or patch upstream code; use them as they are and configure them.
-- **Decision:** official images pinned by tag and digest, no change to upstream code, every license in the OSI list and checked by a machine on every pull request.
+- **Decision:** official images pinned by tag and digest, no change to upstream code, every license in the OSI list or an exception with a stated reason, checked by a machine on every pull request.
 - **Consequence:** replacing a component means changing a configuration or an address; in return, what the project needs and upstream does not have must be written in the glue layer.
 
 ### QĐ-9: An on-site classifier for a one-field suggestion

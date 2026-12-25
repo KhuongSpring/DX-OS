@@ -23,7 +23,7 @@ DX-OS turns a process into a model file: the system builds and enforces exactly 
 That lets an organization give work to AI and still stay in control.
 The longer-term goal is a shared library of processes, where organizations take a process, adapt it to themselves and connect with each other; this part is not built yet, see the [roadmap](./ROADMAP.md).
 
-It is assembled entirely from open-source software under OSI-approved licenses, installed on your own machine, and the data never leaves it.
+It is assembled from open-source software under OSI-approved licenses, installed on your own machine, and the data never leaves it.
 
 ## Highlights
 
@@ -88,7 +88,7 @@ The full list and the reasons are in [`BACKLOG.md`](./docs/dynamic-core/BACKLOG.
 ## License
 
 DX-OS is released under the [Apache License 2.0](./LICENSE), including the source code, documents, screenshots, videos and diagrams.
-Third-party components keep their own licenses, all approved by the OSI except a few small exceptions such as data (including the data of the record classifier, CC-BY-4.0), fonts, build tools and tools that run only in CI; each exception is named with its reason in [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) and [`NOTICE`](./NOTICE).
+Third-party components keep their own licenses, all approved by the OSI except a few small exceptions such as data (including the data of the record classifier, CC-BY-4.0), fonts, build tools and tools that run only in CI; section 7 of [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) lists the exceptions with their reasons, and [`NOTICE`](./NOTICE) sums them up.
 ClamAV (GPL-2.0) runs as a separate service and talks over the network, with no code linked to DX-OS.
 
 ## References
