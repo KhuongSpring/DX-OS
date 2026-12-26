@@ -5,13 +5,13 @@
 Thank you for your interest.
 This document says how to report a bug, set up an environment and send a change.
 The design direction is in [`docs/dynamic-core/README.md`](./docs/dynamic-core/README.md) (Vietnamese), the architecture in [`docs/en/ARCHITECTURE_EN.md`](./docs/en/ARCHITECTURE_EN.md).
-Everyone takes part under [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md).
+Everyone takes part under [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) (Vietnamese).
 
 ## Bugs and suggestions
 
 - **Bugs:** [create a bug report](https://github.com/KhuongSpring/DX-OS/issues/new?template=bug_report.yml) with the steps to reproduce and the version.
 - **Features:** [create a feature request](https://github.com/KhuongSpring/DX-OS/issues/new?template=feature_request.yml).
-- **Security vulnerabilities:** do not post them in public, follow [`SECURITY.md`](./SECURITY.md).
+- **Security vulnerabilities:** do not post them in public, follow [`SECURITY.md`](./SECURITY.md) (Vietnamese).
 
 ## Setting up an environment
 
@@ -33,13 +33,13 @@ cd ../frontend && npm install && npm run dev
 | `backend/dx-engine` | Core | The core service: applying models, the common API, Flowable |
 | `backend/dx-monitor` | Application | Monitoring and tracing screens |
 | `frontend` | Application | The react-admin interface built from metadata, in Vietnamese and English |
-| `assistant` | Application | Business assistant: a Node.js service that suggests the value of a field with a classifier trained by the project ([`assistant/README.md`](./assistant/README.md)) |
-| `authoring` | Application | The service that writes models with AI on behalf of the administrator ([`authoring/README.md`](./authoring/README.md)) |
+| `assistant` | Application | Business assistant: a Node.js service that suggests the value of a field with a classifier trained by the project ([`assistant/README.md`](./assistant/README.md), Vietnamese) |
+| `authoring` | Application | The service that writes models with AI on behalf of the administrator ([`authoring/README.md`](./authoring/README.md), Vietnamese) |
 | `portal` | Application | The page that links the addresses and shows the state of the services |
 | `sso` | Core | Keycloak realm |
 | `deploy` | Shared | Compose, the APISIX gateway, the installer and the `dxos` command, operation scripts |
-| `examples` | Outside the core | Sample programs: [`history-witness`](./examples/history-witness/README.md), [`itot-simulator`](./examples/itot-simulator/README.md), [`order_approval`](./examples/order_approval/README.md), [`appliance-store`](./examples/appliance-store/README.md), [`model-repo`](./examples/model-repo/README.md) and [`effort-benchmark`](./examples/effort-benchmark/README.md) |
-| `tools` | Tools | Developer tools, such as counting the code written by the project and training the record classifier ([`classifier`](./tools/classifier/README.md)) |
+| `examples` | Outside the core | Sample programs, with guides in Vietnamese: [`history-witness`](./examples/history-witness/README.md), [`itot-simulator`](./examples/itot-simulator/README.md), [`order_approval`](./examples/order_approval/README.md), [`appliance-store`](./examples/appliance-store/README.md), [`model-repo`](./examples/model-repo/README.md) and [`effort-benchmark`](./examples/effort-benchmark/README.md) |
+| `tools` | Tools | Developer tools, such as counting the code written by the project and training the record classifier ([`classifier`](./tools/classifier/README.md), Vietnamese) |
 | `e2e` | Testing | Automated checks on a running stack: the API (`api/`), the web interface with Playwright (`web/`) and sample invalid model files (`fixtures/`) |
 | `website` | Documentation | The documentation site (Docusaurus), published to GitHub Pages |
 | `docs` | Documentation | Divided into folders numbered in reading order (`01_start` to `05_reference`): guides to testing, model files, the API, operation, monitoring, integration, reporting and file storage; the design direction is in `dynamic-core/` |
@@ -66,7 +66,7 @@ cd ../frontend && npm install && npm run dev
    Compile errors, broken tests and wrong licenses are not rerun.
    The `Platform` workflow builds the five images of the repository once in the `images` job and keeps them in the Actions cache under the hash of the files that make them; the jobs that need the stack load the images from there, so a commit that changes none of those files rebuilds nothing.
    The `Rerun` workflow takes effect only when it is on `main`, because GitHub triggers `workflow_run` only from the default branch.
-   A pull request to `main` must have green checks as the ruleset in [`.github/rulesets/README.md`](.github/rulesets/README.md) requires.
+   A pull request to `main` must have green checks as the ruleset in [`.github/rulesets/README.md`](.github/rulesets/README.md) (Vietnamese) requires.
 
 | Changed part | Check command |
 |---|---|
@@ -80,7 +80,7 @@ cd ../frontend && npm install && npm run dev
 | Licenses of the versions in use | `GITHUB_TOKEN=... python3 .github/scripts/check_upstream_licenses.py` and `python3 -m unittest discover -s .github/scripts/tests` |
 | References between documents | `python3 .github/scripts/check_doc_refs.py` |
 | Documentation site | `npm run build` in `website/` |
-| Interface in the browser | See [`e2e/README.md`](./e2e/README.md) |
+| Interface in the browser | See [`e2e/README.md`](./e2e/README.md) (Vietnamese) |
 | Workflow | `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12` |
 
 ## Conventions
@@ -114,10 +114,10 @@ cd ../frontend && npm install && npm run dev
 ## Dependencies and data
 
 - Use only components under licenses approved by the OSI; `check_licenses.py` blocks licenses outside the list, except for a few packages with a reason in `.github/licenses/dependency-exceptions.json`.
-  When you add an exception to that file, name it in section 7 of [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) and section 4 of `website/docs/dependencies.md` too, in the same pull request.
+  When you add an exception to that file, name it in section 7 of [`DEPENDENCIES.txt`](./DEPENDENCIES.txt) (Vietnamese) and section 4 of `website/docs/dependencies.md` too, in the same pull request.
   Training data is under open data licenses; CC-BY-4.0 is accepted only in the classifier data paths named in `check_licenses.py`.
 - Do not fork, patch or package the source code of another project into the repository; use the original and configure it.
-- When you change a dependency, regenerate the SBOM as described in [`sbom/README.md`](./sbom/README.md) and run `python3 .github/scripts/check_license_inventory.py generate` (add `--maven` when you change Maven) to update [`docs/05_reference/DEPENDENCY_INVENTORY.md`](./docs/05_reference/DEPENDENCY_INVENTORY.md), where every package, including dev, test and build plugin packages, has its version and license; the role of the top-level components is in the tables of [`DEPENDENCIES.txt`](./DEPENDENCIES.txt).
+- When you change a dependency, regenerate the SBOM as described in [`sbom/README.md`](./sbom/README.md) (Vietnamese) and run `python3 .github/scripts/check_license_inventory.py generate` (add `--maven` when you change Maven) to update [`docs/05_reference/DEPENDENCY_INVENTORY.md`](./docs/05_reference/DEPENDENCY_INVENTORY.md) (Vietnamese), where every package, including dev, test and build plugin packages, has its version and license; the role of the top-level components is in the tables of [`DEPENDENCIES.txt`](./DEPENDENCIES.txt).
 - Each image that the project releases copies `LICENSE`, `NOTICE` and the license texts of the libraries it contains into `/licenses`; the copies of `LICENSE` and `NOTICE` are in the `licenses/` folder next to each Dockerfile (the build context does not see the root folder), and `check_licenses.py` blocks them when they differ from the original files.
   When you change a Java library, run `python3 .github/scripts/check_third_party_notices.py generate`; when you change a third-party image, run `python3 .github/scripts/check_image_packages.py generate`.
 - Dependabot opens pull requests only for patch and minor versions; major versions, other long-term support lines and other base images are upgraded by hand, after checking the OSI license, the support period and compatibility (see [`.github/dependabot.yml`](.github/dependabot.yml)).
@@ -146,7 +146,7 @@ Code, documents or images taken from elsewhere must have a license that is appro
 
 ## Releases
 
-A release is a lightweight tag `vX.Y.Z` on `main`, with its section in [`CHANGELOG.md`](./CHANGELOG.md).
+A release is a lightweight tag `vX.Y.Z` on `main`, with its section in [`CHANGELOG.md`](./CHANGELOG.md) (Vietnamese).
 Pushing the tag makes the `Release Package` workflow create the GitHub Release with the `.tar.gz` package, the `.sha256` file and the SBOM; the workflow accepts only tags that are on `main`.
 Then run the `Release Images` workflow by hand on the tag to build the images and push them to GHCR, because the installer `dxos-install.sh` pulls the images by that tag.
 
