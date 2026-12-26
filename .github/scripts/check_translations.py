@@ -10,7 +10,7 @@
 The pairs are the Vietnamese document and its English version:
 
 - docs/GROUP/NAME.md and docs/en/GROUP/NAME_EN.md, and ARCHITECTURE.md and docs/en/ARCHITECTURE_EN.md; the site publishes the English ones;
-- README.md and README_EN.md;
+- README.md and README_EN.md, and CONTRIBUTING.md and CONTRIBUTING_EN.md;
 - website/docs/PATH and website/i18n/en/docusaurus-plugin-content-docs/current/PATH, the pages that are written for the site.
 
 docs/translations.json records, for each pair, the hash of each text at the last time someone made sure the two said
@@ -47,7 +47,7 @@ def vietnamese_of(english: Path) -> str:
 
 def pairs() -> dict[str, str]:
     """Vietnamese path -> English path, for every English document of the repository."""
-    found = {"README.md": "README_EN.md"}
+    found = {"README.md": "README_EN.md", "CONTRIBUTING.md": "CONTRIBUTING_EN.md"}
     for path in sorted((ROOT / "docs" / "en").rglob("*_EN.md")):
         found[vietnamese_of(path)] = path.relative_to(ROOT).as_posix()
     for vietnamese_root, site in SITES.items():
