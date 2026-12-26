@@ -7,6 +7,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+### Tài liệu
+
+- `CONTRIBUTING_EN.md` là bản tiếng Anh của `CONTRIBUTING.md`; `README_EN.md` trỏ tới bản này và `check_translations.py` kiểm hai bản khớp nhau.
+
 ## [2.4.1] - 2026-12-25
 
 Tệp mô hình khai thêm được ai điền trường nào, người nộp sửa được ở trạng thái nào, hạn riêng cho từng hồ sơ và tệp bắt buộc theo điều kiện; Hộp việc, Thống kê và lịch đặt chỗ cho biết ai nộp, ai xử lý và phòng nào; biểu mẫu hiện sẵn giá trị mặc định và danh sách lọc được theo người; hồ sơ đã đóng không còn chặn luật mới của một trường, trừ luật không trùng.

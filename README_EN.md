@@ -74,7 +74,7 @@ The full list and the reasons are in [`BACKLOG.md`](./docs/dynamic-core/BACKLOG.
 ## Contributing
 
 - **Report a bug or suggest a feature:** [open an issue](https://github.com/KhuongSpring/DX-OS/issues/new/choose).
-- **Send code:** read [`CONTRIBUTING.md`](./CONTRIBUTING.md) and follow [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md).
+- **Send code:** read [`CONTRIBUTING_EN.md`](./CONTRIBUTING_EN.md) and follow [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md).
 - **Security vulnerabilities:** do not post them in public, follow [`SECURITY.md`](./SECURITY.md).
 
 ## Team
