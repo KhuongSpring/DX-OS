@@ -38,7 +38,7 @@ cd ../frontend && npm install && npm run dev
 | `portal` | Application | The page that links the addresses and shows the state of the services |
 | `sso` | Core | Keycloak realm |
 | `deploy` | Shared | Compose, the APISIX gateway, the installer and the `dxos` command, operation scripts |
-| `examples` | Outside the core | Sample programs, with guides in Vietnamese: [`history-witness`](./examples/history-witness/README.md), [`itot-simulator`](./examples/itot-simulator/README.md), [`order_approval`](./examples/order_approval/README.md), [`appliance-store`](./examples/appliance-store/README.md), [`model-repo`](./examples/model-repo/README.md) and [`effort-benchmark`](./examples/effort-benchmark/README.md) |
+| `examples` | Outside the core | Sample programs: [`history-witness`](./examples/history-witness/README.md), [`itot-simulator`](./examples/itot-simulator/README.md), [`order_approval`](./examples/order_approval/README.md), [`appliance-store`](./examples/appliance-store/README.md), [`model-repo`](./examples/model-repo/README.md) and [`effort-benchmark`](./examples/effort-benchmark/README.md) (all in Vietnamese) |
 | `tools` | Tools | Developer tools, such as counting the code written by the project and training the record classifier ([`classifier`](./tools/classifier/README.md), Vietnamese) |
 | `e2e` | Testing | Automated checks on a running stack: the API (`api/`), the web interface with Playwright (`web/`) and sample invalid model files (`fixtures/`) |
 | `website` | Documentation | The documentation site (Docusaurus), published to GitHub Pages |
