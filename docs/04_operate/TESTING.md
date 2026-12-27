@@ -52,7 +52,7 @@ Test chậm gắn `@Tag("slow")`, bỏ qua bằng `-DexcludedGroups=slow`.
 
 ### Test của backend
 
-`./mvnw verify` chạy 612 test, khoảng một đến hai phút ở máy dev.
+`./mvnw verify` chạy 614 test, khoảng một đến hai phút ở máy dev.
 Test không cần Docker:
 
 | Nhóm | Kiểm gì |
@@ -72,12 +72,13 @@ Test cần Docker (PostgreSQL thật bằng Testcontainers, áp dụng migration
 | Test | Kiểm gì |
 |---|---|
 | `HistoryChainIntegrationTest` | Chuỗi băm của lịch sử: dòng bị sửa, bị xóa hay chen vào đều bị chỉ đúng chỗ; ghi chú không nằm trong chuỗi; không phụ thuộc múi giờ của phiên |
-| `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử, điều kiện trên tổng của hồ sơ ghi kèm dòng, phiên bản của hồ sơ khi dòng đổi, các lần lưu dòng cùng lúc đều xong mà không khóa chéo nhau (deadlock), hồ sơ vừa đóng giữ nguyên tổng và phiên bản |
+| `DataServiceIntegrationTest` | Tạo, đọc, sửa, xóa trên bảng sinh từ mô hình: mã, mặc định, ràng buộc, quyền `own`, `all`, `read`, xung đột phiên bản, lọc, sắp xếp, phân trang, tìm không dấu, lịch sử, điều kiện trên tổng của hồ sơ ghi kèm dòng, phiên bản của hồ sơ khi dòng đổi, các lần lưu dòng cùng lúc đều xong mà không khóa chéo nhau (deadlock), hồ sơ vừa đóng giữ nguyên tổng và phiên bản, hồ sơ kèm dòng và lần gọi bị từ chối trong bản chạy thử |
 | `ModelRegistryIntegrationTest` | Kho mô hình đọc phiên bản mới nhất, loại mô hình hỏng kèm lý do, giữ mô hình đang áp dụng |
 | `WorkflowIntegrationTest` | Hồ sơ đi qua quy trình trên Flowable thật: ai làm được hành động nào ở trạng thái nào, quyền theo dòng và đơn vị, phân công, hạn xử lý (kể cả hạn theo trường lựa chọn và trường ngày giờ), nhắc sắp đến hạn và quá hạn, tự đóng, nhiều bên đồng ý và lượt đồng ý khi hồ sơ đổi |
 | `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đã đóng được giữ nguyên khi có luật mới, hồ sơ đang mở, trường mà chỉ luật của hồ sơ đã đóng dùng, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động, danh sách mô hình kèm tóm tắt của từng mô hình; công cụ lược đồ và Keycloak là bản thế |
 | `ProjectAdministrationTest` | Quản trị viên nền tảng, quản trị viên dự án và người ngoài làm được gì với dự án, tài khoản và ứng dụng ngoài |
 | `DeliveryIntegrationTest` | Hàng đợi gửi đi đúng thứ tự và thử lại, tệp đích webhook, kiểm tra trước khi chuyển trạng thái, khóa chống gửi trùng |
+| `ScenarioRunnerTest` | Bước của kịch bản kiểm không đạt khi dịch vụ `check` không trả lời, trừ khi điều kiện nêu đúng trường hợp đó |
 | `MonitorIntegrationTest` (`dx-monitor`) | Dòng log của gateway thành số liệu của màn giám sát, khóa nhận log, gộp khi một địa chỉ gửi dồn, xóa dữ liệu cũ |
 
 Phần dựa vào chương trình ngoài (áp dụng mô hình qua `pgschema`, quy trình Flowable, Keycloak) do các script `e2e/api/check_*.py` ở mục 4 kiểm.
@@ -164,7 +165,7 @@ python3 e2e/api/check_bootstrap.py
 | `check_agent.py` | Agent nối qua MCP: tìm nơi đăng nhập từ lời từ chối, đăng nhập PKCE bằng client `dxos-agent` kèm màn hình đồng ý, giữ phiên offline, lưu bản nháp kèm đường dẫn màn xem lại, ở chế độ lõi kèm lệnh xem; token của Agent bị lõi và API tài khoản từ chối, token đổi không gọi được API tài khoản; client khác, trang khác nguồn, người không phải `ADMIN` và đăng nhập bằng mật khẩu bị từ chối; liệt kê và thu hồi phiên Agent của mình và của người khác, phiên chung trình duyệt, Agent bị thu hồi nhận 401 và không làm mới được token, ghi audit |
 | `check_chat.py` | Ô hội thoại của Console: token web mang audience của dịch vụ soạn và vẫn gọi được lõi; hội thoại và lượt rà bản nháp chỉ chạy khi đã cấu hình dịch vụ AI, khóa không lộ, người không phải `ADMIN` bị từ chối; không gọi mô hình nào |
 | `check_rules.py` | Đổi quy trình khi còn hồ sơ mở: hồ sơ cũ chạy nốt theo luật cũ, hồ sơ mới theo luật mới, bản ghi và metadata nêu phiên bản, bỏ quy trình bị từ chối |
-| `check_trial.py` | Chạy thử bản nháp và kịch bản kiểm: kịch bản đạt và hỏng đúng như viết, bản tạm không để lại dấu vết và không ghi vào lịch sử thật, mỗi vai chỉ có quyền của vai, giới hạn ba bản mở, tài khoản khác không dùng được |
+| `check_trial.py` | Chạy thử bản nháp và kịch bản kiểm: kịch bản đạt và hỏng đúng như viết, kịch bản của mọi mẫu có sẵn đạt, bản tạm không để lại dấu vết và không ghi vào lịch sử thật, mỗi vai chỉ có quyền của vai, giới hạn ba bản mở, tài khoản khác không dùng được |
 | `check_docs.py` | Mọi endpoint các tài liệu nêu có trong OpenAPI của backend đang chạy, đúng phương thức; `website/static/openapi.json` khớp OpenAPI đang phục vụ |
 | `check_conformance.py` | Rào chắn của lõi giữ với mọi mô hình đã áp dụng (hoặc các mô hình nêu tên): không ghi được `status`, không token thì 401, không đọc được dữ liệu mô hình khác |
 | `check_cli.py` | Lệnh `dxos`: `lint`, `conformance`, `plan`, `apply --accept`, `model upgrade`, `archive` (kể cả `--store`, `check`, `query`, `list`, `auto`, `schedule install` và `uninstall` với `systemctl` giả), `project` và `--project` của `client add`, lịch sử ghi tài khoản của lệnh, bộ mô phỏng IT/OT gửi lại không thêm hồ sơ; cần Docker và tự áp dụng một mô hình riêng |
@@ -500,10 +501,12 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - Trình soạn: đổi tên một trường nằm trong khóa ghép thì khóa đổi theo; xóa trường đó thì hộp xác nhận nêu "Khóa không trùng nhiều trường".
 
 57. **Chạy thử bản nháp** (trang Bản nháp): bấm vào một dòng bản nháp có quy trình, mở tab Chạy thử và bấm Chạy thử.
-    Làm theo các bước gợi ý: tạo hồ sơ với vai người nộp, rồi bấm hành động với vai xử lý; câu trả lời nêu trạng thái mới, vai không có quyền thì bị từ chối.
+    Làm theo các bước gợi ý: tạo hồ sơ với vai người nộp, rồi bấm hành động với vai xử lý; câu trả lời nêu trạng thái mới, vai không có quyền thì bị từ chối, và để trống trường bắt buộc thì nêu tên trường kèm mã `400`.
     Với mô hình có vai `own` hoặc `unit`, chọn người thứ hai (`VAI#2`) hoặc người của đơn vị khác (`VAI@ĐƠN_VỊ`): hồ sơ của người kia không hiện trong danh sách và gọi vào thì trả `404`.
     Với vai vừa tạo vừa xử lý hồ sơ mà không được tự quyết định, người tạo duyệt thì bị `403`, còn `VAI#2` duyệt được.
-    Ở tab Kịch bản, dán kịch bản vào mục tệp kịch bản: nút thành "Lưu và chạy"; sửa một điều kiện cho sai thì bước đó hiện ✗ cùng câu nêu mong đợi và thực tế, câu kỹ thuật nằm trong "Chi tiết".
+    Ở tab Kịch bản, dán kịch bản vào mục tệp kịch bản: nút thành "Lưu và chạy"; sửa một điều kiện cho sai thì bước đó hiện ✗ cùng câu nêu mong đợi và thực tế, còn "Chi tiết" nêu điều kiện không đúng và câu trả lời, theo ngôn ngữ của giao diện.
+    Ở danh sách bước, ô Kết quả mong đợi có "Bị từ chối: dữ liệu chưa hợp lệ" cho bước đòi `400`, và bước đòi một mã khác, như `503`, hiện "Trả mã 503".
+    Với bản nháp từ mẫu Đề nghị mua sắm, kịch bản tạo phiếu kèm hai dòng hàng chạy đúng và Áp dụng không bị chặn.
     Ô "Chạy kịch bản kiểm trước khi áp dụng" đang chọn: kịch bản sai thì Áp dụng báo lỗi và chưa áp dụng gì; bỏ chọn thì áp dụng bình thường.
     Đã mở ba bản tạm thì mở thêm vẫn được và bản cũ nhất của cùng người đóng lại.
     Sau khi kết thúc chạy thử, lịch sử và hàng đợi sự kiện của mô hình thật không có dòng mới và `GET /api/v1/history/verify` vẫn đạt; khởi động lại backend thì bản tạm biến mất.

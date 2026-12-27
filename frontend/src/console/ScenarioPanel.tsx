@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Chip, TextField, Typography } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { translateBackend } from "../shell/backendMessages";
 import { t } from "../shell/t";
 import { runDraftScenario, saveDraft, type Draft, type ScenarioReport } from "./api";
 import { fromArazzo, generateFlows, rewrite, toArazzo } from "./scenarioModel";
@@ -106,7 +107,7 @@ export default function ScenarioPanel({ draft, context, roles, units, scenario, 
                     <details>
                       <summary style={{ cursor: "pointer" }}>{t("Chi tiết")}</summary>
                       <Typography variant="caption" sx={{ fontFamily: "monospace", overflowWrap: "anywhere" }}>
-                        {step.id} ({step.operationId}, {step.status}): {step.problem}
+                        {step.id} ({step.operationId}, {step.status}): {translateBackend(step.problem ?? "")}
                       </Typography>
                     </details>
                   </Box>

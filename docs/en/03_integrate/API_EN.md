@@ -90,7 +90,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `GET /api/v1/model-drafts`, `POST /api/v1/model-drafts` | List and save drafts | ADMIN |
 | `GET /api/v1/model-drafts/{id}`, `PUT /api/v1/model-drafts/{id}`, `DELETE /api/v1/model-drafts/{id}` | Read, change and discard one draft | ADMIN |
 | `POST /api/v1/model-drafts/{id}/trials`, `GET`, `DELETE /api/v1/model-trials/{trialId}` | Build, read and end the trial run of a draft; a fourth closes the caller's oldest, `409` (`TRIAL_LIMIT`) when all three belong to others | ADMIN |
-| `POST /api/v1/model-trials/{trialId}/calls` | Call an operation of the draft as a role or a person of one (`role`: `REQUESTER`, `REQUESTER#2` or `OFFICER@SCIENCE`; the list is `people` of the trial), with `operationId`, `parameters`, `body`; the status of the call is in `data.status` | ADMIN |
+| `POST /api/v1/model-trials/{trialId}/calls` | Call an operation of the draft as a role or a person of one (`role`: `REQUESTER`, `REQUESTER#2` or `OFFICER@SCIENCE`; the list is `people` of the trial), with `operationId`, `parameters`, `body`; the status of the call, a refused one included, is in `data.status` | ADMIN |
 | `POST /api/v1/models/scenario/check`, `/scenario/run`, `POST /api/v1/model-drafts/{id}/scenario/run` | Check or run an Arazzo scenario on a model file or a draft; the temporary copy is removed afterwards | ADMIN |
 | `GET /api/v1/model-drafts/{id}/review` | What to look at before applying | ADMIN |
 | `PUT /api/v1/model-drafts/{id}/ai-review` | Keep the warnings an AI model gave on an open draft | ADMIN |

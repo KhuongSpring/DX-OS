@@ -1034,7 +1034,10 @@ A trial run builds a draft as a temporary copy so that you can call its operatio
   Each person has a distinct simulated identity in the copy, not a login account, so you can check that one person does not see the records of another and that work passes between two people.
 - Only an administrator runs a trial; at most three copies are open at once.
 - Opening one more closes the oldest of the same person.
-- The real records, history, event queue, webhooks and audit are not touched.
+- The real records, history, event queue, webhooks and audit are not touched; only an action with `check` still asks the real service, with the name of the copy as the model.
+- The file fields of the records and lines created in the copy count as filled.
+- A refused call in the copy answers with the status of the real API: `400` for invalid data, `403` for no permission, `404` for a record out of reach, `409` for a wrong status or an old `version`, `503` when the service of `check` does not answer.
+- Creating a record in the copy answers `201`.
 - A model name that starts with `dxtrial_` is refused.
 
 ### Test scenarios
@@ -1058,7 +1061,7 @@ The Console has three ways to write one without Arazzo:
 |---|---|
 | **Make from the process** | The way to the end, flows through every other action (withdraw and resubmit included) a refused role, and the second person of the creating role and an officer of another unit refused when rows belong to a person or a unit; what it cannot fill is named |
 | Step list | Pick the role, the action, the expected result and the status afterwards |
-| **Save this trial as a scenario** | The calls made in the trial run, refused ones included |
+| **Save this trial as a scenario** | The calls made in the trial run, with those refused for permission, a record out of reach or a wrong status |
 
 For a draft with a scenario the Console runs it before applying and stops when it fails (can be unticked).
 The templates that have a process come with one in the `scenarios` folder of the template library.
@@ -1099,6 +1102,10 @@ workflows:
 
 > [!NOTE]
 > Anything outside the table (`operationPath`, `onSuccess`, `onFailure`, `workflowId` in a step, `jsonpath`, `regex`, an `asyncapi` source) is refused with its line and column, never skipped.
+
+> [!WARNING]
+> When the service of `check` does not answer, the step proves nothing, so it fails even though a broad condition such as `$statusCode != 200` holds.
+> To test the outage itself, name it: `$statusCode == 503`.
 
 ```bash
 dxos model test <model file> <scenario file>

@@ -122,6 +122,7 @@ def check(case, ok, detail=""):
 
 def lint_and_conformance(admin, work, name):
     # lint: the reader of the backend without the stack, and the same problems as a plan gives.
+    assert INVALID, "no invalid model file to lint"
     for path in INVALID:
         status, refused = kc.api(admin, "POST", "/models/plan", open(path, encoding="utf-8").read(), YAML)
         code, out, err = dxos(work, "lint", path)

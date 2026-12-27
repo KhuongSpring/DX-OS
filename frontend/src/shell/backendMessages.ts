@@ -135,6 +135,13 @@ const VI: Rule[] = [
   pattern("access unit of (.+) needs a unit field on (.+)", "Quyền unit của $1 cần một trường kiểu unit ở $2"),
   pattern("access assigned of (.+) needs a process on (.+)", "Quyền assigned của $1 cần có quy trình ở $2"),
   pattern("unsupported format, this version reads format (.+)", "Định dạng không được hỗ trợ, phiên bản này đọc định dạng $1"),
+  // A file that starts from a template (extends).
+  fixed("extends must be resolved first: POST /api/v1/models/merge or dxos model merge", "Tệp có extends phải được ghép với mẫu trước: POST /api/v1/models/merge hoặc dxos model merge"),
+  fixed("extends names a template: a text such as notes", "extends là tên một mẫu, ví dụ notes"),
+  fixed("name is required in a file that extends a template", "Tệp có extends cần khai name"),
+  pattern("unknown template (.+), available: (.+)", "Không có mẫu $1, các mẫu có sẵn: $2"),
+  pattern("format (.+) differs from the template's (.+)", "format $1 khác format $2 của mẫu"),
+  pattern("key (.+) is written twice", "Khóa $1 được ghi hai lần"),
   pattern(`(.+) must match ${NAME} and be at most 40 characters`, "$1 phải khớp [a-z][a-z0-9_]* và dài tối đa 40 ký tự"),
   fixed("roles must be a list with at least one role", "roles phải là một danh sách có ít nhất một vai"),
   fixed("a role is a mapping with name, description and staff", "Mỗi vai là một mapping gồm name, description và staff"),
@@ -170,7 +177,7 @@ const VI: Rule[] = [
   pattern("field name (.+) is reserved", "Tên trường $1 được hệ thống dành riêng"),
   fixed("a field is a mapping with at least a type", "Mỗi trường là một mapping có ít nhất type"),
   pattern("field (.+) has no type", "Trường $1 chưa có type"),
-  pattern("unknown type (.+), use text, number, datetime, choice, reference, user, unit or file", "Kiểu $1 không có, hãy dùng text, number, datetime, choice, reference, user, unit hoặc file"),
+  pattern("unknown type (.+), use (.+) or (.+)", "Kiểu $1 không có, hãy dùng $2 hoặc $3"),
   fixed("options only applies to a choice field", "options chỉ dùng cho trường kiểu choice"),
   fixed("a unit field needs units declared in the model", "Trường kiểu unit cần mô hình khai báo units"),
   fixed("a reference field needs `to` naming an entity of this model", "Trường kiểu reference cần `to` chỉ một loại hồ sơ của mô hình này"),
@@ -461,12 +468,28 @@ const VI: Rule[] = [
   fixed("Invalid value", "Giá trị không hợp lệ"),
   fixed("Internal server error", "Hệ thống gặp lỗi, vui lòng thử lại sau"),
 
+  // A step of a scenario.
+  fixed("the server failed to run this step, see the backend log", "Máy chủ gặp lỗi khi chạy bước này, xem nhật ký backend"),
+  fixed(
+    "the service of the check did not answer, so this step proves nothing; to test that case expect $statusCode == 503",
+    "Dịch vụ kiểm tra không trả lời nên bước này chưa kết luận được gì; muốn kiểm trường hợp đó thì mong đợi $statusCode == 503",
+  ),
+  pattern("The check of (.+) could not be asked", "Chưa hỏi được dịch vụ kiểm tra của hành động $1"),
+  pattern("Operation (.+) is not run in a trial", "Bản chạy thử không gọi được thao tác $1"),
+  fixed("The parameter id is a record id", "Tham số id phải là số của một hồ sơ"),
+
   // Last: a message like "entities is required" names what is missing.
   pattern("(.+) is required", "$1 là bắt buộc"),
 ];
 
 // "line 3, column 5: ..." in front of a problem of a model file.
 const POSITION = /^line (\d+), column (\d+): (.*)$/s;
+
+// The note behind a problem of a file that extends a template.
+const MERGED = /^(.*) \(line numbers are those of the file merged with template (\S+), shown by POST \/api\/v1\/models\/merge\)$/s;
+
+// Why a step of a scenario failed, with the message of the call it made behind the status.
+const STEP = /^(?:answered|criterion (.+) is false, the answer was) (\d+)(?:: (.*))?$/s;
 
 const TABLES: Record<string, Rule[]> = { vi: VI };
 
@@ -483,6 +506,16 @@ export function translateBackend(text: string, locale = getLocale()): string {
   if (!table || !text) return text;
   const position = POSITION.exec(text);
   if (position) return `dòng ${position[1]}, cột ${position[2]}: ${translateBackend(position[3], locale)}`;
+  const merged = MERGED.exec(text);
+  if (merged) {
+    return `${translateBackend(merged[1], locale)} (số dòng tính theo tệp đã ghép với mẫu ${merged[2]}, xem bằng POST /api/v1/models/merge)`;
+  }
+  const step = STEP.exec(text);
+  if (step) {
+    const [, criterion, status, message] = step;
+    const answer = message ? `${status}: ${translateBackend(message, locale)}` : status;
+    return criterion ? `Điều kiện ${criterion} không đúng, câu trả lời là ${answer}` : `Câu trả lời là ${answer}`;
+  }
   const whole = translateOne(text, table);
   if (whole !== null) return whole;
   // A problem of one field arrives as "field: reason".

@@ -90,7 +90,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | `GET /api/v1/model-drafts`, `POST /api/v1/model-drafts` | Danh sách và lưu bản nháp | ADMIN |
 | `GET /api/v1/model-drafts/{id}`, `PUT /api/v1/model-drafts/{id}`, `DELETE /api/v1/model-drafts/{id}` | Xem, sửa và bỏ một nháp | ADMIN |
 | `POST /api/v1/model-drafts/{id}/trials`, `GET`, `DELETE /api/v1/model-trials/{trialId}` | Dựng, xem và kết thúc bản chạy thử của một bản nháp; mở bản thứ tư thì bản cũ nhất của người gọi đóng lại, `409` (`TRIAL_LIMIT`) khi cả ba bản là của người khác | ADMIN |
-| `POST /api/v1/model-trials/{trialId}/calls` | Gọi một thao tác của bản nháp với một vai hoặc một người của vai (`role`: `REQUESTER`, `REQUESTER#2` hay `OFFICER@SCIENCE`; danh sách ở `people` của bản chạy thử), kèm `operationId`, `parameters`, `body`; mã trạng thái của lệnh gọi nằm trong `data.status` | ADMIN |
+| `POST /api/v1/model-trials/{trialId}/calls` | Gọi một thao tác của bản nháp với một vai hoặc một người của vai (`role`: `REQUESTER`, `REQUESTER#2` hay `OFFICER@SCIENCE`; danh sách ở `people` của bản chạy thử), kèm `operationId`, `parameters`, `body`; mã trạng thái của lệnh gọi, kể cả khi bị từ chối, nằm trong `data.status` | ADMIN |
 | `POST /api/v1/models/scenario/check`, `/scenario/run`, `POST /api/v1/model-drafts/{id}/scenario/run` | Kiểm hoặc chạy một kịch bản Arazzo trên một tệp mô hình hoặc trên bản nháp; chạy xong thì bản tạm bị xóa | ADMIN |
 | `GET /api/v1/model-drafts/{id}/review` | Những gì cần xem trước khi áp dụng | ADMIN |
 | `PUT /api/v1/model-drafts/{id}/ai-review` | Lưu cảnh báo mà một mô hình AI đưa ra cho nháp đang mở | ADMIN |

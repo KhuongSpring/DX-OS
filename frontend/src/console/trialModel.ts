@@ -74,6 +74,7 @@ export function stepSentence(step: ScenarioStep, number: number, context: TrialC
     });
   }
   if (step.status === 403) return t("{title}: vai này không được phép.", { title });
+  if (step.status === 503) return t("{title}: chưa hỏi được dịch vụ kiểm tra.", { title });
   if (step.status >= 300) return t("{title}: bị từ chối (mã {status}).", { title, status: step.status });
   if (mismatch) {
     return t("{title}: mong đợi {expected}, thực tế là {actual}.", {
