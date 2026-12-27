@@ -25,6 +25,23 @@ describe("messages of the backend", () => {
     );
   });
 
+  it("translates a problem of a file that extends a template, with the note about its line", () => {
+    const note = "(line numbers are those of the file merged with template notes, shown by POST /api/v1/models/merge)";
+    const noteVi = "(số dòng tính theo tệp đã ghép với mẫu notes, xem bằng POST /api/v1/models/merge)";
+    expect(translateBackend(`line 14, column 21: unknown type nope, use text, number, date, file or code ${note}`)).toBe(
+      `dòng 14, cột 21: Kiểu nope không có, hãy dùng text, number, date, file hoặc code ${noteVi}`,
+    );
+    expect(translateBackend(`Something new ${note}`)).toBe(`Something new ${noteVi}`);
+    expect(translateBackend(`Something new ${note}`, "en")).toBe(`Something new ${note}`);
+  });
+
+  it("translates why a step of a scenario failed, with the message of its call", () => {
+    expect(translateBackend("criterion $statusCode == 403 is false, the answer was 503: The check of approve could not be asked")).toBe(
+      "Điều kiện $statusCode == 403 không đúng, câu trả lời là 503: Chưa hỏi được dịch vụ kiểm tra của hành động approve",
+    );
+    expect(translateBackend("answered 404")).toBe("Câu trả lời là 404");
+  });
+
   it("translates lists and the fields of a form, and leaves other values", () => {
     expect(translateData(["Something new", 2])).toEqual(["Something new", 2]);
     expect(translateData({ title: "Something new", rows: 2 })).toEqual({ title: "Something new", rows: 2 });

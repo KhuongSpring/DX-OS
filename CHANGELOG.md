@@ -21,8 +21,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
   **Đổi hành vi khi nâng cấp:** hồ sơ đang chờ nhiều bên mà có người đổi nội dung thì các bên khác đã đồng ý phải đồng ý lại.
 - Bản chạy thử và kịch bản kiểm tạo được hồ sơ gửi kèm dòng (`_lines`), kể cả dòng có tệp bắt buộc, nên kịch bản của mẫu Đề nghị mua sắm chạy đúng và áp dụng bản nháp từ mẫu này không bị chặn.
 - Lần gọi bị từ chối trong bản chạy thử trả mã như API thật: `400` khi dữ liệu sai, `409` khi `version` cũ và `503` khi dịch vụ của `check` không trả lời, nên kịch bản và danh sách bước ở Bảng điều khiển kiểm được cả các lần từ chối này.
+  Bước gặp `503` chỉ đạt khi điều kiện nêu đúng trường hợp đó, như `$statusCode == 503`; điều kiện rộng như `$statusCode != 200` thì bước không đạt.
   Bước hỏng vì lỗi của máy chủ thì báo cáo nêu lý do và nhật ký backend có nguyên nhân.
   **Đổi hành vi khi nâng cấp:** `POST /model-trials/{trialId}/calls` trả `200` ở ba trường hợp này, mã từ chối nằm ở `data.status`.
+- Lỗi của tệp mô hình dùng `extends` và lỗi khai sai kiểu trường được hiển thị bằng tiếng Việt khi giao diện dùng tiếng Việt; tệp dùng `extends` có thêm ghi chú số dòng tính theo tệp đã ghép với mẫu.
 
 ### Tài liệu
 

@@ -52,7 +52,7 @@ Test chậm gắn `@Tag("slow")`, bỏ qua bằng `-DexcludedGroups=slow`.
 
 ### Test của backend
 
-`./mvnw verify` chạy 613 test, khoảng một đến hai phút ở máy dev.
+`./mvnw verify` chạy 614 test, khoảng một đến hai phút ở máy dev.
 Test không cần Docker:
 
 | Nhóm | Kiểm gì |
@@ -78,6 +78,7 @@ Test cần Docker (PostgreSQL thật bằng Testcontainers, áp dụng migration
 | `ApplyIntegrationTest` | Kế hoạch và áp dụng tệp mô hình: mức rủi ro, dòng dữ liệu vi phạm, hồ sơ đã đóng được giữ nguyên khi có luật mới, hồ sơ đang mở, trường mà chỉ luật của hồ sơ đã đóng dùng, tiến trình đang chạy, áp dụng dừng giữa chừng rồi chạy tiếp hay bỏ, quay lui, áp dụng lúc khởi động, danh sách mô hình kèm tóm tắt của từng mô hình; công cụ lược đồ và Keycloak là bản thế |
 | `ProjectAdministrationTest` | Quản trị viên nền tảng, quản trị viên dự án và người ngoài làm được gì với dự án, tài khoản và ứng dụng ngoài |
 | `DeliveryIntegrationTest` | Hàng đợi gửi đi đúng thứ tự và thử lại, tệp đích webhook, kiểm tra trước khi chuyển trạng thái, khóa chống gửi trùng |
+| `ScenarioRunnerTest` | Bước của kịch bản kiểm không đạt khi dịch vụ `check` không trả lời, trừ khi điều kiện nêu đúng trường hợp đó |
 | `MonitorIntegrationTest` (`dx-monitor`) | Dòng log của gateway thành số liệu của màn giám sát, khóa nhận log, gộp khi một địa chỉ gửi dồn, xóa dữ liệu cũ |
 
 Phần dựa vào chương trình ngoài (áp dụng mô hình qua `pgschema`, quy trình Flowable, Keycloak) do các script `e2e/api/check_*.py` ở mục 4 kiểm.
@@ -503,7 +504,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     Làm theo các bước gợi ý: tạo hồ sơ với vai người nộp, rồi bấm hành động với vai xử lý; câu trả lời nêu trạng thái mới, vai không có quyền thì bị từ chối, và để trống trường bắt buộc thì nêu tên trường kèm mã `400`.
     Với mô hình có vai `own` hoặc `unit`, chọn người thứ hai (`VAI#2`) hoặc người của đơn vị khác (`VAI@ĐƠN_VỊ`): hồ sơ của người kia không hiện trong danh sách và gọi vào thì trả `404`.
     Với vai vừa tạo vừa xử lý hồ sơ mà không được tự quyết định, người tạo duyệt thì bị `403`, còn `VAI#2` duyệt được.
-    Ở tab Kịch bản, dán kịch bản vào mục tệp kịch bản: nút thành "Lưu và chạy"; sửa một điều kiện cho sai thì bước đó hiện ✗ cùng câu nêu mong đợi và thực tế, câu kỹ thuật nằm trong "Chi tiết".
+    Ở tab Kịch bản, dán kịch bản vào mục tệp kịch bản: nút thành "Lưu và chạy"; sửa một điều kiện cho sai thì bước đó hiện ✗ cùng câu nêu mong đợi và thực tế, còn "Chi tiết" nêu điều kiện không đúng và câu trả lời, theo ngôn ngữ của giao diện.
     Ở danh sách bước, ô Kết quả mong đợi có "Bị từ chối: dữ liệu chưa hợp lệ" cho bước đòi `400`, và bước đòi một mã khác, như `503`, hiện "Trả mã 503".
     Với bản nháp từ mẫu Đề nghị mua sắm, kịch bản tạo phiếu kèm hai dòng hàng chạy đúng và Áp dụng không bị chặn.
     Ô "Chạy kịch bản kiểm trước khi áp dụng" đang chọn: kịch bản sai thì Áp dụng báo lỗi và chưa áp dụng gì; bỏ chọn thì áp dụng bình thường.

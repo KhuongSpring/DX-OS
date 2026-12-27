@@ -34,6 +34,8 @@ public class TrialExecutor {
     }
   }
 
+  static final String CHECK_UNAVAILABLE = "CHECK_UNAVAILABLE";
+
   private final DataService data;
 
   private final RecordWriter writer;
@@ -82,7 +84,7 @@ public class TrialExecutor {
     } catch (ConcurrencyFailureException e) {
       return refused(409, "The record was modified by someone else, reload and try again", null);
     } catch (CheckUnavailableException e) {
-      return refused(503, e.getMessage(), "CHECK_UNAVAILABLE");
+      return refused(503, e.getMessage(), CHECK_UNAVAILABLE);
     }
   }
 

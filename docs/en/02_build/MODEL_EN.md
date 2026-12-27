@@ -1103,6 +1103,10 @@ workflows:
 > [!NOTE]
 > Anything outside the table (`operationPath`, `onSuccess`, `onFailure`, `workflowId` in a step, `jsonpath`, `regex`, an `asyncapi` source) is refused with its line and column, never skipped.
 
+> [!WARNING]
+> When the service of `check` does not answer, the step proves nothing, so it fails even though a broad condition such as `$statusCode != 200` holds.
+> To test the outage itself, name it: `$statusCode == 503`.
+
 ```bash
 dxos model test <model file> <scenario file>
 dxos apply <model file> --scenario <scenario file>

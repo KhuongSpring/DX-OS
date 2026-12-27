@@ -1321,6 +1321,7 @@ export const console: Record<string, string> = {
   "Bước {number}, {call}": "Step {number}, {call}",
   "{title}: mong đợi trạng thái {expected}, thực tế là {actual}.": "{title}: expected the state {expected}, it is {actual}.",
   "{title}: vai này không được phép.": "{title}: this role is not allowed.",
+  "{title}: chưa hỏi được dịch vụ kiểm tra.": "{title}: the check service could not be asked.",
   "{title}: bị từ chối (mã {status}).": "{title}: refused (code {status}).",
   "{title}: mong đợi {expected}, thực tế là {actual}.": "{title}: expected {expected}, got {actual}.",
   "{title}: không chạy được.": "{title}: did not run.",

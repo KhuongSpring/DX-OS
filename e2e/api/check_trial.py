@@ -98,13 +98,14 @@ def main():
     rt.check("TRIAL-08 nothing is left after a failed run", footprint() == "0,0,0,0", footprint())
 
     broken = {}
-    for scenario in sorted(glob.glob(os.path.join(TEMPLATES, "scenarios", "*.arazzo.yaml"))):
+    scenarios = sorted(glob.glob(os.path.join(TEMPLATES, "scenarios", "*.arazzo.yaml")))
+    for scenario in scenarios:
         name = os.path.basename(scenario).removesuffix(".arazzo.yaml")
         with open(os.path.join(TEMPLATES, f"{name}.yaml"), encoding="utf-8") as model, open(scenario, encoding="utf-8") as steps:
             status, body = kc.api(admin, "POST", "/models/scenario/run", {"model": model.read(), "scenario": steps.read()})
         if status != 200 or not body["data"]["ok"]:
             broken[name] = body
-    rt.check("TRIAL-25 the scenario of every built-in template passes", not broken, json.dumps(broken)[:600])
+    rt.check("TRIAL-25 the scenario of every built-in template passes", scenarios and not broken, f"{len(scenarios)} scenarios {json.dumps(broken)[:600]}")
 
     status, body = kc.api(admin, "POST", "/model-drafts", {"model": NAME, "content": MODEL, "source": "console", "base": 0, "scenario": SCENARIO})
     rt.check("TRIAL-09 a draft keeps its scenario", status in (200, 201) and body["data"]["scenario"] is not None, str(body))

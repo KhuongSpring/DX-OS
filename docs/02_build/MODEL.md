@@ -1103,6 +1103,10 @@ workflows:
 > [!NOTE]
 > Khai báo ngoài bảng (`operationPath`, `onSuccess`, `onFailure`, `workflowId` trong bước, `jsonpath`, `regex`, nguồn `asyncapi`) bị từ chối kèm dòng và cột, không bị bỏ qua.
 
+> [!WARNING]
+> Dịch vụ của `check` không trả lời thì bước chưa kết luận được gì, nên bước không đạt dù điều kiện rộng như `$statusCode != 200` vẫn đúng.
+> Muốn kiểm chính trường hợp mất dịch vụ thì nêu rõ `$statusCode == 503`.
+
 ```bash
 dxos model test <tệp mô hình> <tệp kịch bản>
 dxos apply <tệp mô hình> --scenario <tệp kịch bản>

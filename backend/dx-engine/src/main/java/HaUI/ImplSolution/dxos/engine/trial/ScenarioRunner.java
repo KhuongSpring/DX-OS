@@ -110,6 +110,13 @@ public class ScenarioRunner {
       }
       context.answer(result.status(), envelope(result));
       String problem = judge(step, result, context);
+      if (problem == null
+          && TrialExecutor.CHECK_UNAVAILABLE.equals(result.reason())
+          && holdsForAnyFailure(step, new StepContext(inputs, outputs))) {
+        problem =
+            "the service of the check did not answer, so this step proves nothing;"
+                + " to test that case expect $statusCode == 503";
+      }
       if (problem == null) {
         Map<String, Object> out = new LinkedHashMap<>();
         step.outputs()
@@ -152,6 +159,13 @@ public class ScenarioRunner {
       }
     }
     return null;
+  }
+
+  // Whether the criteria hold for a failure of no known kind, so they do not name the one that
+  // came.
+  private boolean holdsForAnyFailure(Step step, StepContext context) {
+    context.answer(599, envelope(new TrialExecutor.Result(599, null, null, "OTHER")));
+    return step.criteria().stream().allMatch(criterion -> ScenarioExpr.test(criterion, context));
   }
 
   private static ScenarioExpr.Mismatch mismatch(Step step, ScenarioExpr.Context context) {
