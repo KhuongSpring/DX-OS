@@ -84,6 +84,7 @@ export default function ScenarioSteps({ flows, context, roles, units, onChange }
             const { verb, entity } = readOperation(step.operationId, context);
             const states = context.processes.find((item) => item.entity === entity?.name)?.states ?? [];
             const refused = step.code >= 300;
+            const success = verb === "create" ? 201 : 200;
             const change = (next: Partial<Step>) => setSteps(index, flow.steps.map((item) => (item.id === step.id ? { ...item, ...next } : item)));
             const earlier = flow.steps.slice(0, at);
             return (
@@ -117,10 +118,12 @@ export default function ScenarioSteps({ flows, context, roles, units, onChange }
                     }}
                     sx={{ width: 180 }}
                   >
-                    <MenuItem value={verb === "create" ? 201 : 200}>{t("Được")}</MenuItem>
+                    <MenuItem value={success}>{t("Được")}</MenuItem>
+                    <MenuItem value={400}>{t("Bị từ chối: dữ liệu chưa hợp lệ")}</MenuItem>
                     <MenuItem value={403}>{t("Bị từ chối: không có quyền")}</MenuItem>
                     <MenuItem value={404}>{t("Bị từ chối: không thấy hồ sơ")}</MenuItem>
                     <MenuItem value={409}>{t("Bị từ chối: sai trạng thái")}</MenuItem>
+                    {![success, 400, 403, 404, 409].includes(step.code) && <MenuItem value={step.code}>{t("Trả mã {code}", { code: step.code })}</MenuItem>}
                   </TextField>
                   {!refused && states.length > 0 && (
                     <TextField select size="small" label={t("Trạng thái sau đó")} value={step.state ?? ""} onChange={(e) => change({ state: e.target.value || null })} sx={{ width: 170 }}>

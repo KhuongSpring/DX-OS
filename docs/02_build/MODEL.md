@@ -1034,7 +1034,10 @@ Chạy thử dựng một bản nháp thành bản tạm để gọi các thao t
   Mỗi người có định danh giả lập riêng trong bản tạm (không phải tài khoản đăng nhập), nên kiểm được người này không thấy hồ sơ của người kia và việc giao nhận giữa hai người.
 - Chỉ quản trị viên chạy thử; tối đa ba bản tạm mở cùng lúc.
 - Mở thêm khi đã đủ thì bản cũ nhất của cùng người đóng lại.
-- Hồ sơ, lịch sử, hàng đợi sự kiện, webhook và audit thật không bị chạm tới.
+- Hồ sơ, lịch sử, hàng đợi sự kiện, webhook và audit thật không bị chạm tới; riêng hành động có `check` vẫn hỏi dịch vụ thật, với tên mô hình là tên của bản tạm.
+- Trường tệp của hồ sơ và dòng tạo trong bản tạm được coi là đã có tệp.
+- Lần gọi bị từ chối trong bản tạm trả mã như API thật: `400` khi dữ liệu sai, `403` khi không có quyền, `404` khi không thấy hồ sơ, `409` khi sai trạng thái hoặc `version` cũ, `503` khi dịch vụ của `check` không trả lời.
+- Tạo được hồ sơ trong bản tạm thì trả `201`.
 - Tên mô hình bắt đầu bằng `dxtrial_` bị từ chối.
 
 ### Kịch bản kiểm
@@ -1058,7 +1061,7 @@ Console có ba cách soạn, không cần viết Arazzo:
 |---|---|
 | **Tạo kịch bản từ quy trình** | Luồng đi đến cùng, các luồng qua mọi hành động còn lại (cả rút lại, nộp lại) và một vai bị từ chối, người thứ hai của vai tạo hồ sơ và cán bộ đơn vị khác bị từ chối khi hàng thuộc về người hoặc đơn vị; chỗ không tự điền được thì được nêu tên |
 | Danh sách bước | Chọn vai, việc làm, kết quả mong đợi và trạng thái sau đó |
-| **Lưu lần thử này thành kịch bản** | Các thao tác đã bấm khi chạy thử, gồm cả lần bị từ chối |
+| **Lưu lần thử này thành kịch bản** | Các thao tác đã bấm khi chạy thử, gồm cả lần bị từ chối vì không có quyền, không thấy hồ sơ hoặc sai trạng thái |
 
 Bản nháp có kịch bản thì Console chạy kịch bản trước khi áp dụng và dừng nếu hỏng (bỏ chọn được).
 Các mẫu có quy trình kèm một kịch bản ở thư mục `scenarios` của thư viện mẫu.

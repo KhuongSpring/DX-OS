@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongConsumer;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,13 +50,12 @@ public class RecordWriter {
     return data.oneEntryForNew(
         entity,
         () ->
-            data.create(
+            insert(
                 model,
                 entity,
                 fields,
-                names(own),
+                own,
                 id -> {
-                  store(model, entity, id, own);
                   lines.forEach((name, change) -> write(model, id, change, left));
                   requireAllTaken(left);
                 }));
@@ -102,23 +102,26 @@ public class RecordWriter {
   }
 
   // A trial has no files, so the file fields of what it creates count as filled.
-  @Transactional
-  public Map<String, Object> createInTrial(Model model, Entity entity, Map<String, Object> body) {
-    Map<String, List<MultipartFile>> none = Map.of();
-    Map<String, Object> fields = new LinkedHashMap<>(body);
-    Map<String, Lines> lines = read(model, entity, fields.remove(LINES));
-    return data.oneEntryForNew(
+  private Map<String, Object> insert(
+      Model model,
+      Entity entity,
+      Map<String, Object> values,
+      Map<String, List<MultipartFile>> files,
+      LongConsumer withRecord) {
+    boolean trial = model.isTrial();
+    return data.create(
+        model,
         entity,
-        () ->
-            data.create(
-                model,
-                entity,
-                fields,
-                data.trialFiles(entity),
-                id -> {
-                  data.fillTrialFiles(model, entity, id);
-                  lines.forEach((name, change) -> write(model, id, change, none));
-                }));
+        values,
+        trial ? data.trialFiles(entity) : names(files),
+        id -> {
+          if (trial) {
+            data.fillTrialFiles(model, entity, id);
+          } else {
+            store(model, entity, id, files);
+          }
+          withRecord.accept(id);
+        });
   }
 
   private record Lines(
@@ -170,8 +173,7 @@ public class RecordWriter {
           () -> {
             requireUnset(child, values);
             values.put(child.ownerVia(), parent);
-            return data.create(
-                model, child, values, names(own), id -> store(model, child, id, own));
+            return insert(model, child, values, own, id -> {});
           });
     }
   }

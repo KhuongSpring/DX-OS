@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 # SPDX-License-Identifier: Apache-2.0
 """Checks the trial run of a draft and the scenario of a model on a running stack:
-the scenario passes and fails as written, a trial leaves nothing behind and writes nothing to the
-real history, the roles are played with their own rights, and the limit of open trials holds.
+the scenario passes and fails as written, every built-in template passes its own, a trial leaves
+nothing behind and writes nothing to the real history, the roles are played with their own rights,
+a refused call carries its status, and the limit of open trials holds.
 
 Run on any stack that is up:
     python3 e2e/api/check_trial.py
 """
+import glob
 import json
 import os
 import sys
@@ -14,6 +16,7 @@ import sys
 import check_api as rt
 import kc
 
+TEMPLATES = os.path.join(kc.REPO, "backend", "dx-engine", "src", "main", "resources", "templates")
 NAME = "trialprobe"
 MODEL = """format: 1
 name: trialprobe
@@ -94,6 +97,15 @@ def main():
     rt.check("TRIAL-07 a failing scenario names the step", status == 200 and not body["data"]["ok"] and steps and steps[-1]["id"] == "refused" and not steps[-1]["ok"], json.dumps(body)[:600])
     rt.check("TRIAL-08 nothing is left after a failed run", footprint() == "0,0,0,0", footprint())
 
+    broken = {}
+    for scenario in sorted(glob.glob(os.path.join(TEMPLATES, "scenarios", "*.arazzo.yaml"))):
+        name = os.path.basename(scenario).removesuffix(".arazzo.yaml")
+        with open(os.path.join(TEMPLATES, f"{name}.yaml"), encoding="utf-8") as model, open(scenario, encoding="utf-8") as steps:
+            status, body = kc.api(admin, "POST", "/models/scenario/run", {"model": model.read(), "scenario": steps.read()})
+        if status != 200 or not body["data"]["ok"]:
+            broken[name] = body
+    rt.check("TRIAL-25 the scenario of every built-in template passes", not broken, json.dumps(broken)[:600])
+
     status, body = kc.api(admin, "POST", "/model-drafts", {"model": NAME, "content": MODEL, "source": "console", "base": 0, "scenario": SCENARIO})
     rt.check("TRIAL-09 a draft keeps its scenario", status in (200, 201) and body["data"]["scenario"] is not None, str(body))
     draft, revision = body["data"]["id"], body["data"]["revision"]
@@ -111,6 +123,9 @@ def main():
     record = body["data"]["data"]["id"]
     status, body = kc.api(admin, "POST", f"/model-trials/{trial}/calls", {"role": "REQUESTER", "operationId": "actionTicketStart", "parameters": {"id": str(record)}})
     rt.check("TRIAL-15 a role has only its own rights", status == 200 and body["data"]["status"] == 403, str(body))
+    status, body = kc.api(admin, "POST", f"/model-trials/{trial}/calls", {"role": "REQUESTER", "operationId": "createTicket", "body": {}})
+    rt.check("TRIAL-26 a call with invalid data carries its 400 and the field",
+             status == 200 and body["data"]["status"] == 400 and body["data"]["data"] == {"title": "is required"}, f"{status} {body}")
     status, body = kc.api(admin, "POST", f"/model-trials/{trial}/calls", {"role": "AGENT", "operationId": "eventsTicket", "parameters": {"id": str(record)}})
     rt.check("TRIAL-16 the record has its history inside the trial", status == 200 and len(body["data"]["data"]) >= 1, str(body))
     rt.check("TRIAL-17 the trial model is not listed", "dxtrial_" not in json.dumps(kc.api(admin, "GET", "/models")[1]))

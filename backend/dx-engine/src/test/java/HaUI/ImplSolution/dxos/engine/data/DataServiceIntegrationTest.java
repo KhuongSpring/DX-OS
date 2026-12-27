@@ -37,6 +37,7 @@ import HaUI.ImplSolution.dxos.engine.process.ProcessService;
 import HaUI.ImplSolution.dxos.engine.process.RecordStatus;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.engine.registry.RecordRules;
+import HaUI.ImplSolution.dxos.engine.trial.TrialExecutor;
 import HaUI.ImplSolution.dxos.engine.write.RecordWriter;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.ModelParser;
@@ -145,6 +146,12 @@ class DataServiceIntegrationTest {
           fields:
             purchase: {type: reference, to: purchase, required: true}
             item: {type: text, required: true}
+          access: {STAFF: all}
+        purchase_paper:
+          owner_via: purchase
+          fields:
+            purchase: {type: reference, to: purchase, required: true}
+            scan: {type: file, required: true}
           access: {STAFF: all}
         receipt:
           fields:
@@ -1234,5 +1241,58 @@ class DataServiceIntegrationTest {
   private static long count(String table) {
     return jdbc.queryForObject(
         "SELECT count(*) FROM \"" + model.schema() + "\"." + table, Long.class);
+  }
+
+  private static TrialExecutor.Result tried(
+      Model trial, String operation, Map<String, String> params, Map<String, Object> body) {
+    TrialExecutor executor = new TrialExecutor(data, writer);
+    return tx.execute(
+        status -> {
+          TrialExecutor.Result result = executor.call(trial, "STAFF", operation, params, body);
+          if (!result.ok()) {
+            status.setRollbackOnly();
+          }
+          return result;
+        });
+  }
+
+  @Test
+  void aTrialWritesLinesAndRefusesAsTheApiDoes() {
+    Model trial = model.renamed(Model.TRIAL_PREFIX + "shop");
+    jdbc.execute(DdlGenerator.createSchema(trial));
+    new JdbcTemplate(
+            new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl() + "&currentSchema=" + trial.schema(),
+                POSTGRES.getUsername(),
+                POSTGRES.getPassword()))
+        .execute(DdlGenerator.desiredState(trial, Map.of()));
+
+    // Neither the record nor its lines bring a file, and each needs one.
+    Map<String, Object> lines =
+        Map.of(
+            "purchase_line", Map.of("create", List.of(body("item", "Pen"))),
+            "purchase_paper", Map.of("create", List.of(body())));
+    TrialExecutor.Result made =
+        tried(trial, "createPurchase", Map.of(), body("title", "P", "_lines", lines));
+    assertEquals(201, made.status(), made.message());
+    Map<String, String> at = params("id", String.valueOf(((Map<?, ?>) made.data()).get("id")));
+    Map<String, Object> more = Map.of("purchase_paper", Map.of("create", List.of(body())));
+    assertEquals(200, tried(trial, "updatePurchase", at, body("_lines", more)).status());
+    assertEquals(
+        List.of("sample.pdf", "sample.pdf"),
+        jdbc.queryForList(
+            "SELECT scan FROM \"" + trial.schema() + "\".purchase_paper", String.class));
+
+    TrialExecutor.Result refused = tried(trial, "createPurchase", Map.of(), body());
+    assertEquals(400, refused.status());
+    assertEquals(Map.of("title", "is required"), refused.data());
+    tried(trial, "updatePurchase", at, body("title", "Q"));
+    assertEquals(
+        409, tried(trial, "updatePurchase", at, body("title", "R", "version", 0)).status());
+
+    TrialExecutor.Result claim = tried(trial, "createClaim", Map.of(), body("title", "C"));
+    Map<String, String> on = params("id", String.valueOf(((Map<?, ?>) claim.data()).get("id")));
+    tried(trial, "updateClaim", on, body("title", "D"));
+    assertEquals(409, tried(trial, "actionClaimApprove", on, body("version", "0")).status());
   }
 }

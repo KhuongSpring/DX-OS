@@ -94,7 +94,8 @@ public class TrialController {
       description =
           "operationId is one of the operations of the API the model generates. parameters hold"
               + " the id of the record and the query of a list; body is the JSON of the call. The"
-              + " status of the call is in the answer: the request itself is 200 when the call ran."
+              + " status of the call is in the answer: the request itself is 200 when the call ran,"
+              + " also when it was refused."
               + " Nothing is written to the history, the outbox or any webhook.")
   public ApiResponse<Call> call(@PathVariable String trialId, @RequestBody CallRequest request) {
     Model model = trials.modelOf(trialId);
