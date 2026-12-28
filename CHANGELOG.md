@@ -9,7 +9,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [2.4.2] - 2026-12-28
 
-Người duyệt luôn quyết định trên nội dung mới nhất của hồ sơ, kể cả khi chỉ dòng của hồ sơ đổi; tệp mô hình mở rộng từ mẫu (`extends`) dùng được ở sơ đồ, Điền form, bản nháp, chạy thử và kịch bản kiểm; bản chạy thử tạo được hồ sơ kèm dòng và trả mã từ chối như API thật; có thêm mẫu Đề nghị mua sắm, và bản tiếng Anh của hướng dẫn đóng góp, chính sách bảo mật và quy tắc ứng xử.
+Quyết định gửi từ web chỉ được nhận khi người duyệt đã xem nội dung mới nhất của hồ sơ, kể cả khi chỉ dòng của hồ sơ đổi; tệp mô hình mở rộng từ mẫu (`extends`) dùng được ở sơ đồ, Điền form, bản nháp, chạy thử và kịch bản kiểm; bản chạy thử tạo được hồ sơ kèm dòng và trả mã từ chối như API thật; có thêm mẫu Đề nghị mua sắm, và bản tiếng Anh của hướng dẫn đóng góp, chính sách bảo mật và quy tắc ứng xử.
 Nâng cấp từ `2.4.1` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
 Bốn hành vi đổi khi nâng cấp:
 
@@ -56,7 +56,7 @@ Bốn hành vi đổi khi nâng cấp:
 
 ### Phát hành
 
-- SBOM và số phiên bản của `backend`, `frontend`, `assistant`, `authoring`, `e2e/web` và `website` theo `2.4.2`.
+- SBOM và số phiên bản của `backend`, `frontend`, `assistant`, `authoring` và `website` theo `2.4.2`; `e2e/web` chỉ có số phiên bản.
 
 ## [2.4.1] - 2026-12-25
 

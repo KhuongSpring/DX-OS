@@ -25,7 +25,7 @@ A file written in the older style still runs, and a command moves it to the new 
 | Customizable workflows | Three ready templates (approval, a task to handle, a booking by time slot with a capacity check), add or remove steps, give them to a role, or declare your own |
 | Rules of a step | A step can open only when the record meets a condition; refusing and returning need a reason; nobody approves their own record; an action that asks for a field that is still empty shows a dimmed button that names the field |
 | Deadlines | Counted in working hours and days off, different by priority or kind of work, or taken from a date and time in the record; an overdue record can be reported to other roles level by level |
-| Handler named in the record | An action reserved for the person named in a field of the record, or one that needs two or more parties to agree before the record moves; when the record is edited in the meantime, the other parties agree again |
+| Handler named in the record | An action reserved for the person named in a field of the record, or one that needs two or more parties to agree before the record moves; when the record is edited in the meantime, the other parties that have agreed must agree again |
 | Change the business with data in place | Preview the impact, see risk warnings, keep data when renaming and go back to the previous version; records still open finish under the workflow rules they were submitted with, except labels, handler roles, the fields an action asks for and who is designated, which follow the newest version; closed records keep their values and do not hold up a new rule of a field, except a rule against repeats |
 
 ## Authoring a model without writing the file

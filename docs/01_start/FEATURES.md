@@ -25,7 +25,7 @@ Tệp viết theo kiểu cũ vẫn chạy được, và có lệnh đưa lên ki
 | Quy trình tùy biến | Ba mẫu có sẵn (phê duyệt, công việc cần xử lý, đặt chỗ theo khung giờ có kiểm sức chứa), thêm bớt bước, giao cho vai riêng, hoặc tự khai báo |
 | Luật của bước | Một bước có thể chỉ mở khi hồ sơ đạt điều kiện; từ chối và trả lại cần lý do; không ai tự duyệt hồ sơ của mình; hành động đòi một trường còn thiếu thì nút mờ và nêu trường cần điền |
 | Hạn xử lý | Đếm theo giờ làm và ngày nghỉ, khác nhau theo mức ưu tiên hay loại việc, hoặc lấy từ một ngày giờ ghi trong hồ sơ; quá hạn có thể báo lên vai khác theo từng mức |
-| Người xử lý theo hồ sơ | Hành động dành riêng cho người được ghi trong một trường của hồ sơ, hoặc cần từ hai bên cùng đồng ý trước khi hồ sơ chuyển; hồ sơ bị sửa trong lúc chờ thì các bên khác đồng ý lại |
+| Người xử lý theo hồ sơ | Hành động dành riêng cho người được ghi trong một trường của hồ sơ, hoặc cần từ hai bên cùng đồng ý trước khi hồ sơ chuyển; hồ sơ bị sửa trong lúc chờ thì các bên khác đã đồng ý phải đồng ý lại |
 | Đổi nghiệp vụ khi đã có dữ liệu | Xem trước tác động, cảnh báo rủi ro, giữ nguyên dữ liệu khi đổi tên và quay về được phiên bản trước; hồ sơ đang mở chạy nốt theo luật quy trình lúc được nộp, trừ nhãn, vai xử lý, trường hành động đòi và cách chỉ định người, các mục này theo bản mới nhất; hồ sơ đã đóng giữ giá trị cũ và không cản luật mới của một trường, trừ luật không trùng |
 
 ## Soạn mô hình không cần viết tệp
