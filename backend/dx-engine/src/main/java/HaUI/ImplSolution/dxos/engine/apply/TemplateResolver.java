@@ -56,7 +56,10 @@ public class TemplateResolver {
   // Resolves the file and parses the result; problems found after a merge carry the line numbers of
   // the merged file, which the message says.
   public Parsed parse(String source) {
-    Resolved file = resolve(source);
+    return parse(resolve(source));
+  }
+
+  public Parsed parse(Resolved file) {
     try {
       return new Parsed(file.content(), ModelParser.parse(file.content()));
     } catch (ModelException e) {

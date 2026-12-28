@@ -14,6 +14,8 @@ export type DiagramState = "waiting" | "checking" | "ready" | "unavailable";
 export interface Diagrams {
   processes: ProcessView[];
   problems: DiagramProblem[];
+  // The text the lines of the problems belong to, when it is not the file itself.
+  merged?: string;
   state: DiagramState;
 }
 
@@ -22,6 +24,7 @@ export interface Diagrams {
 export function useDiagrams(text: string): Diagrams {
   const [processes, setProcesses] = useState<ProcessView[]>([]);
   const [problems, setProblems] = useState<DiagramProblem[]>([]);
+  const [merged, setMerged] = useState<string>();
   const [state, setState] = useState<DiagramState>("checking");
   const first = useRef(true);
   useEffect(() => {
@@ -40,6 +43,7 @@ export function useDiagrams(text: string): Diagrams {
           .then((result) => {
             if (!current) return;
             setProblems(result.errors);
+            setMerged(result.merged);
             if (result.valid) setProcesses(result.processes);
             setState("ready");
           })
@@ -53,7 +57,7 @@ export function useDiagrams(text: string): Diagrams {
       window.clearTimeout(timer);
     };
   }, [text]);
-  return { processes, problems, state };
+  return { processes, problems, merged, state };
 }
 
 export function DiagramStatus({

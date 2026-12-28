@@ -35,6 +35,42 @@ const VI: Rule[] = [
   pattern("task (.+) is declared twice", "Nhiệm vụ $1 bị khai báo hai lần"),
   // A model file (the checker of the model format).
   fixed("The model file has problems", "Tệp mô hình có lỗi"),
+  // Working calendars. Captured values must not cross the "; " separator between problems.
+  fixed("calendars is a mapping of a calendar name to its days, hours and holidays", "calendars là một mapping từ tên lịch làm việc đến days, hours và holidays của lịch đó"),
+  fixed("a calendar is a mapping with days, hours and holidays", "Mỗi lịch làm việc là một mapping gồm days, hours và holidays"),
+  fixed("days is a list such as [mon, tue, wed, thu, fri]", "days là danh sách, ví dụ [mon, tue, wed, thu, fri]"),
+  fixed("a day is one of mon, tue, wed, thu, fri, sat, sun", "Mỗi ngày phải là một trong mon, tue, wed, thu, fri, sat, sun"),
+  pattern("day ((?:(?!; ).)+) is listed twice", "Ngày $1 được ghi hai lần"),
+  fixed("hours is a list of spans such as ['08:00-12:00', '13:30-17:30']", "hours là danh sách các khung giờ, ví dụ ['08:00-12:00', '13:30-17:30']"),
+  fixed("a span of hours is written 08:00-17:00", "Khung giờ được viết theo dạng 08:00-17:00"),
+  fixed("an hour is 00 to 23 and a minute 00 to 59 (24:00 ends a day)", "Giờ nằm trong khoảng 00 đến 23, phút từ 00 đến 59 (24:00 là cuối ngày)"),
+  fixed("a span of hours must end after it starts", "Giờ kết thúc của một khung giờ phải sau giờ bắt đầu"),
+  fixed("the spans of hours must be in time order and not touch or overlap", "Các khung giờ phải theo thứ tự thời gian, không liền nhau hoặc chồng lấn"),
+  fixed("holidays is a list of dates such as [2026-12-25]", "holidays là danh sách ngày nghỉ, ví dụ [2026-12-25]"),
+  pattern("holidays has at most (\\d+) dates", "holidays có tối đa $1 ngày nghỉ"),
+  pattern("holiday ((?:(?!; ).)+) is listed twice", "Ngày nghỉ $1 được ghi hai lần"),
+  fixed("a holiday is a date written 2026-12-25", "Ngày nghỉ được viết theo dạng 2026-12-25"),
+  fixed("calendar counts the deadline, so the process needs a deadline", "calendar dùng để tính thời hạn, nên quy trình cần khai deadline"),
+  pattern("unknown calendar, declared in calendars: ((?:(?!; ).)*)", "Lịch làm việc không có, các lịch khai trong calendars: $1"),
+  // Formulas.
+  fixed("formula is empty", "formula không được để trống"),
+  pattern("formula is longer than (\\d+) characters", "formula dài quá $1 ký tự"),
+  pattern("formula nests parentheses more than (\\d+) deep", "formula lồng dấu ngoặc sâu quá $1 cấp"),
+  fixed("formula ends where a value or field is expected", "formula kết thúc ở vị trí cần một giá trị hoặc trường"),
+  pattern("formula: unexpected '([^']+)'", "formula: Gặp '$1' ở vị trí không hợp lệ"),
+  pattern("formula: '(.)' is not allowed", "formula: Không được dùng '$1'"),
+  pattern("formula: expected '([^']+)' at the end", "formula: Thiếu '$1' ở cuối"),
+  pattern("formula: expected '([^']+)' before '([^']+)'", "formula: Cần có '$1' trước '$2'"),
+  pattern("formula: '([^']+)' is not a number or date field of this entity", "formula: '$1' không phải trường kiểu number hoặc date của loại hồ sơ này"),
+  fixed("formula: round needs a number", "formula: round cần một số"),
+  fixed("formula: round(x, n) takes n from 0 to 9", "formula: round(x, n) nhận n từ 0 đến 9"),
+  fixed("formula: a date field cannot be negated", "formula: Không thể đổi dấu của trường kiểu date"),
+  fixed("formula: a date field only works in ends - starts, between two date fields", "formula: Trường kiểu date chỉ dùng trong phép trừ giữa hai trường kiểu date, dạng ends - starts"),
+  fixed("formula gives a date; subtract two date fields to get a number of days", "formula cho kết quả kiểu date; hãy trừ hai trường kiểu date để tính số ngày"),
+  fixed("formula cannot read its own field", "formula không được đọc chính trường của nó"),
+  pattern("formula reads ((?:(?!; ).)+), a calculated field declared after it", "formula đọc $1, một trường tính toán được khai sau nó"),
+  fixed("formula only applies to a number field", "formula chỉ dùng cho trường kiểu number"),
+  fixed("a field has one of formula, rollup and copy", "Mỗi trường chỉ được khai một trong formula, rollup và copy"),
   // The ui block of an entity.
   fixed("ui is a mapping with icon, menu, list, form or hints", "ui là một mapping gồm icon, menu, list, form hoặc hints"),
   pattern("unknown icon (.+), use (.+)", "Biểu tượng $1 không có, được dùng: $2"),
@@ -99,6 +135,16 @@ const VI: Rule[] = [
   pattern("access unit of (.+) needs a unit field on (.+)", "Quyền unit của $1 cần một trường kiểu unit ở $2"),
   pattern("access assigned of (.+) needs a process on (.+)", "Quyền assigned của $1 cần có quy trình ở $2"),
   pattern("unsupported format, this version reads format (.+)", "Định dạng không được hỗ trợ, phiên bản này đọc định dạng $1"),
+  pattern("unsupported format (\\d+), latest is (\\d+)", "format $1 không được hỗ trợ, format mới nhất là $2"),
+  fixed("format must be a non-negative integer", "Tệp phải có format là một số nguyên không âm, ví dụ format: 1"),
+  fixed("the file must be a mapping with a format", "Tệp phải là một mapping có format"),
+  // A file that starts from a template (extends).
+  fixed("extends must be resolved first: POST /api/v1/models/merge or dxos model merge", "Tệp có extends phải được ghép với mẫu trước: POST /api/v1/models/merge hoặc dxos model merge"),
+  fixed("extends names a template: a text such as notes", "extends là tên một mẫu, ví dụ notes"),
+  fixed("name is required in a file that extends a template", "Tệp có extends cần khai name"),
+  pattern("unknown template (.+), available: (.+)", "Không có mẫu $1, các mẫu có sẵn: $2"),
+  pattern("format (.+) differs from the template's (.+)", "format $1 khác format $2 của mẫu"),
+  pattern("key (.+) is written twice", "Khóa $1 được ghi hai lần"),
   pattern(`(.+) must match ${NAME} and be at most 40 characters`, "$1 phải khớp [a-z][a-z0-9_]* và dài tối đa 40 ký tự"),
   fixed("roles must be a list with at least one role", "roles phải là một danh sách có ít nhất một vai"),
   fixed("a role is a mapping with name, description and staff", "Mỗi vai là một mapping gồm name, description và staff"),
@@ -134,7 +180,7 @@ const VI: Rule[] = [
   pattern("field name (.+) is reserved", "Tên trường $1 được hệ thống dành riêng"),
   fixed("a field is a mapping with at least a type", "Mỗi trường là một mapping có ít nhất type"),
   pattern("field (.+) has no type", "Trường $1 chưa có type"),
-  pattern("unknown type (.+), use text, number, datetime, choice, reference, user, unit or file", "Kiểu $1 không có, hãy dùng text, number, datetime, choice, reference, user, unit hoặc file"),
+  pattern("unknown type (.+), use (.+) or (.+)", "Kiểu $1 không có, hãy dùng $2 hoặc $3"),
   fixed("options only applies to a choice field", "options chỉ dùng cho trường kiểu choice"),
   fixed("a unit field needs units declared in the model", "Trường kiểu unit cần mô hình khai báo units"),
   fixed("a reference field needs `to` naming an entity of this model", "Trường kiểu reference cần `to` chỉ một loại hồ sơ của mô hình này"),
@@ -425,12 +471,31 @@ const VI: Rule[] = [
   fixed("Invalid value", "Giá trị không hợp lệ"),
   fixed("Internal server error", "Hệ thống gặp lỗi, vui lòng thử lại sau"),
 
+  // A step of a scenario.
+  fixed("the server failed to run this step, see the backend log", "Máy chủ gặp lỗi khi chạy bước này, xem nhật ký backend"),
+  fixed(
+    "the service of the check did not answer, so this step proves nothing; to test that case expect $statusCode == 503",
+    "Dịch vụ kiểm tra không trả lời nên bước này chưa kết luận được gì; muốn kiểm trường hợp đó thì mong đợi $statusCode == 503",
+  ),
+  pattern("The check of (.+) could not be asked", "Chưa hỏi được dịch vụ kiểm tra của hành động $1"),
+  pattern("Operation (.+) is not run in a trial", "Bản chạy thử không gọi được thao tác $1"),
+  fixed("The parameter id is a record id", "Tham số id phải là số của một hồ sơ"),
+
   // Last: a message like "entities is required" names what is missing.
   pattern("(.+) is required", "$1 là bắt buộc"),
 ];
 
 // "line 3, column 5: ..." in front of a problem of a model file.
 const POSITION = /^line (\d+), column (\d+): (.*)$/s;
+
+// The note behind a problem of a file that extends a template.
+const MERGED = /^(.*) \(line numbers are those of the file merged with template (\S+), shown by POST \/api\/v1\/models\/merge\)$/s;
+
+// The problem alone, for a place that shows it without its line.
+export const withoutMergeNote = (text: string): string => MERGED.exec(text)?.[1] ?? text;
+
+// Why a step of a scenario failed, with the message of the call it made behind the status.
+const STEP = /^(?:answered|criterion (.+) is false, the answer was) (\d+)(?:: (.*))?$/s;
 
 const TABLES: Record<string, Rule[]> = { vi: VI };
 
@@ -447,11 +512,26 @@ export function translateBackend(text: string, locale = getLocale()): string {
   if (!table || !text) return text;
   const position = POSITION.exec(text);
   if (position) return `dòng ${position[1]}, cột ${position[2]}: ${translateBackend(position[3], locale)}`;
+  const merged = MERGED.exec(text);
+  if (merged) {
+    return `${translateBackend(merged[1], locale)} (số dòng tính theo tệp đã ghép với mẫu ${merged[2]}, xem bằng POST /api/v1/models/merge)`;
+  }
+  const step = STEP.exec(text);
+  if (step) {
+    const [, criterion, status, message] = step;
+    const answer = message ? `${status}: ${translateBackend(message, locale)}` : status;
+    return criterion ? `Điều kiện ${criterion} không đúng, câu trả lời là ${answer}` : `Câu trả lời là ${answer}`;
+  }
   const whole = translateOne(text, table);
   if (whole !== null) return whole;
   // A problem of one field arrives as "field: reason".
   const field = /^([A-Za-z0-9_.]+): (.+)$/.exec(text);
-  if (field) {
+  // A known message such as "formula: unexpected ')'" is not a field prefix.
+  // If it starts a joined message, let the part-by-part rules handle it, unless
+  // the field reason is itself known (a generic rule can also match the prefix).
+  const firstPart = (message: string) => message.split("; ", 1)[0];
+  if (field && (firstPart(text) === text || translateOne(firstPart(text), table) === null
+      || translateOne(firstPart(field[2]), table) !== null)) {
     const reason = translateBackend(field[2], locale);
     if (reason !== field[2]) return `${field[1]}: ${reason}`;
   }

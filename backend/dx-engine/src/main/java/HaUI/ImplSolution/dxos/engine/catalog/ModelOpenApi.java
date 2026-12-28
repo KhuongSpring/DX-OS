@@ -233,7 +233,8 @@ public class ModelOpenApi {
                         "Change the given fields of a record",
                         "PUT does the same. The body may carry version as read with the record; the change"
                             + " then applies only to that version, and 409 ERR_CONCURRENT_MODIFICATION"
-                            + " answers when the record changed in between, including unchanged values."
+                            + " answers when the record or one of its lines changed in between,"
+                            + " including unchanged values."
                             + " Optional modelVersion rejects a changed model with 409 and data.reason"
                             + " MODEL_VERSION_CHANGED.")
                     .addParametersItem(idParameter())
@@ -359,7 +360,8 @@ public class ModelOpenApi {
       if (!action.approvals().isEmpty()) {
         text.append(" Every party must agree through this action before the record moves: ")
             .append(String.join(", ", action.approvals()))
-            .append('.');
+            .append(
+                ". An agreement given before someone else changes the record no longer counts.");
       }
       if (action.check() != null) {
         text.append(
@@ -527,7 +529,14 @@ public class ModelOpenApi {
     schema.addProperty("created_by", new StringSchema().readOnly(true));
     schema.addProperty("created_at", new DateTimeSchema().readOnly(true));
     schema.addProperty("updated_at", new DateTimeSchema().readOnly(true));
-    schema.addProperty("version", new IntegerSchema().format("int64").readOnly(true));
+    schema.addProperty(
+        "version",
+        new IntegerSchema()
+            .format("int64")
+            .readOnly(true)
+            .description(
+                "Rises once with each save that changes the record or its lines; a line added to a"
+                    + " closed record keeps it"));
     schema.addProperty(
         "webUrl",
         new StringSchema()

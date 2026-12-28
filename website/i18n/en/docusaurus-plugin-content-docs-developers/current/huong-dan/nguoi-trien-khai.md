@@ -38,6 +38,8 @@ Open `/console` with an `ADMIN` account.
   - The tree on the left shows the whole model.
   - Clicking a status or an arrow on the workflow diagram goes to the place to edit it.
   - An error points at exactly the section to fix, and each part has a guide that says what you can write.
+- **Extend a template:** a file with the `extends` key holds only what differs from a template; the form still shows the whole model, and the names of the roles and units of the template are locked.
+  How the two are merged is in [Writing a model file](../tai-lieu/viet-mo-hinh.md#mở-rộng-từ-mẫu).
 
 > [!TIP]
 > Opening another template or model while the draft has changes that are not applied makes the control panel ask first; choose Cancel to keep the draft.
@@ -69,7 +71,8 @@ Adding a new business means adding a model file; how to write it is in [Writing 
 2. On the **Scenario** tab, run the test scenario of the model: a file that describes the API calls and the condition each step must meet.
 3. Select **Run the test scenario before applying** if a failing scenario should stop the apply.
 
-- The eight templates that have a workflow come with a scenario.
+- The templates that have a workflow all come with a scenario.
+- When someone else has just changed the draft, the control panel does not run or apply it; it asks you to review the new one.
 - How to write a scenario and the `dxos model test` command are in [Writing a model file](../tai-lieu/viet-mo-hinh.md#chạy-thử-và-kịch-bản-kiểm).
 
 ## Retire or remove a model {#ngừng-dùng-và-gỡ-một-mô-hình}

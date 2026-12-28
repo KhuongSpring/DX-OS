@@ -1,5 +1,7 @@
 # Chính sách bảo mật
 
+🇻🇳 **Tiếng Việt** | 🇬🇧 [English](./SECURITY_EN.md)
+
 ## Phiên bản được hỗ trợ
 
 | Phiên bản | Nhận bản vá bảo mật |
@@ -61,7 +63,7 @@ Ngoài phạm vi:
 
 - Lỗ hổng của phần mềm thượng nguồn (Keycloak, Apache APISIX, PostgreSQL, SeaweedFS, Flowable, ClamAV) khi không do cấu hình của repository này gây ra; hãy báo cho dự án thượng nguồn.
   Phiên bản đang ghim có lỗ hổng đã công bố thì vẫn báo ở đây để nhóm nâng bản.
-- Tài khoản thử và mật khẩu của bản chạy thử được công bố trong `README.md`; đây là thiết kế, không phải lỗ hổng.
+- Tài khoản thử và mật khẩu mà nhóm công bố cho bản chạy thử trực tuyến; đây là thiết kế, không phải lỗ hổng.
   Tài khoản này vào được bảng điều khiển hay màn hình giám sát thì vẫn trong phạm vi.
 - Bản cài do đơn vị khác vận hành: báo cho đơn vị đó; lỗ hổng nằm trong mã thì báo ở đây.
 - Lừa đảo, tấn công vật lý vào máy của thành viên, và kết quả quét tự động chưa chỉ ra được tác động.

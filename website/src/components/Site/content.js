@@ -23,7 +23,7 @@ export const features = {
       {no: '04', h: 'Nối với bên ngoài', p: 'Báo ra ngoài, mở cho ứng dụng khác, nhận dữ liệu vào.', items: ['Webhook có chữ ký', 'API cho ứng dụng ngoài', 'Nhập từ bảng tính', 'Số đo thiết bị qua MQTT', 'In giấy tờ PDF'], to: '/docs/tai-lieu/tinh-nang#mở-rộng-và-kết-nối'},
       {no: '05', h: 'Dùng và vận hành', p: 'Cài một lệnh, dùng thử ngay, vận hành đơn giản.', items: ['Hộp việc tự cập nhật', 'Tìm và xuất danh sách', 'Dùng thử một lệnh', 'Sao lưu và quét mã độc', 'Đăng nhập một lần'], to: '/docs/tai-lieu/tinh-nang#dùng-và-vận-hành'},
     ],
-    templates: {kicker: 'Mười mẫu có sẵn', title: 'Chọn ngay ở *bảng điều khiển*', items: ['Một cửa sinh viên', 'Hỗ trợ kỹ thuật', 'Sự cố thiết bị', 'Đặt phòng', 'Cấp quyền CNTT', 'Mượn thiết bị', 'Ghi chú', 'Sổ tài sản', 'Đặt lịch khám', 'Đổi trả hàng']},
+    templates: {kicker: 'Mười một mẫu có sẵn', title: 'Chọn ngay ở *bảng điều khiển*', items: ['Một cửa sinh viên', 'Hỗ trợ kỹ thuật', 'Sự cố thiết bị', 'Đặt phòng', 'Cấp quyền CNTT', 'Mượn thiết bị', 'Ghi chú', 'Sổ tài sản', 'Đặt lịch khám', 'Đổi trả hàng', 'Đề nghị mua sắm']},
     band: {title: 'Muốn xem *chạy thật*?', p: 'Một lệnh dựng bản chạy thử với tài khoản và hồ sơ mẫu.', buttons: [{label: 'Chạy thử', to: '/developers/docs/trinh-dien'}, {label: 'Cách hoạt động', to: '/cach-hoat-dong'}, {label: 'Mã nguồn', href: REPO}]},
   },
   en: {
@@ -43,7 +43,7 @@ export const features = {
       {no: '04', h: 'Connect outward', p: 'Report outward, open to other applications, take data in.', items: ['Signed webhooks', 'API for outside applications', 'Import from a spreadsheet', 'Device readings over MQTT', 'Print PDF papers'], to: '/docs/tai-lieu/tinh-nang#mở-rộng-và-kết-nối'},
       {no: '05', h: 'Use and operate', p: 'One command to install, try it at once, simple to operate.', items: ['An inbox that updates itself', 'Search and export lists', 'Try it with one command', 'Backups and malware scanning', 'Single sign-on'], to: '/docs/tai-lieu/tinh-nang#dùng-và-vận-hành'},
     ],
-    templates: {kicker: 'Ten ready templates', title: 'Pick them in *the control panel*', items: ['One-stop service', 'Technical support', 'Equipment incident', 'Room booking', 'IT access', 'Equipment loan', 'Notes', 'Asset register', 'Appointment booking', 'Returns']},
+    templates: {kicker: 'Eleven ready templates', title: 'Pick them in *the control panel*', items: ['One-stop service', 'Technical support', 'Equipment incident', 'Room booking', 'IT access', 'Equipment loan', 'Notes', 'Asset register', 'Appointment booking', 'Returns', 'Purchase request']},
     band: {title: 'Want to see it *run*?', p: 'One command builds a trial with sample accounts and records.', buttons: [{label: 'Try it', to: '/developers/docs/trinh-dien'}, {label: 'How it works', to: '/cach-hoat-dong'}, {label: 'Source code', href: REPO}]},
   },
 };

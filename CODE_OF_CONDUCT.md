@@ -1,5 +1,7 @@
 # Quy tắc ứng xử
 
+🇻🇳 **Tiếng Việt** | 🇬🇧 [English](./CODE_OF_CONDUCT_EN.md)
+
 DX-OS là dự án của một cộng đồng nhỏ làm việc cùng nhau, và ai tham gia cũng được đối xử tử tế.
 Quy tắc này áp dụng ở mọi nơi của dự án: issue, pull request, thảo luận, bình luận và các buổi họp trực tuyến.
 

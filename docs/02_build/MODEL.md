@@ -81,13 +81,23 @@ entities:
       price: null
       serial: {type: text, label: Số seri, unique: true}
     access: {CUSTODIAN: all, AUDITOR: read}
+    ui:
+      list: {columns: [code, kind, serial, in_use]}
+      form:
+        groups:
+          - {label: Nhận dạng, fields: [code, kind, serial]}
+          - {label: Chi tiết, fields: [bought_on, in_use, tags]}
 ```
+
+Mẫu dùng `price` trong danh sách và trong biểu mẫu, nên tệp xóa `price` thì phải ghi lại hai chỗ đó.
 
 **Quy tắc ghép**
 
 - `name` luôn ghi trong tệp; `format` bỏ trống được, nếu ghi thì phải bằng format của mẫu.
 - `label` của mẫu đi theo sang tệp mở rộng; ghi `label` trong tệp để đặt tên khác.
 - Mapping ghép từng khóa; khóa đặt `null` xóa khóa của mẫu.
+- Trạng thái hay hành động đặt `null` thì bị tắt, kể cả khi nó có sẵn trong họ quy trình (`family`) mà mẫu không nhắc tới.
+  Tên không có trong mẫu lẫn họ quy trình thì tệp bị từ chối.
 - `roles` và `units` ghép theo `name`:
   - Mục cùng tên ghép từng khóa.
   - Mục mới nối sau mục của mẫu.
@@ -98,11 +108,17 @@ entities:
 
 **Lệnh**
 
-- `dxos plan` và `dxos apply` ghép lúc chạy.
+- `dxos plan`, `dxos apply` và `dxos model test` ghép lúc chạy.
 - `dxos model merge <tệp>` in tệp đầy đủ để đối chiếu.
 - `dxos lint` chỉ kiểm phần của tệp ngắn (YAML, `extends` là chữ, có `name`) và báo `ok (extends <mẫu>)`; phần ghép do `dxos plan` kiểm.
 - Tên mẫu không có trong thư viện bị từ chối.
 - Tệp đã ghép lưu kèm tên và hash của mẫu.
+
+**Ở Bảng điều khiển**
+
+- Xem kế hoạch, sơ đồ quy trình, bản nháp, chạy thử và kịch bản kiểm đều đọc tệp đã ghép.
+- Chế độ Điền form hiện cả phần lấy từ mẫu, và chỉ ghi vào tệp phần khác mẫu.
+  Vai và đơn vị của mẫu bị khóa ô tên và nút xóa.
 
 ## Kiểm tệp trước khi áp dụng
 
@@ -677,6 +693,8 @@ reject: {by_field: manager, needs_note: true}
 - Một người đồng ý một lần (`409`, `ALREADY_APPROVED`); người không thuộc bên nào còn chờ bị từ chối `403` (`NOT_A_PARTY`).
 - Bên `field:` là người ghi trong trường; trường trống hoặc người đó không còn giữ vai thì người giữ vai của hành động thay được.
 - Đổi người trong trường của một bên `field:` thì lượt đồng ý của bên đó bị xóa; bên mới đồng ý lại.
+- Hồ sơ đổi (trường, tệp, dòng, hoặc con số `rollup`) thì lượt đồng ý của những người khác bị xóa và họ đồng ý lại; người đổi giữ lượt của chính mình.
+  Lưu mà không đổi gì, và giao việc, không xóa lượt nào.
 - Người hợp với nhiều bên thì đồng ý cho bên theo trường trước, để các bên còn lại vẫn có người khác đảm nhận.
 - Hành động khác của cùng trạng thái, như từ chối, có hiệu lực ngay và xóa các lượt đã đồng ý; hồ sơ rời trạng thái thì các lượt cũng bị xóa.
 - Trang hồ sơ có mục **Các bên cần đồng ý** (`GET .../{id}/approvals`), và nút của hành động chỉ hiện với người còn được chờ, trừ lúc chưa hỏi được Keycloak người ghi trong trường còn giữ vai hay không.
@@ -941,6 +959,15 @@ API tạo và sửa nhận dòng ở `_lines`:
 - `update` và `delete` chỉ dùng khi sửa; dòng không nêu thì giữ nguyên.
 - Một cấp dòng, tối đa 200 dòng một lần gửi.
 
+**Phiên bản của hồ sơ khi dòng đổi**
+
+- Mỗi lần lưu làm dòng đổi tăng `version` của hồ sơ cha một lần: thêm, sửa, xóa, chuyển dòng, đính hay gỡ tệp của dòng, kể cả khi làm từ trang riêng của dòng.
+- Người duyệt hoặc biểu mẫu sửa đã mở hồ sơ từ trước lúc đó nhận `409` và phải xem lại hồ sơ.
+- Dòng nhiều tầng tăng `version` của mọi hồ sơ phía trên, tới hồ sơ có quy trình gần nhất.
+- Hồ sơ con có quy trình riêng chỉ tăng `version` của hồ sơ cha khi làm đổi một con số `rollup` của nó.
+- Hồ sơ tạo kèm dòng bắt đầu ở `version` 0.
+- Hồ sơ đã đóng giữ nguyên `version` khi nhận thêm dòng (`after_close: add`).
+
 **Lịch sử và xuất tệp**
 
 - Mỗi lần lưu làm dòng đổi ghi một mục `lines_changed` vào lịch sử của hồ sơ cha: dòng thêm, đổi (giá trị cũ và mới) và xóa, kể cả khi sửa từ trang riêng của dòng.
@@ -1023,7 +1050,10 @@ Chạy thử dựng một bản nháp thành bản tạm để gọi các thao t
   Mỗi người có định danh giả lập riêng trong bản tạm (không phải tài khoản đăng nhập), nên kiểm được người này không thấy hồ sơ của người kia và việc giao nhận giữa hai người.
 - Chỉ quản trị viên chạy thử; tối đa ba bản tạm mở cùng lúc.
 - Mở thêm khi đã đủ thì bản cũ nhất của cùng người đóng lại.
-- Hồ sơ, lịch sử, hàng đợi sự kiện, webhook và audit thật không bị chạm tới.
+- Hồ sơ, lịch sử, hàng đợi sự kiện, webhook và audit thật không bị chạm tới; riêng hành động có `check` vẫn hỏi dịch vụ thật, với tên mô hình là tên của bản tạm.
+- Trường tệp của hồ sơ và dòng tạo trong bản tạm được coi là đã có tệp.
+- Lần gọi bị từ chối trong bản tạm trả mã như API thật: `400` khi dữ liệu sai, `403` khi không có quyền, `404` khi không thấy hồ sơ, `409` khi sai trạng thái hoặc `version` cũ, `503` khi dịch vụ của `check` không trả lời.
+- Tạo được hồ sơ trong bản tạm thì trả `201`.
 - Tên mô hình bắt đầu bằng `dxtrial_` bị từ chối.
 
 ### Kịch bản kiểm
@@ -1047,7 +1077,7 @@ Console có ba cách soạn, không cần viết Arazzo:
 |---|---|
 | **Tạo kịch bản từ quy trình** | Luồng đi đến cùng, các luồng qua mọi hành động còn lại (cả rút lại, nộp lại) và một vai bị từ chối, người thứ hai của vai tạo hồ sơ và cán bộ đơn vị khác bị từ chối khi hàng thuộc về người hoặc đơn vị; chỗ không tự điền được thì được nêu tên |
 | Danh sách bước | Chọn vai, việc làm, kết quả mong đợi và trạng thái sau đó |
-| **Lưu lần thử này thành kịch bản** | Các thao tác đã bấm khi chạy thử, gồm cả lần bị từ chối |
+| **Lưu lần thử này thành kịch bản** | Các thao tác đã bấm khi chạy thử, gồm cả lần bị từ chối vì không có quyền, không thấy hồ sơ hoặc sai trạng thái |
 
 Bản nháp có kịch bản thì Console chạy kịch bản trước khi áp dụng và dừng nếu hỏng (bỏ chọn được).
 Các mẫu có quy trình kèm một kịch bản ở thư mục `scenarios` của thư viện mẫu.
@@ -1088,6 +1118,10 @@ workflows:
 
 > [!NOTE]
 > Khai báo ngoài bảng (`operationPath`, `onSuccess`, `onFailure`, `workflowId` trong bước, `jsonpath`, `regex`, nguồn `asyncapi`) bị từ chối kèm dòng và cột, không bị bỏ qua.
+
+> [!WARNING]
+> Dịch vụ của `check` không trả lời thì bước chưa kết luận được gì, nên bước không đạt dù điều kiện rộng như `$statusCode != 200` vẫn đúng.
+> Muốn kiểm chính trường hợp mất dịch vụ thì nêu rõ `$statusCode == 503`.
 
 ```bash
 dxos model test <tệp mô hình> <tệp kịch bản>

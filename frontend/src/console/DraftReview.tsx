@@ -213,7 +213,7 @@ export default function DraftReview({ id, onBack, onEdit, onApplied, onDiscarded
     setProblem(null);
     try {
       if (draft.scenario && testFirst) {
-        const result = await runDraftScenario(draft.id);
+        const result = await runDraftScenario(draft.id, draft.revision);
         setReport(result);
         if (!result.ok) {
           setTab("scenario");

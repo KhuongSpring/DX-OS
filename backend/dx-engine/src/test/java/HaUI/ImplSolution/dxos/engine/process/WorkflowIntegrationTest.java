@@ -1026,6 +1026,28 @@ class WorkflowIntegrationTest {
   }
 
   @Test
+  void anAgreementGivenBeforeTheRecordChangedNoLongerCounts() {
+    long id = openMemo(null);
+    officer("first", "NORTH");
+    act(memo, id, "sign", null);
+
+    student("stu");
+    tx(() -> data.update(model, memo, id, new LinkedHashMap<>(Map.of("title", "Đề nghị"))));
+    officer("first", "NORTH");
+    assertEquals("ALREADY_APPROVED", refusal(memo, id, "sign", null));
+
+    student("stu");
+    tx(() -> data.update(model, memo, id, new LinkedHashMap<>(Map.of("title", "Khác"))));
+    signIn("chief", Set.of("SUPERVISOR"), Set.of());
+    assertEquals("todo", act(memo, id, "sign", null).get("status"));
+
+    // The person who changes the record knows what it holds, so their own agreement stays.
+    tx(() -> data.update(model, memo, id, new LinkedHashMap<>(Map.of("title", "Khác nữa"))));
+    officer("first", "NORTH");
+    assertEquals("done", act(memo, id, "sign", null).get("status"));
+  }
+
+  @Test
   void anActionOfSeveralPartiesAwaitsOnlyThoseWhoseAgreementStillCounts() {
     long id = openMemo("boss");
     officer("first", "NORTH");

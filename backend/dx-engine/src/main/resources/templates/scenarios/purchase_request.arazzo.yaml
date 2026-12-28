@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
+# SPDX-License-Identifier: Apache-2.0
+arazzo: 1.0.1
+info:
+  title: Purchase request approval
+  version: 1.0.0
+sourceDescriptions:
+  - {name: api, url: ./openapi.json, type: openapi}
+workflows:
+  - workflowId: request-approved
+    summary: A unit head approves a purchase request with several item lines
+    steps:
+      - stepId: file
+        operationId: createRequest
+        x-dxos-role: REQUESTER
+        requestBody:
+          payload:
+            purpose: Replace the broken office printer
+            _lines:
+              request_line:
+                create:
+                  - {item_name: Office printer, quantity: 1, estimated_unit_price: 4500000}
+                  - {item_name: Printer paper, quantity: 10, estimated_unit_price: 85000}
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/data/status == 'submitted'
+          - condition: $response.body#/data/estimated_total == 5350000
+        outputs:
+          id: $response.body#/data/id
+      - stepId: lines
+        operationId: listRequestLine
+        x-dxos-role: UNIT_HEAD
+        parameters:
+          - {name: filter.request, in: query, value: $steps.file.outputs.id}
+          - {name: sort, in: query, value: id}
+          - {name: order, in: query, value: asc}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/data/items/0/line_total == 4500000
+          - condition: $response.body#/data/items/1/line_total == 850000
+        outputs:
+          id: $response.body#/data/items/0/id
+      - stepId: change-after-submit
+        operationId: updateRequestLine
+        x-dxos-role: REQUESTER
+        parameters:
+          - {name: id, in: path, value: $steps.lines.outputs.id}
+        requestBody:
+          payload: {estimated_unit_price: 9999999}
+        successCriteria:
+          - condition: $statusCode == 409
+          - condition: $response.body#/data/reason == 'RECORD_LOCKED'
+      - stepId: approve
+        operationId: actionRequestApprove
+        x-dxos-role: UNIT_HEAD
+        parameters:
+          - {name: id, in: path, value: $steps.file.outputs.id}
+        successCriteria:
+          - condition: $response.body#/data/status == 'approved'
+          - condition: $response.body#/data/estimated_total == 5350000

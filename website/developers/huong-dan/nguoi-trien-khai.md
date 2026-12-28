@@ -38,6 +38,8 @@ Vào `/console` bằng tài khoản `ADMIN`.
   - Cây bên trái cho thấy cả mô hình.
   - Bấm một trạng thái hay mũi tên trên sơ đồ quy trình là tới chỗ sửa nó.
   - Lỗi được chỉ đúng mục cần sửa, và mỗi phần có hướng dẫn nói rõ viết được những gì.
+- **Mở rộng từ mẫu:** tệp có khóa `extends` chỉ ghi phần khác với một mẫu; form vẫn hiện đủ mô hình, còn vai và đơn vị của mẫu bị khóa tên.
+  Cách ghép ở [Viết tệp mô hình](../tai-lieu/viet-mo-hinh.md#mở-rộng-từ-mẫu).
 
 > [!TIP]
 > Mở một mẫu hoặc một mô hình khác khi bản đang soạn có thay đổi chưa áp dụng thì bảng điều khiển hỏi trước; chọn Hủy giữ nguyên bản đang soạn.
@@ -69,7 +71,8 @@ Thêm một nghiệp vụ mới là thêm một tệp mô hình; cách viết �
 2. Ở tab **Kịch bản**, chạy kịch bản kiểm của mô hình, là tệp mô tả các bước gọi API và điều kiện đạt của từng bước.
 3. Chọn **Chạy kịch bản kiểm trước khi áp dụng** nếu muốn kịch bản sai thì chưa áp dụng gì.
 
-- Tám mẫu có quy trình đã kèm kịch bản.
+- Các mẫu có quy trình đều kèm kịch bản.
+- Bản nháp vừa được người khác sửa thì bảng điều khiển không chạy và không áp dụng, mà báo để bạn xem lại bản mới.
 - Cách viết kịch bản và lệnh `dxos model test` ở [Viết tệp mô hình](../tai-lieu/viet-mo-hinh.md#chạy-thử-và-kịch-bản-kiểm).
 
 ## Ngừng dùng và gỡ một mô hình

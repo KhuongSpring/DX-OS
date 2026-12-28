@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
+# SPDX-License-Identifier: Apache-2.0
+format: 1
+name: purchase_request
+label: Đề nghị mua sắm
+roles:
+  - name: REQUESTER
+    description: Người lập phiếu đề nghị mua sắm
+  - name: UNIT_HEAD
+    description: Trưởng đơn vị duyệt, trả lại hoặc từ chối phiếu
+    staff: true
+entities:
+  request:
+    label: Phiếu đề nghị mua sắm
+    fields:
+      purpose: {type: text, label: Mục đích đề nghị, required: true}
+      estimated_total: {type: number, label: Tổng dự kiến, rollup: sum(request_line.line_total)}
+    access: {REQUESTER: own, UNIT_HEAD: read}
+    process: {family: approval, handler: UNIT_HEAD, editable_in: [returned]}
+  request_line:
+    label: Dòng hàng
+    fields:
+      request: {type: reference, label: Phiếu đề nghị, to: request, required: true}
+      item_name: {type: text, label: Tên hàng, required: true}
+      quantity: {type: number, label: Số lượng, required: true, min: 1}
+      estimated_unit_price: {type: number, label: Đơn giá dự kiến, required: true, min: 0}
+      line_total: {type: number, label: Thành tiền, formula: "quantity * estimated_unit_price"}
+    access: {REQUESTER: own, UNIT_HEAD: read}
+    owner_via: request

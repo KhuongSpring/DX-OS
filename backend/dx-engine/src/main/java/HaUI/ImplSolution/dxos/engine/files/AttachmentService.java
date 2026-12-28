@@ -69,7 +69,7 @@ public class AttachmentService {
     String before = current(model, entity, id, field);
     Map<String, Object> added = addWithRecord(model, entity, id, field, upload);
     record(model, entity, id, "file_added", (String) added.get("name"));
-    data.lineFileChanged(model, entity, id, field, before, (String) added.get("name"));
+    data.fileChanged(model, entity, id, field, before, (String) added.get("name"));
     return added;
   }
 
@@ -194,7 +194,7 @@ public class AttachmentService {
         latest,
         id);
     record(model, entity, id, "file_removed", (String) row.get("filename"));
-    data.lineFileChanged(
+    data.fileChanged(
         model, entity, id, (String) row.get("field"), (String) row.get("filename"), latest);
   }
 

@@ -68,5 +68,12 @@
     "name": "Đổi trả hàng",
     "family": "approval",
     "description": "Khách hàng gửi phiếu đổi hoặc trả hàng; nhân viên duyệt, từ chối hoặc yêu cầu bổ sung để khách sửa và nộp lại."
+  },
+  {
+    "id": "purchase_request",
+    "file": "purchase_request.yaml",
+    "name": "Đề nghị mua sắm",
+    "family": "approval",
+    "description": "Đơn vị đề nghị nhiều mặt hàng với số lượng và đơn giá dự kiến; trưởng đơn vị duyệt, trả lại hoặc từ chối phiếu."
   }
 ]

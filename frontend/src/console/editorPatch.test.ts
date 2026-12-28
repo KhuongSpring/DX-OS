@@ -95,6 +95,19 @@ describe("patch", () => {
     expect(parseDocument(result).toJS().name).toEqual(["a", "b"]);
   });
 
+  it("takes the comment of the first key away with it, and leaves it on a renamed one", () => {
+    const text = "fields:\n  # one\n  a: 1\n  # two\n  b: 2\n";
+    expect(edit(text, () => ({ fields: { b: 2 } }))).toBe("fields:\n  # two\n  b: 2\n");
+    expect(edit(text, () => ({ fields: { c: 1, b: 2 } }))).toBe("fields:\n  # one\n  c: 1\n  # two\n  b: 2\n");
+    // A comment with an empty line under it is about the file, not about the first key.
+    expect(edit("# the file\n\na: 1\nb: 2\n", () => ({ b: 2 }))).toBe("# the file\n\nb: 2\n");
+  });
+
+  it("turns off a step that has a comment above it", () => {
+    const text = edit("actions:\n  # not used here\n  start: { label: Go }\n", () => ({ actions: { start: null } }));
+    expect(text).toBe("actions:\n  # not used here\n  start: null\n");
+  });
+
   it("puts a renamed key back in its place", () => {
     const result = edit("a: 1\nb: 2\nc: 3\n", () => ({ a: 1, x: 2, c: 3 }));
     expect(Object.keys(parseDocument(result).toJS())).toEqual(["a", "x", "c"]);
@@ -126,5 +139,13 @@ describe("tidyUi", () => {
 
   it("drops a form without groups", () => {
     expect(tidyUi({ icon: "Inbox", form: { groups: [] } })).toEqual({ icon: "Inbox" });
+  });
+
+  it("removes a key whose name every object has", () => {
+    const text = edit("fields:\n  title: { type: text }\n  constructor: { type: text }\n", ({ fields }) => {
+      const { constructor: _, ...rest } = fields as Record<string, unknown>;
+      return { fields: rest };
+    });
+    expect(text).toBe("fields:\n  title: { type: text }\n");
   });
 });

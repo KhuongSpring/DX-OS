@@ -35,7 +35,7 @@ Mọi phản hồi của API bọc trong cùng một khung, và lỗi có `error
 | 404 | `ERR_NOT_FOUND` | Không có hồ sơ, mô hình hoặc đường dẫn | Kiểm mã và đường dẫn |
 | 405 | `ERR_METHOD_NOT_ALLOWED` | Đường dẫn không nhận phương thức này | Đổi phương thức |
 | 409 | `ERR_INVALID_STATE` | Hồ sơ không ở trạng thái cho hành động này (`data.reason` là `WRONG_STATE`), hoặc hồ sơ, hay hồ sơ cha của nó, đã đóng nên không ghi được (`RECORD_CLOSED`), hoặc người nộp hay người tạo hồ sơ ghi ngoài các trạng thái `editable_in` của quy trình (`RECORD_LOCKED`), hoặc gỡ tệp cuối cùng của một trường đang bắt buộc, kể cả theo `required_when` (`FILE_REQUIRED`), hoặc `Idempotency-Key` đã dùng cho yêu cầu khác (`IDEMPOTENCY_KEY_REUSED`), hoặc mô hình đã đổi (`MODEL_VERSION_CHANGED`), hoặc mô hình đã ngừng dùng nên không ghi được (`MODEL_RETIRED`), hoặc xóa một hồ sơ còn được hồ sơ khác liệt kê trong trường nhiều hồ sơ (`STILL_REFERENCED`), hoặc lượt đặt chỗ chưa tới giờ bắt đầu mà hành động phải chờ (`NOT_STARTED`) | Đọc lại hồ sơ; dùng khóa mới cho yêu cầu mới; với `NOT_STARTED`, gọi lại từ giờ bắt đầu của lượt |
-| 409 | `ERR_CONCURRENT_MODIFICATION` | Có người sửa hồ sơ trước bạn | Đọc lại hồ sơ rồi sửa tiếp |
+| 409 | `ERR_CONCURRENT_MODIFICATION` | Có người sửa hồ sơ hoặc dòng của hồ sơ trước bạn hoặc cùng lúc với bạn | Đọc lại hồ sơ rồi sửa tiếp |
 | 413 | `ERR_PAYLOAD_TOO_LARGE` | Tệp đính kèm quá lớn | Gửi tệp nhỏ hơn |
 | 415 | `ERR_UNSUPPORTED_MEDIA_TYPE` | `Content-Type` không được hỗ trợ | Gửi `application/json`, hoặc `multipart/form-data` khi gửi kèm tệp |
 | 429 | `ERR_TOO_MANY_REQUESTS` | Gọi quá ngưỡng; có header `Retry-After` (giây) | Chờ chừng đó giây rồi gọi lại |

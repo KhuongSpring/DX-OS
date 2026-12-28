@@ -57,12 +57,15 @@ import ProcessEditor from "./ProcessEditor";
 import { processRows } from "./processModel";
 import UiEditor from "./UiEditor";
 import { FAMILY_LABEL } from "./labels";
-import { useFamilies } from "./useFamilies";
+import { NO_FAMILIES, useFamilies } from "./useFamilies";
 import { t } from "../shell/t";
 
 interface Props {
   schema: Rec;
+  // The whole model, also when the file writes only what differs from a template.
   value: Rec;
+  // The template the file extends: null for none, undefined when the library does not have it.
+  template: Rec | null | undefined;
   onChange: (value: Rec) => void;
   nav: NavTarget;
   onNav: (target: NavTarget) => void;
@@ -103,13 +106,25 @@ function AiTaskFields({ value, fields, onChange }: { value: unknown; fields: Rec
   </Box>;
 }
 
+function RemoveButton({ label, ofTemplate, onClick }: { label: string; ofTemplate: boolean; onClick: () => void }) {
+  return (
+    <Tooltip title={ofTemplate ? t("Thuộc mẫu đang mở rộng nên không xóa hay đổi tên được") : label}>
+      <span>
+        <IconButton size="small" aria-label={label} disabled={ofTemplate} onClick={onClick}>
+          <DeleteOutlineIcon fontSize="small" color={ofTemplate ? "disabled" : "error"} />
+        </IconButton>
+      </span>
+    </Tooltip>
+  );
+}
+
 // One row of a list of named items (roles, units): the name, its description and its buttons.
 const ITEM_ROW = { display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", sm: "minmax(180px, 240px) minmax(0, 1fr) auto" }, py: 0.75 };
 
 // The model builder: a tree of the model on the left, and the part picked in it on the right. It offers
 // the roles, fields and entities already declared wherever one is named, and says what each part accepts.
-export default function ModelForm({ schema, value, onChange, nav, onNav, diagrams, onZoom, problems }: Props) {
-  const families = useFamilies();
+export default function ModelForm({ schema, value, template, onChange, nav, onNav, diagrams, onZoom, problems }: Props) {
+  const families = useFamilies().families ?? NO_FAMILIES;
   const [field, setField] = useState("");
   const [state, setState] = useState("");
   const [action, setAction] = useState("");
@@ -122,6 +137,8 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
   const unitNames = units.map((unit) => text(unit.name));
   const entities = rec(value.entities);
   const entityKeys = Object.keys(entities);
+  // The roles and units of the template stay whatever the file says.
+  const ofTemplate = (key: "roles" | "units", name: string) => list(rec(template)[key]).some((item) => text(rec(item).name) === name);
 
   // A place that no longer exists, such as an entity just deleted, falls back to the list of entities.
   const target: NavTarget = nav.kind === "entity" && !entityKeys.includes(nav.entity) ? { kind: "entities" } : nav;
@@ -143,7 +160,8 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
   const icons = allowed(schema, ["properties", "entities", "additionalProperties", "properties", "ui", "properties", "icon"], []);
   const familyOptions = allowed(schema, ["properties", "entities", "additionalProperties", "properties", "process", "properties", "family"], families.map((item) => item.name));
 
-  const issues = useMemo(() => [...problems, ...localIssues(value)], [problems, value]);
+  // Without its template only a part of the model is known, so nothing can be said to be missing.
+  const issues = useMemo(() => (template === undefined ? problems : [...problems, ...localIssues(value)]), [problems, value, template]);
   const here = issues.filter((issue) => issue.key === navKey(target));
   const [listed, setListed] = useState(false);
 
@@ -196,7 +214,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
         {roles.map((role, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a role renamed keeps its row, so its name input keeps the focus.
           <Box key={index} sx={ITEM_ROW}>
-            <NameInput label={t("Tên vai trò")} value={roleNames[index]} pattern={ROLE} upper taken={roleNames} onCommit={(name) => renameRole(index, name)} />
+            <NameInput label={t("Tên vai trò")} value={roleNames[index]} pattern={ROLE} upper taken={roleNames} disabled={ofTemplate("roles", roleNames[index])} onCommit={(name) => renameRole(index, name)} />
             <TextField variant="outlined" size="small" fullWidth label={t("Mô tả")} value={text(role.description)} sx={DENSE} onChange={(event) => setRole(index, { description: event.target.value })} />
             <Box sx={{ display: "flex", alignItems: "center" }}>
               <Tooltip title={t("Người giữ vai trò này đăng nhập thêm bằng mã xác thực một lần")}>
@@ -206,15 +224,11 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
                   label={<Typography variant="body2">{t("Nhân viên")}</Typography>}
                 />
               </Tooltip>
-              <Tooltip title={t("Xóa vai trò")}>
-                <IconButton
-                  size="small"
-                  aria-label={t("Xóa vai trò")}
-                  onClick={() => ask(t("vai trò {name}", { name: roleNames[index] }), roleUses(entities, roleNames[index]), () => set({ roles: roles.filter((_, i) => i !== index) }))}
-                >
-                  <DeleteOutlineIcon fontSize="small" color="error" />
-                </IconButton>
-              </Tooltip>
+              <RemoveButton
+                label={t("Xóa vai trò")}
+                ofTemplate={ofTemplate("roles", roleNames[index])}
+                onClick={() => ask(t("vai trò {name}", { name: roleNames[index] }), roleUses(entities, roleNames[index]), () => set({ roles: roles.filter((_, i) => i !== index) }))}
+              />
             </Box>
           </Box>
         ))}
@@ -248,6 +262,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
               pattern={ROLE}
               upper
               taken={unitNames}
+              disabled={ofTemplate("units", unitNames[index])}
               onCommit={(name) => set({ units: units.map((item, i) => (i === index ? { ...item, name } : item)) })}
             />
             <TextField
@@ -259,11 +274,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
               sx={DENSE}
               onChange={(event) => set({ units: units.map((item, i) => (i === index ? compact({ ...item, label: event.target.value }) : item)) })}
             />
-            <Tooltip title={t("Xóa đơn vị")}>
-              <IconButton size="small" aria-label={t("Xóa đơn vị")} onClick={() => set({ units: units.filter((_, i) => i !== index) })}>
-                <DeleteOutlineIcon fontSize="small" color="error" />
-              </IconButton>
-            </Tooltip>
+            <RemoveButton label={t("Xóa đơn vị")} ofTemplate={ofTemplate("units", unitNames[index])} onClick={() => set({ units: units.filter((_, i) => i !== index) })} />
           </Box>
         ))}
       </Group>
@@ -513,7 +524,7 @@ export default function ModelForm({ schema, value, onChange, nav, onNav, diagram
             fullWidth
             label={t("Nhãn mô hình")}
             value={text(value.label)}
-            helperText={t("Tên hiện trên menu và thống kê; để trống thì dùng nhãn của mẫu đang mở rộng, không có thì dùng tên mô hình")}
+            helperText={t("Tên hiện trên menu và thống kê; để trống thì dùng tên mô hình")}
             sx={DENSE}
             onChange={(event) => setModelLabel(event.target.value)}
           />

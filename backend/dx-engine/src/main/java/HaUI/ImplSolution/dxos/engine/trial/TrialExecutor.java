@@ -3,10 +3,13 @@
 package HaUI.ImplSolution.dxos.engine.trial;
 
 import HaUI.ImplSolution.dxos.core.api.exception.ActionNotAllowedException;
+import HaUI.ImplSolution.dxos.core.api.exception.CheckUnavailableException;
 import HaUI.ImplSolution.dxos.core.api.exception.InvalidStateException;
 import HaUI.ImplSolution.dxos.core.api.exception.PokaYokeViolationException;
 import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
+import HaUI.ImplSolution.dxos.engine.data.RecordPreconditions;
+import HaUI.ImplSolution.dxos.engine.exception.ModelValidationException;
 import HaUI.ImplSolution.dxos.engine.write.RecordWriter;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
@@ -14,6 +17,7 @@ import HaUI.ImplSolution.dxos.model.TrialPeople;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
@@ -22,12 +26,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class TrialExecutor {
 
-  // body is what the data of the API answer holds; message and reason are set on a refusal.
+  // data is what the data of the API answer holds. A refusal sets message and reason, and data only
+  // when it says more than the reason: the problem of each field, or the code of a check.
   public record Result(int status, Object data, String message, String reason) {
     public boolean ok() {
       return status >= 200 && status < 300;
     }
   }
+
+  static final String CHECK_UNAVAILABLE = "CHECK_UNAVAILABLE";
 
   private final DataService data;
 
@@ -61,15 +68,23 @@ public class TrialExecutor {
     } catch (ResourceNotFoundException e) {
       return refused(404, e.getMessage(), null);
     } catch (ActionNotAllowedException e) {
-      return refused(403, e.getMessage(), e.getReason());
+      Object data =
+          e.getCode() == null ? null : Map.of("reason", e.getReason(), "code", e.getCode());
+      return new Result(403, data, e.getMessage(), e.getReason());
     } catch (AccessDeniedException e) {
       return refused(403, e.getMessage(), null);
     } catch (InvalidStateException e) {
       return refused(409, e.getMessage(), e.getReason());
     } catch (PokaYokeViolationException e) {
       return refused(422, e.getMessage(), e.getErrorCode());
+    } catch (ModelValidationException e) {
+      return new Result(400, e.fieldErrors(), e.getMessage(), null);
     } catch (IllegalArgumentException e) {
       return refused(400, e.getMessage(), null);
+    } catch (ConcurrencyFailureException e) {
+      return refused(409, "The record was modified by someone else, reload and try again", null);
+    } catch (CheckUnavailableException e) {
+      return refused(503, e.getMessage(), CHECK_UNAVAILABLE);
     }
   }
 
@@ -100,14 +115,19 @@ public class TrialExecutor {
       return () -> data.stats(model, entity, params);
     }
     if (id.equals("create" + type)) {
-      return () -> writer.createInTrial(model, entity, new LinkedHashMap<>(body));
+      return () -> writer.create(model, entity, new LinkedHashMap<>(body), Map.of());
     }
     if (id.equals("get" + type)) {
       return () -> data.get(model, entity, recordId(params));
     }
     if (id.equals("update" + type)) {
-      return () ->
-          writer.update(model, entity, recordId(params), new LinkedHashMap<>(body), Map.of());
+      return () -> {
+        RecordPreconditions.from(body);
+        // The model of a trial never changes, so there is no other version to compare with.
+        Map<String, Object> fields = new LinkedHashMap<>(body);
+        fields.remove("modelVersion");
+        return writer.update(model, entity, recordId(params), fields, Map.of());
+      };
     }
     if (id.equals("delete" + type)) {
       return () -> {
@@ -128,7 +148,7 @@ public class TrialExecutor {
               entity,
               recordId(params),
               body.get("assignee") == null ? null : String.valueOf(body.get("assignee")),
-              longOf(body.get("version")));
+              RecordPreconditions.from(body).version());
     }
     if (entity.process() != null) {
       for (var action : entity.process().definition().actions()) {
@@ -140,7 +160,7 @@ public class TrialExecutor {
                   recordId(params),
                   action.name(),
                   body.get("note") == null ? null : String.valueOf(body.get("note")),
-                  longOf(body.get("version")));
+                  RecordPreconditions.from(body).version());
         }
       }
     }
@@ -153,10 +173,6 @@ public class TrialExecutor {
       throw new IllegalArgumentException("The parameter id is a record id");
     }
     return Long.parseLong(id);
-  }
-
-  private static Long longOf(Object value) {
-    return value instanceof Number number ? number.longValue() : null;
   }
 
   private static Result refused(int status, String message, String reason) {

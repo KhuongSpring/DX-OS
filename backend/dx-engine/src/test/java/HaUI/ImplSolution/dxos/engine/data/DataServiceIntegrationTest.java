@@ -29,6 +29,7 @@ import HaUI.ImplSolution.dxos.engine.exception.ModelValidationException;
 import HaUI.ImplSolution.dxos.engine.files.AttachmentCleaner;
 import HaUI.ImplSolution.dxos.engine.files.AttachmentService;
 import HaUI.ImplSolution.dxos.engine.meta.MetaController;
+import HaUI.ImplSolution.dxos.engine.process.Approvals;
 import HaUI.ImplSolution.dxos.engine.process.BookingGuard;
 import HaUI.ImplSolution.dxos.engine.process.Deadlines;
 import HaUI.ImplSolution.dxos.engine.process.ProcessRules;
@@ -36,6 +37,7 @@ import HaUI.ImplSolution.dxos.engine.process.ProcessService;
 import HaUI.ImplSolution.dxos.engine.process.RecordStatus;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.engine.registry.RecordRules;
+import HaUI.ImplSolution.dxos.engine.trial.TrialExecutor;
 import HaUI.ImplSolution.dxos.engine.write.RecordWriter;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.ModelParser;
@@ -94,14 +96,34 @@ class DataServiceIntegrationTest {
         claim:
           fields:
             title: {type: text, required: true}
+            total: {type: number, rollup: "sum(claim_line.amount)"}
+            paid: {type: number, rollup: "sum(claim_payment.amount)"}
+            scan: {type: file}
           access: {STAFF: all}
           process: {family: approval, handler: STAFF}
         claim_line:
           owner_via: claim
           fields:
             claim: {type: reference, to: claim, required: true}
+            checked: {type: number, rollup: "sum(claim_check.amount)"}
             title: {type: text}
+            amount: {type: number}
+            proof: {type: file}
           access: {STAFF: all}
+        claim_payment:
+          owner_via: claim
+          fields:
+            claim: {type: reference, to: claim, required: true}
+            amount: {type: number}
+          access: {STAFF: all}
+          process: {family: approval, handler: STAFF}
+        claim_check:
+          owner_via: line
+          fields:
+            line: {type: reference, to: claim_line, required: true}
+            amount: {type: number}
+          access: {STAFF: all}
+          process: {family: approval, handler: STAFF}
         claim_part:
           owner_via: line
           fields:
@@ -124,6 +146,12 @@ class DataServiceIntegrationTest {
           fields:
             purchase: {type: reference, to: purchase, required: true}
             item: {type: text, required: true}
+          access: {STAFF: all}
+        purchase_paper:
+          owner_via: purchase
+          fields:
+            purchase: {type: reference, to: purchase, required: true}
+            scan: {type: file, required: true}
           access: {STAFF: all}
         receipt:
           fields:
@@ -174,6 +202,7 @@ class DataServiceIntegrationTest {
           fields:
             bill: {type: reference, to: bill, required: true}
             note: {type: text}
+            reply_to: {type: reference, to: bill_note}
           access: {STAFF: all}
       """;
 
@@ -785,6 +814,79 @@ class DataServiceIntegrationTest {
     data.update(model, line, moving, body("title", "still open"));
   }
 
+  private static long version(String entity, long id) {
+    return ((Number) read(entity, id).get("version")).longValue();
+  }
+
+  // The change raises the version of the claim once, a decision on the old one is refused, and an
+  // agreement someone else gave before it no longer counts.
+  private static void outdates(long claim, Runnable change) {
+    long read = version("claim", claim);
+    Approvals approvals = new Approvals(jdbc);
+    approvals.add(model.name(), "claim", claim, "approve", "STAFF", "someone-else", "Someone");
+    tx.executeWithoutResult(status -> change.run());
+    assertEquals(read + 1, version("claim", claim));
+    assertEquals(List.of(), approvals.of(model.name(), "claim", claim));
+    Model.Entity entity = model.entities().get("claim");
+    assertThrows(
+        ObjectOptimisticLockingFailureException.class,
+        () -> tx.execute(status -> data.act(model, entity, claim, "approve", null, read)));
+  }
+
+  @Test
+  void aDecisionOnWhatTheRecordHeldBeforeAChangeIsRefused() {
+    Model.Entity claim = model.entities().get("claim");
+    Model.Entity line = model.entities().get("claim_line");
+    Map<String, Object> first = Map.of("create", List.of(body("title", "A", "amount", 100)));
+    Map<String, Object> request = body("title", "C", "_lines", Map.of("claim_line", first));
+    Map<String, Object> created =
+        tx.execute(status -> writer.create(model, claim, request, Map.of()));
+    long id = ((Number) created.get("id")).longValue();
+    assertEquals(0, version("claim", id));
+    long item =
+        jdbc.queryForObject(
+            "SELECT id FROM \"" + model.schema() + "\".claim_line WHERE claim = ?", Long.class, id);
+
+    outdates(id, () -> data.update(model, claim, id, body("title", "C2")));
+    MockMultipartFile scan = new MockMultipartFile("s", "s.pdf", null, new byte[] {1});
+    outdates(id, () -> attachments.add(model, claim, id, "scan", scan));
+    outdates(id, () -> data.update(model, line, item, body("amount", 9000)));
+    outdates(id, () -> data.update(model, line, item, body("title", "B")));
+    outdates(id, () -> add("claim_part", "line", item));
+    outdates(id, () -> add("claim_note", "claim", id, "title", "N"));
+    outdates(id, () -> add("claim_payment", "claim", id, "amount", 5));
+    MockMultipartFile proof = new MockMultipartFile("f", "f.pdf", null, new byte[] {1});
+    outdates(id, () -> attachments.add(model, line, item, "proof", proof));
+    // A field and several lines in one save.
+    List<Map<String, Object>> more = List.of(body("amount", 1), body("amount", 2));
+    Map<String, Object> lines =
+        Map.of("create", more, "update", List.of(body("id", item, "amount", 3)));
+    Map<String, Object> change = body("title", "D", "_lines", Map.of("claim_line", lines));
+    outdates(id, () -> writer.update(model, claim, id, change, Map.of()));
+
+    long other = add("claim", "title", "O");
+    long before = version("claim", other);
+    outdates(id, () -> data.update(model, line, item, body("claim", other)));
+    assertEquals(before + 1, version("claim", other));
+    long left =
+        jdbc.queryForObject(
+            "SELECT min(id) FROM \"" + model.schema() + "\".claim_line WHERE claim = ?",
+            Long.class,
+            id);
+    outdates(id, () -> data.delete(model, line, left));
+  }
+
+  @Test
+  void aLineThatChangesNothingOrJoinsAClosedRecordKeepsTheVersion() {
+    long id = add("claim", "title", "C");
+    long note = add("claim_note", "claim", id, "title", "N");
+    long read = version("claim", id);
+    data.update(model, model.entities().get("claim_note"), note, body("title", "N"));
+    jdbc.update("UPDATE \"" + model.schema() + "\".claim SET status = 'approved' WHERE id = ?", id);
+    add("claim_note", "claim", id, "title", "late");
+    assertEquals(read, version("claim", id));
+  }
+
   @Test
   void aRecordIsWrittenWithItsLinesAndFilesOrNotAtAll() {
     Model.Entity purchase = model.entities().get("purchase");
@@ -975,11 +1077,60 @@ class DataServiceIntegrationTest {
   }
 
   @Test
+  void aTotalUnderARecordBeingClosedKeepsItsNumberAndTheVersion() throws Exception {
+    long id = add("claim", "title", "C");
+    long line = add("claim_line", "claim", id);
+    long read = version("claim", id);
+    // The check has its own process, so nothing but the total of the line leads to the claim.
+    saveDuring(
+        () -> add("claim_check", "line", line, "amount", 5),
+        lock("claim", "UPDATE", id),
+        () ->
+            jdbc.update(
+                "UPDATE \"" + model.schema() + "\".claim SET status = 'approved' WHERE id = ?",
+                id));
+    assertEquals(read, version("claim", id));
+    assertEquals(
+        0,
+        java.math.BigDecimal.ZERO.compareTo(
+            (java.math.BigDecimal) read("claim_line", line).get("checked")));
+  }
+
+  @Test
   void savingLinesThatAreNotAddedUpDoesNotDeadlockWithAnotherSave() throws Exception {
     long id = ((Number) make("bill").get("id")).longValue();
     Map<String, Object> lines = Map.of("bill_note", Map.of("create", List.of(body("note", "x"))));
-    // Another writer holds the record shared, as a line it does not add up does.
-    saveDuring(id, lines, lock("bill", "SHARE", id), lock("bill", "NO KEY UPDATE", id));
+    // Another writer reads the record under a shared lock before it writes it.
+    saveDuring(
+        () -> changeBill(id, lines), lock("bill", "SHARE", id), lock("bill", "NO KEY UPDATE", id));
+    saveDuring(
+        () -> add("bill_note", "bill", id, "note", "y"),
+        lock("bill", "SHARE", id),
+        lock("bill", "NO KEY UPDATE", id));
+    assertEquals(2, version("bill", id));
+  }
+
+  @Test
+  void changingALineDoesNotDeadlockWithANewLineThatRefersToIt() throws Exception {
+    long id = add("bill");
+    long note = add("bill_note", "bill", id, "note", "x");
+    // The new line holds the record and then refers to the line being changed.
+    saveDuring(
+        () -> data.update(model, model.entities().get("bill_note"), note, body("note", "y")),
+        lock("bill", "NO KEY UPDATE", id),
+        () -> add("bill_note", "bill", id, "reply_to", note));
+  }
+
+  @Test
+  void movingALineDoesNotDeadlockWithALineMovedTheOtherWay() throws Exception {
+    long first = add("bill");
+    long second = add("bill");
+    long note = add("bill_note", "bill", second);
+    // The other move holds the first of the two records and then takes the second.
+    saveDuring(
+        () -> data.update(model, model.entities().get("bill_note"), note, body("bill", first)),
+        lock("bill", "NO KEY UPDATE", first),
+        lock("bill", "NO KEY UPDATE", second));
   }
 
   @Test
@@ -989,7 +1140,14 @@ class DataServiceIntegrationTest {
     Map<String, Object> lines =
         Map.of("bill_line", Map.of("update", List.of(body("id", line, "amount", 2))));
     // A change of the line alone holds the line first and then the record.
-    saveDuring(id, lines, lock("bill_line", "UPDATE", line), lock("bill", "NO KEY UPDATE", id));
+    saveDuring(
+        () -> changeBill(id, lines),
+        lock("bill_line", "UPDATE", line),
+        lock("bill", "NO KEY UPDATE", id));
+  }
+
+  private static void changeBill(long id, Map<String, Object> lines) {
+    writer.update(model, model.entities().get("bill"), id, body("_lines", lines), Map.of());
   }
 
   private static Runnable lock(String table, String strength, long id) {
@@ -1000,20 +1158,14 @@ class DataServiceIntegrationTest {
             id);
   }
 
-  // Saves lines of a bill while another transaction holds its first lock and then takes the next.
-  private static void saveDuring(long id, Map<String, Object> lines, Runnable first, Runnable next)
-      throws Exception {
-    Model.Entity bill = model.entities().get("bill");
+  // Runs a save while another transaction holds its first lock and then takes the next.
+  private static void saveDuring(Runnable write, Runnable first, Runnable next) throws Exception {
     CompletableFuture<Void> save =
         tx.execute(
             status -> {
               first.run();
               CompletableFuture<Void> saving =
-                  CompletableFuture.runAsync(
-                      () ->
-                          tx.executeWithoutResult(
-                              other ->
-                                  writer.update(model, bill, id, body("_lines", lines), Map.of())));
+                  CompletableFuture.runAsync(() -> tx.executeWithoutResult(other -> write.run()));
               Awaitility.await()
                   .until(
                       () ->
@@ -1089,5 +1241,58 @@ class DataServiceIntegrationTest {
   private static long count(String table) {
     return jdbc.queryForObject(
         "SELECT count(*) FROM \"" + model.schema() + "\"." + table, Long.class);
+  }
+
+  private static TrialExecutor.Result tried(
+      Model trial, String operation, Map<String, String> params, Map<String, Object> body) {
+    TrialExecutor executor = new TrialExecutor(data, writer);
+    return tx.execute(
+        status -> {
+          TrialExecutor.Result result = executor.call(trial, "STAFF", operation, params, body);
+          if (!result.ok()) {
+            status.setRollbackOnly();
+          }
+          return result;
+        });
+  }
+
+  @Test
+  void aTrialWritesLinesAndRefusesAsTheApiDoes() {
+    Model trial = model.renamed(Model.TRIAL_PREFIX + "shop");
+    jdbc.execute(DdlGenerator.createSchema(trial));
+    new JdbcTemplate(
+            new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl() + "&currentSchema=" + trial.schema(),
+                POSTGRES.getUsername(),
+                POSTGRES.getPassword()))
+        .execute(DdlGenerator.desiredState(trial, Map.of()));
+
+    // Neither the record nor its lines bring a file, and each needs one.
+    Map<String, Object> lines =
+        Map.of(
+            "purchase_line", Map.of("create", List.of(body("item", "Pen"))),
+            "purchase_paper", Map.of("create", List.of(body())));
+    TrialExecutor.Result made =
+        tried(trial, "createPurchase", Map.of(), body("title", "P", "_lines", lines));
+    assertEquals(201, made.status(), made.message());
+    Map<String, String> at = params("id", String.valueOf(((Map<?, ?>) made.data()).get("id")));
+    Map<String, Object> more = Map.of("purchase_paper", Map.of("create", List.of(body())));
+    assertEquals(200, tried(trial, "updatePurchase", at, body("_lines", more)).status());
+    assertEquals(
+        List.of("sample.pdf", "sample.pdf"),
+        jdbc.queryForList(
+            "SELECT scan FROM \"" + trial.schema() + "\".purchase_paper", String.class));
+
+    TrialExecutor.Result refused = tried(trial, "createPurchase", Map.of(), body());
+    assertEquals(400, refused.status());
+    assertEquals(Map.of("title", "is required"), refused.data());
+    tried(trial, "updatePurchase", at, body("title", "Q"));
+    assertEquals(
+        409, tried(trial, "updatePurchase", at, body("title", "R", "version", 0)).status());
+
+    TrialExecutor.Result claim = tried(trial, "createClaim", Map.of(), body("title", "C"));
+    Map<String, String> on = params("id", String.valueOf(((Map<?, ?>) claim.data()).get("id")));
+    tried(trial, "updateClaim", on, body("title", "D"));
+    assertEquals(409, tried(trial, "actionClaimApprove", on, body("version", "0")).status());
   }
 }

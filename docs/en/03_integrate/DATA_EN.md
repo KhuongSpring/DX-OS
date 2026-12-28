@@ -83,7 +83,7 @@
 ## Edit a record
 
 - An edit takes the `version` and `modelVersion` that were read.
-- A record that has changed gives `409` with `ERR_CONCURRENT_MODIFICATION`, even when the value does not change.
+- A record that has changed gives `409` with `ERR_CONCURRENT_MODIFICATION`, even when the value does not change; a change of its lines counts as a change of the record.
 - A model that has changed gives `409` with `data.reason` of `MODEL_VERSION_CHANGED`.
 - On either of these two errors, read the record again, then edit.
 - A model can limit the states in which the submitter edits (`409` with `RECORD_LOCKED`) and the roles that fill a field (`403` with `FIELD_ROLE_ONLY`); reading the record again does not clear these two.

@@ -7,13 +7,13 @@ import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.apply.ModelTeardown;
 import HaUI.ImplSolution.dxos.engine.apply.SchemaTool;
+import HaUI.ImplSolution.dxos.engine.apply.TemplateResolver;
 import HaUI.ImplSolution.dxos.engine.files.AttachmentCleaner;
 import HaUI.ImplSolution.dxos.engine.process.ProcessDeployer;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.ModelException;
-import HaUI.ImplSolution.dxos.model.ModelParser;
 import HaUI.ImplSolution.dxos.model.TrialPeople;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -48,6 +48,7 @@ public class TrialService {
       Map<String, List<String>> operations) {}
 
   private final JdbcTemplate jdbc;
+  private final TemplateResolver templates;
   private final ModelRegistry registry;
   private final SchemaTool schemaTool;
   private final ProcessDeployer processes;
@@ -57,6 +58,7 @@ public class TrialService {
 
   public TrialService(
       JdbcTemplate jdbc,
+      TemplateResolver templates,
       ModelRegistry registry,
       SchemaTool schemaTool,
       ProcessDeployer processes,
@@ -64,6 +66,7 @@ public class TrialService {
       @Value("${engine.trial.max:3}") int limit,
       @Value("${engine.trial.minutes:30}") long minutes) {
     this.jdbc = jdbc;
+    this.templates = templates;
     this.registry = registry;
     this.schemaTool = schemaTool;
     this.processes = processes;
@@ -76,10 +79,14 @@ public class TrialService {
   public Trial open(String content, Long draftId, String actorId, String actorName) {
     Model parsed;
     try {
-      parsed = ModelParser.parse(content);
+      parsed = templates.parse(content).model();
     } catch (ModelException e) {
       throw new IllegalArgumentException("The draft is not a valid model: " + e.getMessage());
     }
+    return open(parsed, draftId, actorId, actorName);
+  }
+
+  public Trial open(Model parsed, Long draftId, String actorId, String actorName) {
     List<String> flow = processes.problems(parsed);
     if (!flow.isEmpty()) {
       throw new IllegalArgumentException("The process cannot be deployed: " + flow);

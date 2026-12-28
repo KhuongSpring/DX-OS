@@ -252,7 +252,7 @@ public class DataController {
       description =
           "The body may carry version, as read with the record: the change then applies"
               + " only to that version, and 409 ERR_CONCURRENT_MODIFICATION answers when the record"
-              + " changed in between, including an unchanged value."
+              + " or one of its lines changed in between, including an unchanged value."
               + " Optional modelVersion rejects a changed model with 409 and data.reason"
               + " MODEL_VERSION_CHANGED. Without conditions the change applies to the current record.")
   public ApiResponse<Map<String, Object>> update(
@@ -358,8 +358,9 @@ public class DataController {
               + " when it cannot be asked and the target does not allow the action then, the record"
               + " left as it was. A terminal state"
               + " stores decided_by and decided_at. The owner can take the action withdraw from any"
-              + " state that is not final. Optional version and modelVersion reject a changed record"
-              + " or model with 409; a changed model has data.reason MODEL_VERSION_CHANGED."
+              + " state that is not final. Optional version and modelVersion reject a changed record,"
+              + " its lines included, or a changed model with 409; a changed model has data.reason"
+              + " MODEL_VERSION_CHANGED."
               + " An Idempotency-Key repeat returns the first answer without executing the action"
               + " again.")
   public ApiResponse<Map<String, Object>> act(
@@ -433,6 +434,7 @@ public class DataController {
               + " expected. awaitsCaller is false when the action would refuse an agreement of the"
               + " caller; true says nothing about the condition and the required fields of the"
               + " action, and is also the answer when the accounts have to be asked and cannot be."
+              + " An agreement given before someone else changed the record no longer counts."
               + " Empty when no action of the state needs several parties.")
   public ApiResponse<List<DataService.AwaitedAction>> approvals(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {

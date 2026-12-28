@@ -186,7 +186,7 @@ export const PARAM_HELP: Record<string, string> = {
 // the model file by the path of the key, so the structure stays where the model format is defined.
 export const SCHEMA_HELP: Record<string, string> = {
   format: t("Phiên bản định dạng của tệp mô hình, hiện là 1."),
-  extends: t("Dựa trên một mẫu của thư viện: chỉ viết phần khác với mẫu, lõi ghép thành tệp hoàn chỉnh khi xem kế hoạch và áp dụng. Khóa name vẫn phải có."),
+  extends: t("Dựa trên một mẫu của thư viện: chỉ viết phần khác với mẫu, lõi ghép thành tệp hoàn chỉnh trước khi kiểm, chạy thử và áp dụng. Khóa name vẫn phải có."),
   name: t("Tên mô hình: chữ thường, số, gạch dưới, bắt đầu bằng chữ, tối đa 40 ký tự. Tên mới là một mô hình mới, không mang theo dữ liệu cũ."),
   label: t("Nhãn mô hình người dùng đọc, hiện trên menu và thống kê. Bỏ trống thì dùng nhãn của mẫu đang mở rộng, không có thì dùng tên."),
   webhook: t("Tên kết nối nhận lịch sử hồ sơ, đã cấu hình ở máy chủ (không phải địa chỉ web). Bỏ trống thì dùng kết nối mặc định."),
@@ -236,7 +236,7 @@ export const SCHEMA_HELP: Record<string, string> = {
   "entities.process.actions.needs_note": t("true nếu người thực hiện phải ghi lý do."),
   "entities.process.actions.when": t("Điều kiện để thực hiện hành động: một phép so sánh dạng trường toán_tử giá_trị, ví dụ amount > 5000000, hoặc nhiều phép nối bằng and, or, not và ngoặc, ví dụ amount > 5000000 and (kind == book or kind == pen). Toán tử: ==, !=, <, <=, >, >=; thứ tự chỉ cho trường number. Chỉ dùng cho hành động của người xử lý; mỗi trạng thái không cuối cần ít nhất một hành động ra không có điều kiện."),
   "entities.process.actions.by_field": t("Tên một trường kiểu user của hồ sơ: chỉ người ghi trong trường thực hiện hành động, và vẫn phải giữ vai trò của hành động. Trường trống, hoặc người đó không còn giữ vai trò, thì mọi người giữ vai trò thực hiện được. Chỉ dùng cho hành động của người xử lý; không đi cùng approvals."),
-  "entities.process.actions.approvals": t("Các bên phải cùng đồng ý trước khi hồ sơ chuyển trạng thái: từ hai mục, mỗi mục là một vai trò hoặc field:tên_trường (trường kiểu user), ví dụ [ACCOUNTANT, field:manager]. Mỗi bên đồng ý bằng chính hành động này, một người chỉ đồng ý một lần; đủ các bên thì hồ sơ chuyển. Hành động khác của cùng trạng thái, như từ chối, có hiệu lực ngay và xóa các lượt đồng ý."),
+  "entities.process.actions.approvals": t("Các bên phải cùng đồng ý trước khi hồ sơ chuyển trạng thái: từ hai mục, mỗi mục là một vai trò hoặc field:tên_trường (trường kiểu user), ví dụ [ACCOUNTANT, field:manager]. Mỗi bên đồng ý bằng chính hành động này, một người chỉ đồng ý một lần; đủ các bên thì hồ sơ chuyển. Hành động khác của cùng trạng thái, như từ chối, có hiệu lực ngay và xóa các lượt đồng ý. Người khác đổi hồ sơ hoặc dòng của nó thì lượt đồng ý trước đó bị xóa và phải đồng ý lại."),
   "entities.process.actions.require": t("Trường bắt buộc điền trước khi thực hiện hành động: một trường hoặc danh sách trường; với trường file là phải đã đính tệp."),
   "entities.process.allow_self_decision": t("true nếu người tạo hồ sơ được tự xử lý hồ sơ của mình."),
   "entities.process.deadline": t("Thời gian vai xử lý có để xử lý, quá hạn thì bị đánh dấu. Số kèm m (phút), h (giờ) hoặc d (ngày), ví dụ 90m, 72h, 3d. Khi quy trình có calendar, m và h đếm giờ làm còn d là số ngày làm. Muốn hạn khác nhau theo mức thì ghi {by: trường lựa chọn, values: {giá trị: hạn}, otherwise: hạn cho phần còn lại}."),

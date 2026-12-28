@@ -1542,6 +1542,9 @@
             },
             "type": "array"
           },
+          "merged": {
+            "type": "string"
+          },
           "processes": {
             "items": {
               "$ref": "#/components/schemas/ProcessView"
@@ -4529,7 +4532,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/actions/{action}": {
       "post": {
-        "description": "The metadata lists the actions of an entity, the state each one starts from and who may take it. The body may carry {\"note\": \"...\"}, required by the actions that say so. 403 when the caller may not take it, or when the record is assigned to someone else, with data.reason naming why (for example SELF_DECISION, OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has not reached the start its action waits for (NOT_STARTED). An action that names a check target is first sent to that service: 403 with data.reason CHECK_DENIED and the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE when it cannot be asked and the target does not allow the action then, the record left as it was. A terminal state stores decided_by and decided_at. The owner can take the action withdraw from any state that is not final. Optional version and modelVersion reject a changed record or model with 409; a changed model has data.reason MODEL_VERSION_CHANGED. An Idempotency-Key repeat returns the first answer without executing the action again.",
+        "description": "The metadata lists the actions of an entity, the state each one starts from and who may take it. The body may carry {\"note\": \"...\"}, required by the actions that say so. 403 when the caller may not take it, or when the record is assigned to someone else, with data.reason naming why (for example SELF_DECISION, OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has not reached the start its action waits for (NOT_STARTED). An action that names a check target is first sent to that service: 403 with data.reason CHECK_DENIED and the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE when it cannot be asked and the target does not allow the action then, the record left as it was. A terminal state stores decided_by and decided_at. The owner can take the action withdraw from any state that is not final. Optional version and modelVersion reject a changed record, its lines included, or a changed model with 409; a changed model has data.reason MODEL_VERSION_CHANGED. An Idempotency-Key repeat returns the first answer without executing the action again.",
         "operationId": "act",
         "parameters": [
           {
@@ -4606,7 +4609,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/approvals": {
       "get": {
-        "description": "For each action of the state that needs several parties, the parties with whether each has agreed, who agreed and when, and for a user field of the record who is expected. awaitsCaller is false when the action would refuse an agreement of the caller; true says nothing about the condition and the required fields of the action, and is also the answer when the accounts have to be asked and cannot be. Empty when no action of the state needs several parties.",
+        "description": "For each action of the state that needs several parties, the parties with whether each has agreed, who agreed and when, and for a user field of the record who is expected. awaitsCaller is false when the action would refuse an agreement of the caller; true says nothing about the condition and the required fields of the action, and is also the answer when the accounts have to be asked and cannot be. An agreement given before someone else changed the record no longer counts. Empty when no action of the state needs several parties.",
         "operationId": "approvals",
         "parameters": [
           {
@@ -5893,7 +5896,7 @@
     },
     "/api/v1/model-drafts/{id}/scenario/run": {
       "post": {
-        "description": "As running a scenario against a model file, with the file and the scenario of the draft. 400 when the draft has no scenario.",
+        "description": "As running a scenario against a model file, with the file and the scenario of the draft. 400 when the draft has no scenario. revision is the revision that was read: 409 with reason DRAFT_CHANGED when the draft has moved on. Left out, the draft runs as it is.",
         "operationId": "runDraft",
         "parameters": [
           {
@@ -5902,6 +5905,15 @@
             "required": true,
             "schema": {
               "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "format": "int32",
               "type": "integer"
             }
           }
@@ -5926,7 +5938,7 @@
     },
     "/api/v1/model-drafts/{id}/trials": {
       "post": {
-        "description": "Builds the draft under a temporary name, with no account, role or webhook of its own. It is thrown away when it is closed, when its time ends (30 minutes) or when the backend restarts. At most three are open: a new one closes the caller's oldest, and 409 with reason TRIAL_LIMIT when all three belong to others. The answer lists the roles and the operationId of each entity.",
+        "description": "Builds the draft under a temporary name, with no account, role or webhook of its own. It is thrown away when it is closed, when its time ends (30 minutes) or when the backend restarts. At most three are open: a new one closes the caller's oldest, and 409 with reason TRIAL_LIMIT when all three belong to others. revision is the revision that was read: 409 with reason DRAFT_CHANGED when the draft has moved on. Left out, the draft runs as it is. The answer lists the roles and the operationId of each entity.",
         "operationId": "start",
         "parameters": [
           {
@@ -5935,6 +5947,15 @@
             "required": true,
             "schema": {
               "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "format": "int32",
               "type": "integer"
             }
           }
@@ -6020,7 +6041,7 @@
     },
     "/api/v1/model-trials/{trialId}/calls": {
       "post": {
-        "description": "operationId is one of the operations of the API the model generates. parameters hold the id of the record and the query of a list; body is the JSON of the call. The status of the call is in the answer: the request itself is 200 when the call ran. Nothing is written to the history, the outbox or any webhook.",
+        "description": "operationId is one of the operations of the API the model generates. parameters hold the id of the record and the query of a list; body is the JSON of the call. The status of the call is in the answer: the request itself is 200 when the call ran, also when it was refused. Nothing is written to the history, the outbox or any webhook.",
         "operationId": "call",
         "parameters": [
           {
@@ -6156,8 +6177,19 @@
     },
     "/api/v1/models/diagram": {
       "post": {
-        "description": "The body is the model file; it is only read, never compared with the running model. Answers 200 with valid false and every problem with its line and column (line 0 for a problem without one) when the file is not a model. Otherwise one entry per entity that has a process: the states and actions of its family, the completions of each final state, the handler, the deadline and auto_close in seconds (null when not set), deadlineRules (the deadline by a choice field and due_at, null when every record has the same), the escalations, the booking, and the states where the deadline runs.",
+        "description": "The body is the model file; it is only read, never compared with the running model. A file with extends is merged with its template first; with merged=true the answer carries the merged file in merged, left out when nothing was merged. Answers 200 with valid false and every problem with its line and column (line 0 for a problem without one) when the file is not a model; after a merge the lines are those of the merged file, which the message says. Otherwise one entry per entity that has a process: the states and actions of its family, the completions of each final state, the handler, the deadline and auto_close in seconds (null when not set), deadlineRules (the deadline by a choice field and due_at, null when every record has the same), the escalations, the booking, and the states where the deadline runs.",
         "operationId": "diagram",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "merged",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/yaml": {
@@ -6214,7 +6246,7 @@
     },
     "/api/v1/models/merge": {
       "post": {
-        "description": "A file with extends: <template id> is merged with that template of the library and the result is returned without storing it; the plan and apply work on this result. template is null and the content unchanged when the file has no extends. 400 lists an unknown template or a problem of the file; problems found later by the plan carry the line numbers of the merged file.",
+        "description": "A file with extends: <template id> is merged with that template of the library and the result is returned without storing it; the plan, apply, diagram, drafts, trial runs and scenarios work on this result, while the upgrade refuses such a file. template is null and the content unchanged when the file has no extends. 400 lists an unknown template or a problem of the file; problems found later by the plan carry the line numbers of the merged file.",
         "operationId": "merge",
         "requestBody": {
           "content": {
@@ -6288,7 +6320,7 @@
     },
     "/api/v1/models/scenario/check": {
       "post": {
-        "description": "model and scenario are the texts of the two files. The problems name the line of the scenario: a key the runner does not support, an operation or a role the model does not have.",
+        "description": "model and scenario are the texts of the two files; a model file with extends is merged with its template first. The problems name the line of the scenario: a key the runner does not support, an operation or a role the model does not have.",
         "operationId": "check",
         "requestBody": {
           "content": {

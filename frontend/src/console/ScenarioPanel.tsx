@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Chip, TextField, Typography } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { translateBackend } from "../shell/backendMessages";
 import { t } from "../shell/t";
 import { runDraftScenario, saveDraft, type Draft, type ScenarioReport } from "./api";
 import { fromArazzo, generateFlows, rewrite, toArazzo } from "./scenarioModel";
@@ -46,13 +47,15 @@ export default function ScenarioPanel({ draft, context, roles, units, scenario, 
     setBusy(true);
     setProblem(null);
     onReport(null);
+    // The revision on the screen, or the one just saved.
+    let revision = draft.revision;
     try {
-      if (dirty) await saveDraft(draft.id, draft.content ?? "", draft.revision, undefined, scenario);
-      if (scenario.trim()) onReport(await runDraftScenario(draft.id));
-      if (dirty) onSaved();
+      if (dirty) revision = (await saveDraft(draft.id, draft.content ?? "", revision, undefined, scenario)).revision;
+      if (scenario.trim()) onReport(await runDraftScenario(draft.id, revision));
     } catch (error) {
       setProblem(message(error));
     } finally {
+      if (revision !== draft.revision) onSaved();
       setBusy(false);
     }
   };
@@ -106,7 +109,7 @@ export default function ScenarioPanel({ draft, context, roles, units, scenario, 
                     <details>
                       <summary style={{ cursor: "pointer" }}>{t("Chi tiết")}</summary>
                       <Typography variant="caption" sx={{ fontFamily: "monospace", overflowWrap: "anywhere" }}>
-                        {step.id} ({step.operationId}, {step.status}): {step.problem}
+                        {step.id} ({step.operationId}, {step.status}): {translateBackend(step.problem ?? "")}
                       </Typography>
                     </details>
                   </Box>

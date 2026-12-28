@@ -15,6 +15,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -35,6 +37,8 @@ public class ScenarioRunner {
   public record WorkflowReport(String id, boolean ok, List<StepReport> steps) {}
 
   public record Report(boolean ok, List<WorkflowReport> workflows) {}
+
+  private static final Logger log = LoggerFactory.getLogger(ScenarioRunner.class);
 
   private final TrialExecutor executor;
   private final ObjectMapper json;
@@ -96,12 +100,23 @@ public class ScenarioRunner {
         Map<String, Object> body = payload instanceof Map<?, ?> map ? castMap(map) : null;
         result = executor.call(model, role, step.operationId(), params, body);
       } catch (RuntimeException e) {
-        steps.add(
-            new StepReport(step.id(), step.operationId(), role, 0, false, e.getMessage(), null));
+        String problem = e.getMessage();
+        if (!(e instanceof IllegalArgumentException)) {
+          log.error("Step {} of the scenario workflow {} broke", step.id(), workflow.id(), e);
+          problem = "the server failed to run this step, see the backend log";
+        }
+        steps.add(new StepReport(step.id(), step.operationId(), role, 0, false, problem, null));
         return new WorkflowReport(workflow.id(), false, steps);
       }
       context.answer(result.status(), envelope(result));
       String problem = judge(step, result, context);
+      if (problem == null
+          && TrialExecutor.CHECK_UNAVAILABLE.equals(result.reason())
+          && holdsForAnyFailure(step, new StepContext(inputs, outputs))) {
+        problem =
+            "the service of the check did not answer, so this step proves nothing;"
+                + " to test that case expect $statusCode == 503";
+      }
       if (problem == null) {
         Map<String, Object> out = new LinkedHashMap<>();
         step.outputs()
@@ -146,6 +161,13 @@ public class ScenarioRunner {
     return null;
   }
 
+  // Whether the criteria hold for a failure of no known kind, so they do not name the one that
+  // came.
+  private boolean holdsForAnyFailure(Step step, StepContext context) {
+    context.answer(599, envelope(new TrialExecutor.Result(599, null, null, "OTHER")));
+    return step.criteria().stream().allMatch(criterion -> ScenarioExpr.test(criterion, context));
+  }
+
   private static ScenarioExpr.Mismatch mismatch(Step step, ScenarioExpr.Context context) {
     return step.criteria().stream()
         .filter(criterion -> !ScenarioExpr.test(criterion, context))
@@ -160,7 +182,7 @@ public class ScenarioRunner {
     out.put("success", result.ok());
     out.put("message", result.message());
     Object data = result.data();
-    if (!result.ok() && result.reason() != null) {
+    if (data == null && result.reason() != null) {
       data = Map.of("reason", result.reason());
     }
     out.put("data", json.convertValue(data, Object.class));

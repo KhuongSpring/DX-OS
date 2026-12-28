@@ -5,7 +5,7 @@ import AddIcon from "@mui/icons-material/Add";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { DENSE, Empty, FormGrid, Group, GuideBox, list, rec, text, texts, type Rec } from "./formParts";
+import { DENSE, Empty, FormGrid, Group, GuideBox, holds, list, rec, text, texts, type Rec } from "./formParts";
 import { t } from "../shell/t";
 
 // The columns every record has beside the fields of its entity; the status and the assignee exist with a process.
@@ -268,7 +268,7 @@ export default function UiEditor({ entity, icons, setEntity }: { entity: Rec; ic
                       variant="outlined"
                       size="small"
                       fullWidth
-                      value={text(hints[key])}
+                      value={holds(hints, key) ? text(hints[key]) : ""}
                       sx={DENSE}
                       slotProps={{ htmlInput: { maxLength: 200, "aria-label": t("Gợi ý của {field}", { field: key }) } }}
                       onChange={(event) => setHint(key, event.target.value)}

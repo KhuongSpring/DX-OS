@@ -64,7 +64,8 @@ def scan(root: Path) -> list[str]:
 
 
 def main() -> int:
-    problems = scan(ROOT)
+    problems = [f"{pattern}: no such folder, so nothing of it is checked" for pattern in ROOTS if not any(ROOT.glob(pattern))]
+    problems += scan(ROOT)
     for problem in problems:
         print(f"::error::{problem}")
     if problems:

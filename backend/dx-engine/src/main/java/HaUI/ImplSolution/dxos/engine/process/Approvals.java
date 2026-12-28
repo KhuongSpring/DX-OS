@@ -6,8 +6,8 @@ import java.time.Instant;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-// The agreements given to an action that several parties must all agree to. The rows of a record
-// are removed when its status changes, so a state entered again starts without any.
+// The agreements given to an action that several parties must all agree to. They are removed when
+// the status of the record changes, and those of other people when what the record holds changes.
 public class Approvals {
 
   public record Given(String action, String party, String by, String name, Instant at) {}
@@ -54,6 +54,17 @@ public class Approvals {
         model,
         entity,
         id);
+  }
+
+  // Removes the agreements given by anyone but this person.
+  public void clearOthers(String model, String entity, long id, String person) {
+    jdbc.update(
+        "DELETE FROM engine.record_approval WHERE model = ? AND entity = ? AND record_id = ? "
+            + "AND approved_by <> ?",
+        model,
+        entity,
+        id,
+        person);
   }
 
   // Removes the agreements of the parties named by a field of the record, once the field changes.

@@ -3,9 +3,21 @@
     "vi": "5c4edd882a432fde",
     "en": "32be767728f88493"
   },
+  "CODE_OF_CONDUCT.md": {
+    "vi": "c36f9f25711bc5a8",
+    "en": "f9a4463fd8e2201f"
+  },
+  "CONTRIBUTING.md": {
+    "vi": "bb08f980de895c86",
+    "en": "7f74386d957baf98"
+  },
   "README.md": {
-    "vi": "6dcab87d763a5568",
-    "en": "35988204ff814d00"
+    "vi": "6e0d67fa2da18f0d",
+    "en": "9caa24f699012622"
+  },
+  "SECURITY.md": {
+    "vi": "af62fdc576ddeb65",
+    "en": "d5fd12478ab8dd69"
   },
   "docs/01_start/CONNECT.md": {
     "vi": "969e42e9e224ce4f",
@@ -16,24 +28,24 @@
     "en": "a8079aaaf4870da4"
   },
   "docs/01_start/FEATURES.md": {
-    "vi": "4e2a702609002e54",
-    "en": "5bed2441d3cecbf3"
+    "vi": "32bca147daa7b368",
+    "en": "22c2e545b6350331"
   },
   "docs/01_start/GLOSSARY.md": {
     "vi": "f4738f8df8a9ddd4",
-    "en": "4add597cea2d5b4b"
+    "en": "b323107fa21750fc"
   },
   "docs/01_start/QUICKSTART.md": {
     "vi": "2d9c8df877f110f5",
     "en": "9ca603e05a620fd8"
   },
   "docs/02_build/MODEL.md": {
-    "vi": "846a026e5fa3976e",
-    "en": "665003d54eb51eac"
+    "vi": "43ac6b5b9e55b8fa",
+    "en": "8b4c4786042cdd49"
   },
   "docs/03_integrate/API.md": {
-    "vi": "63bf35ce4221e9f1",
-    "en": "46180728ea4347d0"
+    "vi": "81f5e8e7a787ba87",
+    "en": "5eb71e9979de22ce"
   },
   "docs/03_integrate/AUTH.md": {
     "vi": "71cce2a6d4e18912",
@@ -44,12 +56,12 @@
     "en": "9912c926a17ad0bb"
   },
   "docs/03_integrate/DATA.md": {
-    "vi": "ee3ce9fea3d4b474",
-    "en": "a6f56516330e2fb5"
+    "vi": "e9e9553714b9aa7a",
+    "en": "984e732b52a0cf95"
   },
   "docs/03_integrate/ERRORS.md": {
-    "vi": "a88cc5606c86909b",
-    "en": "84b4202ee33965db"
+    "vi": "d71487259bae026a",
+    "en": "778e0e9b03772b08"
   },
   "docs/03_integrate/EXTENSIONS.md": {
     "vi": "785da3b55f23efaf",
@@ -88,8 +100,8 @@
     "en": "44ce190e8c9d92f4"
   },
   "website/developers/huong-dan/nguoi-trien-khai.md": {
-    "vi": "1cbead022042651f",
-    "en": "a9662b92ad4096e4"
+    "vi": "512647101a7f4ebf",
+    "en": "96abfbdedfd9751e"
   },
   "website/developers/intro.mdx": {
     "vi": "86b933abd329501d",
@@ -100,15 +112,15 @@
     "en": "ca5d62179111baa6"
   },
   "website/docs/huong-dan/nguoi-nop.md": {
-    "vi": "c29003780175fa4c",
-    "en": "0d0ca2eabd260f77"
+    "vi": "f4d22918b53481f1",
+    "en": "efd9416742f31389"
   },
   "website/docs/huong-dan/nguoi-xu-ly.md": {
-    "vi": "cdcba5c4b603930a",
-    "en": "d6a0322094f6d82a"
+    "vi": "5082a59bdc2ac290",
+    "en": "b1dadeb5a7e340e9"
   },
   "website/docs/intro.mdx": {
     "vi": "0396d8d6b2be8eb4",
-    "en": "d9eae05c6e8ebda2"
+    "en": "1f45426d932bd57c"
   }
 }

@@ -81,6 +81,11 @@ describe("placeProblems", () => {
     expect(issue.level).toBe("error");
   });
 
+  it("says a problem of a merged file without the note about its lines", () => {
+    const note = " (line numbers are those of the file merged with template notes, shown by POST /api/v1/models/merge)";
+    expect(placeProblems(source, [{ line: 7, column: 15, message: `bad${note}` }])[0].message).toBe("bad");
+  });
+
   it("gives a problem without a line to the model as a whole", () => {
     expect(placeProblems(source, [{ line: 0, column: 0, message: "bad" }])[0].key).toBe("general");
   });

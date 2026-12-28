@@ -81,13 +81,23 @@ entities:
       price: null
       serial: {type: text, label: Số seri, unique: true}
     access: {CUSTODIAN: all, AUDITOR: read}
+    ui:
+      list: {columns: [code, kind, serial, in_use]}
+      form:
+        groups:
+          - {label: Nhận dạng, fields: [code, kind, serial]}
+          - {label: Chi tiết, fields: [bought_on, in_use, tags]}
 ```
+
+The template uses `price` in the list and in the form, so a file that removes `price` writes those two places again.
 
 **Merge rules**
 
 - `name` is always written in the file; `format` may be left out, and if written it must equal the format of the template.
 - The `label` of the template carries over to the extending file; write `label` in the file for another name.
 - A mapping merges key by key; a key set to `null` removes the key of the template.
+- A state or an action set to `null` is turned off, also when it comes with the process family (`family`) and the template does not mention it.
+  A name that neither the template nor the process family has gets the file refused.
 - `roles` and `units` merge by `name`:
   - An entry with the same name merges key by key.
   - A new entry is appended after the entries of the template.
@@ -98,11 +108,17 @@ entities:
 
 **Commands**
 
-- `dxos plan` and `dxos apply` merge at run time.
+- `dxos plan`, `dxos apply` and `dxos model test` merge at run time.
 - `dxos model merge <file>` prints the complete file to compare.
 - `dxos lint` checks only the part in the short file (YAML, `extends` is text, there is a `name`) and reports `ok (extends <template>)`; the merge is checked by `dxos plan`.
 - A template name that is not in the library is refused.
 - The merged file is stored with the name and the hash of the template.
+
+**In the Console**
+
+- The plan, the process diagram, the drafts, the trial run and the test scenario all read the merged file.
+- The form mode also shows what comes from the template, and writes only the differences into the file.
+  The name and the delete button of a role or unit of the template are locked.
 
 ## Checking a file before applying
 
@@ -677,6 +693,8 @@ reject: {by_field: manager, needs_note: true}
 - A person agrees once (`409`, `ALREADY_APPROVED`); a person who is no party still awaited is refused `403` (`NOT_A_PARTY`).
 - A `field:` party is the person in the field; with the field empty or the person no longer holding the role, a holder of the role of the action stands in.
 - Changing the person in the field of a `field:` party clears the agreement of that party; the new person agrees again.
+- A change of the record (a field, a file, a line or a `rollup` number) clears the agreements of the other people, who agree again; the person who makes the change keeps their own.
+  Saving without a change, and assigning the record, clear none.
 - A person who fits several parties agrees for the party named by the field first, so the others can still be met by other people.
 - Another action of the same state, such as reject, takes effect at once and clears the agreements given; the agreements are also cleared when the record leaves the state.
 - The record page has a **Parties that must agree** section (`GET .../{id}/approvals`), and the button of the action shows only to the people still awaited, except while Keycloak cannot be asked whether the person named in the field still holds the role.
@@ -941,6 +959,15 @@ Create and change requests take lines in `_lines`:
 - `update` and `delete` apply to a change only; a line not named stays as it is.
 - One level of lines, at most 200 in one request.
 
+**The version of a record when its lines change**
+
+- Each save that changes lines raises the `version` of the parent record once: a line added, edited, removed or moved, a file added to or removed from a line, also when it is done from the page of the line.
+- An approver or an edit form that opened the record before that gets `409` and has to read the record again.
+- Lines of lines raise the `version` of every record above them, up to the nearest one with a process.
+- A child record with its own process raises the `version` of the parent only when it changes one of its `rollup` numbers.
+- A record created with its lines starts at `version` 0.
+- A closed record keeps its `version` when a line is added to it (`after_close: add`).
+
 **History and export**
 
 - Each save that changes lines writes one `lines_changed` entry to the history of the parent record: the lines added, changed (old and new values) and removed, also when a line is edited from its own page.
@@ -1023,7 +1050,10 @@ A trial run builds a draft as a temporary copy so that you can call its operatio
   Each person has a distinct simulated identity in the copy, not a login account, so you can check that one person does not see the records of another and that work passes between two people.
 - Only an administrator runs a trial; at most three copies are open at once.
 - Opening one more closes the oldest of the same person.
-- The real records, history, event queue, webhooks and audit are not touched.
+- The real records, history, event queue, webhooks and audit are not touched; only an action with `check` still asks the real service, with the name of the copy as the model.
+- The file fields of the records and lines created in the copy count as filled.
+- A refused call in the copy answers with the status of the real API: `400` for invalid data, `403` for no permission, `404` for a record out of reach, `409` for a wrong status or an old `version`, `503` when the service of `check` does not answer.
+- Creating a record in the copy answers `201`.
 - A model name that starts with `dxtrial_` is refused.
 
 ### Test scenarios
@@ -1047,7 +1077,7 @@ The Console has three ways to write one without Arazzo:
 |---|---|
 | **Make from the process** | The way to the end, flows through every other action (withdraw and resubmit included) a refused role, and the second person of the creating role and an officer of another unit refused when rows belong to a person or a unit; what it cannot fill is named |
 | Step list | Pick the role, the action, the expected result and the status afterwards |
-| **Save this trial as a scenario** | The calls made in the trial run, refused ones included |
+| **Save this trial as a scenario** | The calls made in the trial run, with those refused for permission, a record out of reach or a wrong status |
 
 For a draft with a scenario the Console runs it before applying and stops when it fails (can be unticked).
 The templates that have a process come with one in the `scenarios` folder of the template library.
@@ -1088,6 +1118,10 @@ workflows:
 
 > [!NOTE]
 > Anything outside the table (`operationPath`, `onSuccess`, `onFailure`, `workflowId` in a step, `jsonpath`, `regex`, an `asyncapi` source) is refused with its line and column, never skipped.
+
+> [!WARNING]
+> When the service of `check` does not answer, the step proves nothing, so it fails even though a broad condition such as `$statusCode != 200` holds.
+> To test the outage itself, name it: `$statusCode == 503`.
 
 ```bash
 dxos model test <model file> <scenario file>

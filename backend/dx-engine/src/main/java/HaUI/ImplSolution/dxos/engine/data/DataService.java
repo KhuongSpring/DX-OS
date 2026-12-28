@@ -58,6 +58,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -629,7 +630,7 @@ public class DataService {
               new MapSqlParameterSource("id", id));
     }
     events.record(model, entity, id, "created", null, (String) row.get("status"), null, null);
-    lineEvent(model, entity, "added", row, null);
+    lineChanged(model, entity, "added", row, null);
     return presentRecord(model, entity, row);
   }
 
@@ -716,20 +717,26 @@ public class DataService {
     }
     requireReachableParent(model, entity, access, values);
     if (entity.ownerVia() != null && values.containsKey(entity.ownerVia())) {
-      // A line moved to another owner locks the line first, as any other write does, and then both
-      // owners in one order, before anything else locks the one it leaves.
+      // A line moved to another owner locks the line first, as any other write does, then both
+      // owners in one order.
+      MapSqlParameterSource line = new MapSqlParameterSource("id", id);
       List<Object> left =
           jdbc.queryForList(
               "SELECT "
                   + ident(entity.ownerVia())
                   + " FROM "
                   + table(model, entity)
-                  + " WHERE id = :id FOR UPDATE",
-              new MapSqlParameterSource("id", id),
+                  + " WHERE id = :id AND "
+                  + scope(model, entity, access.writes(), line)
+                  + " FOR NO KEY UPDATE",
+              line,
               Object.class);
-      lockOwners(model, entity, left.isEmpty() ? null : left.get(0), values.get(entity.ownerVia()));
+      if (left.isEmpty()) {
+        throw notFound(entity, id);
+      }
+      lockOwners(model, entity, left.get(0), values.get(entity.ownerVia()));
     }
-    requireOpen(model, entity, access, id);
+    requireOpen(model, entity, access, id, false);
     requireOpenParent(model, entity, access, values, false);
     Changed changed = changes(model, entity, access, id, values, baseVersion);
     changed.values().keySet().forEach(name -> requireFillable(model, entity, name));
@@ -789,6 +796,7 @@ public class DataService {
           model, entity, rows.get(0).get(entity.ownerVia()), before.get(entity.ownerVia()));
     }
     if (entity.process() != null) {
+      contentChanged(model, entity, id);
       // An agreement given for the person in a field does not pass to the one who replaces them.
       approvals.clearParties(
           model.name(),
@@ -823,8 +831,7 @@ public class DataService {
     requireRead(access);
     MapSqlParameterSource values = new MapSqlParameterSource("id", id);
     String scope = scope(model, entity, access.reads(), values);
-    // Locked, as a change of the record locks it: two saves of lines only would otherwise each hold
-    // it shared, for lines it does not add up, and wait on each other to add it up.
+    // Locked, as a change of the record locks it: the lines written next raise its version.
     List<Map<String, Object>> rows =
         jdbc.queryForList(
             "SELECT version FROM "
@@ -902,7 +909,7 @@ public class DataService {
     Access access = access(model, entity);
     requireRead(access);
     requireWrite(access);
-    requireOpen(model, entity, access, id);
+    requireOpen(model, entity, access, id, false);
   }
 
   // A record that a field with several references still lists stays, as no key holds it.
@@ -937,7 +944,7 @@ public class DataService {
       throw new InvalidStateException(
           "A record with a process is kept; its owner withdraws it instead", "KEPT_BY_PROCESS");
     }
-    String status = requireOpen(model, entity, access, id);
+    String status = requireOpen(model, entity, access, id, true);
     requireNotListed(model, entity, id);
     Map<String, Object> removed = isLine(entity) ? row(model, entity, id) : null;
     Object owner =
@@ -960,7 +967,7 @@ public class DataService {
     refreshOwners(model, entity, owner);
     events.record(model, entity, id, "deleted", status, null, null, null);
     if (removed != null) {
-      lineEvent(model, entity, "removed", removed, null);
+      lineChanged(model, entity, "removed", removed, null);
     }
   }
 
@@ -1544,8 +1551,9 @@ public class DataService {
         new MapSqlParameterSource("id", id));
   }
 
-  // What happened to a line goes to the history of the record it belongs to.
-  private void lineEvent(
+  // What happened to a line goes to the history of the record it belongs to, and raises the version
+  // of the records above it.
+  private void lineChanged(
       Model model,
       Entity entity,
       String kind,
@@ -1554,7 +1562,8 @@ public class DataService {
     if (!isLine(entity) || !(line.get(entity.ownerVia()) instanceof Number above)) {
       return;
     }
-    Entity parent = model.entities().get(entity.fields().get(entity.ownerVia()).to());
+    raiseAbove(model, entity, line);
+    Entity parent = ownerOf(model, entity);
     String status =
         parent.process() == null
             ? null
@@ -1566,6 +1575,42 @@ public class DataService {
       shown.put("changes", changes);
     }
     events.line(model, parent, above.longValue(), status, entity.name(), kind, shown);
+  }
+
+  // A record is decided on together with its lines, so a line that changes raises the version of
+  // every record above it, up to the one with a process, unless that one is closed.
+  private void raiseAbove(Model model, Entity entity, Map<String, Object> line) {
+    Map<Entity, Long> above = new LinkedHashMap<>();
+    Entity at = entity;
+    Map<String, Object> held = line;
+    while (isLine(at) && held.get(at.ownerVia()) instanceof Number id) {
+      at = ownerOf(model, at);
+      held = row(model, at, id.longValue());
+      above.put(at, id.longValue());
+    }
+    if (!closed(model, at, held)) {
+      above.forEach((owner, id) -> raise(model, owner, id));
+    }
+  }
+
+  // Raises the version once in a transaction. A row this transaction created or already changed is
+  // at its new version: xmin is the transaction that wrote it.
+  private void raise(Model model, Entity entity, long id) {
+    jdbc.update(
+        "UPDATE "
+            + table(model, entity)
+            + " SET updated_at = now(), version = version + 1 WHERE id = :id"
+            + " AND xmin <> CAST(pg_current_xact_id() AS xid)",
+        new MapSqlParameterSource("id", id));
+    contentChanged(model, entity, id);
+  }
+
+  // An agreement counts for what its person saw, so a change of the record takes away those of
+  // everyone but the person who makes it.
+  private void contentChanged(Model model, Entity entity, long id) {
+    if (entity.process() != null) {
+      approvals.clearOthers(model.name(), entity.name(), id, user.currentUserId());
+    }
   }
 
   // Its own text, or without one the record it refers to, such as the item of an order line.
@@ -1594,19 +1639,20 @@ public class DataService {
     if (changes.containsKey(entity.ownerVia())) {
       Map<String, Object> left = new LinkedHashMap<>(row);
       left.put(entity.ownerVia(), before.get(entity.ownerVia()));
-      lineEvent(model, entity, "removed", left, null);
-      lineEvent(model, entity, "added", row, null);
+      lineChanged(model, entity, "removed", left, null);
+      lineChanged(model, entity, "added", row, null);
     } else {
-      lineEvent(model, entity, "changed", row, EventLog.changedValues(changes, before));
+      lineChanged(model, entity, "changed", row, EventLog.changedValues(changes, before));
     }
   }
 
-  // A file added to or removed from a line changes the line.
+  // A file added or removed changes its record, and the records above when it is a line.
   @Transactional
-  public void lineFileChanged(
+  public void fileChanged(
       Model model, Entity entity, long id, String field, String before, String after) {
+    contentChanged(model, entity, id);
     if (isLine(entity)) {
-      lineEvent(
+      lineChanged(
           model,
           entity,
           "changed",
@@ -2232,7 +2278,7 @@ public class DataService {
                 + table(model, entity)
                 + " WHERE id = :id AND "
                 + scope
-                + " FOR UPDATE",
+                + " FOR NO KEY UPDATE",
             params);
     if (rows.isEmpty()) {
       throw notFound(entity, id);
@@ -2249,25 +2295,21 @@ public class DataService {
     return new Changed(changed, before);
   }
 
-  // A record without a process that belongs to another one is frozen with it: the first record up
-  // the owner_via chain that has a process decides. values holds the parent the record is put in.
+  // A line is frozen with the first record above it that has a process. values holds the parent it
+  // is put in. Every record on the way is locked for writing, as its version is raised next.
   private void requireOpenParent(
       Model model, Entity entity, Access access, Map<String, Object> values, boolean afterClose) {
     Entity child = entity;
     Object parentId = child.ownerVia() == null ? null : values.get(child.ownerVia());
     while (child.process() == null && parentId != null) {
-      Entity parent = model.entities().get(child.fields().get(child.ownerVia()).to());
-      // A parent that adds up its lines is locked for writing at once, as it is written next; two
-      // lines saved together hold a shared lock each and would wait on each other for it.
-      String lock = rolledUpBy(model, child) != null ? "FOR NO KEY UPDATE" : "FOR SHARE";
+      Entity parent = ownerOf(model, child);
       List<Map<String, Object>> rows =
           jdbc.queryForList(
               "SELECT "
                   + ownColumns(parent)
                   + " FROM "
                   + table(model, parent)
-                  + " WHERE id = :id "
-                  + lock,
+                  + " WHERE id = :id FOR NO KEY UPDATE",
               new MapSqlParameterSource("id", parentId));
       if (rows.isEmpty()) {
         return;
@@ -2321,8 +2363,8 @@ public class DataService {
   }
 
   // A record in a terminal state is frozen, and so is one that belongs to it. The rows stay locked
-  // until the transaction ends, so an action cannot slip in between this check and the write.
-  private String requireOpen(Model model, Entity entity, Access access, long id) {
+  // so no action slips in before the write; only a delete keeps out the records that refer to it.
+  private String requireOpen(Model model, Entity entity, Access access, long id, boolean deleting) {
     MapSqlParameterSource values = new MapSqlParameterSource("id", id);
     String scope = scope(model, entity, access.writes(), values);
     List<Map<String, Object>> rows =
@@ -2333,7 +2375,7 @@ public class DataService {
                 + table(model, entity)
                 + " WHERE id = :id AND "
                 + scope
-                + " FOR UPDATE",
+                + (deleting ? " FOR UPDATE" : " FOR NO KEY UPDATE"),
             values);
     if (rows.isEmpty()) {
       throw notFound(entity, id);
@@ -2963,10 +3005,16 @@ public class DataService {
     return found.get(0);
   }
 
+  // The entity whose records the records of this one belong to, when there is one.
+  private static Entity ownerOf(Model model, Entity child) {
+    return child.ownerVia() == null
+        ? null
+        : model.entities().get(child.fields().get(child.ownerVia()).to());
+  }
+
   // The entity that holds a rollup over the records of this one, when there is one.
   private static Entity rolledUpBy(Model model, Entity child) {
-    Field via = child.ownerVia() == null ? null : child.fields().get(child.ownerVia());
-    Entity owner = via == null ? null : model.entities().get(via.to());
+    Entity owner = ownerOf(model, child);
     return owner != null
             && owner.fields().values().stream()
                 .anyMatch(
@@ -3049,6 +3097,9 @@ public class DataService {
       }
     }
     if (!sets.isEmpty()) {
+      // Before the numbers are written, which would mark the row as changed at its old version.
+      raise(model, entity, id);
+      raiseAbove(model, entity, held);
       jdbc.update(
           "UPDATE " + table(model, entity) + " SET " + String.join(", ", sets) + " WHERE id = :id",
           params);
@@ -3059,7 +3110,8 @@ public class DataService {
     }
   }
 
-  // The record is closed, or belongs through its owners to one that is.
+  // The record is closed, or belongs through its owners to one that is. Each owner is locked when
+  // read, so none closes before the write that follows.
   private boolean closed(Model model, Entity entity, Map<String, Object> row) {
     Entity at = entity;
     Map<String, Object> held = row;
@@ -3077,7 +3129,11 @@ public class DataService {
       at = model.entities().get(at.fields().get(at.ownerVia()).to());
       List<Map<String, Object>> rows =
           jdbc.queryForList(
-              "SELECT " + columns(at) + " FROM " + table(model, at) + " WHERE id = :id",
+              "SELECT "
+                  + columns(at)
+                  + " FROM "
+                  + table(model, at)
+                  + " WHERE id = :id FOR NO KEY UPDATE",
               new MapSqlParameterSource("id", parentId));
       if (rows.isEmpty()) {
         return false;
@@ -3086,23 +3142,35 @@ public class DataService {
     }
   }
 
-  // The owners a line leaves and joins are locked in one order, so two lines moved the other way
-  // round at the same time do not wait on each other.
+  // The owners a record leaves and joins, and the records above them, are locked level by level in
+  // one order, so two lines moved the other way round at once do not wait on each other.
   private void lockOwners(Model model, Entity child, Object... ownerIds) {
-    Entity owner = rolledUpBy(model, child);
-    if (owner == null) {
-      return;
+    Entity at = child;
+    List<Long> ids =
+        Arrays.stream(ownerIds)
+            .filter(Objects::nonNull)
+            .map(id -> ((Number) id).longValue())
+            .distinct()
+            .toList();
+    while (!ids.isEmpty() && (isLine(at) || rolledUpBy(model, at) != null)) {
+      Entity owner = ownerOf(model, at);
+      String above = owner.ownerVia() == null ? "NULL" : ident(owner.ownerVia());
+      ids =
+          jdbc
+              .queryForList(
+                  "SELECT CAST("
+                      + above
+                      + " AS BIGINT) FROM "
+                      + table(model, owner)
+                      + " WHERE id IN (:ids) ORDER BY id FOR NO KEY UPDATE",
+                  new MapSqlParameterSource("ids", ids),
+                  Long.class)
+              .stream()
+              .filter(Objects::nonNull)
+              .distinct()
+              .toList();
+      at = owner;
     }
-    java.util.Arrays.stream(ownerIds)
-        .filter(java.util.Objects::nonNull)
-        .map(id -> ((Number) id).longValue())
-        .distinct()
-        .sorted()
-        .forEach(
-            id ->
-                jdbc.queryForList(
-                    "SELECT id FROM " + table(model, owner) + " WHERE id = :id FOR NO KEY UPDATE",
-                    new MapSqlParameterSource("id", id)));
   }
 
   // The record as it will be once the values are written: what it holds now, with the values over
@@ -3142,7 +3210,7 @@ public class DataService {
               .equals(String.valueOf(values.get(copy.reference())))) {
         Object copied = copiedValue(model, entity, field, values.get(copy.reference()));
         record.put(field.name(), copied);
-        if (!java.util.Objects.equals(held.get(field.name()), copied)) {
+        if (!Objects.equals(held.get(field.name()), copied)) {
           changes.put(field.name(), copied);
           before.put(field.name(), held.get(field.name()));
         }

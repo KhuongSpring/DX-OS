@@ -83,7 +83,7 @@
 ## Sửa hồ sơ
 
 - Sửa nhận `version` và `modelVersion` đã đọc.
-- Hồ sơ đã đổi thì `409` với `ERR_CONCURRENT_MODIFICATION`, kể cả khi giá trị không đổi.
+- Hồ sơ đã đổi thì `409` với `ERR_CONCURRENT_MODIFICATION`, kể cả khi giá trị không đổi; dòng của hồ sơ đổi cũng tính là hồ sơ đã đổi.
 - Mô hình đã đổi thì `409` với `data.reason` là `MODEL_VERSION_CHANGED`.
 - Gặp một trong hai lỗi trên thì đọc lại hồ sơ rồi sửa tiếp.
 - Mô hình có thể giới hạn trạng thái người nộp được sửa (`409` với `RECORD_LOCKED`) và vai được điền một trường (`403` với `FIELD_ROLE_ONLY`); đọc lại hồ sơ không làm hai lỗi này hết.
