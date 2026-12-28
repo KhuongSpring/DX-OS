@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -62,15 +63,19 @@ public class CatalogController {
       summary = "The process diagrams of a model file",
       description =
           "The body is the model file; it is only read, never compared with the running"
-              + " model. Answers 200 with valid false and every problem with its line and column (line"
-              + " 0 for a problem without one) when the file is not a model. Otherwise one entry per"
+              + " model. A file with extends is merged with its template first; with merged=true the"
+              + " answer carries the merged file in merged, left out when nothing was merged. Answers"
+              + " 200 with valid false and every problem with its line and column (line 0 for a"
+              + " problem without one) when the file is not a model; after a merge the lines are those"
+              + " of the merged file, which the message says. Otherwise one entry per"
               + " entity that has a process: the states and actions of its family, the completions of"
               + " each final state, the handler, the deadline and auto_close in seconds (null when"
               + " not set), deadlineRules (the deadline by a choice field and due_at, null when every"
               + " record has the same), the escalations, the booking, and the states where the deadline"
               + " runs.")
-  public ApiResponse<ProcessDiagramService.Diagram> diagram(@RequestBody String content) {
-    return ApiResponse.success(diagrams.diagram(content));
+  public ApiResponse<ProcessDiagramService.Diagram> diagram(
+      @RequestBody String content, @RequestParam(defaultValue = "false") boolean merged) {
+    return ApiResponse.success(diagrams.diagram(content, merged));
   }
 
   @GetMapping("/{model}/data-catalog")

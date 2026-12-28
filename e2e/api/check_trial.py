@@ -107,6 +107,21 @@ def main():
             broken[name] = body
     rt.check("TRIAL-25 the scenario of every built-in template passes", scenarios and not broken, f"{len(scenarios)} scenarios {json.dumps(broken)[:600]}")
 
+    short = "extends: purchase_request\nname: trial_short\n"
+    with open(os.path.join(TEMPLATES, "scenarios", "purchase_request.arazzo.yaml"), encoding="utf-8") as steps:
+        pair = {"model": short, "scenario": steps.read()}
+    checked = kc.api(admin, "POST", "/models/scenario/check", pair)
+    ran = kc.api(admin, "POST", "/models/scenario/run", pair)
+    saved = kc.api(admin, "POST", "/model-drafts", {"content": short, "source": "console", "scenario": pair["scenario"]})
+    opened = (None, None)
+    if saved[0] in (200, 201):
+        opened = kc.api(admin, "POST", f"/model-drafts/{saved[1]['data']['id']}/trials")
+        if opened[0] in (200, 201):
+            kc.api(admin, "DELETE", f"/model-trials/{opened[1]['data']['id']}")
+        kc.api(admin, "DELETE", f"/model-drafts/{saved[1]['data']['id']}")
+    rt.check("TRIAL-27 a file that extends a template is checked, run, saved and tried like the complete file",
+             checked[1]["data"]["ok"] and ran[0] == 200 and ran[1]["data"]["ok"] and opened[0] in (200, 201), json.dumps([checked, ran, saved, opened])[:900])
+
     status, body = kc.api(admin, "POST", "/model-drafts", {"model": NAME, "content": MODEL, "source": "console", "base": 0, "scenario": SCENARIO})
     rt.check("TRIAL-09 a draft keeps its scenario", status in (200, 201) and body["data"]["scenario"] is not None, str(body))
     draft, revision = body["data"]["id"], body["data"]["revision"]
@@ -114,6 +129,9 @@ def main():
     rt.check("TRIAL-10 the scenario of a draft runs", status == 200 and body["data"]["ok"], json.dumps(body)[:400])
     status, body = kc.api(admin, "PUT", f"/model-drafts/{draft}", {"content": MODEL, "revision": revision, "scenario": SCENARIO.replace("createTicket", "createGhost")})
     rt.check("TRIAL-11 a scenario that does not fit the model is not saved", status == 400, str(body))
+    stale = [kc.api(admin, "POST", f"/model-drafts/{draft}/{what}?revision={revision + 1}") for what in ("scenario/run", "trials")]
+    rt.check("TRIAL-28 a revision of the draft other than the one read is not run",
+             all(status == 409 and body["data"]["reason"] == "DRAFT_CHANGED" for status, body in stale), str(stale))
 
     status, body = kc.api(admin, "POST", f"/model-drafts/{draft}/trials")
     rt.check("TRIAL-12 a trial of the draft opens", status in (200, 201) and body["data"]["model"].startswith("dxtrial_"), str(body))

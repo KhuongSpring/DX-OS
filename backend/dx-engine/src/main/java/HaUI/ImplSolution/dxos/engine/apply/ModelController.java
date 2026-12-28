@@ -110,7 +110,8 @@ public class ModelController {
       summary = "Show a model file that extends a template as the complete file",
       description =
           "A file with extends: <template id> is merged with that template of the library and the"
-              + " result is returned without storing it; the plan and apply work on this result."
+              + " result is returned without storing it; the plan, apply, diagram, drafts, trial runs"
+              + " and scenarios work on this result, while the upgrade refuses such a file."
               + " template is null and the content unchanged when the file has no extends. 400 lists"
               + " an unknown template or a problem of the file; problems found later by the plan"
               + " carry the line numbers of the merged file.")

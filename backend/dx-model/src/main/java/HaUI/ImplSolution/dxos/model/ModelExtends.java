@@ -30,7 +30,8 @@ import org.yaml.snakeyaml.serializer.Serializer;
 
 // A model file that starts from a template: the template with the file laid over it.
 //
-// Mappings merge key by key, and a key set to null removes the template's key.
+// Mappings merge key by key, and a key set to null removes the template's key. A state or an action
+// set to null is turned off, also when it comes from the process family and not from the template.
 // The top-level lists roles and units merge by name; every other list is replaced whole.
 // The merge works on YAML nodes, so scalars keep their text and type.
 public final class ModelExtends {
@@ -38,6 +39,7 @@ public final class ModelExtends {
   private static final String EXTENDS = "extends";
   private static final String FORMAT = "format";
   private static final String NAME = "name";
+  private static final String PROCESS = "process";
   private static final Set<String> BY_NAME = Set.of("roles", "units");
 
   private ModelExtends() {}
@@ -139,7 +141,7 @@ public final class ModelExtends {
       return null;
     }
     if (template instanceof MappingNode t && file instanceof MappingNode f) {
-      return mergeMapping(t, f);
+      return PROCESS.equals(key) ? mergeProcess(t, f) : mergeMapping(t, f);
     }
     if (topLevel
         && BY_NAME.contains(key)
@@ -171,6 +173,35 @@ public final class ModelExtends {
       }
     }
     return new MappingNode(template.getTag(), merged, template.getFlowStyle());
+  }
+
+  // The reader takes a null state or action as one of the process family that is turned off, so it
+  // stays in the merged file. One that only the template declares is gone with its key.
+  private static MappingNode mergeProcess(MappingNode template, MappingNode file) {
+    MappingNode merged = mergeMapping(template, file);
+    Optional<ProcessFamily> family = ProcessFamily.find(text(value(merged, "family")));
+    for (String part : List.of("states", "actions")) {
+      if (!(value(template, part) instanceof MappingNode declared)
+          || !(value(file, part) instanceof MappingNode changed)
+          || !(value(merged, part) instanceof MappingNode steps)) {
+        continue;
+      }
+      for (NodeTuple tuple : changed.getValue()) {
+        String name = text(tuple.getKeyNode());
+        if (isNull(tuple.getValueNode())
+            && (value(declared, name) == null || has(family, part, name))) {
+          steps.getValue().add(tuple);
+        }
+      }
+    }
+    return merged;
+  }
+
+  private static boolean has(Optional<ProcessFamily> family, String part, String step) {
+    return family.isPresent()
+        && ("states".equals(part)
+            ? family.get().states().stream().anyMatch(state -> state.name().equals(step))
+            : family.get().actions().stream().anyMatch(action -> action.name().equals(step)));
   }
 
   // Items with the same name merge; the file's new items follow the template's.

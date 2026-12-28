@@ -81,13 +81,23 @@ entities:
       price: null
       serial: {type: text, label: Số seri, unique: true}
     access: {CUSTODIAN: all, AUDITOR: read}
+    ui:
+      list: {columns: [code, kind, serial, in_use]}
+      form:
+        groups:
+          - {label: Nhận dạng, fields: [code, kind, serial]}
+          - {label: Chi tiết, fields: [bought_on, in_use, tags]}
 ```
+
+Mẫu dùng `price` trong danh sách và trong biểu mẫu, nên tệp xóa `price` thì phải ghi lại hai chỗ đó.
 
 **Quy tắc ghép**
 
 - `name` luôn ghi trong tệp; `format` bỏ trống được, nếu ghi thì phải bằng format của mẫu.
 - `label` của mẫu đi theo sang tệp mở rộng; ghi `label` trong tệp để đặt tên khác.
 - Mapping ghép từng khóa; khóa đặt `null` xóa khóa của mẫu.
+- Trạng thái hay hành động đặt `null` thì bị tắt, kể cả khi nó có sẵn trong họ quy trình (`family`) mà mẫu không nhắc tới.
+  Tên không có trong mẫu lẫn họ quy trình thì tệp bị từ chối.
 - `roles` và `units` ghép theo `name`:
   - Mục cùng tên ghép từng khóa.
   - Mục mới nối sau mục của mẫu.
@@ -98,11 +108,17 @@ entities:
 
 **Lệnh**
 
-- `dxos plan` và `dxos apply` ghép lúc chạy.
+- `dxos plan`, `dxos apply` và `dxos model test` ghép lúc chạy.
 - `dxos model merge <tệp>` in tệp đầy đủ để đối chiếu.
 - `dxos lint` chỉ kiểm phần của tệp ngắn (YAML, `extends` là chữ, có `name`) và báo `ok (extends <mẫu>)`; phần ghép do `dxos plan` kiểm.
 - Tên mẫu không có trong thư viện bị từ chối.
 - Tệp đã ghép lưu kèm tên và hash của mẫu.
+
+**Ở Bảng điều khiển**
+
+- Xem kế hoạch, sơ đồ quy trình, bản nháp, chạy thử và kịch bản kiểm đều đọc tệp đã ghép.
+- Chế độ Điền form hiện cả phần lấy từ mẫu, và chỉ ghi vào tệp phần khác mẫu.
+  Vai và đơn vị của mẫu bị khóa ô tên và nút xóa.
 
 ## Kiểm tệp trước khi áp dụng
 

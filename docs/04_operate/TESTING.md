@@ -24,7 +24,7 @@ Mức hoàn thiện của từng tính năng và bài kiểm của nó ở [`web
 | Điều kiện phát hành của bộ phân loại | `python3 tools/classifier/evaluate.py --task <task> --input tools/classifier/eval/acceptance/<task>.csv --check`; `python3 -m unittest discover -s tools/classifier/tests` | `Test the assistant` của `Assistant` |
 | Kiểu của web | `cd frontend && npx tsc --noEmit` | Workflow `Frontend` |
 | Phân tích tĩnh của web | `cd frontend && npm run lint` | Workflow `Frontend` |
-| Test đơn vị của web (Vitest, 291 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
+| Test đơn vị của web (Vitest, 333 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, ghép tệp `extends` với mẫu và ghi lại phần khác mẫu, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
 | Độ phủ | `python3 .github/scripts/check_coverage.py backend` sau `./mvnw verify`; `cd frontend && npm run coverage` | `Backend` (bảng ở tóm tắt của lượt chạy) và `Frontend` |
 | Giấy phép và header | `python3 .github/scripts/check_licenses.py`; `python3 .github/scripts/check_license_inventory.py check` (thêm `--maven` cho gói Maven, cần JDK 21); `pipx run --spec reuse==6.3.0 reuse lint` | `Check licenses` của `Compliance`; Maven ở `Scan backend SBOM` của `Dependencies` |
 | Văn bản giấy phép trong gói đi vào sản phẩm | `python3 .github/scripts/check_license_texts.py` (cần mạng) | `Check licenses` của `Compliance` |
@@ -52,7 +52,7 @@ Test chậm gắn `@Tag("slow")`, bỏ qua bằng `-DexcludedGroups=slow`.
 
 ### Test của backend
 
-`./mvnw verify` chạy 614 test, khoảng một đến hai phút ở máy dev.
+`./mvnw verify` chạy 618 test, khoảng một đến hai phút ở máy dev.
 Test không cần Docker:
 
 | Nhóm | Kiểm gì |
@@ -152,7 +152,7 @@ python3 e2e/api/check_bootstrap.py
 | `check_api.py` | Áp dụng mô hình mẫu vào hệ thống rỗng, lỗi tệp theo dòng và cột, quyền theo vai và theo dòng, chặn ghi `status`, chống SQL qua tên trường, 10.000 dòng có lọc và sắp xếp |
 | `check_recovery.py` | Lỗi sau bước quy trình thì hồ sơ và quy trình cùng quay về; áp dụng bị Keycloak làm gián đoạn rồi áp dụng lại |
 | `check_case.py` | Trạng thái và hành động, đơn vị, giao việc, hộp việc, lịch sử có giá trị cũ và mới, mã lý do của lỗi 403 và 409 |
-| `check_change.py` | Đổi mô hình khi đã có dữ liệu: mức rủi ro, đổi tên giữ dữ liệu, dòng vi phạm, số hồ sơ chờ thiếu trường mà một `require` mới đòi, quay về; tệp mở rộng từ mẫu bằng `extends` |
+| `check_change.py` | Đổi mô hình khi đã có dữ liệu: mức rủi ro, đổi tên giữ dữ liệu, dòng vi phạm, số hồ sơ chờ thiếu trường mà một `require` mới đòi, quay về; tệp mở rộng từ mẫu bằng `extends`, kể cả ví dụ trong `MODEL.md` |
 | `check_process.py` | Các họ mẫu, hạn và quá hạn, hành động hoàn tất qua outbox, tệp đính kèm, thống kê và thời gian ở từng trạng thái, danh sách hồ sơ đã gửi của hộp việc (`/inbox/mine`), danh mục dữ liệu, luồng báo thay đổi hộp việc (khung `changed`, tối đa 8 luồng mỗi người), chống ghi đè |
 | `check_codes.py` | Mã hồ sơ: mã đầu năm, đếm riêng theo loại hồ sơ, tạo đồng thời, từ chối ghi và sửa mã, tra theo mã, chuyển năm, đổi khuôn, hết số |
 | `check_booking.py` | Họ `reservation`, danh mục của bảng điều khiển, mọi mẫu áp dụng được |
@@ -165,7 +165,7 @@ python3 e2e/api/check_bootstrap.py
 | `check_agent.py` | Agent nối qua MCP: tìm nơi đăng nhập từ lời từ chối, đăng nhập PKCE bằng client `dxos-agent` kèm màn hình đồng ý, giữ phiên offline, lưu bản nháp kèm đường dẫn màn xem lại, ở chế độ lõi kèm lệnh xem; token của Agent bị lõi và API tài khoản từ chối, token đổi không gọi được API tài khoản; client khác, trang khác nguồn, người không phải `ADMIN` và đăng nhập bằng mật khẩu bị từ chối; liệt kê và thu hồi phiên Agent của mình và của người khác, phiên chung trình duyệt, Agent bị thu hồi nhận 401 và không làm mới được token, ghi audit |
 | `check_chat.py` | Ô hội thoại của Console: token web mang audience của dịch vụ soạn và vẫn gọi được lõi; hội thoại và lượt rà bản nháp chỉ chạy khi đã cấu hình dịch vụ AI, khóa không lộ, người không phải `ADMIN` bị từ chối; không gọi mô hình nào |
 | `check_rules.py` | Đổi quy trình khi còn hồ sơ mở: hồ sơ cũ chạy nốt theo luật cũ, hồ sơ mới theo luật mới, bản ghi và metadata nêu phiên bản, bỏ quy trình bị từ chối |
-| `check_trial.py` | Chạy thử bản nháp và kịch bản kiểm: kịch bản đạt và hỏng đúng như viết, kịch bản của mọi mẫu có sẵn đạt, bản tạm không để lại dấu vết và không ghi vào lịch sử thật, mỗi vai chỉ có quyền của vai, giới hạn ba bản mở, tài khoản khác không dùng được |
+| `check_trial.py` | Chạy thử bản nháp và kịch bản kiểm: kịch bản đạt và hỏng đúng như viết, kịch bản của mọi mẫu có sẵn đạt, tệp dùng `extends` được kiểm, chạy, lưu và chạy thử như tệp đầy đủ, bản nháp đã đổi so với bản đã đọc không được chạy, bản tạm không để lại dấu vết và không ghi vào lịch sử thật, mỗi vai chỉ có quyền của vai, giới hạn ba bản mở, tài khoản khác không dùng được |
 | `check_docs.py` | Mọi endpoint các tài liệu nêu có trong OpenAPI của backend đang chạy, đúng phương thức; `website/static/openapi.json` khớp OpenAPI đang phục vụ |
 | `check_conformance.py` | Rào chắn của lõi giữ với mọi mô hình đã áp dụng (hoặc các mô hình nêu tên): không ghi được `status`, không token thì 401, không đọc được dữ liệu mô hình khác |
 | `check_cli.py` | Lệnh `dxos`: `lint`, `conformance`, `plan`, `apply --accept`, `model upgrade`, `archive` (kể cả `--store`, `check`, `query`, `list`, `auto`, `schedule install` và `uninstall` với `systemctl` giả), `project` và `--project` của `client add`, lịch sử ghi tài khoản của lệnh, bộ mô phỏng IT/OT gửi lại không thêm hồ sơ; cần Docker và tự áp dụng một mô hình riêng |
@@ -282,6 +282,11 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Trang Mẫu in sửa tên mẫu, nhãn, tên tệp, tiêu đề, trạng thái được in và các khối nội dung, đổi thứ tự được; dòng ký nhận tối đa bốn tiêu đề, và thêm mẫu thứ 11 bị chặn.
     Một khối để trống làm Core từ chối tệp, và lỗi hiện ở đúng trang Giao diện hoặc Mẫu in.
     Chuyển sang Soạn YAML rồi quay lại thì form vẫn ở chỗ cũ; vai trò, trường và loại hồ sơ chọn từ danh sách đã khai báo.
+    - Tệp chỉ có `extends: clinic_appointment` và `name: my_clinic`: bảng bên vẽ sơ đồ của mẫu, form không báo lỗi hay cảnh báo, hiện hai vai và hai loại hồ sơ của mẫu, ô tên và nút xóa của hai vai bị khóa.
+    - Sửa mô tả vai `PATIENT`, bỏ hành động và trạng thái `no_show`, rồi xem YAML: tệp chỉ có thêm mô tả đó và hai dòng `no_show: null`, chú thích trong tệp còn nguyên; Xem kế hoạch nhận tệp.
+    - Tệp mở rộng `asset_register` với `price: null`: form báo hai lỗi ở trang Giao diện của Tài sản, cùng nội dung như Xem kế hoạch.
+    - Tệp mở rộng `clinic_appointment` khai `roles` theo thứ tự `AUDITOR`, `PATIENT`, mỗi vai có một dòng chú thích: sửa mô tả `AUDITOR` ở form thì YAML giữ thứ tự và chú thích của từng vai.
+    Chặn `GET /api/v1/models/families` trong tab Network rồi mở Điền form: màn hình báo không tải được các mẫu quy trình kèm nút Thử lại và không cho sửa; bỏ chặn rồi bấm Thử lại thì form mở.
     Trường dữ liệu là bảng, có ô tìm khi hơn 5 trường; bấm một dòng mở phần sửa của trường đó, chỉ với các thuộc tính hợp kiểu.
     Mục Vai trò có ma trận vai trò × loại hồ sơ; ô báo đỏ khi vai trò xử lý quy trình mà không xem được hồ sơ.
     Xóa trường, vai trò hay loại hồ sơ đang được dùng thì hộp xác nhận liệt kê các chỗ dùng.
@@ -508,6 +513,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     Ở danh sách bước, ô Kết quả mong đợi có "Bị từ chối: dữ liệu chưa hợp lệ" cho bước đòi `400`, và bước đòi một mã khác, như `503`, hiện "Trả mã 503".
     Với bản nháp từ mẫu Đề nghị mua sắm, kịch bản tạo phiếu kèm hai dòng hàng chạy đúng và Áp dụng không bị chặn.
     Ô "Chạy kịch bản kiểm trước khi áp dụng" đang chọn: kịch bản sai thì Áp dụng báo lỗi và chưa áp dụng gì; bỏ chọn thì áp dụng bình thường.
+    Mở cùng một bản nháp ở hai tab, sửa và lưu ở tab thứ nhất: Chạy kịch bản, Chạy thử hoặc Áp dụng ở tab thứ hai báo "Bản nháp vừa được sửa, hãy xem lại bản mới".
     Đã mở ba bản tạm thì mở thêm vẫn được và bản cũ nhất của cùng người đóng lại.
     Sau khi kết thúc chạy thử, lịch sử và hàng đợi sự kiện của mô hình thật không có dòng mới và `GET /api/v1/history/verify` vẫn đạt; khởi động lại backend thì bản tạm biến mất.
     `dxos model test <tệp mô hình> <tệp kịch bản>` in từng bước và thoát `0`; kịch bản sai thì thoát `1`, `dxos apply --scenario` không áp dụng gì.

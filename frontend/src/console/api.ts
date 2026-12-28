@@ -191,6 +191,8 @@ export interface DiagramResult {
   valid: boolean;
   errors: DiagramProblem[];
   processes: ProcessView[];
+  // The file with its template merged in, whose lines the errors name; left out when nothing was merged.
+  merged?: string;
 }
 
 export interface Run {
@@ -320,7 +322,7 @@ const readable = (plan: Plan): Plan => ({
 });
 
 // What the process diagrams of a model file show; a file with problems answers valid false.
-export const previewDiagram = (text: string) => request<DiagramResult>("/models/diagram", yaml("POST", text));
+export const previewDiagram = (text: string) => request<DiagramResult>("/models/diagram?merged=true", yaml("POST", text));
 
 export const planModel = async (text: string) => readable(await request<Plan>("/models/plan", yaml("POST", text)));
 export const applyModel = (text: string, base?: number, accept?: string) =>
@@ -726,9 +728,10 @@ export interface ScenarioReport {
   workflows: { id: string; ok: boolean; steps: ScenarioStep[] }[];
 }
 
-export const startTrial = (draftId: number) => request<Trial>(`/model-drafts/${draftId}/trials`, { method: "POST" });
+// revision is the revision on the screen, so what runs is what is looked at.
+export const startTrial = (draftId: number, revision: number) => request<Trial>(`/model-drafts/${draftId}/trials${query({ revision })}`, { method: "POST" });
 export const closeTrial = (id: string) => request<null>(`/model-trials/${id}`, { method: "DELETE" });
 export const callTrial = (id: string, role: string, operationId: string, parameters: Record<string, string>, body: unknown) =>
   request<TrialCall>(`/model-trials/${id}/calls`, json("POST", { role, operationId, parameters, body }));
-export const runDraftScenario = (draftId: number) =>
-  request<ScenarioReport>(`/model-drafts/${draftId}/scenario/run`, { method: "POST" });
+export const runDraftScenario = (draftId: number, revision: number) =>
+  request<ScenarioReport>(`/model-drafts/${draftId}/scenario/run${query({ revision })}`, { method: "POST" });

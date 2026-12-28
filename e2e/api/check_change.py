@@ -6,6 +6,7 @@ Run after check_case.py on the same stack:
     python3 e2e/api/check_change.py
 """
 import hashlib
+import re
 import sys
 
 import check_api as rt
@@ -83,6 +84,14 @@ def extends_template(admin):
     status, body = kc.api(admin, "POST", "/models/plan", broken, YAML)
     rt.check("T7-12 a problem found after the merge says the lines are those of the merged file",
              status == 400 and "merged with template notes" in str(body.get("data")), f"{status} {body.get('data')}")
+
+    refused = {}
+    for guide in ("docs/02_build/MODEL.md", "docs/en/02_build/MODEL_EN.md"):
+        example = re.search(r"```yaml\n(extends: .*?)```", rt.read(guide), re.S).group(1)
+        status, body = kc.api(admin, "POST", "/models/plan", example, YAML)
+        if status != 200:
+            refused[guide] = body.get("data")
+    rt.check("T7-12 the example of the guide plans", not refused, str(refused))
 
     status, body = apply(admin, short)
     rt.check("T7-12 apply of the extending file", status == 200 and body["data"]["status"] == "applied", f"{status} {body}")

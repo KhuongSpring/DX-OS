@@ -104,6 +104,41 @@ class ModelExtendsTest {
     assertEquals(List.of("title"), List.copyOf(model.entities().get("item").fields().keySet()));
   }
 
+  // Left out of the merged file, the null would leave the action on without a word to the writer.
+  @Test
+  void anActionSetToNullIsOffWhetherItComesFromTheFamilyOrTheTemplate() {
+    String template =
+        TEMPLATE
+            + """
+                process:
+                  family: approval
+                  handler: STAFF
+                  states:
+                    returned: {label: Chờ bổ sung}
+                  actions:
+                    reject: {label: Từ chối đơn}
+                    archive: {label: Lưu, from: [submitted], to: approved}
+            """;
+    String file =
+        """
+        extends: base
+        name: shop
+        entities:
+          item:
+            process:
+              states: {rejected: null}
+              actions: {reject: null, archive: null}
+        """;
+
+    Model model = ModelParser.parse(ModelExtends.merge(template, file));
+
+    assertEquals(
+        List.of("approve", "return", "resubmit", "withdraw"),
+        model.entities().get("item").process().definition().actions().stream()
+            .map(ProcessFamily.Action::name)
+            .toList());
+  }
+
   @Test
   void rolesMergeByNameAndOtherListsAreReplaced() {
     String file =

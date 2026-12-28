@@ -12,7 +12,6 @@ import HaUI.ImplSolution.dxos.engine.apply.ApplyService;
 import HaUI.ImplSolution.dxos.engine.apply.ModelDiff;
 import HaUI.ImplSolution.dxos.engine.trial.ScenarioRunner;
 import HaUI.ImplSolution.dxos.model.ModelException;
-import HaUI.ImplSolution.dxos.model.ModelParser;
 import HaUI.ImplSolution.dxos.model.ScenarioParser;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -147,6 +146,20 @@ public class ModelDraftService {
         .orElseThrow(() -> new ResourceNotFoundException("Draft " + id + " not found"));
   }
 
+  // The draft while it is still at the revision the caller read; null takes it as it is.
+  public Draft get(long id, Integer revision) {
+    return at(get(id), revision);
+  }
+
+  private static Draft at(Draft draft, Integer revision) {
+    if (revision != null && draft.revision() != revision) {
+      throw new InvalidStateException(
+          "Draft " + draft.id() + " is at revision " + draft.revision() + "; read it again",
+          "DRAFT_CHANGED");
+    }
+    return draft;
+  }
+
   public Draft create(NewDraft draft, ApplyService.Actor actor) {
     String source = draft.source() == null ? "console" : draft.source();
     if (!SOURCES.contains(source)) {
@@ -257,12 +270,7 @@ public class ModelDraftService {
   Draft open(long id, int revision) {
     Draft draft = get(id);
     requireOpen(draft);
-    if (draft.revision() != revision) {
-      throw new InvalidStateException(
-          "Draft " + id + " is at revision " + draft.revision() + "; read it again",
-          "DRAFT_CHANGED");
-    }
-    return draft;
+    return at(draft, revision);
   }
 
   private static void requireOpen(Draft draft) {
@@ -374,14 +382,14 @@ public class ModelDraftService {
 
   // The scenario to keep: null when there is none, and refused when it cannot be read or does
   // not fit the model.
-  private static String scenario(String content, String scenario) {
+  private String scenario(String content, String scenario) {
     // Empty is kept apart from none: applying such a draft removes the scenario of the model.
     if (scenario == null || scenario.isBlank()) {
       return scenario == null ? null : "";
     }
     try {
       List<String> problems =
-          ScenarioRunner.problems(ModelParser.parse(content), ScenarioParser.parse(scenario));
+          ScenarioRunner.problems(models.parse(content).model(), ScenarioParser.parse(scenario));
       if (!problems.isEmpty()) {
         throw new IllegalArgumentException("The scenario does not fit the model: " + problems);
       }

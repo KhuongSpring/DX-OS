@@ -81,13 +81,23 @@ entities:
       price: null
       serial: {type: text, label: Số seri, unique: true}
     access: {CUSTODIAN: all, AUDITOR: read}
+    ui:
+      list: {columns: [code, kind, serial, in_use]}
+      form:
+        groups:
+          - {label: Nhận dạng, fields: [code, kind, serial]}
+          - {label: Chi tiết, fields: [bought_on, in_use, tags]}
 ```
+
+The template uses `price` in the list and in the form, so a file that removes `price` writes those two places again.
 
 **Merge rules**
 
 - `name` is always written in the file; `format` may be left out, and if written it must equal the format of the template.
 - The `label` of the template carries over to the extending file; write `label` in the file for another name.
 - A mapping merges key by key; a key set to `null` removes the key of the template.
+- A state or an action set to `null` is turned off, also when it comes with the process family (`family`) and the template does not mention it.
+  A name that neither the template nor the process family has gets the file refused.
 - `roles` and `units` merge by `name`:
   - An entry with the same name merges key by key.
   - A new entry is appended after the entries of the template.
@@ -98,11 +108,17 @@ entities:
 
 **Commands**
 
-- `dxos plan` and `dxos apply` merge at run time.
+- `dxos plan`, `dxos apply` and `dxos model test` merge at run time.
 - `dxos model merge <file>` prints the complete file to compare.
 - `dxos lint` checks only the part in the short file (YAML, `extends` is text, there is a `name`) and reports `ok (extends <template>)`; the merge is checked by `dxos plan`.
 - A template name that is not in the library is refused.
 - The merged file is stored with the name and the hash of the template.
+
+**In the Console**
+
+- The plan, the process diagram, the drafts, the trial run and the test scenario all read the merged file.
+- The form mode also shows what comes from the template, and writes only the differences into the file.
+  The name and the delete button of a role or unit of the template are locked.
 
 ## Checking a file before applying
 

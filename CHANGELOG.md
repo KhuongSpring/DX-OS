@@ -25,7 +25,17 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
   Bước gặp `503` chỉ đạt khi điều kiện nêu đúng trường hợp đó, như `$statusCode == 503`; điều kiện rộng như `$statusCode != 200` thì bước không đạt.
   Bước hỏng vì lỗi của máy chủ thì báo cáo nêu lý do và nhật ký backend có nguyên nhân.
   **Đổi hành vi khi nâng cấp:** `POST /model-trials/{trialId}/calls` trả `200` ở ba trường hợp này, mã từ chối nằm ở `data.status`.
-- Lỗi của tệp mô hình dùng `extends` và lỗi khai sai kiểu trường được hiển thị bằng tiếng Việt khi giao diện dùng tiếng Việt; tệp dùng `extends` có thêm ghi chú số dòng tính theo tệp đã ghép với mẫu.
+- Sơ đồ quy trình, Điền form, bản nháp kèm kịch bản, chạy thử, kịch bản kiểm và `dxos model test` đọc tệp mô hình dùng `extends` như tệp đầy đủ đã ghép với mẫu; tệp không đọc được thì báo cùng lỗi như Xem kế hoạch.
+  Điền form hiện cả vai, quyền, trường và quy trình lấy từ mẫu, và chỉ ghi vào tệp phần khác mẫu.
+- Trạng thái hay hành động đặt `null` trong tệp dùng `extends` bị tắt thật, kể cả khi mẫu không nhắc tới nó.
+  **Đổi hành vi khi nâng cấp:** trước đây trạng thái hay hành động có sẵn trong họ quy trình vẫn còn dù tệp đặt `null`, nên lần áp dụng sau của tệp sẽ tắt nó; tên không có trong mẫu lẫn họ quy trình thì tệp bị từ chối.
+- Điền form xóa được trường, loại hồ sơ hay bước quy trình có tên `constructor` khỏi tệp.
+- Điền form xóa khóa đầu tiên của một nhóm thì xóa cả chú thích của khóa đó, và tắt một bước có chú thích phía trên thì ghi `<tên bước>: null`.
+- Điền form chỉ mở khi đã tải xong các mẫu quy trình, nên bỏ một bước của quy trình luôn được ghi đúng vào tệp; không tải được thì báo lỗi kèm nút Thử lại.
+- Chạy kịch bản và chạy thử ở Bảng điều khiển luôn dùng đúng bản nháp đang xem: bản nháp vừa được người khác sửa thì báo để xem lại bản mới.
+  API nhận thêm `?revision=` cho hai việc này.
+- Kịch bản đã lưu mà lần chạy ngay sau đó hỏng thì bấm chạy lại được, không bị báo là bản nháp vừa được sửa.
+- Lỗi của tệp mô hình dùng `extends`, lỗi của khóa `format` và lỗi khai sai kiểu trường được hiển thị bằng tiếng Việt khi giao diện dùng tiếng Việt; lỗi tìm thấy sau khi ghép với mẫu có thêm ghi chú số dòng tính theo tệp đã ghép.
 
 ### Tài liệu
 

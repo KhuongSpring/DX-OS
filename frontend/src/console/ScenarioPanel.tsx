@@ -47,13 +47,15 @@ export default function ScenarioPanel({ draft, context, roles, units, scenario, 
     setBusy(true);
     setProblem(null);
     onReport(null);
+    // The revision on the screen, or the one just saved.
+    let revision = draft.revision;
     try {
-      if (dirty) await saveDraft(draft.id, draft.content ?? "", draft.revision, undefined, scenario);
-      if (scenario.trim()) onReport(await runDraftScenario(draft.id));
-      if (dirty) onSaved();
+      if (dirty) revision = (await saveDraft(draft.id, draft.content ?? "", revision, undefined, scenario)).revision;
+      if (scenario.trim()) onReport(await runDraftScenario(draft.id, revision));
     } catch (error) {
       setProblem(message(error));
     } finally {
+      if (revision !== draft.revision) onSaved();
       setBusy(false);
     }
   };

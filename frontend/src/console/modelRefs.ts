@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import type { Family } from "./api";
-import { asList, list, mentions, rec, renameKey, text, texts, type Rec } from "./formParts";
+import { asList, holds, list, mentions, rec, renameKey, text, texts, type Rec } from "./formParts";
 import { processRows } from "./processModel";
 import { t } from "../shell/t";
 
@@ -42,7 +42,7 @@ export function fieldUses(entity: Rec, field: string, family: Family | undefined
   const listView = rec(ui.list);
   if (texts(listView.columns).includes(field) || text(listView.sort).replace(/^-/, "") === field) uses.push(t("Giao diện: cột hoặc cách sắp xếp của danh sách"));
   if (list(rec(ui.form).groups).some((group) => texts(rec(group).fields).includes(field))) uses.push(t("Giao diện: nhóm trường trên form"));
-  if (field in rec(ui.hints)) uses.push(t("Giao diện: gợi ý của trường"));
+  if (holds(rec(ui.hints), field)) uses.push(t("Giao diện: gợi ý của trường"));
   const placeholders = [`{{${field}}}`, `{{${field}|words}}`];
   Object.entries(rec(entity.documents)).forEach(([name, raw]) => {
     const document = rec(raw);
@@ -201,7 +201,7 @@ export function renameFieldIn(entity: Rec, from: string, to: string, family: Fam
     if (ui.form !== undefined) {
       ui.form = { ...rec(ui.form), groups: list(rec(ui.form).groups).map((group) => ({ ...rec(group), fields: texts(rec(group).fields).map((item) => swap(item, from, to)) })) };
     }
-    if (from in rec(ui.hints)) ui.hints = renameKey(rec(ui.hints), from, to);
+    if (holds(rec(ui.hints), from)) ui.hints = renameKey(rec(ui.hints), from, to);
     next.ui = ui;
   }
   if (entity.documents !== undefined) {

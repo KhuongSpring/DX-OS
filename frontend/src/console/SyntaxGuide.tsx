@@ -5,7 +5,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import GuideBlocks from "./GuideBlocks";
 import { GUIDE, SCHEMA_HELP, type Section } from "./formGuide";
 import { FAMILY_LABEL } from "./labels";
-import { useFamilies } from "./useFamilies";
+import { NO_FAMILIES, useFamilies } from "./useFamilies";
 import type { NavTarget, ProcessPart } from "./navModel";
 import { conditionSource } from "../admin/condition";
 import { t, ta } from "../shell/t";
@@ -89,7 +89,8 @@ export function focusOf(nav: NavTarget): Focus {
 // states and actions of the ready made families (the names a file can override), and the keys of a
 // process with what each one does.
 export default function SyntaxGuide({ focus }: { focus?: Focus }) {
-  const families = useFamilies();
+  const { families: loaded, failed } = useFamilies();
+  const families = loaded ?? NO_FAMILIES;
   const step = focus?.process;
   const processKeys = Object.entries(SCHEMA_HELP).filter(([path]) => {
     if (!path.startsWith("entities.process.")) return false;
@@ -122,7 +123,7 @@ export default function SyntaxGuide({ focus }: { focus?: Focus }) {
           <Typography variant="subtitle2">{t("Mẫu quy trình có sẵn và tên có thể ghi đè")}</Typography>
         </AccordionSummary>
         <AccordionDetails>
-          {families.length === 0 && <Typography variant="body2">{t("Đang tải…")}</Typography>}
+          {families.length === 0 && <Typography variant="body2">{failed ? t("Không tải được các mẫu quy trình.") : t("Đang tải…")}</Typography>}
           {families.map((family) => (
             <Box key={family.name} sx={{ mb: 1.5 }}>
               <Typography variant="body2" sx={{ fontWeight: 700 }}>
