@@ -10,6 +10,7 @@ A file written in the older style still runs, and a command moves it to the new 
 
 | Feature | What it does |
 |---|---|
+| Extend a template | The file holds only what differs from a ready template; the control panel shows the whole model, and previews, tries and edits it in the form like any other file |
 | Readable record codes | A code pattern of a prefix, the year and a running number; each record gets its own code, even when many people submit at once |
 | Data rules | True/false, dates, multiple choices, limits, string patterns and required-when conditions are declared in the file; the database refuses wrong values too |
 | Files required when needed | A document is asked for only in the declared case, such as a doctor's note for sick leave; without the file the record cannot be saved |
@@ -24,7 +25,7 @@ A file written in the older style still runs, and a command moves it to the new 
 | Customizable workflows | Three ready templates (approval, a task to handle, a booking by time slot with a capacity check), add or remove steps, give them to a role, or declare your own |
 | Rules of a step | A step can open only when the record meets a condition; refusing and returning need a reason; nobody approves their own record; an action that asks for a field that is still empty shows a dimmed button that names the field |
 | Deadlines | Counted in working hours and days off, different by priority or kind of work, or taken from a date and time in the record; an overdue record can be reported to other roles level by level |
-| Handler named in the record | An action reserved for the person named in a field of the record, or one that needs two or more parties to agree before the record moves |
+| Handler named in the record | An action reserved for the person named in a field of the record, or one that needs two or more parties to agree before the record moves; when the record is edited in the meantime, the other parties agree again |
 | Change the business with data in place | Preview the impact, see risk warnings, keep data when renaming and go back to the previous version; records still open finish under the workflow rules they were submitted with, except labels, handler roles, the fields an action asks for and who is designated, which follow the newest version; closed records keep their values and do not hold up a new rule of a field, except a rule against repeats |
 
 ## Authoring a model without writing the file
@@ -70,7 +71,7 @@ The administrator describes the model in words; the one who applies it is always
 | Interface from the declaration | The model file chooses icons, menu groups, columns, default sorting, how forms are grouped and hints; pick many records and handle them together, each still through every rule |
 | View by status, search and export | A list of a workflow can be viewed as a table by status; search by words without typing accents; export CSV with exactly what the viewer may see |
 | An inbox that updates itself | When a record changes, the open inbox, list, calendar and detail page refresh themselves; approvers see who sent a record, an overdue record also shows for the role it was reported to, and submitters see the records they sent |
-| No decision on an old copy | When a record changes while its handler is reading it, the decision is refused so they can look again; the note being typed is kept, even when the connection drops |
+| No decision on an old copy | When a record or one of its lines changes while its handler is reading it, the decision is refused so they can look again; the note being typed is kept, even when the connection drops |
 | Statistics and reports | Records by status, handling time and the share closed on time; grouped by person, unit, category or month, filtered by status and date range |
 | Booking calendar | People who may see the list of rooms or devices read the name on each booking and can view one room alone; drag to book or to change the time |
 | Try it at once | One command creates a trial account for each role and sample records in several states |

@@ -10,6 +10,7 @@ Tệp viết theo kiểu cũ vẫn chạy được, và có lệnh đưa lên ki
 
 | Tính năng | Làm được gì |
 |---|---|
+| Mở rộng từ mẫu | Tệp chỉ ghi phần khác với một mẫu có sẵn; bảng điều khiển hiện đủ mô hình, xem kế hoạch, chạy thử và sửa bằng form được như tệp thường |
 | Mã hồ sơ dễ đọc | Khuôn mã gồm tiền tố, năm và số thứ tự; mỗi hồ sơ một mã không trùng, kể cả khi nhiều người nộp cùng lúc |
 | Quy tắc dữ liệu | Đúng/sai, ngày, chọn nhiều giá trị, giới hạn, mẫu chuỗi và điều kiện bắt buộc khai ngay trong tệp; cơ sở dữ liệu cũng từ chối giá trị sai |
 | Tệp bắt buộc khi cần | Chỉ đòi chứng từ khi hồ sơ rơi vào trường hợp đã khai, như nghỉ ốm thì phải có giấy; thiếu tệp thì không lưu được |
@@ -24,7 +25,7 @@ Tệp viết theo kiểu cũ vẫn chạy được, và có lệnh đưa lên ki
 | Quy trình tùy biến | Ba mẫu có sẵn (phê duyệt, công việc cần xử lý, đặt chỗ theo khung giờ có kiểm sức chứa), thêm bớt bước, giao cho vai riêng, hoặc tự khai báo |
 | Luật của bước | Một bước có thể chỉ mở khi hồ sơ đạt điều kiện; từ chối và trả lại cần lý do; không ai tự duyệt hồ sơ của mình; hành động đòi một trường còn thiếu thì nút mờ và nêu trường cần điền |
 | Hạn xử lý | Đếm theo giờ làm và ngày nghỉ, khác nhau theo mức ưu tiên hay loại việc, hoặc lấy từ một ngày giờ ghi trong hồ sơ; quá hạn có thể báo lên vai khác theo từng mức |
-| Người xử lý theo hồ sơ | Hành động dành riêng cho người được ghi trong một trường của hồ sơ, hoặc cần từ hai bên cùng đồng ý trước khi hồ sơ chuyển |
+| Người xử lý theo hồ sơ | Hành động dành riêng cho người được ghi trong một trường của hồ sơ, hoặc cần từ hai bên cùng đồng ý trước khi hồ sơ chuyển; hồ sơ bị sửa trong lúc chờ thì các bên khác đồng ý lại |
 | Đổi nghiệp vụ khi đã có dữ liệu | Xem trước tác động, cảnh báo rủi ro, giữ nguyên dữ liệu khi đổi tên và quay về được phiên bản trước; hồ sơ đang mở chạy nốt theo luật quy trình lúc được nộp, trừ nhãn, vai xử lý, trường hành động đòi và cách chỉ định người, các mục này theo bản mới nhất; hồ sơ đã đóng giữ giá trị cũ và không cản luật mới của một trường, trừ luật không trùng |
 
 ## Soạn mô hình không cần viết tệp
@@ -70,7 +71,7 @@ Quản trị viên mô tả bằng lời; người bấm áp dụng luôn là qu
 | Giao diện theo khai báo | Tệp mô hình chọn biểu tượng, nhóm menu, cột, sắp xếp mặc định, cách chia nhóm biểu mẫu và lời gợi ý; chọn nhiều hồ sơ để xử lý cùng lúc, mỗi hồ sơ vẫn qua đủ luật |
 | Xem theo trạng thái, tìm và xuất | Danh sách có quy trình xem được như bảng theo trạng thái; tìm theo chữ không cần gõ dấu; xuất CSV đúng phần người xem được quyền thấy |
 | Hộp việc tự cập nhật | Khi hồ sơ đổi, hộp việc, danh sách, lịch và trang chi tiết đang mở tự làm mới; người duyệt thấy ai đã nộp, hồ sơ quá hạn hiện cả ở vai được báo lên, người nộp xem hồ sơ mình đã gửi |
-| Không quyết định trên bản cũ | Hồ sơ đổi trong lúc người xử lý đang đọc thì quyết định bị từ chối để xem lại; ghi chú đang gõ còn nguyên, kể cả khi mất kết nối |
+| Không quyết định trên bản cũ | Hồ sơ hoặc dòng của nó đổi trong lúc người xử lý đang đọc thì quyết định bị từ chối để xem lại; ghi chú đang gõ còn nguyên, kể cả khi mất kết nối |
 | Thống kê và báo cáo | Số hồ sơ theo trạng thái, thời gian xử lý, tỉ lệ đúng hạn; gộp theo người, đơn vị, danh mục hay tháng, lọc theo trạng thái và khoảng ngày |
 | Lịch đặt chỗ | Ai được xem danh mục phòng hay thiết bị thì thấy tên ở mỗi lượt và xem riêng được từng phòng; kéo để đặt hay đổi giờ |
 | Dùng thử ngay | Một lệnh tạo tài khoản thử cho từng vai cùng hồ sơ mẫu ở nhiều trạng thái |

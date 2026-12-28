@@ -21,6 +21,7 @@ Image bên thứ ba khai báo ở [`.github/licenses/component-catalog.json`](..
 
 Sinh lại sau khi đổi dependency hoặc số phiên bản của dự án.
 Với các dự án npm, chạy `npm ci --ignore-scripts` ngay trước khi sinh, vì sinh sau khi dựng thì SBOM thiếu mã băm của từng gói.
+Dùng npm 11, đi kèm Node 24 như workflow `Compliance`: npm 9 cài thêm các gói `musl` không dùng trên máy, nên SBOM của `website` thừa gói so với CI.
 
 ```bash
 # Backend

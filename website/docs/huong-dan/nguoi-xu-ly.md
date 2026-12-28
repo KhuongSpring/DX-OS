@@ -30,8 +30,9 @@ Một số hành động có thêm điều kiện:
 - Hành động dành cho người được ghi trong hồ sơ, ví dụ quản lý trực tiếp: người khác cùng vai bị từ chối, và hồ sơ chỉ hiện ở Hộp việc của họ khi trạng thái đó còn hành động khác dành cho họ; để trống trường thì mọi người giữ vai đều làm được.
 - Hành động cần nhiều bên đồng ý: mỗi bên bấm một lần, hồ sơ chuyển khi đủ các bên; mục **Các bên cần đồng ý** trên trang hồ sơ cho biết bên nào đã đồng ý và tự cập nhật khi trang đang mở.
   Nút hiện với người còn được chờ; bạn đã đồng ý rồi thì không còn nút.
+  Người khác sửa hồ sơ, tệp hoặc dòng của nó sau khi bạn đồng ý thì lượt đó không còn được tính; nút hiện lại để bạn xem nội dung mới rồi đồng ý lại.
 
-Hồ sơ vừa được người khác thay đổi thì hành động bị từ chối và trang hiện bản mới để bạn xem lại.
+Hồ sơ hoặc dòng của nó vừa được người khác thay đổi thì hành động bị từ chối và trang hiện bản mới để bạn xem lại.
 Trang báo **Chưa đọc lại được hồ sơ** khi hệ thống bận hoặc mất kết nối; bấm **Thử lại** để đọc bản mới.
 Ghi chú đang gõ còn nguyên khi bạn đóng hộp thoại rồi bấm lại hành động, miễn là trang hồ sơ vẫn mở.
 

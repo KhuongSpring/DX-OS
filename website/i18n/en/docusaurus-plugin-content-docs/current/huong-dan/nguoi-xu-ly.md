@@ -30,8 +30,9 @@ Some actions have more conditions:
 - An action reserved for the person named in the record, such as the direct manager: others of the same role are refused, and the record shows in their Inbox only when the state has another action meant for them; if the field is empty, every holder of the role can do it.
 - An action that needs several parties to agree: each party clicks once and the record moves when all have; the **Parties that must agree** section of the record page shows who has agreed and updates itself while the page is open.
   The button shows to the people still awaited; once you have agreed, it is gone.
+  If someone else edits the record, its files or its lines after you agreed, your agreement no longer counts; the button comes back so you can read the new content and agree again.
 
-If someone else has just changed the record, the action is refused and the page shows the new version for you to check.
+If someone else has just changed the record or one of its lines, the action is refused and the page shows the new version for you to check.
 The page says **The record could not be read again** when the system is busy or the connection is lost; click **Try again** to read the new version.
 The note you are typing is still there when you close the dialog and click the action again, as long as the record page stays open.
 

@@ -7,6 +7,17 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-28
+
+Người duyệt luôn quyết định trên nội dung mới nhất của hồ sơ, kể cả khi chỉ dòng của hồ sơ đổi; tệp mô hình mở rộng từ mẫu (`extends`) dùng được ở sơ đồ, Điền form, bản nháp, chạy thử và kịch bản kiểm; bản chạy thử tạo được hồ sơ kèm dòng và trả mã từ chối như API thật; có thêm mẫu Đề nghị mua sắm, và bản tiếng Anh của hướng dẫn đóng góp, chính sách bảo mật và quy tắc ứng xử.
+Nâng cấp từ `2.4.1` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
+Bốn hành vi đổi khi nâng cấp:
+
+- Ghi lên hồ sơ bằng `version` đọc trước khi dòng của nó đổi bị từ chối `409`.
+- Hồ sơ đang chờ nhiều bên (`approvals`) mà có người đổi nội dung thì các bên khác đã đồng ý phải đồng ý lại.
+- `POST /model-trials/{trialId}/calls` trả `200` khi lần gọi bị từ chối vì dữ liệu sai, vì `version` cũ hoặc vì dịch vụ của `check` không trả lời; mã từ chối nằm ở `data.status`.
+- Trạng thái hay hành động đặt `null` trong tệp dùng `extends` bị tắt ở lần áp dụng sau; tên không có trong mẫu lẫn họ quy trình thì tệp bị từ chối.
+
 ### Tính năng
 
 - Thêm mẫu Đề nghị mua sắm với nhiều dòng hàng, tổng dự kiến tự tính và quy trình trưởng đơn vị duyệt, trả lại hoặc từ chối.
@@ -42,6 +53,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - `CONTRIBUTING_EN.md` là bản tiếng Anh của `CONTRIBUTING.md`; `README_EN.md` trỏ tới bản này và `check_translations.py` kiểm hai bản khớp nhau.
 - `SECURITY_EN.md` và `CODE_OF_CONDUCT_EN.md` là bản tiếng Anh của `SECURITY.md` và `CODE_OF_CONDUCT.md`; các trang tiếng Anh trỏ tới hai bản này và `check_translations.py` kiểm từng cặp khớp nhau.
 - `CONTRIBUTING.md` và `CONTRIBUTING_EN.md` hướng dẫn người đóng góp từng bước, từ chọn việc tới khi pull request được gộp, kèm những chỗ hay sót và phần nhóm lo.
+
+### Phát hành
+
+- SBOM và số phiên bản của `backend`, `frontend`, `assistant`, `authoring`, `e2e/web` và `website` theo `2.4.2`.
 
 ## [2.4.1] - 2026-12-25
 
@@ -1012,7 +1027,8 @@ Bản phát hành đầu tiên của DX-OS.
 - Backend, Keycloak và frontend không publish cổng, mọi truy cập đi qua gateway; `deploy/demo/seed_demo.py` tạo tài khoản và dữ liệu demo.
 - Tài liệu và nguồn mở: `LICENSE`, `LICENSES.md`, SBOM CycloneDX, `CONTRIBUTING.md`, mẫu issue và pull request.
 
-[Unreleased]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.1...main
+[Unreleased]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.2...main
+[2.4.2]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.1...v2.4.2
 [2.4.1]: https://github.com/KhuongSpring/DX-OS/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/KhuongSpring/DX-OS/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/KhuongSpring/DX-OS/compare/v2.2.1...v2.3.0
