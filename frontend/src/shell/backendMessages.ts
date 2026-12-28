@@ -135,6 +135,9 @@ const VI: Rule[] = [
   pattern("access unit of (.+) needs a unit field on (.+)", "Quyền unit của $1 cần một trường kiểu unit ở $2"),
   pattern("access assigned of (.+) needs a process on (.+)", "Quyền assigned của $1 cần có quy trình ở $2"),
   pattern("unsupported format, this version reads format (.+)", "Định dạng không được hỗ trợ, phiên bản này đọc định dạng $1"),
+  pattern("unsupported format (\\d+), latest is (\\d+)", "format $1 không được hỗ trợ, format mới nhất là $2"),
+  fixed("format must be a non-negative integer", "Tệp phải có format là một số nguyên không âm, ví dụ format: 1"),
+  fixed("the file must be a mapping with a format", "Tệp phải là một mapping có format"),
   // A file that starts from a template (extends).
   fixed("extends must be resolved first: POST /api/v1/models/merge or dxos model merge", "Tệp có extends phải được ghép với mẫu trước: POST /api/v1/models/merge hoặc dxos model merge"),
   fixed("extends names a template: a text such as notes", "extends là tên một mẫu, ví dụ notes"),
@@ -487,6 +490,9 @@ const POSITION = /^line (\d+), column (\d+): (.*)$/s;
 
 // The note behind a problem of a file that extends a template.
 const MERGED = /^(.*) \(line numbers are those of the file merged with template (\S+), shown by POST \/api\/v1\/models\/merge\)$/s;
+
+// The problem alone, for a place that shows it without its line.
+export const withoutMergeNote = (text: string): string => MERGED.exec(text)?.[1] ?? text;
 
 // Why a step of a scenario failed, with the message of the call it made behind the status.
 const STEP = /^(?:answered|criterion (.+) is false, the answer was) (\d+)(?:: (.*))?$/s;

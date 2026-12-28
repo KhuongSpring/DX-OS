@@ -12,7 +12,6 @@ import HaUI.ImplSolution.dxos.engine.apply.ApplyService;
 import HaUI.ImplSolution.dxos.engine.apply.ModelDiff;
 import HaUI.ImplSolution.dxos.engine.trial.ScenarioRunner;
 import HaUI.ImplSolution.dxos.model.ModelException;
-import HaUI.ImplSolution.dxos.model.ModelParser;
 import HaUI.ImplSolution.dxos.model.ScenarioParser;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -374,14 +373,14 @@ public class ModelDraftService {
 
   // The scenario to keep: null when there is none, and refused when it cannot be read or does
   // not fit the model.
-  private static String scenario(String content, String scenario) {
+  private String scenario(String content, String scenario) {
     // Empty is kept apart from none: applying such a draft removes the scenario of the model.
     if (scenario == null || scenario.isBlank()) {
       return scenario == null ? null : "";
     }
     try {
       List<String> problems =
-          ScenarioRunner.problems(ModelParser.parse(content), ScenarioParser.parse(scenario));
+          ScenarioRunner.problems(models.parse(content).model(), ScenarioParser.parse(scenario));
       if (!problems.isEmpty()) {
         throw new IllegalArgumentException("The scenario does not fit the model: " + problems);
       }

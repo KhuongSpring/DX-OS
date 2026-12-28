@@ -177,6 +177,8 @@ export const console: Record<string, string> = {
   "Xem kế hoạch": "Show the plan",
   "Sửa lỗi cú pháp ở chế độ YAML trước: {error}": "Fix the syntax error in YAML mode first: {error}",
   "Điền form chỉ sửa những chỗ bạn đổi, các dòng chú thích trong tệp được giữ.": "The form changes only what you edit; the comment lines in the file are kept.",
+  "Tệp mở rộng mẫu {id}: form hiện cả phần lấy từ mẫu, và chỉ ghi vào tệp phần khác mẫu.": "The file extends the template {id}: the form also shows what comes from the template, and writes only the differences into the file.",
+  "Thuộc mẫu đang mở rộng nên không xóa hay đổi tên được": "Belongs to the extended template, so it cannot be removed or renamed",
   "Soạn mô hình": "Write the model",
   "Áp dụng": "Apply",
   "Soạn xong thì bấm 'Xem kế hoạch': hệ thống so tệp với mô hình đang chạy, cho biết sẽ đổi gì, mức rủi ro và những dòng dữ liệu vi phạm quy tắc mới, mà chưa thay đổi gì.": "When you have written it, press 'Show the plan': the system compares the file with the running model and tells you what would change, the risk level and the rows that break the new rules, without changing anything.",
@@ -459,7 +461,7 @@ export const console: Record<string, string> = {
   "Không có người dùng nào khớp.": "No user matches.",
   "Đã tạo {username}": "Created {username}",
   "Nhãn mô hình": "Model label",
-  "Tên hiện trên menu và thống kê; để trống thì dùng nhãn của mẫu đang mở rộng, không có thì dùng tên mô hình": "Shown in the menu and the statistics; empty means the label of the extended template is used, else the model name",
+  "Tên hiện trên menu và thống kê; để trống thì dùng tên mô hình": "Shown in the menu and the statistics; empty means the model name is used",
   "Tên, nhãn của mô hình và kết nối nhận lịch sử hồ sơ.": "The name and label of the model, and the connection that receives the record history.",
   "Nhãn là chữ bất kỳ, hiện trên menu và thống kê thay cho tên; đổi nhãn không đụng tới dữ liệu.": "The label is any text, shown in the menu and the statistics instead of the name; changing it does not touch the data.",
   "Nhãn mô hình người dùng đọc, hiện trên menu và thống kê. Bỏ trống thì dùng nhãn của mẫu đang mở rộng, không có thì dùng tên.": "The model label people read, shown in the menu and the statistics. Empty means the label of the extended template is used, else the name.",
@@ -524,8 +526,8 @@ export const console: Record<string, string> = {
   "Thời gian một vai xử lý có để xử lý hồ sơ, quá hạn thì được đánh dấu": "The time a handler role has to handle a record; past it the record is marked overdue",
   "Hồ sơ đã xử lý xong mà người nộp không xác nhận sau thời gian này thì hệ thống tự đóng": "A record that is handled but not confirmed by the submitter after this time is closed by the system",
   "Phiên bản định dạng của tệp mô hình, hiện là 1.": "The format version of the model file, currently 1.",
-  "Dựa trên một mẫu của thư viện: chỉ viết phần khác với mẫu, lõi ghép thành tệp hoàn chỉnh khi xem kế hoạch và áp dụng. Khóa name vẫn phải có.":
-    "Based on a template of the library: write only what differs, and the core merges the complete file when it plans and applies. The name key is still required.",
+  "Dựa trên một mẫu của thư viện: chỉ viết phần khác với mẫu, lõi ghép thành tệp hoàn chỉnh trước khi kiểm, chạy thử và áp dụng. Khóa name vẫn phải có.":
+    "Based on a template of the library: write only what differs, and the core merges the complete file before it checks, tries or applies it. The name key is still required.",
   "Tên mô hình: chữ thường, số, gạch dưới, bắt đầu bằng chữ, tối đa 40 ký tự. Tên mới là một mô hình mới, không mang theo dữ liệu cũ.": "Model name: lowercase letters, digits, underscores, starting with a letter, at most 40 characters. A new name is a new model and takes no old data.",
   "Tên kết nối nhận lịch sử hồ sơ, đã cấu hình ở máy chủ (không phải địa chỉ web). Bỏ trống thì dùng kết nối mặc định.": "Name of the connection that receives the record history, configured on the server (not a web address). Empty means the default connection.",
   "Danh sách vai: nhóm người có cùng quyền. Cần ít nhất một vai. Vai khai ở đây dùng được ở access, handler và role của hành động.": "List of roles: groups of people with the same access. At least one role is needed. A role declared here can be used in access, handler and the role of an action.",

@@ -4,10 +4,10 @@ package HaUI.ImplSolution.dxos.engine.trial;
 
 import HaUI.ImplSolution.dxos.core.api.dto.ApiResponse;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.engine.apply.TemplateResolver;
 import HaUI.ImplSolution.dxos.engine.drafts.ModelDraftService;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.ModelException;
-import HaUI.ImplSolution.dxos.model.ModelParser;
 import HaUI.ImplSolution.dxos.model.Scenario;
 import HaUI.ImplSolution.dxos.model.ScenarioParser;
 import HaUI.ImplSolution.dxos.model.TrialPeople;
@@ -40,6 +40,7 @@ public class TrialController {
   public record Checked(boolean ok, List<String> problems) {}
 
   private final ModelDraftService drafts;
+  private final TemplateResolver templates;
   private final TrialService trials;
   private final TrialExecutor executor;
   private final ScenarioRunner runner;
@@ -47,11 +48,13 @@ public class TrialController {
 
   public TrialController(
       ModelDraftService drafts,
+      TemplateResolver templates,
       TrialService trials,
       TrialExecutor executor,
       ScenarioRunner runner,
       UserContext user) {
     this.drafts = drafts;
+    this.templates = templates;
     this.trials = trials;
     this.executor = executor;
     this.runner = runner;
@@ -120,12 +123,13 @@ public class TrialController {
   @Operation(
       summary = "Check a scenario against a model file without running it",
       description =
-          "model and scenario are the texts of the two files. The problems name the line of the"
+          "model and scenario are the texts of the two files; a model file with extends is merged"
+              + " with its template first. The problems name the line of the"
               + " scenario: a key the runner does not support, an operation or a role the model"
               + " does not have.")
   public ApiResponse<Checked> check(@RequestBody ScenarioRequest request) {
     try {
-      Model model = ModelParser.parse(request.model());
+      Model model = templates.parse(request.model()).model();
       Scenario scenario = ScenarioParser.parse(request.scenario());
       List<String> problems = ScenarioRunner.problems(model, scenario);
       return ApiResponse.success(new Checked(problems.isEmpty(), problems));
@@ -162,10 +166,12 @@ public class TrialController {
 
   private ScenarioRunner.Report runScenario(
       String modelText, String scenarioText, Map<String, Object> inputs) {
+    Model model;
     Scenario scenario;
     try {
       scenario = ScenarioParser.parse(scenarioText);
-      List<String> problems = ScenarioRunner.problems(ModelParser.parse(modelText), scenario);
+      model = templates.parse(modelText).model();
+      List<String> problems = ScenarioRunner.problems(model, scenario);
       if (!problems.isEmpty()) {
         throw new IllegalArgumentException(String.join("; ", problems));
       }
@@ -173,7 +179,7 @@ public class TrialController {
       throw new IllegalArgumentException(e.getMessage());
     }
     TrialService.Trial trial =
-        trials.open(modelText, null, user.currentUserId(), user.currentFullName());
+        trials.open(model, null, user.currentUserId(), user.currentFullName());
     try {
       return runner.run(trials.modelOf(trial.id()), scenario, inputs);
     } finally {

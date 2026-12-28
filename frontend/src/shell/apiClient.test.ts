@@ -81,7 +81,7 @@ const consoleCalls: [() => Promise<unknown>, string, string][] = [
   [() => console_.listVersions("m"), "GET", "/models/m/versions"],
   [() => console_.getVersion("m", 2), "GET", "/models/m/versions/2"],
   [() => console_.listRuns("m"), "GET", "/models/m/runs"],
-  [() => console_.previewDiagram("a: 1"), "POST", "/models/diagram"],
+  [() => console_.previewDiagram("a: 1"), "POST", "/models/diagram?merged=true"],
   [() => console_.planModel("a: 1"), "POST", "/models/plan"],
   [() => console_.applyModel("a: 1", 2, "LOSS"), "POST", "/models/apply?base=2&accept=LOSS"],
   [() => console_.applyModel("a: 1"), "POST", "/models/apply"],

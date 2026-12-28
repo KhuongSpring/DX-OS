@@ -1542,6 +1542,9 @@
             },
             "type": "array"
           },
+          "merged": {
+            "type": "string"
+          },
           "processes": {
             "items": {
               "$ref": "#/components/schemas/ProcessView"
@@ -6156,8 +6159,19 @@
     },
     "/api/v1/models/diagram": {
       "post": {
-        "description": "The body is the model file; it is only read, never compared with the running model. Answers 200 with valid false and every problem with its line and column (line 0 for a problem without one) when the file is not a model. Otherwise one entry per entity that has a process: the states and actions of its family, the completions of each final state, the handler, the deadline and auto_close in seconds (null when not set), deadlineRules (the deadline by a choice field and due_at, null when every record has the same), the escalations, the booking, and the states where the deadline runs.",
+        "description": "The body is the model file; it is only read, never compared with the running model. A file with extends is merged with its template first; with merged=true the answer carries the merged file in merged, left out when nothing was merged. Answers 200 with valid false and every problem with its line and column (line 0 for a problem without one) when the file is not a model; after a merge the lines are those of the merged file, which the message says. Otherwise one entry per entity that has a process: the states and actions of its family, the completions of each final state, the handler, the deadline and auto_close in seconds (null when not set), deadlineRules (the deadline by a choice field and due_at, null when every record has the same), the escalations, the booking, and the states where the deadline runs.",
         "operationId": "diagram",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "merged",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/yaml": {
@@ -6214,7 +6228,7 @@
     },
     "/api/v1/models/merge": {
       "post": {
-        "description": "A file with extends: <template id> is merged with that template of the library and the result is returned without storing it; the plan and apply work on this result. template is null and the content unchanged when the file has no extends. 400 lists an unknown template or a problem of the file; problems found later by the plan carry the line numbers of the merged file.",
+        "description": "A file with extends: <template id> is merged with that template of the library and the result is returned without storing it; the plan, apply, diagram, drafts, trial runs and scenarios work on this result, while the upgrade refuses such a file. template is null and the content unchanged when the file has no extends. 400 lists an unknown template or a problem of the file; problems found later by the plan carry the line numbers of the merged file.",
         "operationId": "merge",
         "requestBody": {
           "content": {
@@ -6288,7 +6302,7 @@
     },
     "/api/v1/models/scenario/check": {
       "post": {
-        "description": "model and scenario are the texts of the two files. The problems name the line of the scenario: a key the runner does not support, an operation or a role the model does not have.",
+        "description": "model and scenario are the texts of the two files; a model file with extends is merged with its template first. The problems name the line of the scenario: a key the runner does not support, an operation or a role the model does not have.",
         "operationId": "check",
         "requestBody": {
           "content": {

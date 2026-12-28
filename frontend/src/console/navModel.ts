@@ -3,7 +3,7 @@
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node } from "yaml";
 import type { DiagramProblem } from "./api";
 import { asList, rec, text, type Rec } from "./formParts";
-import { translateBackend } from "../shell/backendMessages";
+import { translateBackend, withoutMergeNote } from "../shell/backendMessages";
 import { t } from "../shell/t";
 
 export type EntityPart = "general" | "fields" | "access" | "process" | "ui" | "documents" | "ai";
@@ -89,14 +89,15 @@ export function targetOfKey(key: string): NavTarget {
   return { kind: "entity", entity, part: (part as EntityPart) ?? "general" };
 }
 
-// The problems the backend found in the file, each placed on the part of the builder that edits it.
+// The problems the backend found, each placed on the part of the builder that edits it. source is the
+// text their lines belong to: the file, or the file merged with the template it extends.
 // A problem without a line belongs to the model as a whole.
 export function placeProblems(source: string, problems: DiagramProblem[]): Issue[] {
   if (problems.length === 0) return [];
   const lines = new LineCounter();
   const doc = parseDocument(source, { lineCounter: lines });
   return problems.map((problem) => {
-    const message = translateBackend(problem.message);
+    const message = translateBackend(withoutMergeNote(problem.message));
     if (problem.line <= 0) return { key: "general", message, level: "error" as Level };
     const offset = (lines.lineStarts[problem.line - 1] ?? 0) + Math.max(0, problem.column - 1);
     return { key: navKey(targetOf(pathAt(doc.contents as Node, offset, []))), message, level: "error" as Level };

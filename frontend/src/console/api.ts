@@ -191,6 +191,8 @@ export interface DiagramResult {
   valid: boolean;
   errors: DiagramProblem[];
   processes: ProcessView[];
+  // The file with its template merged in, whose lines the errors name; left out when nothing was merged.
+  merged?: string;
 }
 
 export interface Run {
@@ -320,7 +322,7 @@ const readable = (plan: Plan): Plan => ({
 });
 
 // What the process diagrams of a model file show; a file with problems answers valid false.
-export const previewDiagram = (text: string) => request<DiagramResult>("/models/diagram", yaml("POST", text));
+export const previewDiagram = (text: string) => request<DiagramResult>("/models/diagram?merged=true", yaml("POST", text));
 
 export const planModel = async (text: string) => readable(await request<Plan>("/models/plan", yaml("POST", text)));
 export const applyModel = (text: string, base?: number, accept?: string) =>

@@ -34,7 +34,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | Path | What it does | Who |
 |---|---|---|
 | `POST /api/v1/models/plan`, `/apply` | Preview and apply a model file | ADMIN |
-| `POST /api/v1/models/merge` | Merge a file that has `extends` with a template of the library and return the complete file for preview, without saving; `plan` and `apply` merge the same way | ADMIN |
+| `POST /api/v1/models/merge` | Merge a file that has `extends` with a template of the library and return the complete file for preview, without saving; `plan`, `apply`, `diagram`, drafts, trial runs and scenarios merge the same way, while `upgrade` refuses a file with `extends` | ADMIN |
 | `POST /api/v1/models/upgrade` | Run the migrations in sequence up to the current format and return the content for preview, without saving the file | ADMIN |
 | `POST /api/v1/models/{model}/rollback/plan`, `/rollback` | Preview and go back to the previous version | ADMIN |
 | `PUT /api/v1/models/{model}/scenario` | Keep the test scenario of the running version, the body being the Arazzo file; an empty body removes it; no new version. A version and the template library answer with `scenario` | ADMIN |
@@ -43,7 +43,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `POST /api/v1/models/{model}/remove/plan`, `/remove?confirm={model}` | Preview and remove a model for good; `confirm` must be the model name, for a running model with open records `/remove/plan` still answers with the plan and its `rejections` while `/remove` answers `409`; a retired one is removed | ADMIN |
 | `GET /api/v1/models`, `/models/{model}/runs` | The models that were applied and the history of each step | ADMIN |
 | `GET /api/v1/models/schema`, `/families`, `/templates`, `/{model}/versions` | The specification of the model file, the workflow families with their statuses and actions, the template library and the applied versions, for the control panel | ADMIN |
-| `POST /api/v1/models/diagram` | The workflow diagram of a model file | ADMIN |
+| `POST /api/v1/models/diagram` | The workflow diagram of a model file; for a file with `extends` the lines of the problems are those of the merged file, and `?merged=true` returns that file in `merged` | ADMIN |
 | `GET /api/v1/models/{model}/data-lineage` | The lineage of each field | ADMIN |
 | `GET /api/v1/models/{model}/data-catalog` | The data catalog of a running model | ADMIN |
 

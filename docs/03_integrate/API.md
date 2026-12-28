@@ -34,7 +34,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | Đường dẫn | Việc | Quyền |
 |---|---|---|
 | `POST /api/v1/models/plan`, `/apply` | Xem trước và áp dụng tệp mô hình | ADMIN |
-| `POST /api/v1/models/merge` | Ghép tệp có `extends` với mẫu của thư viện và trả tệp đầy đủ để xem trước, không lưu; `plan` và `apply` ghép theo cùng cách | ADMIN |
+| `POST /api/v1/models/merge` | Ghép tệp có `extends` với mẫu của thư viện và trả tệp đầy đủ để xem trước, không lưu; `plan`, `apply`, `diagram`, bản nháp, chạy thử và kịch bản ghép theo cùng cách, còn `upgrade` từ chối tệp có `extends` | ADMIN |
 | `POST /api/v1/models/upgrade` | Chạy tuần tự các migration đến format hiện hành và trả nội dung để xem trước, không lưu tệp | ADMIN |
 | `POST /api/v1/models/{model}/rollback/plan`, `/rollback` | Xem trước và quay về phiên bản trước | ADMIN |
 | `PUT /api/v1/models/{model}/scenario` | Lưu kịch bản kiểm của phiên bản đang chạy, thân là tệp Arazzo; thân rỗng thì bỏ; không tăng phiên bản. Một phiên bản và thư viện mẫu trả kèm `scenario` | ADMIN |
@@ -43,7 +43,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | `POST /api/v1/models/{model}/remove/plan`, `/remove?confirm={model}` | Xem trước và gỡ hẳn một mô hình; `confirm` phải đúng tên mô hình; mô hình đang chạy còn hồ sơ đang xử lý thì `/remove/plan` vẫn trả kế hoạch kèm `rejections` còn `/remove` trả `409`; mô hình đã ngừng dùng thì gỡ được | ADMIN |
 | `GET /api/v1/models`, `/models/{model}/runs` | Mô hình đã áp dụng và lịch sử từng bước | ADMIN |
 | `GET /api/v1/models/schema`, `/families`, `/templates`, `/{model}/versions` | Đặc tả tệp mô hình, họ mẫu kèm trạng thái và hành động, thư viện mẫu và các phiên bản đã áp dụng, cho bảng điều khiển | ADMIN |
-| `POST /api/v1/models/diagram` | Sơ đồ quy trình của một tệp mô hình | ADMIN |
+| `POST /api/v1/models/diagram` | Sơ đồ quy trình của một tệp mô hình; tệp có `extends` thì số dòng của lỗi tính theo tệp đã ghép, thêm `?merged=true` để nhận tệp đó trong `merged` | ADMIN |
 | `GET /api/v1/models/{model}/data-lineage` | Phả hệ của từng trường | ADMIN |
 | `GET /api/v1/models/{model}/data-catalog` | Danh mục dữ liệu của một mô hình đang chạy | ADMIN |
 

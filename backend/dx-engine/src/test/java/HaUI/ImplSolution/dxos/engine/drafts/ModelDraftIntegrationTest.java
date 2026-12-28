@@ -85,8 +85,9 @@ class ModelDraftIntegrationTest {
   @BeforeEach
   void freshStart() {
     jdbc.execute("TRUNCATE engine.model_draft, engine.model_version CASCADE");
-    TemplateResolver templates = new TemplateResolver(mock(CatalogService.class));
-    when(models.parse(anyString())).thenAnswer(call -> templates.parse(call.getArgument(0)));
+    TemplateResolver templates = new TemplateResolver(new CatalogService(jdbc, new ObjectMapper()));
+    when(models.parse(anyString()))
+        .thenAnswer(call -> templates.parse(call.<String>getArgument(0)));
     when(models.apply(anyString(), any(), any(), any(), any()))
         .thenReturn(new ApplyService.Applied("stock", 1, "applied", 1, List.of()));
     service =
@@ -116,6 +117,24 @@ class ModelDraftIntegrationTest {
     assertThrows(ModelException.class, () -> service.create(draft, ADMIN));
 
     assertEquals(0, service.list(null, null, null, 0, 20).totalElements());
+  }
+
+  @Test
+  void aDraftThatExtendsATemplateKeepsItsScenario() {
+    String scenario =
+        (String)
+            new CatalogService(jdbc, new ObjectMapper())
+                .templates().stream()
+                    .filter(template -> "purchase_request".equals(template.get("id")))
+                    .findFirst()
+                    .orElseThrow()
+                    .get("scenario");
+    String file = "extends: purchase_request\nname: my_purchase\n";
+
+    var draft =
+        service.create(new ModelDraftService.NewDraft(file, null, null, null, scenario), ADMIN);
+
+    assertEquals(scenario, draft.scenario());
   }
 
   @Test
@@ -252,7 +271,12 @@ class ModelDraftIntegrationTest {
   }
 
   private ModelReviewService reviews() {
-    return new ModelReviewService(service, aiReviews(), models, new ProcessDiagramService(), jdbc);
+    return new ModelReviewService(
+        service,
+        aiReviews(),
+        models,
+        new ProcessDiagramService(mock(TemplateResolver.class)),
+        jdbc);
   }
 
   private DraftAiReviewService aiReviews() {

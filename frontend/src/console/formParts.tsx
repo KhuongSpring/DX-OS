@@ -26,6 +26,10 @@ export type Rec = Record<string, unknown>;
 
 export const rec = (value: unknown): Rec =>
   value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Rec) : {};
+
+// Whether the mapping itself has the key: constructor is a name a model may use.
+export const holds = (source: Rec, name: string): boolean => Object.keys(source).includes(name);
+
 export const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 export const text = (value: unknown): string => (value === undefined || value === null ? "" : String(value));
 export const texts = (value: unknown): string[] => list(value).map(text);
@@ -141,6 +145,7 @@ export function NameInput({
   taken = [],
   upper = false,
   help,
+  disabled = false,
 }: {
   value: string;
   onCommit: (name: string) => void;
@@ -149,6 +154,7 @@ export function NameInput({
   taken?: string[];
   upper?: boolean;
   help?: string;
+  disabled?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
@@ -166,6 +172,7 @@ export function NameInput({
       size="small"
       fullWidth
       required
+      disabled={disabled}
       label={label}
       value={draft}
       error={problem !== ""}

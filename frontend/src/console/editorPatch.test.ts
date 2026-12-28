@@ -127,4 +127,12 @@ describe("tidyUi", () => {
   it("drops a form without groups", () => {
     expect(tidyUi({ icon: "Inbox", form: { groups: [] } })).toEqual({ icon: "Inbox" });
   });
+
+  it("removes a key whose name every object has", () => {
+    const text = edit("fields:\n  title: { type: text }\n  constructor: { type: text }\n", ({ fields }) => {
+      const { constructor: _, ...rest } = fields as Record<string, unknown>;
+      return { fields: rest };
+    });
+    expect(text).toBe("fields:\n  title: { type: text }\n");
+  });
 });

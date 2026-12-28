@@ -321,6 +321,7 @@ function FullConsole() {
           text={text}
           changed={unapplied}
           schema={schema}
+          templates={templates}
           draft={draft}
           onDraftSaved={(id) => {
             baselineRef.current = textRef.current;
