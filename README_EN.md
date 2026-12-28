@@ -85,6 +85,19 @@ The full list and the reasons are in [`BACKLOG.md`](./docs/dynamic-core/BACKLOG.
 | Nguyễn Đình Duy Khánh | [@nddKhanh](https://github.com/nddKhanh) |
 | Trần Quang Tùng | [@tung51652-alt](https://github.com/tung51652-alt) |
 
+## Contributors
+
+Thank you to everyone who has contributed to DX-OS.
+
+<p>
+  <a href="https://github.com/nddKhanh"><img src="https://images.weserv.nl/?url=github.com/nddKhanh.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@nddKhanh" title="@nddKhanh"></a>
+  <a href="https://github.com/tung51652-alt"><img src="https://images.weserv.nl/?url=github.com/tung51652-alt.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@tung51652-alt" title="@tung51652-alt"></a>
+  <a href="https://github.com/ysfce"><img src="https://images.weserv.nl/?url=github.com/ysfce.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@ysfce" title="@ysfce"></a>
+  <a href="https://github.com/Lazorisnotgood"><img src="https://images.weserv.nl/?url=github.com/Lazorisnotgood.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@Lazorisnotgood" title="@Lazorisnotgood"></a>
+  <a href="https://github.com/shi1720"><img src="https://images.weserv.nl/?url=github.com/shi1720.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@shi1720" title="@shi1720"></a>
+  <a href="https://github.com/Hiue259"><img src="https://images.weserv.nl/?url=github.com/Hiue259.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@Hiue259" title="@Hiue259"></a>
+</p>
+
 ## License
 
 DX-OS is released under the [Apache License 2.0](./LICENSE), including the source code, documents, screenshots, videos and diagrams.
@@ -94,3 +107,14 @@ ClamAV (GPL-2.0) runs as a separate service and talks over the network, with no 
 ## References
 
 [DX-OS textbook](https://opendigitransform.gitbook.io/dx-os)
+
+## Thank you for the stars
+
+Every star helps more people find DX-OS.
+
+<a href="https://www.star-history.com/#KhuongSpring/DX-OS&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=KhuongSpring/DX-OS&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=KhuongSpring/DX-OS&type=Date" width="640" alt="Chart of the DX-OS stars over time">
+  </picture>
+</a>

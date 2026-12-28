@@ -84,6 +84,19 @@ Danh sách đầy đủ và lý do ở [`BACKLOG.md`](./docs/dynamic-core/BACKLO
 | Nguyễn Đình Duy Khánh | [@nddKhanh](https://github.com/nddKhanh) |
 | Trần Quang Tùng | [@tung51652-alt](https://github.com/tung51652-alt) |
 
+## Người đóng góp
+
+Cảm ơn mọi người đã góp công cho DX-OS.
+
+<p>
+  <a href="https://github.com/nddKhanh"><img src="https://images.weserv.nl/?url=github.com/nddKhanh.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@nddKhanh" title="@nddKhanh"></a>
+  <a href="https://github.com/tung51652-alt"><img src="https://images.weserv.nl/?url=github.com/tung51652-alt.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@tung51652-alt" title="@tung51652-alt"></a>
+  <a href="https://github.com/ysfce"><img src="https://images.weserv.nl/?url=github.com/ysfce.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@ysfce" title="@ysfce"></a>
+  <a href="https://github.com/Lazorisnotgood"><img src="https://images.weserv.nl/?url=github.com/Lazorisnotgood.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@Lazorisnotgood" title="@Lazorisnotgood"></a>
+  <a href="https://github.com/shi1720"><img src="https://images.weserv.nl/?url=github.com/shi1720.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@shi1720" title="@shi1720"></a>
+  <a href="https://github.com/Hiue259"><img src="https://images.weserv.nl/?url=github.com/Hiue259.png&w=120&h=120&fit=cover&mask=circle&output=png" width="40" height="40" alt="@Hiue259" title="@Hiue259"></a>
+</p>
+
 ## Giấy phép
 
 DX-OS phát hành theo [Apache License 2.0](./LICENSE), gồm mã nguồn, tài liệu, ảnh chụp màn hình, video và sơ đồ.
@@ -93,3 +106,14 @@ ClamAV (GPL-2.0) chạy thành dịch vụ riêng, giao tiếp qua mạng, khôn
 ## Tham khảo
 
 [Giáo trình DX-OS](https://opendigitransform.gitbook.io/dx-os)
+
+## Cảm ơn bạn đã gắn sao
+
+Mỗi ngôi sao giúp thêm người biết tới DX-OS.
+
+<a href="https://www.star-history.com/#KhuongSpring/DX-OS&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=KhuongSpring/DX-OS&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=KhuongSpring/DX-OS&type=Date" width="640" alt="Biểu đồ số sao của DX-OS theo thời gian">
+  </picture>
+</a>
