@@ -43,7 +43,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `POST /api/v1/models/{model}/remove/plan`, `/remove?confirm={model}` | Preview and remove a model for good; `confirm` must be the model name, for a running model with open records `/remove/plan` still answers with the plan and its `rejections` while `/remove` answers `409`; a retired one is removed | ADMIN |
 | `GET /api/v1/models`, `/models/{model}/runs` | The models that were applied and the history of each step | ADMIN |
 | `GET /api/v1/models/schema`, `/families`, `/templates`, `/{model}/versions` | The specification of the model file, the workflow families with their statuses and actions, the template library and the applied versions, for the control panel | ADMIN |
-| `POST /api/v1/models/diagram` | The workflow diagram of a model file; for a file with `extends` the lines of the problems are those of the merged file, and `?merged=true` returns that file in `merged` | ADMIN |
+| `POST /api/v1/models/diagram` | The workflow diagram of a model file; for a file with `extends` a problem found after the merge has the line of the merged file, which its message says, while a problem that stops the merge has the line of the file sent; `?merged=true` returns the merged file in `merged`, a key left out when there was no merge | ADMIN |
 | `GET /api/v1/models/{model}/data-lineage` | The lineage of each field | ADMIN |
 | `GET /api/v1/models/{model}/data-catalog` | The data catalog of a running model | ADMIN |
 
@@ -89,9 +89,9 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 |---|---|---|
 | `GET /api/v1/model-drafts`, `POST /api/v1/model-drafts` | List and save drafts | ADMIN |
 | `GET /api/v1/model-drafts/{id}`, `PUT /api/v1/model-drafts/{id}`, `DELETE /api/v1/model-drafts/{id}` | Read, change and discard one draft | ADMIN |
-| `POST /api/v1/model-drafts/{id}/trials`, `GET`, `DELETE /api/v1/model-trials/{trialId}` | Build, read and end the trial run of a draft; a fourth closes the caller's oldest, `409` (`TRIAL_LIMIT`) when all three belong to others | ADMIN |
+| `POST /api/v1/model-drafts/{id}/trials`, `GET`, `DELETE /api/v1/model-trials/{trialId}` | Build, read and end the trial run of a draft; a fourth closes the caller's oldest, `409` (`TRIAL_LIMIT`) when all three belong to others; with `?revision=` as read, a draft that has moved on answers `409` (`DRAFT_CHANGED`) | ADMIN |
 | `POST /api/v1/model-trials/{trialId}/calls` | Call an operation of the draft as a role or a person of one (`role`: `REQUESTER`, `REQUESTER#2` or `OFFICER@SCIENCE`; the list is `people` of the trial), with `operationId`, `parameters`, `body`; the status of the call, a refused one included, is in `data.status` | ADMIN |
-| `POST /api/v1/models/scenario/check`, `/scenario/run`, `POST /api/v1/model-drafts/{id}/scenario/run` | Check or run an Arazzo scenario on a model file or a draft; the temporary copy is removed afterwards | ADMIN |
+| `POST /api/v1/models/scenario/check`, `/scenario/run`, `POST /api/v1/model-drafts/{id}/scenario/run` | Check or run an Arazzo scenario on a model file or a draft; the temporary copy is removed afterwards; running on a draft takes `?revision=` as opening a trial run does | ADMIN |
 | `GET /api/v1/model-drafts/{id}/review` | What to look at before applying | ADMIN |
 | `PUT /api/v1/model-drafts/{id}/ai-review` | Keep the warnings an AI model gave on an open draft | ADMIN |
 | `POST /api/v1/model-drafts/{id}/apply` | Apply a draft as `/models/apply` does | ADMIN |

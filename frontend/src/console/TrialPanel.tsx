@@ -110,7 +110,7 @@ export default function TrialPanel({ draft, context, roles, units, onRecord }: P
 
   const start = () =>
     run(async () => {
-      const started = await startTrial(draft.id);
+      const started = await startTrial(draft.id, draft.revision);
       open.current = started.id;
       const first = steps[0]?.role ?? started.roles[0] ?? "";
       setTrial(started);

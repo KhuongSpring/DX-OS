@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -69,10 +70,14 @@ public class TrialController {
               + " It is thrown away when it is closed, when its time ends (30 minutes) or when the"
               + " backend restarts. At most three are open: a new one closes the caller's oldest,"
               + " and 409 with reason TRIAL_LIMIT when all three belong to others."
+              + " revision is the revision that was read: 409 with reason DRAFT_CHANGED when the"
+              + " draft has moved on. Left out, the draft runs as it is."
               + " The answer lists the roles and the operationId of each entity.")
-  public ApiResponse<TrialService.Trial> start(@PathVariable long id) {
+  public ApiResponse<TrialService.Trial> start(
+      @PathVariable long id, @RequestParam(required = false) Integer revision) {
     return ApiResponse.success(
-        trials.open(drafts.get(id).content(), id, user.currentUserId(), user.currentFullName()));
+        trials.open(
+            drafts.get(id, revision).content(), id, user.currentUserId(), user.currentFullName()));
   }
 
   @GetMapping("/api/v1/model-trials/{trialId}")
@@ -155,9 +160,12 @@ public class TrialController {
       summary = "Run the scenario saved with a draft",
       description =
           "As running a scenario against a model file, with the file and the scenario of the draft."
-              + " 400 when the draft has no scenario.")
-  public ApiResponse<ScenarioRunner.Report> runDraft(@PathVariable long id) {
-    ModelDraftService.Draft draft = drafts.get(id);
+              + " 400 when the draft has no scenario. revision is the revision that was read: 409"
+              + " with reason DRAFT_CHANGED when the draft has moved on. Left out, the draft runs as"
+              + " it is.")
+  public ApiResponse<ScenarioRunner.Report> runDraft(
+      @PathVariable long id, @RequestParam(required = false) Integer revision) {
+    ModelDraftService.Draft draft = drafts.get(id, revision);
     if (draft.scenario() == null || draft.scenario().isBlank()) {
       throw new IllegalArgumentException("The draft has no scenario");
     }

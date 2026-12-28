@@ -413,6 +413,8 @@ export const console: Record<string, string> = {
   "Hệ thống chấp nhận những khóa nào, mở rộng được đến đâu và tự tạo được gì. Rê chuột lên một khóa trong trình soạn YAML cũng hiện giải thích.": "Which keys the system accepts, how far they can be extended and what it creates by itself. Hovering a key in the YAML editor also shows an explanation.",
   "Mẫu quy trình có sẵn và tên có thể ghi đè": "Built-in process templates and the names that can be overridden",
   "Đang tải…": "Loading…",
+  "Không tải được các mẫu quy trình.": "The process families could not be loaded.",
+  "Điền form cần chúng để ghi đúng quy trình; chế độ Soạn YAML vẫn dùng được.": "The form needs them to write the process correctly; the YAML mode still works.",
   " (cuối)": " (final)",
   "{from} → {to}, do {who}": "{from} → {to}, by {who}",
   "vai xử lý": "handler role",

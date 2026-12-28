@@ -79,14 +79,25 @@ export function writeBack(file: Rec, template: Rec, before: Rec, after: Rec, fam
   BY_NAME.forEach((key) => {
     const base = template[key];
     if (Array.isArray(base) && Array.isArray(after[key]) && !same(before[key], after[key])) {
-      next[key] = after[key].map(rec).flatMap((item) => {
-        const name = text(item.name);
-        const from = named(base, name);
-        const own = named(file[key], name);
-        if (!from) return [item];
-        const changed = differences(own ?? {}, from, merge(from, own ?? {}, has), item, has);
-        return own || Object.keys(changed).length > 0 ? [{ name, ...changed }] : [];
-      });
+      const shown = list(before[key]).map((item) => text(rec(item).name));
+      const written = list(file[key]).map((item) => text(rec(item).name));
+      // An item of the file keeps its place, also when it is renamed, because its comments stay at that place.
+      const place = (name: string, i: number) => {
+        const found = written.indexOf(shown.includes(name) || shown.length !== list(after[key]).length ? name : shown[i]);
+        return found < 0 ? written.length : found;
+      };
+      next[key] = after[key]
+        .map(rec)
+        .flatMap((item, i) => {
+          const name = text(item.name);
+          const from = named(base, name);
+          const own = named(file[key], name);
+          if (!from) return [{ item, at: place(name, i) }];
+          const changed = differences(own ?? {}, from, merge(from, own ?? {}, has), item, has);
+          return own || Object.keys(changed).length > 0 ? [{ item: { name, ...changed }, at: place(name, i) }] : [];
+        })
+        .sort((a, b) => a.at - b.at)
+        .map(({ item }) => item);
     }
   });
   return next;

@@ -14,6 +14,7 @@ import {
   FormControlLabel,
   IconButton,
   MenuItem,
+  Skeleton,
   Step,
   StepLabel,
   Stepper,
@@ -39,7 +40,7 @@ import { FAMILY_LABEL } from "./labels";
 import ProcessDiagram from "./ProcessDiagram";
 import RetiredNotice, { useRetired } from "./RetiredNotice";
 import SyntaxGuide, { focusOf } from "./SyntaxGuide";
-import { useFamilies } from "./useFamilies";
+import { loadFamilies, useFamilies } from "./useFamilies";
 import YamlEditor from "./YamlEditor";
 import { t } from "../shell/t";
 
@@ -93,15 +94,24 @@ const isMapping = (value: unknown): value is Record<string, unknown> => value !=
 // Writes only what differs into the document, so the comments around what did not change stay in the file.
 export function patch(doc: Document, path: Path, before: unknown, after: unknown) {
   if (JSON.stringify(before) === JSON.stringify(after)) return;
+  // The comment above the first item hangs on the list or the mapping, not on the item.
+  const lead = (item: unknown) => item as { commentBefore?: string | null } | undefined;
   if (isMapping(before) && isMapping(after)) {
+    const [first] = Object.keys(before);
+    const node = path.length === 0 ? doc.contents : doc.getIn(path, true);
     Object.keys(before).forEach((key) => {
       if (!holds(after, key)) doc.deleteIn([...path, key]);
     });
+    // It goes with the first key, unless that key is only renamed.
+    if (isMap(node) && !holds(after, first) && Object.keys(after).length < Object.keys(before).length) {
+      const next = lead(node.items[0]?.key);
+      node.commentBefore = next?.commentBefore ?? undefined;
+      if (next) next.commentBefore = undefined;
+    }
     Object.entries(after).forEach(([key, value]) => {
       patch(doc, [...path, key], holds(before, key) ? before[key] : undefined, value);
     });
     // A key renamed in the middle keeps its place instead of moving to the end.
-    const node = path.length === 0 ? doc.contents : doc.getIn(path, true);
     if (isMap(node)) {
       const order = Object.keys(after);
       const rank = (item: { key: unknown }) => order.indexOf(String((item.key as { value?: unknown })?.value ?? item.key));
@@ -129,8 +139,6 @@ export function patch(doc: Document, path: Path, before: unknown, after: unknown
       for (let offset = 0; offset < common; offset++) {
         patch(doc, [...path, head + offset], before[head + offset], after[head + offset]);
       }
-      // The comment above the first item hangs on the list, so it moves to whichever item is first afterwards.
-      const lead = (item: unknown) => item as { commentBefore?: string | null } | undefined;
       if (newCount > common) {
         const added = after.slice(head + common, head + newCount).map((value) => doc.createNode(value));
         seq.items.splice(head + common, 0, ...added);
@@ -150,7 +158,8 @@ export function patch(doc: Document, path: Path, before: unknown, after: unknown
       return;
     }
   }
-  doc.setIn(path, after);
+  // A null without a node is written as "? key" when the key has a comment above it.
+  doc.setIn(path, doc.createNode(after));
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : t("Không xử lý được"));
@@ -193,9 +202,9 @@ export default function EditorTab({ draft, base, onDraftSaved, text, changed, sc
   }, [text]);
 
   // The form shows the whole model: a file that extends a template is laid over it first.
-  const families = useFamilies();
+  const { families, failed: familiesFailed } = useFamilies();
   const template = useMemo(() => templateOf(parsed.value.extends, templates), [parsed, templates]);
-  const model = useMemo(() => (template ? completeModel(template, parsed.value, families) : parsed.value), [template, parsed, families]);
+  const model = useMemo(() => (template && families ? completeModel(template, parsed.value, families) : parsed.value), [template, parsed, families]);
 
   // The file of a retired model is read, not written.
   const name = typeof parsed.value.name === "string" ? parsed.value.name : null;
@@ -211,6 +220,7 @@ export default function EditorTab({ draft, base, onDraftSaved, text, changed, sc
 
   // The form changes only the values it edits; every comment of the file is kept.
   const fromForm = (value: Record<string, unknown>) => {
+    if (!families) return;
     const edited = prune(value) as Record<string, unknown>;
     const next = template ? (prune(writeBack(parsed.value, template, prune(model) as Record<string, unknown>, edited, families)) as Record<string, unknown>) : edited;
     if (JSON.stringify(next) === JSON.stringify(parsed.value)) return;
@@ -329,6 +339,19 @@ export default function EditorTab({ draft, base, onDraftSaved, text, changed, sc
         {form &&
           (parsed.error ? (
             <Alert severity="warning">{t("Sửa lỗi cú pháp ở chế độ YAML trước: {error}", { error: parsed.error })}</Alert>
+          ) : familiesFailed ? (
+            <Alert
+              severity="error"
+              action={
+                <Button color="inherit" size="small" onClick={loadFamilies}>
+                  {t("Thử lại")}
+                </Button>
+              }
+            >
+              {t("Không tải được các mẫu quy trình.")} {t("Điền form cần chúng để ghi đúng quy trình; chế độ Soạn YAML vẫn dùng được.")}
+            </Alert>
+          ) : !families ? (
+            <Skeleton height={48} />
           ) : (
             <>
               <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1.5 }}>

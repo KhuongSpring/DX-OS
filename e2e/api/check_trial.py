@@ -129,6 +129,9 @@ def main():
     rt.check("TRIAL-10 the scenario of a draft runs", status == 200 and body["data"]["ok"], json.dumps(body)[:400])
     status, body = kc.api(admin, "PUT", f"/model-drafts/{draft}", {"content": MODEL, "revision": revision, "scenario": SCENARIO.replace("createTicket", "createGhost")})
     rt.check("TRIAL-11 a scenario that does not fit the model is not saved", status == 400, str(body))
+    stale = [kc.api(admin, "POST", f"/model-drafts/{draft}/{what}?revision={revision + 1}") for what in ("scenario/run", "trials")]
+    rt.check("TRIAL-28 a revision of the draft other than the one read is not run",
+             all(status == 409 and body["data"]["reason"] == "DRAFT_CHANGED" for status, body in stale), str(stale))
 
     status, body = kc.api(admin, "POST", f"/model-drafts/{draft}/trials")
     rt.check("TRIAL-12 a trial of the draft opens", status in (200, 201) and body["data"]["model"].startswith("dxtrial_"), str(body))

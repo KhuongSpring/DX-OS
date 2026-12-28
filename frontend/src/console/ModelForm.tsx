@@ -57,7 +57,7 @@ import ProcessEditor from "./ProcessEditor";
 import { processRows } from "./processModel";
 import UiEditor from "./UiEditor";
 import { FAMILY_LABEL } from "./labels";
-import { useFamilies } from "./useFamilies";
+import { NO_FAMILIES, useFamilies } from "./useFamilies";
 import { t } from "../shell/t";
 
 interface Props {
@@ -124,7 +124,7 @@ const ITEM_ROW = { display: "grid", gap: 1.5, alignItems: "start", gridTemplateC
 // The model builder: a tree of the model on the left, and the part picked in it on the right. It offers
 // the roles, fields and entities already declared wherever one is named, and says what each part accepts.
 export default function ModelForm({ schema, value, template, onChange, nav, onNav, diagrams, onZoom, problems }: Props) {
-  const families = useFamilies();
+  const families = useFamilies().families ?? NO_FAMILIES;
   const [field, setField] = useState("");
   const [state, setState] = useState("");
   const [action, setAction] = useState("");

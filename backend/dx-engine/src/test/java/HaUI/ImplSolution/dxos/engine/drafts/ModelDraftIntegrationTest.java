@@ -182,11 +182,12 @@ class ModelDraftIntegrationTest {
   }
 
   @Test
-  void aDraftChangedSinceItWasReadIsNotApplied() {
+  void aDraftChangedSinceItWasReadIsNotRunOrApplied() {
     var draft = saved();
     service.update(draft.id(), new ModelDraftService.ChangedDraft(FILE, null, null, 1), ADMIN);
 
     assertEquals("DRAFT_CHANGED", reason(() -> service.apply(draft.id(), 1, null, ADMIN)));
+    assertEquals("DRAFT_CHANGED", reason(() -> service.get(draft.id(), 1)));
     verify(models, never()).apply(anyString(), any(), any(), any(), any());
   }
 

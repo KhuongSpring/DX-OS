@@ -146,6 +146,20 @@ public class ModelDraftService {
         .orElseThrow(() -> new ResourceNotFoundException("Draft " + id + " not found"));
   }
 
+  // The draft while it is still at the revision the caller read; null takes it as it is.
+  public Draft get(long id, Integer revision) {
+    return at(get(id), revision);
+  }
+
+  private static Draft at(Draft draft, Integer revision) {
+    if (revision != null && draft.revision() != revision) {
+      throw new InvalidStateException(
+          "Draft " + draft.id() + " is at revision " + draft.revision() + "; read it again",
+          "DRAFT_CHANGED");
+    }
+    return draft;
+  }
+
   public Draft create(NewDraft draft, ApplyService.Actor actor) {
     String source = draft.source() == null ? "console" : draft.source();
     if (!SOURCES.contains(source)) {
@@ -256,12 +270,7 @@ public class ModelDraftService {
   Draft open(long id, int revision) {
     Draft draft = get(id);
     requireOpen(draft);
-    if (draft.revision() != revision) {
-      throw new InvalidStateException(
-          "Draft " + id + " is at revision " + draft.revision() + "; read it again",
-          "DRAFT_CHANGED");
-    }
-    return draft;
+    return at(draft, revision);
   }
 
   private static void requireOpen(Draft draft) {

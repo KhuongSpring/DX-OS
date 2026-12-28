@@ -96,6 +96,16 @@ describe("writeBack", () => {
     });
   });
 
+  it("keeps the roles in the order of the file, a renamed one too, and adds the others after them", () => {
+    const source: Rec = parse("{extends: base, name: mine, roles: [{name: AUDITOR}, {name: STAFF, description: a}]}");
+    const next = edit((model) => {
+      const [, boss, auditor] = model.roles as Rec[];
+      boss.description = "b";
+      auditor.name = "CHECKER";
+    }, source);
+    expect((next.roles as Rec[]).map((role) => role.name)).toEqual(["CHECKER", "STAFF", "BOSS"]);
+  });
+
   it("writes null for what the form removes from the template, and drops a value put back", () => {
     const next = edit((model) => {
       delete slip(model).fields.kind;

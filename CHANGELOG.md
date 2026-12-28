@@ -30,7 +30,12 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 - Trạng thái hay hành động đặt `null` trong tệp dùng `extends` bị tắt thật, kể cả khi mẫu không nhắc tới nó.
   **Đổi hành vi khi nâng cấp:** trước đây trạng thái hay hành động có sẵn trong họ quy trình vẫn còn dù tệp đặt `null`, nên lần áp dụng sau của tệp sẽ tắt nó; tên không có trong mẫu lẫn họ quy trình thì tệp bị từ chối.
 - Điền form xóa được trường, loại hồ sơ hay bước quy trình có tên `constructor` khỏi tệp.
-- Lỗi của tệp mô hình dùng `extends`, lỗi của khóa `format` và lỗi khai sai kiểu trường được hiển thị bằng tiếng Việt khi giao diện dùng tiếng Việt; tệp dùng `extends` có thêm ghi chú số dòng tính theo tệp đã ghép với mẫu.
+- Điền form xóa khóa đầu tiên của một nhóm thì xóa cả chú thích của khóa đó, và tắt một bước có chú thích phía trên thì ghi `<tên bước>: null`.
+- Điền form chỉ mở khi đã tải xong các mẫu quy trình, nên bỏ một bước của quy trình luôn được ghi đúng vào tệp; không tải được thì báo lỗi kèm nút Thử lại.
+- Chạy kịch bản và chạy thử ở Bảng điều khiển luôn dùng đúng bản nháp đang xem: bản nháp vừa được người khác sửa thì báo để xem lại bản mới.
+  API nhận thêm `?revision=` cho hai việc này.
+- Kịch bản đã lưu mà lần chạy ngay sau đó hỏng thì bấm chạy lại được, không bị báo là bản nháp vừa được sửa.
+- Lỗi của tệp mô hình dùng `extends`, lỗi của khóa `format` và lỗi khai sai kiểu trường được hiển thị bằng tiếng Việt khi giao diện dùng tiếng Việt; lỗi tìm thấy sau khi ghép với mẫu có thêm ghi chú số dòng tính theo tệp đã ghép.
 
 ### Tài liệu
 

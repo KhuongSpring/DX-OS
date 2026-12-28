@@ -728,9 +728,10 @@ export interface ScenarioReport {
   workflows: { id: string; ok: boolean; steps: ScenarioStep[] }[];
 }
 
-export const startTrial = (draftId: number) => request<Trial>(`/model-drafts/${draftId}/trials`, { method: "POST" });
+// revision is the revision on the screen, so what runs is what is looked at.
+export const startTrial = (draftId: number, revision: number) => request<Trial>(`/model-drafts/${draftId}/trials${query({ revision })}`, { method: "POST" });
 export const closeTrial = (id: string) => request<null>(`/model-trials/${id}`, { method: "DELETE" });
 export const callTrial = (id: string, role: string, operationId: string, parameters: Record<string, string>, body: unknown) =>
   request<TrialCall>(`/model-trials/${id}/calls`, json("POST", { role, operationId, parameters, body }));
-export const runDraftScenario = (draftId: number) =>
-  request<ScenarioReport>(`/model-drafts/${draftId}/scenario/run`, { method: "POST" });
+export const runDraftScenario = (draftId: number, revision: number) =>
+  request<ScenarioReport>(`/model-drafts/${draftId}/scenario/run${query({ revision })}`, { method: "POST" });
