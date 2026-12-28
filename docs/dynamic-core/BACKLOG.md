@@ -11,7 +11,7 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 |---|---|---|
 | Nâng Spring Boot lên dòng mới | Spring Boot 4.1 được hỗ trợ nguồn mở đến 2027-07-31, còn Dependabot chỉ mở bản vá, nên trước hạn đó nâng làm tay: đọc ghi chú phát hành rồi chạy các kiểm của `docs/04_operate/TESTING.md` | chưa có |
 | Agent soạn mô hình ngoài bản cài tại máy | Chưa kiểm claude.ai trên web, Agent khác ngoài Claude Code và client MCP mã mở, và bản cài có địa chỉ công khai | chưa có |
-| Cảnh báo Scorecard và huy hiệu | Tab Security có 1 cảnh báo của Scorecard chưa duyệt (CodeReview); huy hiệu OpenSSF Best Practices mức passing còn ba tiêu chí khuyến nghị chưa đạt (`test_most`, `warnings_strict`, `dynamic_analysis`) | chưa có |
+| Cảnh báo Scorecard và huy hiệu | Tab Security có hai cảnh báo của Scorecard: CodeReview, và Vulnerabilities do `domutils` của trang tài liệu, chỉ chạy lúc dựng trang và được nhận đến hạn ghi ở `.trivyignore` vì `cheerio` và `renderkid` chưa có bản dùng được bản vá; huy hiệu OpenSSF Best Practices mức passing còn ba tiêu chí khuyến nghị chưa đạt (`test_most`, `warnings_strict`, `dynamic_analysis`) | chưa có |
 
 ## 2. Giới hạn chấp nhận
 
@@ -19,8 +19,8 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 
 | Việc | Ghi chú | Issue |
 |---|---|---|
-| Tài liệu chỉ có tiếng Việt | `OPERATIONS.md`, `TESTING.md`, `DEPLOY.md`, `DEMO.md`, `AI.md` và `CHANGELOG.md` dài và dùng nội bộ nên không dịch; bản tiếng Anh các tài liệu còn lại nằm ở `docs/en/` | chưa có |
-| Đóng góp tập trung | Một thành viên giữ khoảng hai phần ba commit; lịch sử commit không sửa được | chưa có |
+| Tài liệu chỉ có tiếng Việt | `OPERATIONS.md`, `TESTING.md`, `DEPLOY.md`, `DEMO.md`, `AI.md` và `CHANGELOG.md` dài và dùng nội bộ nên không dịch; bản tiếng Anh các tài liệu còn lại nằm ở `docs/en/` và ở gốc kho (`<TÊN>_EN.md`) | chưa có |
+| Đóng góp tập trung | Một thành viên giữ khoảng ba phần tư commit; lịch sử commit không sửa được | chưa có |
 | Phỏng vấn khách hàng | Không làm; mục Khách hàng và giá trị của `docs/dynamic-core/README.md` là giả thuyết, chưa kiểm chứng với khách hàng thật | chưa có |
 | Bên thứ ba dùng dữ liệu Claude soạn | Phần do Claude soạn công bố công khai theo CC-BY-4.0, giấy phép này không cho đội cấm bên thứ ba huấn luyện chatbot hoặc mô hình sinh văn bản, điều mà điều khoản của Anthropic cấm; thẻ dữ liệu nêu rõ rủi ro, và mô hình của đội là bộ phân loại nên không vi phạm; chỉ hết khi thay phần do Claude soạn bằng câu đội viết | chưa có |
 | Phạm vi AI | AI trên hồ sơ chỉ có trợ lý đề xuất giá trị một trường có người duyệt, bằng bộ phân loại tự huấn luyện; AI soạn mô hình là tùy chọn, dùng Agent của người dùng hoặc dịch vụ AI do người triển khai chọn; không có hỏi đáp RAG, tác tử theo sự kiện, embedding và reranker; đề không nêu số thành phần của nhóm I phải làm, và ứng dụng minh họa không cần có AI | chưa có |

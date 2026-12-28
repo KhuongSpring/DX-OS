@@ -62,6 +62,7 @@ Gõ một phần của mã vào ô **Tìm theo chữ** của danh sách thì ch�
 Trạng thái **Cần bổ sung** nghĩa là người xử lý cần thêm thông tin; lý do của họ nằm ở lịch sử.
 Sửa hồ sơ rồi bấm **Nộp lại**.
 Có nghiệp vụ khóa sửa khi hồ sơ đang được xử lý: nút **Sửa** ẩn đi và hiện lại khi hồ sơ về trạng thái bạn được sửa, thường là khi được trả lại.
+Bạn sửa một hồ sơ đang chờ nhiều bên đồng ý thì các bên khác đã đồng ý phải đồng ý lại.
 Hồ sơ đã **Từ chối** hoặc **Đã duyệt** thì đã chốt, không sửa được.
 Dòng và tệp đi kèm hồ sơ đó cũng chốt theo; vài loại, như ghi chú, vẫn thêm mới được.
 
