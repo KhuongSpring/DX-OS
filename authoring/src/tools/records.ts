@@ -55,11 +55,25 @@ function fitted(answer: Row, list: string): Row {
     : { ...answer, [list]: rows.slice(0, kept), truncated: `${rows.length - kept} more left out; narrow the request` };
 }
 
-type Lines = { type: string; label: string | null; total: number; records: Row[] };
+type Lines = { type: string; label: string | null; total: number; records: Row[]; linesOfTheirOwn?: string[] };
 
-// The lines of a record, without the last ones of the longest type while the answer is too large. Lines left out here
-// or by the page they came in are counted, so the agent never takes a part for the whole.
-function withLines(answer: Row, lines: Lines[]): Row {
+// Cuts the longest text of the record in half until the answer is small enough; the names of the texts it cut.
+function cutTexts(record: Row, size: () => number): string[] {
+  const cut = new Set<string>();
+  while (size() > ANSWER) {
+    const [name, text] = Object.entries(record).reduce<[string, string]>((most, [key, value]) =>
+      typeof value === 'string' && value.length > most[1].length ? [key, value] : most, ['', '']);
+    if (text.length <= TEXT) break;
+    record[name] = `${text.slice(0, Math.floor(text.length / 2))}… (cut)`;
+    cut.add(name);
+  }
+  return [...cut];
+}
+
+// A record with its lines, without the last ones of the longest type while the answer is too large, then with its own
+// texts cut. What is left out here or by the page the lines came in is said, so the agent never takes a part for the whole.
+function withLines(whole: Row & { record: Row }, lines: Lines[]): Row {
+  const answer = { ...whole, record: { ...whole.record } };
   let size = JSON.stringify({ ...answer, lines }).length;
   while (size > ANSWER) {
     const longest = lines.reduce<Lines | undefined>((most, kind) =>
@@ -67,9 +81,13 @@ function withLines(answer: Row, lines: Lines[]): Row {
     if (!longest) break;
     size -= JSON.stringify(longest.records.pop()).length + 1;
   }
+  const cut = cutTexts(answer.record, () => JSON.stringify({ ...answer, lines }).length);
   const missing = lines.reduce((sum, kind) => sum + kind.total - kind.records.length, 0);
-  return { ...answer, lines, ...(missing > 0 ? { truncated: `${missing} lines left out; find_records of their type gives `
-    + 'them, filtered by the field that names this record' } : {}) };
+  const left = [
+    ...(missing > 0 ? [`${missing} lines left out; find_records of their type gives them, filtered by the field that names this record`] : []),
+    ...(cut.length ? [`these texts of the record are cut, the person reads them whole on the web: ${cut.join(', ')}`] : []),
+  ];
+  return { ...answer, lines, ...(left.length ? { truncated: left.join('. ') } : {}) };
 }
 
 const isAccount = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value);
@@ -152,23 +170,26 @@ function recordTools(): Tool[] {
       name: 'read_record', readOnly: true, input: input({ model, type, id }, ['model', 'type', 'id']),
       description: 'One record with its lines, the names of its files, and every step of its state: whether the person '
         + 'could take it now, the reason when not, and the fields still missing. A reference is the number of a record; '
-        + 'its name is given when that type is open to agents.',
+        + 'its name is given when that type is open to agents. linesOfTheirOwn names types whose records hang under these '
+        + 'lines and are not in the answer: read a line to see them.',
       run: async (core, args) => {
         const at = `${path(args)}/${args.id}`;
         const all = await models(core);
         const entities = all.find(item => item.name === args.model)?.entities ?? [];
         const entity = entities.find(item => item.name === args.type) ?? await describe(core, args);
         const record = await core.call<Row>('GET', at);
-        const lineTypes = entities.filter(item =>
-          item.fields.some(field => field.name === item.ownerVia && field.reference === args.type));
+        const linesOf = (name: unknown) => entities.filter(item =>
+          item.fields.some(field => field.name === item.ownerVia && field.reference === name));
         const [steps, parties, files, ...lines] = await Promise.all([
           entity.hasProcess ? core.call<unknown[]>('GET', `${at}/actions`) : [],
           entity.hasProcess ? core.call<unknown[]>('GET', `${at}/approvals`) : [],
           entity.fields.some(field => field.type === 'file') ? core.call<unknown[]>('GET', `${at}/files`) : [],
-          ...lineTypes.map(async line => {
+          ...linesOf(args.type).map(async line => {
             const found = await core.call<Page>('GET', `/data/${args.model}/${line.name}`
               + query({ [`filter.${line.ownerVia}`]: args.id as number, sort: 'id', order: 'asc', size: LINES }));
-            return { type: line.name, label: line.label, total: found.totalElements, records: found.items.map(short) };
+            const deeper = linesOf(line.name).map(item => item.name);
+            return { type: line.name, label: line.label, total: found.totalElements, records: found.items.map(short),
+              ...(deeper.length ? { linesOfTheirOwn: deeper } : {}) };
           }),
         ]);
         return withLines({ record, people: await people(core, [record], accountFields(entity)), steps, parties, files }, lines);

@@ -248,6 +248,20 @@ test('a record with many long lines stays within one answer and says how many ar
   assert.ok(read.truncated.startsWith(`${70 - items.records.length} lines left out`));
 });
 
+test('a record too large by itself is cut and says so, and names the lines under its lines', async t => {
+  const entity = (name, ownerVia, reference) => ({ name, label: name, hasProcess: false, process: null, handlerActions: [], ownerVia,
+    fields: ownerVia ? [{ name: ownerVia, label: null, type: 'reference', reference }] : [] });
+  const entities = [entity('refund', null), entity('item', 'refund', 'refund'), entity('part', 'item', 'item')];
+  const texts = Object.fromEntries(Array.from({ length: 7 }, (_, at) => [`note_${at}`, 'x'.repeat(10000)]));
+  const { agent } = await stack(t, { core: ({ url }) => [200, { success: true,
+    data: url.endsWith('/meta/models') ? [{ name: 'shop', label: 'Shop', entities, held: false }]
+      : url.includes('/item?') ? { items: [], totalElements: 0 } : { id: 4, ...texts } }] });
+  const read = await runTool(recordsTools, 'read_record', await agent({ roles: ['STAFF'] }), { model: 'shop', type: 'refund', id: 4 });
+  assert.ok(JSON.stringify(read).length < 61000);
+  assert.match(read.truncated, /texts of the record are cut.*note_\d/);
+  assert.deepEqual(read.lines.map(line => [line.type, line.linesOfTheirOwn]), [['item', ['part']]]);
+});
+
 test('one person over the limit waits while another goes on', async t => {
   const { app, sign } = await stack(t, { callsPerMinute: 2 });
   const call = async subject => app.inject({ method: 'POST', url: '/mcp', headers: { authorization: `Bearer ${await sign({ subject })}`,

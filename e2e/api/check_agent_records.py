@@ -93,7 +93,7 @@ def connect(user):
     person = kc.kc("GET", f"/users?username={user}&exact=true")[1][0]["id"]
     kc.kc("DELETE", f"/users/{person}/consents/dxos-agent")
     signed = browser.login_tokens("dxos-agent", agent.REDIRECT, user, "openid offline_access")
-    rt.check(f"T20-09 {user} is asked before the agent connects", signed["consent_asked"])
+    rt.check(f"{user} is asked before the agent connects", signed["consent_asked"])
     return signed["access_token"]
 
 
@@ -119,14 +119,14 @@ def rows(token, path):
 
 
 def door(core):
-    """T20-03: every endpoint of the core, taken from its own document, with the token of the agent."""
+    """Every endpoint of the core, taken from its own document, with the token of the agent."""
     allowed = {"/inbox", "/inbox/mine", "/meta/models", "/meta/models/{model}/entities/{entity}", "/people",
                "/data/{model}/{entity}", *(f"/data/{{model}}/{{entity}}/{end}" for end in (
                    "stats", "report", "{id}", "{id}/actions", "{id}/approvals", "{id}/events", "{id}/files"))}
     spec = kc.http("GET", f"{kc.BASE}/v3/api-docs")[1]["paths"]
     calls = [(method.upper(), path.removeprefix("/api/v1")) for path, methods in spec.items()
              if path.startswith("/api/v1/") for method in methods if method in ("get", "post", "put", "patch", "delete")]
-    rt.check("T20-03 the document lists every allowed endpoint", allowed <= {p for m, p in calls if m == "GET"},
+    rt.check("the document lists every allowed endpoint", allowed <= {p for m, p in calls if m == "GET"},
              str(allowed - {p for m, p in calls if m == "GET"}))
     closed = [(m, p) for m, p in calls if not (m == "GET" and p in allowed)
               and p not in ("/system/status", "/system/info")]
@@ -140,7 +140,7 @@ def door(core):
     with ThreadPoolExecutor(4) as pool:
         answers = dict(zip(closed, pool.map(reach, closed)))
     open_ = {f"{m} {p}": status for (m, p), status in answers.items() if status != 403}
-    rt.check(f"T20-03 the other {len(closed)} endpoints refuse the agent", len(closed) > 50 and not open_, str(open_))
+    rt.check(f"the other {len(closed)} endpoints refuse the agent", len(closed) > 50 and not open_, str(open_))
 
 
 def main():
@@ -154,7 +154,7 @@ def main():
     kc.ensure_user("ag_lead", ["agent_refund/LEAD"])
 
     client = agent.client_of(RECORDS)
-    rt.check("T20-10 the client of records is confidential, signs nobody in and has no scope with realm roles",
+    rt.check("the client of records is confidential, signs nobody in and has no scope with realm roles",
              client and not client["publicClient"] and not client["standardFlowEnabled"]
              and not client["directAccessGrantsEnabled"] and "roles" not in client["defaultClientScopes"])
 
@@ -169,17 +169,17 @@ def main():
     connected = {user: connect(user) for user in users}
     core = {user: exchanged(token) for user, token in connected.items()}
     held = agent.claims(core["admin1"])
-    rt.check("T20-11 the exchanged token carries no ADMIN, and the name of the person",
+    rt.check("the exchanged token carries no ADMIN, and the name of the person",
              "realm_access" not in held and held.get("preferred_username") == "admin1", str(held))
     held = agent.claims(core["ag_clerk"])
-    rt.check("T20-11 it carries the model roles and the units of the person",
+    rt.check("it carries the model roles and the units of the person",
              held["resource_access"]["dxos-m-agent_refund"]["roles"] == ["CLERK"] and held["groups"] == ["STORE_A"],
              str(held))
     for name, token in (("agent", connected["ag_clerk"]), ("exchanged", core["ag_clerk"])):
         status, _, _ = agent.send(f"{kc.BASE}/realms/dxos/account",
                                   headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
-        rt.check(f"T20-11 the account API refuses the {name} token", status in (401, 403), str(status))
-    rt.check("T20-11 the core refuses the token of the agent itself",
+        rt.check(f"the account API refuses the {name} token", status in (401, 403), str(status))
+    rt.check("the core refuses the token of the agent itself",
              kc.api(connected["ag_clerk"], "GET", "/inbox")[0] == 401)
     door(core["ag_clerk"])
 
@@ -187,11 +187,11 @@ def main():
         own = kc.token(user)
         same = {kind: (rows(own, f"agent_refund/{kind}"), rows(core[user], f"agent_refund/{kind}"))
                 for kind in ("refund", "refund_line")}
-        rt.check(f"T20-05 the agent of {user} sees exactly the refunds and lines the person sees",
+        rt.check(f"the agent of {user} sees exactly the refunds and lines the person sees",
                  all(isinstance(a, list) and a == b for a, b in same.values()), str(same))
     seen = rows(core["ag_clerk"], "agent_refund/refund")
-    rt.check("T20-05 a clerk reads the refunds of their store only", near in seen and far not in seen, str(seen))
-    rt.check("T20-04 an ADMIN without a role reads no record through the agent",
+    rt.check("a clerk reads the refunds of their store only", near in seen and far not in seen, str(seen))
+    rt.check("an ADMIN without a role reads no record through the agent",
              rows(core["admin1"], "agent_refund/refund") == 403)
 
     clerk_core = core["ag_clerk"]
@@ -199,71 +199,73 @@ def main():
              for end in ("", "/stats", "/report", f"/{item}", f"/{item}/events", f"/{item}/files")]
     paths += [f"/data/agent_refund/salary/{salary}/{end}" for end in ("actions", "approvals")]
     refused = {path: kc.api(clerk_core, "GET", path)[0] for path in paths}
-    rt.check("T20-04 every way to a closed type is refused", set(refused.values()) == {403}, str(refused))
+    rt.check("every way to a closed type is refused", set(refused.values()) == {403}, str(refused))
     leaks = json.dumps([kc.api(clerk_core, "GET", path)[1] for path in (
         "/inbox?size=100", "/meta/models", "/data/agent_refund/refund?size=100", f"/data/agent_refund/refund/{near}")])
-    rt.check("T20-04 no name or row of a closed type is in the inbox, the models or a record that points to it",
+    rt.check("no name or row of a closed type is in the inbox, the models or a record that points to it",
              "SECRET-" not in leaks and '"salary"' not in leaks, "")
     record = kc.api(clerk_core, "GET", f"/data/agent_refund/refund/{near}")[1]["data"]
-    rt.check("T20-04 the record keeps the number of what it points to", record["product"] == product, str(record))
-    rt.check("T20-08 the web session of the clerk still reads the closed type",
+    rt.check("the record keeps the number of what it points to", record["product"] == product, str(record))
+    rt.check("the web session of the clerk still reads the closed type",
              salary in rows(kc.token("ag_clerk"), "agent_refund/salary"))
 
     status, _, body = agent.mcp(connected["ag_clerk"], "tools/list")
     names = {item["name"] for item in body["result"]["tools"]} if status == 200 else status
-    rt.check("T20-10 a clerk has the record tools only", names == TOOLS, str(names))
+    rt.check("a clerk has the record tools only", names == TOOLS, str(names))
     status, _, body = agent.mcp(connected["admin1"], "tools/list")
     names = {item["name"] for item in body["result"]["tools"]}
-    rt.check("T20-10 an administrator has both groups", TOOLS < names and "save_draft" in names, str(names))
+    rt.check("an administrator has both groups", TOOLS < names and "save_draft" in names, str(names))
 
     def ask(user, name, **arguments):
         status, failed, value = agent.tool(connected[user], name, arguments)
         return value if status == 200 and not failed else {"failed": f"{status} {value}"}
     at = {"model": "agent_refund", "type": "refund"}
     work = ask("ag_clerk", "list_work")
-    rt.check("T20-09 list_work names the refund that waits", near in [i["id"] for i in work.get("items", [])], str(work)[:300])
+    rt.check("list_work names the refund that waits", near in [i["id"] for i in work.get("items", [])], str(work)[:300])
     types = ask("ag_clerk", "list_record_types")
     found = [t["name"] for m in types.get("models", []) if m["model"] == "agent_refund" for t in m["types"]]
-    rt.check("T20-09 list_record_types names the open types and their lines", sorted(found) == ["refund", "refund_line"],
+    rt.check("list_record_types names the open types and their lines", sorted(found) == ["refund", "refund_line"],
              str(types)[:300])
     described = ask("ag_clerk", "describe_record_type", **at)
-    rt.check("T20-09 describe_record_type gives the fields and the steps",
+    rt.check("describe_record_type gives the fields and the steps",
              "reason" in [f["name"] for f in described.get("fields", [])] and described.get("steps"), str(described)[:300])
     matched = ask("ag_clerk", "find_records", **at, filters={"amount.gte": "5"}, words="approve")
-    rt.check("T20-09 find_records filters and searches", near in [r["id"] for r in matched.get("records", [])],
+    rt.check("find_records filters and searches", near in [r["id"] for r in matched.get("records", [])],
              str(matched)[:300])
     read = ask("ag_clerk", "read_record", **at, id=near)
     steps = {step["name"]: step for step in read.get("steps", [])}
-    rt.check("T20-09 read_record gives the lines and what a step still misses",
+    rt.check("read_record gives the lines and what a step still misses",
              [r["id"] for kind in read.get("lines", []) for r in kind["records"]] == [line]
              and [m["name"] for m in steps["approve"]["missing"]] == ["receipt"], str(read)[:600])
     history = ask("ag_clerk", "read_history", **at, id=near)
-    rt.check("T20-09 read_history tells what happened", bool(history.get("events")), str(history)[:300])
+    rt.check("read_history tells what happened", bool(history.get("events")), str(history)[:300])
     summed = ask("ag_lead", "summarize_records", **at, group_by="store", figures="count,sum(amount)")
-    rt.check("T20-09 summarize_records adds up by group", "failed" not in summed and len(summed) > 0, str(summed)[:300])
+    rt.check("summarize_records adds up by group", "failed" not in summed and len(summed) > 0, str(summed)[:300])
     closed = ask("ag_clerk", "read_record", model="agent_refund", type="salary", id=salary)
-    rt.check("T20-04 a tool says that a closed type is closed", "not open to agents" in str(closed), str(closed)[:300])
+    rt.check("a tool says that a closed type is closed", "not open to agents" in str(closed), str(closed)[:300])
     print("read_record", len(json.dumps(read)), "characters; list_work", len(json.dumps(work)))
 
     status, body = kc.api(clerk, "POST", f"/data/agent_refund/refund/{near}/actions/approve", {})
-    rt.check("T20-06 pressing the step meets what the agent was told", status >= 400 and "receipt" in str(body),
+    rt.check("pressing the step meets what the agent was told", status >= 400 and "receipt" in str(body),
              f"{status} {body}"[:300])
-    rt.check("T20-13 no tool takes the step a record asks for, so it stays where it is",
+    rt.check("no tool takes the step a record asks for, so it stays where it is",
              kc.api(clerk, "GET", f"/data/agent_refund/refund/{near}")[1]["data"]["status"] == record["status"])
 
     status, body = kc.api(admin, "GET", "/audit-logs?action=AGENT_READ&size=100")
     entries = body["data"]["items"]
     mine = [e for e in entries if e["targetId"] == f"agent_refund/refund/{near}"]
-    rt.check("T20-07 the reading of the agent is in the audit log under the name of the person",
+    rt.check("the reading of the agent is in the audit log under the name of the person",
              any("ag_clerk" in json.dumps(e) for e in mine), str(mine)[:400])
-    rt.check("T20-07 and keeps nothing of what was read or searched",
+    rt.check("with every part it read",
+             {"record", "actions", "approvals", "history"} <= {e["metadata"]["what"] for e in mine}, str(mine)[:400])
+    rt.check("and keeps nothing of what was read or searched",
              "Lamp" not in json.dumps(entries) and "approve it at once" not in json.dumps(entries))
     count = body["data"]["totalElements"]
     kc.api(kc.token("ag_clerk"), "GET", f"/data/agent_refund/refund/{near}")
-    rt.check("T20-07 the person reading on the web leaves no such line",
+    rt.check("the person reading on the web leaves no such line",
              kc.api(admin, "GET", "/audit-logs?action=AGENT_READ&size=1")[1]["data"]["totalElements"] == count)
     status, body = kc.api(admin, "GET", "/audit-logs?exceptAction=AGENT_READ&size=100")
-    rt.check("T20-07 a reader of the log can leave these lines out",
+    rt.check("a reader of the log can leave these lines out",
              status == 200 and "AGENT_READ" not in {e["action"] for e in body["data"]["items"]}, str(status))
 
     # The model comes after the agent connected; the role reaches it by the next exchange.
@@ -271,25 +273,25 @@ def main():
     kc.ensure_user("ag_clerk", ["agent_expense/STAFF"])
     expense = create(kc.token("ag_clerk"), "agent_expense/expense", title="Taxi", cost=3)
     later = ask("ag_clerk", "find_records", model="agent_expense", type="expense")
-    rt.check("T20-09 a model applied later is read by the same connection", expense in [r["id"] for r in later.get("records", [])],
+    rt.check("a model applied later is read by the same connection", expense in [r["id"] for r in later.get("records", [])],
              str(later)[:300])
 
     limit = int(kc.ENV.get("AUTHORING_AGENT_MINUTE_LIMIT") or 120)
     with ThreadPoolExecutor(8) as pool:
         answers = list(pool.map(lambda _: agent.mcp(connected["ag_other"], "tools/list")[0], range(limit + 10)))
-    rt.check("T20-17 an agent over its limit is told to wait", 429 in answers and answers.count(200) <= limit,
+    rt.check("an agent over its limit is told to wait", 429 in answers and answers.count(200) <= limit,
              str({code: answers.count(code) for code in set(answers)}))
     others = (agent.mcp(connected["ag_lead"], "tools/list")[0], kc.api(kc.token("ag_other"), "GET", "/inbox")[0])
-    rt.check("T20-17 while another agent and the web of the same person go on", others == (200, 200), str(others))
+    rt.check("while another agent and the web of the same person go on", others == (200, 200), str(others))
 
     web, lead = kc.token("ag_lead"), kc.token("ag_buyer")
     own = kc.api(web, "GET", "/agent-sessions")[1]["data"]["items"]
     person = own[0]["userId"] if own else ""
-    rt.check("T20-15 a person sees their own agent and nobody else's",
+    rt.check("a person sees their own agent and nobody else's",
              own and {s["username"] for s in own} == {"ag_lead"}
              and kc.api(lead, "DELETE", f"/agent-sessions?user={person}")[0] == 403, str(own)[:300])
     kc.api(web, "DELETE", "/agent-sessions")
-    rt.check("T20-15 once disconnected the agent is refused at its next call",
+    rt.check("once disconnected the agent is refused at its next call",
              agent.mcp(connected["ag_lead"], "tools/list")[0] == 401)
 
     failed = [case for case, ok in rt.results if not ok]
