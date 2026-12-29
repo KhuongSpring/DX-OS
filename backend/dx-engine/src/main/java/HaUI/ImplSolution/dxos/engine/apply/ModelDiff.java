@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package HaUI.ImplSolution.dxos.engine.apply;
 
+import HaUI.ImplSolution.dxos.model.AgentAccess;
 import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
@@ -148,7 +149,55 @@ public final class ModelDiff {
       }
     }
     diff.compareCalendars(before.values(), target.entities().values());
+    diff.compareAgents(running, target);
     return diff;
+  }
+
+  // What agents may read moves for the lines of a record too. Opening an entity that has records
+  // takes effect at once for the agents of everyone who reads it, so it needs accept.
+  private void compareAgents(Model running, Model target) {
+    List<String> opened = new ArrayList<>();
+    for (Entity entity : target.entities().values()) {
+      Entity old = running == null ? null : running.entities().get(entity.name());
+      AgentAccess was = old == null ? AgentAccess.NONE : running.agentAccess(old);
+      AgentAccess now = target.agentAccess(entity);
+      if (was == now) {
+        continue;
+      }
+      boolean gives = now.compareTo(was) > 0;
+      changes.add(
+          new Change(
+              gives && old != null ? Level.MIGRATION : Level.SAFE,
+              gives ? "OPEN_AGENTS" : "CLOSE_AGENTS",
+              entity.name(),
+              null,
+              was.key() + " → " + now.key()));
+      if (gives) {
+        opened.add(entity.name());
+      }
+    }
+    if (opened.isEmpty()) {
+      return;
+    }
+    questions.add(
+        "the agents of the people who read "
+            + String.join(", ", opened)
+            + " can read them too; what they read goes to the AI service each person uses");
+    for (String name : opened) {
+      target.entities().get(name).fields().values().stream()
+          .filter(field -> field.type() == FieldType.REFERENCE)
+          .map(field -> target.entities().get(field.to()))
+          .filter(to -> target.agentAccess(to) == AgentAccess.NONE)
+          .map(Entity::name)
+          .distinct()
+          .forEach(
+              to ->
+                  questions.add(
+                      name
+                          + " points to "
+                          + to
+                          + ", which agents do not read; they see only its id"));
+    }
   }
 
   // A calendar that no process uses, before or after, would otherwise change the model without a

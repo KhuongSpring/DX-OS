@@ -14,6 +14,7 @@ public record ModelFacts(
 
   // access maps a role to its scope. calendar is the working calendar the deadline of the process
   // is counted in, null for round the clock; workingDays is true for a deadline in its days.
+  // agents is what the agents of the people who reach it may do, none or read.
   public record EntityFacts(
       String name,
       String label,
@@ -23,7 +24,8 @@ public record ModelFacts(
       boolean addsAfterClose,
       String calendar,
       boolean workingDays,
-      List<List<String>> uniques) {}
+      List<List<String>> uniques,
+      String agents) {}
 
   // requiredWhen is the condition as written in a model file; to is the entity a reference names;
   // renamedFrom is the name the field takes its values over from.
@@ -55,10 +57,10 @@ public record ModelFacts(
         model.label(),
         model.roles(),
         model.units(),
-        model.entities().values().stream().map(ModelFacts::entity).toList());
+        model.entities().values().stream().map(entity -> entity(model, entity)).toList());
   }
 
-  private static EntityFacts entity(Model.Entity entity) {
+  private static EntityFacts entity(Model model, Model.Entity entity) {
     Map<String, String> access = new LinkedHashMap<>();
     entity.access().forEach((role, scope) -> access.put(role, scope.key()));
     Model.Process process = entity.process();
@@ -72,7 +74,8 @@ public record ModelFacts(
         entity.addsAfterClose(),
         calendar,
         calendar != null && process.deadlineInDays(),
-        entity.uniques());
+        entity.uniques(),
+        model.agentAccess(entity).key());
   }
 
   private static FieldFacts field(Model.Field field) {

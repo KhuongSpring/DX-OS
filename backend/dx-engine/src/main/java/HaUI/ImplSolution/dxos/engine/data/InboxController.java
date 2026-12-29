@@ -4,6 +4,7 @@ package HaUI.ImplSolution.dxos.engine.data;
 
 import HaUI.ImplSolution.dxos.core.api.dto.ApiResponse;
 import HaUI.ImplSolution.dxos.core.api.dto.PageResponse;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
@@ -48,10 +49,12 @@ public class InboxController {
 
   private final ModelRegistry registry;
   private final DataService data;
+  private final AgentCaller agents;
 
-  public InboxController(ModelRegistry registry, DataService data) {
+  public InboxController(ModelRegistry registry, DataService data, AgentCaller agents) {
     this.registry = registry;
     this.data = data;
+    this.agents = agents;
   }
 
   @GetMapping
@@ -69,7 +72,8 @@ public class InboxController {
               + " comes before one that has waited unchanged. page starts at 0 and size is at most "
               + MAX_SIZE
               + ". overdue counts every waiting record past its deadline, whatever the page."
-              + " createdBy and assignee are account ids; GET /api/v1/people?ids= names them.")
+              + " createdBy and assignee are account ids; GET /api/v1/people?ids= names them."
+              + " An AI agent gets the records of its person in the entities open to agents.")
   public ApiResponse<Waiting> inbox(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
     PageResponse<Item> found =
@@ -86,6 +90,7 @@ public class InboxController {
         overdue += data.countWaitingOverdue(model, entity);
       }
     }
+    agents.readInbox("inbox", found.items().size());
     return ApiResponse.success(
         new Waiting(
             found.items(),
@@ -103,11 +108,13 @@ public class InboxController {
           "Records of entities with a process that the caller created and can still read, in any"
               + " state, on every applied model. page starts at 0 and size is at most "
               + MAX_SIZE
-              + ".")
+              + ". An AI agent gets those of its person in the entities open to agents.")
   public ApiResponse<PageResponse<Item>> mine(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
-    return ApiResponse.success(
-        merged(page, size, registry::all, data::countCreated, data::created, newestFirst()));
+    PageResponse<Item> found =
+        merged(page, size, registry::all, data::countCreated, data::created, newestFirst());
+    agents.readInbox("mine", found.items().size());
+    return ApiResponse.success(found);
   }
 
   // A retired model takes no action, so nothing of it waits for anyone.

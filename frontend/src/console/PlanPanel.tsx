@@ -47,6 +47,13 @@ const WIDEN = {
 };
 const WIDENS = ["GRANT_ACCESS", "WIDEN_ACCESS"];
 
+// Records opened to agents are read by them at once, and leave for the AI service of each person.
+const AGENTS = {
+  label: t("Cần xác nhận"),
+  color: "warning" as const,
+  text: t("Agent của người dùng đọc được thêm hồ sơ ngay khi áp dụng."),
+};
+
 // Tables that no longer match a file that did not change are put back in line with it.
 const REPAIR = {
   label: t("Cần xác nhận"),
@@ -54,12 +61,13 @@ const REPAIR = {
   text: t("Cấu trúc bảng đã lệch khỏi mô hình; áp dụng sẽ sửa lại cho khớp."),
 };
 
-export const confirmLabel = (level: string, moves: boolean, regrants: boolean, widens: boolean, repairs: boolean) => {
+export const confirmLabel = (level: string, moves: boolean, regrants: boolean, widens: boolean, repairs: boolean, agents = false) => {
   if (level === "LOSS") return t("Tôi hiểu dữ liệu sẽ mất và đã sao lưu");
   const parts = [
     ...(moves ? [t("chuyển dữ liệu")] : []),
     ...(regrants ? [t("trả lại quyền cho người đang giữ vai")] : []),
     ...(widens ? [t("mở rộng quyền của vai")] : []),
+    ...(agents ? [t("cho Agent của người dùng đọc hồ sơ")] : []),
     ...(repairs ? [t("sửa cấu trúc bảng cho khớp mô hình")] : []),
   ];
   return t("Tôi xác nhận {parts}", { parts: parts.length ? parts.join(t(" và ")) : t("chuyển dữ liệu") });
@@ -148,9 +156,11 @@ export function ChangeTable({ plan }: { plan: Plan }) {
                   ? REGRANT
                   : change.level === "MIGRATION" && WIDENS.includes(change.kind)
                     ? WIDEN
-                    : change.level === "MIGRATION" && change.kind === "REPAIR_SCHEMA"
-                      ? REPAIR
-                      : (LEVELS[change.level] ?? LEVELS.SAFE);
+                    : change.level === "MIGRATION" && change.kind === "OPEN_AGENTS"
+                      ? AGENTS
+                      : change.level === "MIGRATION" && change.kind === "REPAIR_SCHEMA"
+                        ? REPAIR
+                        : (LEVELS[change.level] ?? LEVELS.SAFE);
               return (
                 <TableRow key={`${change.kind}-${change.entity}-${change.field}-${index}`}>
                   <TableCell>
@@ -188,16 +198,17 @@ export default function PlanPanel({ plan, busy, applyLabel = t("Áp dụng"), on
   const regrants = confirmed.some((change) => change.kind === "ADD_ROLE");
   const widens = confirmed.some((change) => WIDENS.includes(change.kind));
   const repairs = confirmed.some((change) => change.kind === "REPAIR_SCHEMA");
-  const moves = confirmed.some(
-    (change) => change.kind !== "ADD_ROLE" && change.kind !== "REPAIR_SCHEMA" && !WIDENS.includes(change.kind),
-  );
+  const agents = confirmed.some((change) => change.kind === "OPEN_AGENTS");
+  const moves = confirmed.some((change) => !["ADD_ROLE", "REPAIR_SCHEMA", "OPEN_AGENTS", ...WIDENS].includes(change.kind));
   const level =
     plan.level === "MIGRATION" && !moves
       ? regrants
         ? REGRANT
         : widens
           ? WIDEN
-          : REPAIR
+          : agents
+            ? AGENTS
+            : REPAIR
       : (LEVELS[plan.level] ?? LEVELS.SAFE);
   const unchanged = plan.action === "unchanged";
   const blocked = plan.action === "rejected";
@@ -209,7 +220,7 @@ export default function PlanPanel({ plan, busy, applyLabel = t("Áp dụng"), on
         <FormControlLabel
           sx={{ mt: 1 }}
           control={<Checkbox checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />}
-          label={confirmLabel(plan.level, moves, regrants, widens, repairs)}
+          label={confirmLabel(plan.level, moves, regrants, widens, repairs, agents)}
         />
       )}
       {onApply && !unchanged && !blocked && (

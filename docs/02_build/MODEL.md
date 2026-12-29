@@ -1132,6 +1132,37 @@ dxos model export <mô hình> --out <thư mục>
 `dxos model export` ghi `<mô hình>.yaml` và `<mô hình>.arazzo.yaml` của phiên bản đang chạy.
 
 
+## Cho Agent đọc hồ sơ
+
+Khóa `ai.agents` cho Agent của mỗi người đọc hồ sơ của một loại; không khai thì Agent không thấy loại đó, trừ dòng con của một loại đã mở.
+
+```yaml
+entities:
+  return_request:
+    ai:
+      agents: read
+```
+
+- Agent đọc đúng những hồ sơ mà người chủ của nó xem được, không hơn.
+- Nội dung Agent đọc được gửi tới dịch vụ AI mà mỗi người dùng; DX-OS không kiểm soát được phần sau đó.
+  Loại hồ sơ có trường nhạy cảm thì không khai khóa này.
+- Dòng con (`owner_via`) theo hồ sơ cha ở mọi cấp; khai khóa này ở dòng con bị từ chối.
+- Trường trỏ tới loại chưa mở chỉ cho Agent thấy mã số.
+- Trường `rollup` và `copy` là trường của chính hồ sơ đang mở, nên Agent đọc được cả khi giá trị lấy từ loại chưa mở.
+- `ai` cần ít nhất một trong hai khóa `agents` và `tasks`.
+  Tắt khóa duy nhất thì bỏ cả `ai`; tệp dùng `extends` thì ghi `ai: null`.
+
+**Trong kế hoạch**
+
+| Loại | Nghĩa | Mức |
+|---|---|---|
+| `OPEN_AGENTS` | Mở cho Agent | `MIGRATION`; `SAFE` với loại hồ sơ mới thêm |
+| `CLOSE_AGENTS` | Thôi mở | `SAFE` |
+
+- Mỗi loại hồ sơ có một dòng, kể cả dòng con đổi theo hồ sơ cha.
+- Mở thêm thì kế hoạch kèm câu hỏi nêu các loại hồ sơ và nơi nội dung sẽ tới, và nhắc loại nào được trỏ tới mà chưa mở.
+- Mức `MIGRATION` cần `--accept MIGRATION` hoặc xác nhận ở khung Kế hoạch, vì có hiệu lực ngay khi áp dụng.
+
 ## Nhiệm vụ trợ lý nghiệp vụ
 
 Mỗi loại hồ sơ khai báo từ một đến tám nhiệm vụ dưới `ai.tasks`; khóa là tên nhiệm vụ.

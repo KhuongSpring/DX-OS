@@ -31,6 +31,8 @@ export const CHANGE_KIND: Record<string, string> = {
   CHANGE_OPTIONS: t("Đổi danh sách lựa chọn"),
   CHANGE_LABEL: t("Đổi nhãn hiển thị"),
   CHANGE_AI_TASKS: t("Đổi nhiệm vụ trợ lý nghiệp vụ"),
+  OPEN_AGENTS: t("Cho Agent của người dùng đọc"),
+  CLOSE_AGENTS: t("Thôi cho Agent của người dùng đọc"),
   CHANGE_DEFAULT: t("Đổi giá trị mặc định"),
   CHANGE_FORMAT: t("Đổi định dạng mã"),
   CHANGE_MIN: t("Đổi giá trị nhỏ nhất"),

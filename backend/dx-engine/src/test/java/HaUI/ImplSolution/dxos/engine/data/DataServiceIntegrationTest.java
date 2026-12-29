@@ -13,6 +13,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import HaUI.ImplSolution.dxos.core.api.audit.AuditEvent;
 import HaUI.ImplSolution.dxos.core.api.dto.PageResponse;
 import HaUI.ImplSolution.dxos.core.api.exception.ActionNotAllowedException;
 import HaUI.ImplSolution.dxos.core.api.exception.InvalidStateException;
@@ -22,6 +23,8 @@ import HaUI.ImplSolution.dxos.core.api.storage.ObjectStorage;
 import HaUI.ImplSolution.dxos.core.api.time.BusinessTime;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
+import HaUI.ImplSolution.dxos.engine.agents.AgentRecordsPolicy;
 import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.event.ActionCheck;
 import HaUI.ImplSolution.dxos.engine.event.RecordEventPublisher;
@@ -44,6 +47,8 @@ import HaUI.ImplSolution.dxos.model.ModelParser;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +98,7 @@ class DataServiceIntegrationTest {
             sku: {type: text, label: Mã hàng, unique: true}
             code: {type: code, format: "DH-{year}-{seq:3}"}
           access: {STAFF: all, BUYER: own, AUDITOR: read}
+          ai: {agents: read}
         claim:
           fields:
             title: {type: text, required: true}
@@ -175,6 +181,7 @@ class DataServiceIntegrationTest {
             fund: {type: reference, to: fund}
             amount: {type: number}
           access: {STAFF: all, BUYER: read, AUDITOR: read}
+          ai: {agents: read}
         tariff:
           fields:
             rate: {type: number}
@@ -219,10 +226,14 @@ class DataServiceIntegrationTest {
   private static AttachmentService attachments;
   private static TransactionTemplate tx;
   private static final TestUser USER = new TestUser();
+  private static final List<AuditEvent> READS = new ArrayList<>();
+  private static final AgentCaller AGENTS =
+      new AgentCaller(new AgentRecordsPolicy("agent-door"), USER, READS::add);
 
   // The person who is signed in and the roles they hold in the model.
   private static final class TestUser implements UserContext {
     String id = "u-staff";
+    String client = "dxos-web";
     Set<String> roles = Set.of("STAFF");
 
     @Override
@@ -233,6 +244,11 @@ class DataServiceIntegrationTest {
     @Override
     public String currentFullName() {
       return "Test " + id;
+    }
+
+    @Override
+    public String clientId() {
+      return client;
     }
 
     @Override
@@ -264,6 +280,7 @@ class DataServiceIntegrationTest {
   private static void signIn(String id, String... roles) {
     USER.id = id;
     USER.roles = Set.of(roles);
+    USER.client = "dxos-web";
   }
 
   @BeforeAll
@@ -308,6 +325,7 @@ class DataServiceIntegrationTest {
         new DataService(
             new NamedParameterJdbcTemplate(source),
             USER,
+            AGENTS,
             mock(ProcessService.class),
             mock(ProcessRules.class),
             mock(BookingGuard.class),
@@ -474,11 +492,46 @@ class DataServiceIntegrationTest {
             .getReason());
     // Nor learn how the entity is set up.
     when(registry.require(model.name())).thenReturn(model);
-    MetaController meta = new MetaController(registry, data, USER);
+    MetaController meta = new MetaController(registry, data, USER, AGENTS);
     assertEquals(
         "NO_ROLE_FOR_ENTITY",
         assertThrows(ActionNotAllowedException.class, () -> meta.entity(model.name(), order.name()))
             .getReason());
+  }
+
+  @Test
+  void anAgentReadsWhatItsOwnerReadsAndOnlyWhatTheModelOpens() {
+    Model.Entity fund = model.entities().get("fund");
+    Model.Entity spend = model.entities().get("spend");
+    signIn("u-ann", "BUYER");
+    Map<String, Object> mine = create("title", "Của Ann");
+    signIn("u-staff", "STAFF");
+    create("title", "Của người khác");
+    long money =
+        ((Number)
+                tx.execute(s -> data.create(model, fund, new HashMap<>(Map.of("name", "Quỹ kín"))))
+                    .get("id"))
+            .longValue();
+    assertEquals(1, data.shownNames(model, fund, List.of(money)).size());
+
+    USER.client = "agent-door";
+    assertEquals(2, data.list(model, order, Map.of()).totalElements());
+    assertTrue(data.access(model, spend).read());
+    assertFalse(data.access(model, order).write());
+    assertThrows(ActionNotAllowedException.class, () -> data.get(model, fund, money));
+    assertThrows(ActionNotAllowedException.class, () -> data.list(model, fund, Map.of()));
+    assertThrows(ActionNotAllowedException.class, () -> data.events(model, fund, money));
+    assertTrue(data.shownNames(model, fund, List.of(money)).isEmpty());
+
+    signIn("u-ann", "BUYER");
+    USER.client = "agent-door";
+    assertEquals(
+        List.of(mine.get("id")),
+        data.list(model, order, Map.of()).items().stream().map(row -> row.get("id")).toList());
+    AGENTS.readRows(model, order, "list", 1);
+    USER.client = "dxos-web";
+    AGENTS.readRows(model, order, "list", 1);
+    assertEquals(List.of("shop/order"), READS.stream().map(AuditEvent::targetId).toList());
   }
 
   // --- reading ------------------------------------------------------------------------------

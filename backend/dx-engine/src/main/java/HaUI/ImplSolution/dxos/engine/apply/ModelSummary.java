@@ -9,8 +9,9 @@ import java.util.List;
 // file, and how many roles and units it has.
 public record ModelSummary(List<RecordType> entities, int roles, int units) {
 
-  // The family is custom when the file declares the process itself, null without a process.
-  public record RecordType(String name, String label, String family) {}
+  // The family is custom when the file declares the process itself, null without a process. agents
+  // is what AI agents may do with the records, none or read.
+  public record RecordType(String name, String label, String family, String agents) {}
 
   static ModelSummary of(Model model) {
     List<RecordType> entities =
@@ -20,7 +21,8 @@ public record ModelSummary(List<RecordType> entities, int roles, int units) {
                     new RecordType(
                         entity.name(),
                         entity.label(),
-                        entity.process() == null ? null : entity.process().definition().name()))
+                        entity.process() == null ? null : entity.process().definition().name(),
+                        model.agentAccess(entity).key()))
             .toList();
     return new ModelSummary(entities, model.roles().size(), model.units().size());
   }

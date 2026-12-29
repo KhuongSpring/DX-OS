@@ -677,6 +677,7 @@ public final class ModelParser {
     Ui ui = readUi(keys.get("ui"), fields, process != null);
     List<Document> documents = readDocuments(keys.get("documents"), fields, process);
     List<List<String>> uniques = readUniques(keys.get("unique"), fields);
+    Map<String, Node> ai = readAi(keys.get("ai"));
     Node label = keys.get("label");
     return new Entity(
         name,
@@ -687,7 +688,8 @@ public final class ModelParser {
         ownerVia,
         ui,
         documents,
-        readAiTasks(keys.get("ai"), fields, process),
+        readAiTasks(ai.get("tasks"), fields, process),
+        readAgents(ai.get("agents"), name, ownerVia, fields),
         addsAfterClose,
         uniques);
   }
@@ -761,15 +763,44 @@ public final class ModelParser {
     return true;
   }
 
+  private Map<String, Node> readAi(Node node) {
+    if (node == null) {
+      return Map.of();
+    }
+    if (!(node instanceof MappingNode ai) || ai.getValue().isEmpty()) {
+      problem(node, "ai must be a mapping with tasks or agents");
+      return Map.of();
+    }
+    return mapping(ai, Set.of("tasks", "agents"));
+  }
+
+  // The lines of a record are read with it, so only the record at the top says what agents may do.
+  private AgentAccess readAgents(
+      Node node, String name, String ownerVia, Map<String, Field> fields) {
+    if (node == null) {
+      return AgentAccess.NONE;
+    }
+    AgentAccess agents = AgentAccess.of(scalar(node));
+    if (agents == null) {
+      problem(node, "ai.agents is read");
+      return AgentAccess.NONE;
+    }
+    if (ownerVia != null) {
+      Field owner = fields.get(ownerVia);
+      problem(
+          node,
+          "ai.agents of "
+              + name
+              + " follows the record it belongs to; declare it on "
+              + (owner == null ? "that record" : owner.to()));
+    }
+    return agents;
+  }
+
   private Map<String, Model.AiTask> readAiTasks(
       Node node, Map<String, Field> fields, Process process) {
     if (node == null) return Map.of();
-    if (!(node instanceof MappingNode ai)) {
-      problem(node, "ai must be a mapping with tasks");
-      return Map.of();
-    }
-    Node tasksNode = mapping(ai, Set.of("tasks")).get("tasks");
-    if (!(tasksNode instanceof MappingNode tasks)
+    if (!(node instanceof MappingNode tasks)
         || tasks.getValue().isEmpty()
         || tasks.getValue().size() > 8) {
       problem(node, "ai.tasks must contain between 1 and 8 tasks");

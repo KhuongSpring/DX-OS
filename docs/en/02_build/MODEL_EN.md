@@ -1132,6 +1132,37 @@ dxos model export <model> --out <directory>
 `dxos model export` writes `<model>.yaml` and `<model>.arazzo.yaml` of the running version.
 
 
+## Letting agents read records
+
+The key `ai.agents` lets the agent of each person read the records of a type; without it agents do not see that type, except lines of a type that is open.
+
+```yaml
+entities:
+  return_request:
+    ai:
+      agents: read
+```
+
+- An agent reads exactly the records that its owner can see, no more.
+- What an agent reads is sent to the AI service each person uses; DX-OS has no control over what happens after that.
+  Do not declare this key on a record type with sensitive fields.
+- Lines (`owner_via`) follow the record they belong to, at every level; declaring the key on a line is refused.
+- A field that points to a type that is not open shows agents only the id.
+- `rollup` and `copy` fields belong to the open record itself, so agents read them even when the value comes from a type that is not open.
+- `ai` needs at least one of the keys `agents` and `tasks`.
+  To switch off the only key, remove the whole `ai`; a file that uses `extends` writes `ai: null`.
+
+**In the plan**
+
+| Kind | Meaning | Level |
+|---|---|---|
+| `OPEN_AGENTS` | Opened to agents | `MIGRATION`; `SAFE` for a newly added entity |
+| `CLOSE_AGENTS` | No longer open | `SAFE` |
+
+- Each entity has its own line, including lines that change with the record they belong to.
+- When more is opened the plan asks a question naming the entities and where the content goes, and says which referenced types are not open.
+- The `MIGRATION` level needs `--accept MIGRATION` or a confirmation in the Plan panel, because it takes effect as soon as it is applied.
+
 ## Business assistant tasks
 
 Each entity declares one to eight tasks under `ai.tasks`; the key is the task name.

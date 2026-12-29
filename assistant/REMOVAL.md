@@ -40,11 +40,12 @@ Gỡ hẳn khỏi mã nguồn thì làm theo ba nhóm sau.
 ## Khai báo `ai:` trong mô hình (thuộc lõi, có thể giữ)
 
 Khối `ai.tasks` là một phần của định dạng mô hình; không có trợ lý thì nó không làm gì.
-Muốn gỡ luôn thì xóa:
+Khóa `ai.agents` cùng khối đó là của Agent, không thuộc trợ lý, nên giữ lại.
+Muốn gỡ luôn `ai.tasks` thì xóa:
 
-- `dx-model`: `Model.AiTask`, `ModelParser.readAiTasks`, lược đồ `ai` và phần `ai` trong `ModelUpgraderTest`.
+- `dx-model`: `Model.AiTask`, `ModelParser.readAiTasks`, khóa `tasks` của lược đồ `ai` và phần `tasks` trong `ModelUpgraderTest`.
 - `dx-engine`: `CHANGE_AI_TASKS` ở `ModelDiff`, `aiTasks` ở `MetaController`, khối `ai:` của ba mẫu `onestop`, `support_desk` và `clinic_appointment`.
-- `frontend`: tab trợ lý trong `ModelForm`, các mục `ai` trong `formGuide`, `labels` và `backendMessages`, `AiTask` trong `admin/types.ts`.
+- `frontend`: phần nhiệm vụ của `AiFields` trong `ModelForm`, các mục `ai.tasks` trong `formGuide`, `labels` và `backendMessages`, `AiTask` trong `admin/types.ts`.
 - `e2e`: `ai_task_changes` ở `check_process.py` và dòng `input_fields` ở `check_demo.py`.
 - Docs: mục "Nhiệm vụ trợ lý nghiệp vụ" của `docs/02_build/MODEL.md`.
 

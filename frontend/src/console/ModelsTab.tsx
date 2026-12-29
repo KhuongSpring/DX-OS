@@ -26,6 +26,7 @@ import {
 import { useStore } from "react-admin";
 import HistoryIcon from "@mui/icons-material/History";
 import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import { formatDateTime, timeAgo } from "../shell/format";
 import {
   abandonModel,
@@ -289,8 +290,8 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
                 <>
                   <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
                     {summary.entities.map((entity) => (
-                      <Tooltip key={entity.name} title={label(FAMILY_LABEL, entity.family ?? "none")}>
-                        <Chip size="small" variant="outlined" label={entity.label} />
+                      <Tooltip key={entity.name} title={[label(FAMILY_LABEL, entity.family ?? "none"), ...(entity.agents === "read" ? [t("Agent của người dùng đọc được")] : [])].join(" · ")}>
+                        <Chip size="small" variant="outlined" label={entity.label} icon={entity.agents === "read" ? <SmartToyOutlinedIcon /> : undefined} />
                       </Tooltip>
                     ))}
                   </Box>

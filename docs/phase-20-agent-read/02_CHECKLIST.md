@@ -17,12 +17,12 @@ Kết quả đầu ra: bốn giả định G1 đến G4 có kết quả ghi tron
 
 Kết quả đầu ra: bật và tắt được từng loại hồ sơ, kế hoạch nêu rõ.
 
-- [ ] WP20-02-DOC-01 `MODEL.md`: khóa `ai.agents`.
-- [ ] WP20-02-BE-01 [dx-model] Đọc khóa, lỗi theo dòng và cột, JSON Schema.
-- [ ] WP20-02-BE-02 [dx-engine] Loại thay đổi trong kế hoạch, dữ kiện cho màn xem lại, nhắc loại được trỏ tới mà chưa bật.
-- [ ] WP20-02-BE-03 [dx-model] Từ chối `ai.agents` ở dòng con.
-- [ ] WP20-02-FE-01 Công tắc trong trình soạn, chú thích, chữ hai ngôn ngữ.
-- [ ] WP20-02-TEST-01 Case T20-01, T20-02.
+- [x] WP20-02-DOC-01 `MODEL.md`: khóa `ai.agents`.
+- [x] WP20-02-BE-01 [dx-model] Đọc khóa, lỗi theo dòng và cột, JSON Schema.
+- [x] WP20-02-BE-02 [dx-engine] Loại thay đổi trong kế hoạch, dữ kiện cho màn xem lại, nhắc loại được trỏ tới mà chưa bật.
+- [x] WP20-02-BE-03 [dx-model] Từ chối `ai.agents` ở dòng con.
+- [x] WP20-02-FE-01 Công tắc trong trình soạn, chú thích, chữ hai ngôn ngữ.
+- [x] WP20-02-TEST-01 Case T20-01, T20-02.
 
 ## WP20-03: Cửa đọc của Agent ở lõi
 

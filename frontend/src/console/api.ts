@@ -56,7 +56,8 @@ export interface Applied {
 
 // The family is custom when the file declares the process itself, null without a process.
 export interface ModelSummary {
-  entities: { name: string; label: string; family: string | null }[];
+  // agents is what AI agents may do with the records, none or read.
+  entities: { name: string; label: string; family: string | null; agents: string }[];
   roles: number;
   units: number;
 }
@@ -583,6 +584,8 @@ export interface EntityFacts {
   // The working calendar of the deadline, null for round the clock.
   calendar: string | null;
   workingDays: boolean;
+  // What the agents of the people who reach it may do, none or read.
+  agents: string;
 }
 
 export interface ModelFacts {

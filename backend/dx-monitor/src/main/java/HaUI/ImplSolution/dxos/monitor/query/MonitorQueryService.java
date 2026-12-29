@@ -299,12 +299,14 @@ public class MonitorQueryService {
         services.stream().sorted(Comparator.comparing(ServiceState::service)).toList(), changes);
   }
 
+  // The records AI agents read are left out: they are many, and nobody changed anything.
   public List<AdminAction> adminActions(int limit) {
     return jdbc.query(
         """
         SELECT occurred_at, action, outcome, actor_name, actor_roles, target_type, target_id, ip,
           path, request_id
-        FROM public.audit_log WHERE outcome <> 'DENIED' AND action <> 'SERVER_ERROR'
+        FROM public.audit_log
+        WHERE outcome <> 'DENIED' AND action NOT IN ('SERVER_ERROR', 'AGENT_READ')
         ORDER BY id DESC LIMIT ?
         """,
         (rs, i) ->

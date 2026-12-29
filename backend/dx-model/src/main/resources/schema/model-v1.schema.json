@@ -94,10 +94,9 @@
           "ai": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "tasks"
-            ],
+            "minProperties": 1,
             "properties": {
+              "agents": { "enum": ["read"] },
               "tasks": {
                 "type": "object",
                 "minProperties": 1,
