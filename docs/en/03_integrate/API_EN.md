@@ -199,7 +199,7 @@ The token never carries the `ADMIN` role, even when the person is an administrat
 | `POST /api/v1/data/{model}/{entity}/{id}/actions/{action}` | An action of the workflow | By role |
 | `POST .../{id}/assign`, `GET .../{id}/handlers` | Assign work; the list of people it can be assigned to | By role |
 | `GET .../{id}/approvals` | The parties an action of the current state still waits for, and which have agreed (an agreement given before someone else changed the record no longer counts); `awaitsCaller` is `false` when the action would refuse an agreement of the caller, and `true` leaves the condition and the required fields of the action unchecked and is also the answer when Keycloak has to be asked and cannot be | By role |
-| `GET .../{id}/actions` | For each action of the current state, whether the caller could take it, why not, and which fields are still missing | By role |
+| `GET .../{id}/actions` | For each action of the current state, whether the caller (for an agent, its owner) could take it, why not, and which fields are still missing | By role |
 | `GET .../{id}/designation` | For each action of the current state with `by_field`, whether the caller fits the `by_field` condition (the role and other conditions of the action still apply) | By role |
 | `GET .../{id}/events` | The history stream of the record | By role |
 | `.../{id}/files` | Upload, list, get a download link with an expiry (`/{fileId}/link`) and remove attachments | By role |
