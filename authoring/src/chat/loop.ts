@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Core } from '../core/client.js';
 import { ApiError } from '../errors.js';
-import { runTool, type Tool } from '../tools/authoring.js';
+import { runTool, type Tool } from '../tools/tool.js';
 import type { Llm, Message, ToolCall, ToolSpec } from './llm.js';
 
 export type History = { role: 'user' | 'assistant'; content: string };

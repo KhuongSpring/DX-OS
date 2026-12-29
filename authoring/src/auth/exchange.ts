@@ -33,7 +33,7 @@ export class TokenExchange {
 
   async coreToken(caller: Caller): Promise<string> {
     const secret = this.secret();
-    if (!secret) throw new ApiError(503, 'ERR_NOT_CONFIGURED', 'Model authoring has no client secret yet');
+    if (!secret) throw new ApiError(503, 'ERR_NOT_CONFIGURED', 'The service has no client secret yet');
     const response = await postForm(this.config.tokenUrl, new URL(this.config.issuer), {
       grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
       client_id: this.config.clientId, client_secret: secret,
@@ -44,7 +44,7 @@ export class TokenExchange {
     catch { throw new ApiError(502, 'ERR_IDENTITY_RESPONSE', 'The identity service returned an invalid answer'); }
     if (response.status !== 200) {
       if (data.error === 'invalid_client' || data.error === 'unauthorized_client')
-        throw new ApiError(503, 'ERR_NOT_CONFIGURED', 'The identity service does not accept the client of model authoring');
+        throw new ApiError(503, 'ERR_NOT_CONFIGURED', 'The identity service does not accept a client of this service');
       if (response.status >= 500) throw new ApiError(503, 'ERR_IDENTITY_UNAVAILABLE', 'The identity service is unavailable');
       throw new ApiError(401, 'ERR_UNAUTHORIZED', 'The session is invalid or expired');
     }

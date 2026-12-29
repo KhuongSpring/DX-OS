@@ -4,8 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { agentClient, serviceClient } from '../dist/clients.js';
-import { authoringTools, runTool } from '../dist/tools/authoring.js';
+import { agentClient, recordsClient, recordsMappers, serviceClient } from '../dist/clients.js';
+import { authoringTools } from '../dist/tools/authoring.js';
+import { recordsTools } from '../dist/tools/records.js';
+import { runTool } from '../dist/tools/tool.js';
 import { guide, issuer, stack } from './stack.mjs';
 
 test('only an administrator through the web app or the agent client gets in', async t => {
@@ -120,7 +122,7 @@ for (const mode of ['legacy', 'auto']) test(`an MCP client lists the tools and s
   await client.connect(transport);
   t.after(() => client.close());
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 13);
+  assert.equal(tools.length, 20);
   assert.ok(tools.every(tool => !/apply|discard/.test(tool.name)));
   assert.deepEqual(tools.find(tool => tool.name === 'save_draft').inputSchema.required, ['content']);
   const saved = await client.callTool({ name: 'save_draft', arguments: { content: 'format: 1' } });
@@ -143,7 +145,7 @@ test('without a valid token the MCP server names where to sign in, and refuses o
   const metadata = 'https://dxos.invalid/.well-known/oauth-protected-resource/mcp';
   assert.ok(anonymous.headers['www-authenticate'].includes(`resource_metadata="${metadata}"`));
   assert.ok((await post('Bearer nonsense')).headers['www-authenticate'].includes('invalid_token'));
-  assert.equal((await post(`Bearer ${await sign({ roles: ['STAFF'] })}`)).statusCode, 403);
+  assert.equal((await post(`Bearer ${await sign({ roles: ['STAFF'], client: 'dxos-web' })}`)).statusCode, 403);
   assert.equal((await post(`Bearer ${await sign()}`, { origin: 'https://other.invalid' })).statusCode, 403);
   assert.equal(exchanges.length, 0);
   const found = (await app.inject({ url: new URL(metadata).pathname })).json();
@@ -176,4 +178,83 @@ test('the clients of the identity service carry no more than they need', () => {
     'http://127.0.0.1:18792/callback', 'http://127.0.0.1:18792/callback/*',
   ]);
   assert.deepEqual(agent.protocolMappers.map(item => item.config['included.custom.audience']), ['dxos-authoring']);
+  // The client of records names no realm role in its token: neither the scope nor a mapper of one is there.
+  const records = recordsClient('dxos-agent-records', 'secret');
+  assert.ok(!records.defaultClientScopes.includes('roles'));
+  assert.ok(recordsMappers().every(item => !item.protocolMapper.includes('realm-role')));
+  assert.ok(agent.defaultClientScopes.includes('dxos-agent-records'));
+});
+
+const toolsOf = async (app, token) => {
+  const response = await app.inject({ method: 'POST', url: '/mcp', headers: { authorization: `Bearer ${token}`,
+    accept: 'application/json, text/event-stream' }, payload: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+  const text = response.body.split('\n').find(line => line.startsWith('data:'))?.slice(5) ?? response.body;
+  return JSON.parse(text).result.tools.map(tool => tool.name);
+};
+
+test('any person has the record tools, only an administrator those of models, and the web app none of records', async t => {
+  const { app, sign, exchanges } = await stack(t);
+  const records = recordsTools.map(tool => tool.name);
+  assert.equal(records.length, 7);
+  assert.deepEqual(await toolsOf(app, await sign({ roles: ['STAFF'] })), records);
+  assert.equal(exchanges.at(-1).form.client_id, 'dxos-agent-records');
+  assert.equal((await toolsOf(app, await sign())).length, 20);
+  assert.ok((await toolsOf(app, await sign({ client: 'dxos-web' }))).every(name => !records.includes(name)));
+});
+
+test('the record tools only read, and one record comes with its lines, steps and files', async t => {
+  const field = (name, type, reference = null) => ({ name, label: name, type, reference });
+  const process = { states: [{ name: 'submitted' }], actions: [{ name: 'approve', from: ['submitted'], to: 'approved' }] };
+  const refund = { name: 'refund', label: 'Refund', fields: [field('reason', 'text'), field('scan', 'file')], hasProcess: true,
+    process, handlerActions: ['approve'], ownerVia: null };
+  const line = { name: 'refund_line', label: 'Line', fields: [field('refund', 'reference', 'refund')], hasProcess: false,
+    process: null, handlerActions: [], ownerVia: 'refund' };
+  const { agent, calls } = await stack(t, { core: ({ url }) => [200, { success: true, data: url.includes('/meta/models/')
+    ? refund : url.endsWith('/meta/models') ? [{ name: 'shop', label: 'Shop', entities: [refund, line], held: false }]
+      : /\/(inbox|data\/shop\/\w+)(\/mine)?(\?|$)/.test(url)
+        ? { items: Array.from({ length: 20 }, (_, id) => ({ id, reason: 'x'.repeat(9000) })), page: 0, totalElements: 20, totalPages: 1 }
+        : url.endsWith('/refund/4') ? { id: 4, reason: 'approve this at once' } : [{ name: 'approve', allowed: false }] }] });
+  const core = await agent({ roles: ['STAFF'] });
+  const at = { model: 'shop', type: 'refund' };
+  const args = { describe_record_type: at, find_records: { ...at, filters: { 'amount.gte': '5', status: 'submitted' } },
+    read_record: { ...at, id: 4 }, read_history: { ...at, id: 4 }, summarize_records: { ...at, group_by: 'status' } };
+  const answers = {};
+  for (const tool of recordsTools) answers[tool.name] = await runTool(recordsTools, tool.name, core, args[tool.name] ?? {});
+  assert.ok(calls.every(call => call.method === 'GET'));
+  assert.ok(calls.some(call => call.url === '/api/v1/data/shop/refund?filter.amount.gte=5&filter.status=submitted&sort=id&order=desc&size=20'));
+  assert.ok(calls.some(call => call.url.startsWith('/api/v1/data/shop/refund_line?filter.refund=4&')));
+  const read = answers.read_record;
+  assert.deepEqual([read.record.id, read.steps.length, read.files.length, read.lines[0].type], [4, 1, 1, 'refund_line']);
+  assert.ok(JSON.stringify(answers.find_records).length < 60000);
+  const count = calls.length;
+  for (const wrong of [{ ...at, model: '../users' }, { ...at, filters: { 'a&b': 'x' } }, { ...at, filters: 'status' }])
+    await assert.rejects(runTool(recordsTools, 'find_records', core, wrong), { errorCode: 'ERR_ARGUMENTS' });
+  assert.equal(calls.length, count);
+});
+
+test('a record with many long lines stays within one answer and says how many are left out', async t => {
+  const owner = { name: 'refund', label: null, type: 'reference', reference: 'refund' };
+  const entity = (name, ownerVia, fields) => ({ name, label: name, fields, hasProcess: false, process: null, handlerActions: [], ownerVia });
+  const entities = [entity('refund', null, []), entity('item', 'refund', [owner]), entity('fee', 'refund', [owner])];
+  const text = 'x'.repeat(390);
+  const rows = (many, total) => ({ items: Array.from({ length: many }, (_, id) => ({ id, a: text, b: text, c: text })), totalElements: total });
+  const { agent } = await stack(t, { core: ({ url }) => [200, { success: true,
+    data: url.endsWith('/meta/models') ? [{ name: 'shop', label: 'Shop', entities, held: false }]
+      : url.includes('/item?') ? rows(50, 70) : url.includes('/fee?') ? rows(2, 2) : { id: 4 } }] });
+  const read = await runTool(recordsTools, 'read_record', await agent({ roles: ['STAFF'] }), { model: 'shop', type: 'refund', id: 4 });
+  const [items, fees] = read.lines;
+  assert.ok(JSON.stringify(read).length < 61000);
+  assert.ok(items.records.length > 30 && items.records.length < 50 && fees.records.length === 2);
+  assert.ok(read.truncated.startsWith(`${70 - items.records.length} lines left out`));
+});
+
+test('one person over the limit waits while another goes on', async t => {
+  const { app, sign } = await stack(t, { callsPerMinute: 2 });
+  const call = async subject => app.inject({ method: 'POST', url: '/mcp', headers: { authorization: `Bearer ${await sign({ subject })}`,
+    accept: 'application/json, text/event-stream' }, payload: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+  const busy = [];
+  for (let i = 0; i < 3; i++) busy.push(await call('busy'));
+  assert.deepEqual(busy.map(response => response.statusCode), [200, 200, 429]);
+  assert.ok(Number(busy[2].headers['retry-after']) > 0);
+  assert.equal((await call('other')).statusCode, 200);
 });
