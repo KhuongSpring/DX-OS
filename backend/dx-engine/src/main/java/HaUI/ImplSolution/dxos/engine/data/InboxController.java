@@ -4,6 +4,7 @@ package HaUI.ImplSolution.dxos.engine.data;
 
 import HaUI.ImplSolution.dxos.core.api.dto.ApiResponse;
 import HaUI.ImplSolution.dxos.core.api.dto.PageResponse;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
@@ -48,10 +49,12 @@ public class InboxController {
 
   private final ModelRegistry registry;
   private final DataService data;
+  private final AgentCaller agents;
 
-  public InboxController(ModelRegistry registry, DataService data) {
+  public InboxController(ModelRegistry registry, DataService data, AgentCaller agents) {
     this.registry = registry;
     this.data = data;
+    this.agents = agents;
   }
 
   @GetMapping
@@ -86,6 +89,7 @@ public class InboxController {
         overdue += data.countWaitingOverdue(model, entity);
       }
     }
+    agents.readInbox("inbox", found.items().size());
     return ApiResponse.success(
         new Waiting(
             found.items(),
@@ -106,8 +110,10 @@ public class InboxController {
               + ".")
   public ApiResponse<PageResponse<Item>> mine(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
-    return ApiResponse.success(
-        merged(page, size, registry::all, data::countCreated, data::created, newestFirst()));
+    PageResponse<Item> found =
+        merged(page, size, registry::all, data::countCreated, data::created, newestFirst());
+    agents.readInbox("mine", found.items().size());
+    return ApiResponse.success(found);
   }
 
   // A retired model takes no action, so nothing of it waits for anyone.

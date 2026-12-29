@@ -6,6 +6,7 @@ import HaUI.ImplSolution.dxos.core.api.dto.ApiResponse;
 import HaUI.ImplSolution.dxos.core.api.dto.PageResponse;
 import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.exception.ModelValidationException;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.engine.write.RecordWriter;
@@ -52,6 +53,7 @@ public class DataController {
 
   private final ModelRegistry registry;
   private final DataService service;
+  private final AgentCaller agents;
   private final IdempotencyService idempotency;
   private final DataQualityService quality;
   private final ReportService report;
@@ -61,6 +63,7 @@ public class DataController {
   public DataController(
       ModelRegistry registry,
       DataService service,
+      AgentCaller agents,
       IdempotencyService idempotency,
       DataQualityService quality,
       ReportService report,
@@ -68,6 +71,7 @@ public class DataController {
       ObjectMapper json) {
     this.registry = registry;
     this.service = service;
+    this.agents = agents;
     this.idempotency = idempotency;
     this.quality = quality;
     this.report = report;
@@ -93,7 +97,9 @@ public class DataController {
       @PathVariable String entity,
       @RequestParam Map<String, String> params) {
     Model m = registry.require(model);
-    return ApiResponse.success(service.list(m, entity(m, entity), params));
+    PageResponse<Map<String, Object>> found = service.list(m, entity(m, entity), params);
+    agents.readRows(m, entity(m, entity), "list", found.items().size());
+    return ApiResponse.success(found);
   }
 
   @GetMapping("/stats")
@@ -121,7 +127,9 @@ public class DataController {
       @PathVariable String entity,
       @RequestParam Map<String, String> params) {
     Model m = registry.require(model);
-    return ApiResponse.success(service.stats(m, entity(m, entity), params));
+    Map<String, Object> stats = service.stats(m, entity(m, entity), params);
+    agents.readRows(m, entity(m, entity), "stats", ((Number) stats.get("total")).longValue());
+    return ApiResponse.success(stats);
   }
 
   @GetMapping("/report")
@@ -154,7 +162,13 @@ public class DataController {
       @PathVariable String entity,
       @RequestParam Map<String, String> params) {
     Model m = registry.require(model);
-    return ApiResponse.success(report.report(m, entity(m, entity), params));
+    Map<String, Object> figures = report.report(m, entity(m, entity), params);
+    agents.readRows(
+        m,
+        entity(m, entity),
+        "report",
+        figures.get("groups") instanceof List<?> groups ? groups.size() : 0);
+    return ApiResponse.success(figures);
   }
 
   @GetMapping("/quality")
@@ -186,7 +200,9 @@ public class DataController {
   public ApiResponse<Map<String, Object>> get(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
     Model m = registry.require(model);
-    return ApiResponse.success(service.get(m, entity(m, entity), id));
+    Map<String, Object> record = service.get(m, entity(m, entity), id);
+    agents.read(m, entity(m, entity), id, "record");
+    return ApiResponse.success(record);
   }
 
   @PostMapping
@@ -442,6 +458,25 @@ public class DataController {
     return ApiResponse.success(service.waiting(m, entity(m, entity), id));
   }
 
+  @GetMapping("/{id}/actions")
+  @Operation(
+      summary =
+          "The actions of the state of a record, whether the caller could take each and why not",
+      description =
+          "allowed is what the same caller would meet on taking the action now: reason and message"
+              + " are those of its refusal (such as HANDLER_ONLY, SELF_DECISION, ASSIGNED_TO_OTHER,"
+              + " CONDITION_NOT_MET, NOT_DESIGNATED, NOT_A_PARTY, ALREADY_APPROVED, NOT_STARTED or"
+              + " MODEL_RETIRED), and missing names the fields the action needs that hold no value."
+              + " needsNote says the action takes a note. checkedOutside says a service is asked when"
+              + " the action is taken; it is not asked here and may still refuse. An action of"
+              + " several parties is allowed to a party it still waits for. Empty for an entity with"
+              + " no process and for a record in a final state.")
+  public ApiResponse<List<DataService.ActionState>> actions(
+      @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
+    Model m = registry.require(model);
+    return ApiResponse.success(service.actions(m, entity(m, entity), id));
+  }
+
   @GetMapping("/{id}/designation")
   @Operation(
       summary = "Whether the caller may take the actions that name a user field",
@@ -469,7 +504,9 @@ public class DataController {
   public ApiResponse<List<Map<String, Object>>> events(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
     Model m = registry.require(model);
-    return ApiResponse.success(service.events(m, entity(m, entity), id));
+    List<Map<String, Object>> events = service.events(m, entity(m, entity), id);
+    agents.read(m, entity(m, entity), id, "history");
+    return ApiResponse.success(events);
   }
 
   private static Entity entity(Model model, String name) {

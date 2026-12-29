@@ -68,7 +68,7 @@ public class ProcessRules {
     return value.toString().isBlank();
   }
 
-  // Whether the caller may take the action on the record, judged from the record as it is locked.
+  // Whether the action goes ahead on the record, judged from the record as it is locked.
   public void checkAction(
       Entity entity,
       Action action,
@@ -76,6 +76,25 @@ public class ProcessRules {
       String me,
       Set<String> roles,
       String note) {
+    checkCaller(entity, action, record, me, roles);
+    if (action.needsNote() && (note == null || note.isBlank())) {
+      throw new ModelValidationException("note", "is required");
+    }
+    List<String> missing = missing(action, record);
+    if (!missing.isEmpty()) {
+      throw new ModelValidationException(missing.get(0), "is required before " + action.name());
+    }
+  }
+
+  // The fields the action needs that the record holds no value for.
+  public List<String> missing(Action action, Map<String, Object> record) {
+    return action.require().stream().filter(field -> lacks(record.get(field))).toList();
+  }
+
+  // Whether the state of the record and the caller allow the action, apart from what the record
+  // still lacks.
+  public void checkCaller(
+      Entity entity, Action action, Map<String, Object> record, String me, Set<String> roles) {
     boolean creator = me.equals(record.get("created_by"));
     if (action.by() == Actor.OWNER && !creator) {
       throw new ActionNotAllowedException(
@@ -106,15 +125,6 @@ public class ProcessRules {
         throw new InvalidStateException(
             "The record does not meet the condition of this action: " + action.when().text(),
             "CONDITION_NOT_MET");
-      }
-    }
-    if (action.needsNote() && (note == null || note.isBlank())) {
-      throw new ModelValidationException("note", "is required");
-    }
-    for (String field : action.require()) {
-      Object value = record.get(field);
-      if (lacks(value)) {
-        throw new ModelValidationException(field, "is required before " + action.name());
       }
     }
   }

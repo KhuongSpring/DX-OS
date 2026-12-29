@@ -23,6 +23,8 @@ import HaUI.ImplSolution.dxos.core.api.time.BusinessTime;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
 import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
+import HaUI.ImplSolution.dxos.engine.agents.AgentRecordsPolicy;
 import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
 import HaUI.ImplSolution.dxos.engine.data.EventLog;
@@ -201,6 +203,20 @@ class WorkflowIntegrationTest {
               pick: {from: todo, to: done, role: OFFICER, by_field: manager}
               sign: {from: todo, to: done, approvals: [OFFICER, SUPERVISOR]}
               settle: {from: todo, to: done, role: OFFICER, approvals: ["field:manager", SUPERVISOR]}
+        dossier:
+          label: Bộ hồ sơ
+          fields:
+            title: {type: text, label: Tiêu đề, required: true}
+            paper: {type: text, label: Giấy tờ}
+          access: {STUDENT: own, OFFICER: all}
+          process:
+            handler: OFFICER
+            states:
+              todo: {label: Mới}
+              done: {label: Xong, terminal: true}
+            actions:
+              close: {from: todo, to: done, require: [paper]}
+              finish: {from: todo, to: done, by: owner}
         room:
           label: Phòng
           fields:
@@ -223,6 +239,8 @@ class WorkflowIntegrationTest {
   static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
 
   private static final Person USER = new Person();
+  private static final AgentCaller AGENTS =
+      new AgentCaller(new AgentRecordsPolicy("agent-door"), USER, event -> {});
 
   private static JdbcTemplate jdbc;
   private static TransactionTemplate transaction;
@@ -244,6 +262,7 @@ class WorkflowIntegrationTest {
 
   private static final class Person implements UserContext {
     String id = "stu";
+    String client = "dxos-web";
     Set<String> roles = Set.of("STUDENT");
     Set<String> groups = Set.of();
 
@@ -258,6 +277,11 @@ class WorkflowIntegrationTest {
     @Override
     public String currentFullName() {
       return "Name of " + id;
+    }
+
+    @Override
+    public String clientId() {
+      return client;
     }
 
     @Override
@@ -373,7 +397,11 @@ class WorkflowIntegrationTest {
           .deploy();
     }
     for (Model.Entity custom :
-        List.of(memo, model.entities().get("purchase"), model.entities().get("inspection"))) {
+        List.of(
+            memo,
+            model.entities().get("purchase"),
+            model.entities().get("inspection"),
+            model.entities().get("dossier"))) {
       String key = custom.process().processKey(model.name(), custom.name());
       engine
           .getRepositoryService()
@@ -402,6 +430,7 @@ class WorkflowIntegrationTest {
         new DataService(
             new NamedParameterJdbcTemplate(source),
             USER,
+            AGENTS,
             process,
             new ProcessRules(),
             new BookingGuard(jdbc, new OpenRecords(jdbc, registry)),
@@ -638,6 +667,98 @@ class WorkflowIntegrationTest {
     return tx(() -> data.events(model, entity, id)).stream()
         .map(line -> (String) line.get("action"))
         .toList();
+  }
+
+  // What pressing the action would end in, without keeping it: "ok", the reason of the refusal, or
+  // the field that is missing.
+  private static String pressed(Model.Entity entity, long id, String action) {
+    try {
+      return transaction.execute(
+          status -> {
+            status.setRollbackOnly();
+            data.act(model, entity, id, action, "note");
+            return "ok";
+          });
+    } catch (ActionNotAllowedException e) {
+      return e.getReason();
+    } catch (InvalidStateException e) {
+      return e.getReason();
+    } catch (ModelValidationException e) {
+      return "missing " + e.fieldErrors().keySet().iterator().next();
+    }
+  }
+
+  // The actions a record shows the caller, each checked against pressing it.
+  private static Map<String, String> offered(Model.Entity entity, long id) {
+    Map<String, String> offered = new LinkedHashMap<>();
+    for (DataService.ActionState state : tx(() -> data.actions(model, entity, id))) {
+      String said =
+          state.reason() != null
+              ? state.reason()
+              : state.missing().isEmpty() ? "ok" : "missing " + state.missing().get(0).name();
+      assertEquals(pressed(entity, id, state.name()), said, state.name() + " by " + USER.id);
+      assertEquals("ok".equals(said), state.allowed());
+      offered.put(state.name(), said);
+    }
+    return offered;
+  }
+
+  @Test
+  void theActionsOfARecordSayWhatPressingThemWouldMeet() {
+    Model.Entity dossier = model.entities().get("dossier");
+    Model.Entity purchase = model.entities().get("purchase");
+    student("stu");
+    long paperless =
+        id(tx(() -> data.create(model, dossier, new LinkedHashMap<>(Map.of("title", "A")))));
+    long small =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model, purchase, new LinkedHashMap<>(Map.of("title", "A", "amount", 9)))));
+    long signed =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        purchase,
+                        new LinkedHashMap<>(Map.of("title", "A", "amount", 7, "signer", "boss")))));
+    long large =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        purchase,
+                        new LinkedHashMap<>(Map.of("title", "A", "amount", 200)))));
+    assertEquals("HANDLER_ONLY", offered(dossier, paperless).get("close"));
+    assertEquals("ok", offered(dossier, paperless).get("finish"));
+
+    officer("north", "NORTH");
+    assertEquals("missing paper", offered(dossier, paperless).get("close"));
+    assertEquals("OWNER_ONLY", offered(dossier, paperless).get("finish"));
+    assertEquals("CONDITION_NOT_MET", offered(purchase, small).get("approve"));
+    assertEquals("ok", offered(purchase, large).get("both"));
+    act(purchase, large, "both", null);
+    assertEquals("ALREADY_APPROVED", offered(purchase, large).get("both"));
+    officer("second", "NORTH");
+    assertEquals("NOT_A_PARTY", offered(purchase, large).get("both"));
+
+    signIn("chief", Set.of("SUPERVISOR"), Set.of());
+    assertEquals("NOT_DESIGNATED", offered(purchase, signed).get("named"));
+
+    long own =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model, purchase, new LinkedHashMap<>(Map.of("title", "B", "amount", 50)))));
+    assertEquals("SELF_DECISION", offered(purchase, own).get("escalated_sign"));
+
+    officer("north", "NORTH");
+    tx(() -> data.assign(model, purchase, small, "first"));
+    assertEquals("ASSIGNED_TO_OTHER", offered(purchase, small).get("approve"));
   }
 
   @Test

@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,11 +30,17 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
   private record Limit(String method, PathPattern pattern, int maxPerMinute, String key) {}
 
   private final List<Limit> limits;
+  private final Set<String> countedApart;
   private final UserRateLimiter limiter;
   private final ObjectMapper objectMapper;
 
+  // Calls through a client of countedApart have limits of their own, so a program that works for a
+  // person never uses up the calls of their browser.
   public UserRateLimitFilter(
-      List<RateLimitRule> rules, UserRateLimiter limiter, ObjectMapper objectMapper) {
+      List<RateLimitRule> rules,
+      Set<String> countedApart,
+      UserRateLimiter limiter,
+      ObjectMapper objectMapper) {
     PathPatternParser parser = new PathPatternParser();
     this.limits =
         rules.stream()
@@ -45,6 +52,7 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
                         rule.maxPerMinute(),
                         rule.method() + " " + rule.pathPattern()))
             .toList();
+    this.countedApart = Set.copyOf(countedApart);
     this.limiter = limiter;
     this.objectMapper = objectMapper;
   }
@@ -55,7 +63,7 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     if (authentication instanceof JwtAuthenticationToken token && token.getName() != null) {
-      long retryAfter = admit(token.getName(), request);
+      long retryAfter = admit(caller(token), request);
       if (retryAfter > 0) {
         reject(response, retryAfter);
         return;
@@ -64,8 +72,15 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
     filterChain.doFilter(request, response);
   }
 
+  private String caller(JwtAuthenticationToken token) {
+    String client = token.getToken().getClaimAsString("azp");
+    return client != null && countedApart.contains(client)
+        ? token.getName() + "@" + client
+        : token.getName();
+  }
+
   // A call counts against every rule that matches it; the longest wait wins.
-  private long admit(String user, HttpServletRequest request) {
+  private long admit(String caller, HttpServletRequest request) {
     String path = request.getRequestURI();
     long now = System.currentTimeMillis();
     long retryAfter = 0;
@@ -74,7 +89,7 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
           && limit.pattern().matches(PathContainer.parsePath(path))) {
         retryAfter =
             Math.max(
-                retryAfter, limiter.admit(user + "|" + limit.key(), limit.maxPerMinute(), now));
+                retryAfter, limiter.admit(caller + "|" + limit.key(), limit.maxPerMinute(), now));
       }
     }
     return retryAfter;

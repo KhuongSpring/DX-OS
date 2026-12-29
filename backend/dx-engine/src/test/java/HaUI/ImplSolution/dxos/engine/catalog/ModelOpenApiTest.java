@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
 import HaUI.ImplSolution.dxos.engine.meta.MetaController;
 import HaUI.ImplSolution.dxos.engine.meta.MetaController.EntityMeta;
@@ -80,7 +81,7 @@ class ModelOpenApiTest {
     when(data.canHandle(any(), any())).thenReturn(true);
     UserContext user = mock(UserContext.class);
     when(user.clientRoles(anyString())).thenReturn(Set.of("SELLER"));
-    MetaController meta = new MetaController(registry, data, user);
+    MetaController meta = new MetaController(registry, data, user, mock(AgentCaller.class));
     return model.entities().keySet().stream()
         .map(name -> meta.entity("shop", name).data())
         .toList();

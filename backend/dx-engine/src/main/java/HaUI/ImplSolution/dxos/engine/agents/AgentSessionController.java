@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(
     name = "Agent sessions",
     description =
-        "The sessions agents keep to author models; a user sees and ends their own, an ADMIN"
+        "The sessions the AI agents of people keep; a user sees and ends their own, an ADMIN"
             + " also those of others")
 public class AgentSessionController {
 

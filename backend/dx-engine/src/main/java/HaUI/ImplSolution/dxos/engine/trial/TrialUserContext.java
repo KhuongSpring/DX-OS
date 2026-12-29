@@ -36,6 +36,11 @@ public class TrialUserContext implements UserContext {
   }
 
   @Override
+  public String clientId() {
+    return TrialScope.current() == null ? real.clientId() : null;
+  }
+
+  @Override
   public Set<String> roles() {
     return TrialScope.current() == null ? real.roles() : Set.of();
   }

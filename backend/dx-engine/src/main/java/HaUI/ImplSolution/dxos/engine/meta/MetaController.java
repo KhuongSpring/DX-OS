@@ -6,6 +6,7 @@ import HaUI.ImplSolution.dxos.core.api.dto.ApiResponse;
 import HaUI.ImplSolution.dxos.core.api.exception.ActionNotAllowedException;
 import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.core.api.user.UserContext;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.data.DataService;
 import HaUI.ImplSolution.dxos.engine.data.DataService.Access;
@@ -104,7 +105,9 @@ public class MetaController {
       String ownerVia,
       boolean addsAfterClose,
       // The keys of several fields whose values together occur once.
-      List<List<String>> uniques) {}
+      List<List<String>> uniques,
+      // What the AI agents of the people who read the entity may do with it, none or read.
+      String agents) {}
 
   // A print template as the screens need it: when is empty for a template of any state.
   public record DocumentMeta(String name, String label, List<String> when) {}
@@ -124,11 +127,14 @@ public class MetaController {
   private final ModelRegistry registry;
   private final DataService data;
   private final UserContext user;
+  private final AgentCaller agents;
 
-  public MetaController(ModelRegistry registry, DataService data, UserContext user) {
+  public MetaController(
+      ModelRegistry registry, DataService data, UserContext user, AgentCaller agents) {
     this.registry = registry;
     this.data = data;
     this.user = user;
+    this.agents = agents;
   }
 
   @GetMapping
@@ -196,7 +202,8 @@ public class MetaController {
               + " day, the moment or the person of the request. fields[].mandatory is true when a"
               + " write may not leave the field empty; required is false for such a field with a"
               + " default, which a new record may leave out. A record closed before the field became"
-              + " mandatory may still hold no value. 403 with data.reason NO_ROLE_FOR_ENTITY when no"
+              + " mandatory may still hold no value. agents says whether the AI agents of the people"
+              + " who read the entity read it too, none or read. 403 with data.reason NO_ROLE_FOR_ENTITY when no"
               + " role of the caller reaches the entity; an ADMIN reads the description of every"
               + " entity.")
   public ApiResponse<EntityMeta> entity(@PathVariable String model, @PathVariable String entity) {
@@ -204,7 +211,8 @@ public class MetaController {
     Entity e =
         m.entity(entity)
             .orElseThrow(() -> new ResourceNotFoundException("Entity " + entity + " not found"));
-    if (!user.hasRole("ADMIN") && !data.access(m, e).read()) {
+    boolean anyEntity = user.hasRole("ADMIN") && !agents.isAgent();
+    if (!anyEntity && !data.access(m, e).read()) {
       throw new ActionNotAllowedException(
           "Your roles cannot reach this entity", "NO_ROLE_FOR_ENTITY");
     }
@@ -280,7 +288,8 @@ public class MetaController {
         entity.aiTasks(),
         entity.ownerVia(),
         entity.addsAfterClose(),
-        entity.uniques());
+        entity.uniques(),
+        model.agentAccess(entity).key());
   }
 
   // The default as the API writes a value of the field; a number is text, since a client that reads

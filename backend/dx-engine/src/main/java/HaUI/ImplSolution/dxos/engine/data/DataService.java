@@ -15,6 +15,7 @@ import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Account;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.apply.DdlGenerator;
 import HaUI.ImplSolution.dxos.engine.apply.Sql;
 import HaUI.ImplSolution.dxos.engine.event.ActionCheck;
@@ -120,6 +121,7 @@ public class DataService {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final UserContext user;
+  private final AgentCaller agents;
   private final ProcessService process;
   private final ProcessRules rules;
   // The record whose lines are being created with it, as entity#id.
@@ -143,6 +145,7 @@ public class DataService {
   public DataService(
       NamedParameterJdbcTemplate jdbc,
       UserContext user,
+      AgentCaller agents,
       ProcessService process,
       ProcessRules rules,
       BookingGuard bookings,
@@ -159,6 +162,7 @@ public class DataService {
     this.jdbc = jdbc;
     this.approvals = new Approvals(jdbc.getJdbcTemplate());
     this.user = user;
+    this.agents = agents;
     this.process = process;
     this.rules = rules;
     this.bookings = bookings;
@@ -175,14 +179,19 @@ public class DataService {
     this.separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
   }
 
+  // What the roles of the caller give on an entity. Every read asks here first, so an entity the
+  // model keeps from agents is closed to them wherever it would show. An agent never writes.
   public Access access(Model model, Entity entity) {
-    Set<String> roles = user.clientRoles(ModelClient.of(model.name()));
     Set<Scope> reads = EnumSet.noneOf(Scope.class);
     Set<Scope> writes = EnumSet.noneOf(Scope.class);
+    if (!agents.reaches(model, entity)) {
+      return new Access(reads, writes);
+    }
+    Set<String> roles = user.clientRoles(ModelClient.of(model.name()));
     for (Map.Entry<String, Scope> grant : entity.access().entrySet()) {
       if (roles.contains(grant.getKey())) {
         reads.add(grant.getValue());
-        if (grant.getValue().canWrite()) {
+        if (grant.getValue().canWrite() && !agents.isAgent()) {
           writes.add(grant.getValue());
         }
       }
@@ -1005,10 +1014,7 @@ public class DataService {
         judged.add(Action.fieldOf(party));
       }
     }
-    boolean afterStart =
-        entity.process().definition().waitsForStart(action)
-            && base.process() != null
-            && base.process().booking() != null;
+    boolean afterStart = waitsForStart(base, entity, action);
     if (afterStart && !judged.contains(base.process().booking().starts())) {
       judged.add(base.process().booking().starts());
     }
@@ -1135,6 +1141,100 @@ public class DataService {
         .toList();
   }
 
+  // A field an action needs that the record holds no value for.
+  public record MissingField(String name, String label) {}
+
+  // An action of the state of a record: whether the caller could take it now, and what stands in
+  // the way. reason and message are null when nothing about the caller or the state does.
+  public record ActionState(
+      String name,
+      String label,
+      String to,
+      Actor by,
+      boolean allowed,
+      String reason,
+      String message,
+      List<MissingField> missing,
+      boolean needsNote,
+      boolean checkedOutside) {}
+
+  @Transactional(readOnly = true)
+  public List<ActionState> actions(Model model, Entity base, long id) {
+    get(model, base, id);
+    if (base.process() == null) {
+      return List.of();
+    }
+    Entity entity = ruledOf(model, base, id);
+    Map<String, Object> record = row(model, entity, id);
+    return entity.process().definition().actions().stream()
+        .filter(action -> action.allowedIn((String) record.get("status")))
+        .map(action -> stateOf(model, base, entity, id, action, record))
+        .toList();
+  }
+
+  private ActionState stateOf(
+      Model model, Entity base, Entity entity, long id, Action action, Map<String, Object> record) {
+    String reason = null;
+    String message = null;
+    try {
+      registry.requireWritable(model.name());
+      requireTaker(model, base, entity, id, action, record);
+    } catch (ActionNotAllowedException e) {
+      reason = e.getReason();
+      message = e.getMessage();
+    } catch (InvalidStateException e) {
+      reason = e.getReason();
+      message = e.getMessage();
+    }
+    List<MissingField> missing =
+        rules.missing(action, record).stream()
+            .map(name -> new MissingField(name, entity.fields().get(name).label()))
+            .toList();
+    return new ActionState(
+        action.name(),
+        action.label(),
+        action.to(),
+        action.by(),
+        reason == null && missing.isEmpty(),
+        reason,
+        message,
+        missing,
+        action.needsNote(),
+        action.check() != null);
+  }
+
+  // The checks act makes of the caller and the state of the record, without taking the action or
+  // asking the service it names.
+  private void requireTaker(
+      Model model, Entity base, Entity entity, long id, Action action, Map<String, Object> record) {
+    String me = user.currentUserId();
+    Set<String> roles = user.clientRoles(ModelClient.of(model.name()));
+    rules.checkCaller(entity, action, record, me, roles);
+    if (waitsForStart(base, entity, action)) {
+      bookings.requireStarted(base, action, record);
+    }
+    requireDesignated(model, entity, action, record, me);
+    if (action.approvals().isEmpty()) {
+      return;
+    }
+    // An agreement for a party the action no longer has counts for nobody.
+    List<Approvals.Given> given =
+        approvals.of(model.name(), entity.name(), id).stream()
+            .filter(item -> item.action().equals(action.name()))
+            .filter(item -> action.approvals().contains(item.party()))
+            .toList();
+    requireNotAgreed(given, me);
+    if (!awaits(model, entity, action, record, me, roles, given)) {
+      throw notAParty();
+    }
+  }
+
+  private static boolean waitsForStart(Entity base, Entity entity, Action action) {
+    return entity.process().definition().waitsForStart(action)
+        && base.process() != null
+        && base.process().booking() != null;
+  }
+
   // Whether the user still holds one of the roles of the model; a trial has no accounts to ask.
   private boolean holds(Model model, List<String> roles, String userId) {
     if (model.isTrial()) {
@@ -1170,18 +1270,13 @@ public class DataService {
         approvals.of(model.name(), entity.name(), id).stream()
             .filter(item -> item.action().equals(action.name()))
             .toList();
-    if (hasAgreed(given, me)) {
-      throw new InvalidStateException("You have already agreed to this", "ALREADY_APPROVED");
-    }
+    requireNotAgreed(given, me);
     // A person who fits several parties agrees for the one only they can stand for first, the party
     // named by a field, so the others can still be met by other people.
     String party =
         awaitedAs(model, entity, action, record, me, roles, given)
             .min(Comparator.comparingInt(candidate -> rank(record, me, candidate)))
-            .orElseThrow(
-                () ->
-                    new ActionNotAllowedException(
-                        "You are not a party this action still waits for", "NOT_A_PARTY"));
+            .orElseThrow(DataService::notAParty);
     String status = (String) record.get("status");
     approvals.add(
         model.name(), entity.name(), id, action.name(), party, me, user.currentFullName());
@@ -1190,6 +1285,17 @@ public class DataService {
         () ->
             events.record(
                 model, entity, id, "approval", status, status, note, action.name() + ": " + party));
+  }
+
+  private static ActionNotAllowedException notAParty() {
+    return new ActionNotAllowedException(
+        "You are not a party this action still waits for", "NOT_A_PARTY");
+  }
+
+  private static void requireNotAgreed(List<Approvals.Given> given, String me) {
+    if (hasAgreed(given, me)) {
+      throw new InvalidStateException("You have already agreed to this", "ALREADY_APPROVED");
+    }
   }
 
   private static boolean hasAgreed(List<Approvals.Given> given, String me) {

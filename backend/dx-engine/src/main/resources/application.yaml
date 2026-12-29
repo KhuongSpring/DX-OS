@@ -67,6 +67,10 @@ security:
   authoring:
     # Keycloak client of the model authoring service: its tokens may call only the authoring APIs.
     client-id: ${AUTHORING_CLIENT_ID:dxos-authoring}
+  agent-records:
+    # Keycloak client through which the AI agent of a person reads records: its tokens may only read, and only
+    # the record types a model opens with ai.agents.
+    client-id: ${AGENT_RECORDS_CLIENT_ID:dxos-agent-records}
   cors:
     # Exact browser origins; non-loopback origins must use HTTPS and wildcards are refused.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}

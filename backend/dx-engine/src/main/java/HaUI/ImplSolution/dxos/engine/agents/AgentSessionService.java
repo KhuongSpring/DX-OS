@@ -16,7 +16,7 @@ import java.util.Map;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
-// The sessions agents keep to author models for a person, held by the identity service. A person
+// The sessions AI agents keep for a person, held by the identity service. A person
 // sees and ends their own; an ADMIN also those of others.
 @Service
 public class AgentSessionService {
@@ -35,7 +35,7 @@ public class AgentSessionService {
   // more is true when there are too many sessions to look at, so some users may be missing.
   public record AgentSessions(List<AgentSession> items, boolean more) {}
 
-  // The client agents sign in with, as model authoring registers it.
+  // The client agents sign in with, as the agent service registers it.
   static final String AGENT_CLIENT = "dxos-agent";
 
   private static final int LISTED = 500;
