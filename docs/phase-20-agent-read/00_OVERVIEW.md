@@ -34,11 +34,11 @@ Web có trang để mỗi nhân viên tự nối và ngắt Agent của mình.
 | Module hoặc lớp | Có thay đổi | Ghi chú ngắn |
 |---|---|---|
 | `dx-model` (định dạng tệp mô hình) | Có | Khóa `ai.agents` |
-| `dx-core` (thư viện dùng chung) | Có | Biết token đi từ client nào |
+| `dx-core` (thư viện dùng chung) | Có | Biết token đi từ client nào, đếm lượt gọi của Agent riêng, lọc nhật ký |
 | `dx-engine` (API chung, quy trình, áp dụng mô hình) | Có | Danh sách API của Agent, chặn loại hồ sơ chưa bật, API "làm được gì, còn thiếu gì", nhật ký đọc |
 | `dx-monitor` (giám sát) | Không | |
 | `authoring/` (dịch vụ MCP) | Có | Công cụ đọc hồ sơ, đăng nhập của nhân viên |
-| Frontend (web) | Có | Trang "Agent của tôi", công tắc trong trình soạn mô hình |
+| Frontend (web) | Có | Trang "Agent của tôi", công tắc trong trình soạn mô hình, màn nhật ký ẩn lượt đọc của Agent |
 | Data / Migration | Không | |
 | Infra / Deploy / CI | Có | Một client Keycloak mới, giới hạn tốc độ của cổng |
 | Docs | Có | |
@@ -46,7 +46,7 @@ Web có trang để mỗi nhân viên tự nối và ngắt Agent của mình.
 ## 4. Phạm vi
 
 - Trong phạm vi:
-  - Bật Agent cho từng loại hồ sơ trong tệp mô hình.
+  - Bật Agent cho từng loại hồ sơ trong tệp mô hình; dòng con mở theo hồ sơ cha.
   - Agent xem việc đang chờ, tìm và đọc hồ sơ, đọc lịch sử, đếm và tính tổng.
   - Agent biết một hồ sơ làm được bước nào và còn thiếu gì.
   - Nhân viên nối Agent từ máy của mình tới bản cài có HTTPS, tự ngắt được.
@@ -81,6 +81,7 @@ Web có trang để mỗi nhân viên tự nối và ngắt Agent của mình.
   - Token đi từ cửa Agent gọi bất kỳ API ghi nào đều nhận 403.
   - Token của Agent gọi thẳng lõi nhận 401.
   - Loại hồ sơ chưa bật không xuất hiện ở bất kỳ công cụ nào, và gọi thẳng tên thì bị từ chối, kể cả khi người chủ là `ADMIN`.
+  - Agent gọi vượt mức thì chỉ Agent bị chặn, người chủ vẫn dùng web bình thường.
   - Với loại đã bật, Agent thấy đúng những hồ sơ người chủ thấy trên web, không hơn, kể cả quyền theo đơn vị.
   - Áp dụng một mô hình mới có bật công tắc thì Agent đang nối đọc được ngay, không khởi động lại dịch vụ.
   - Agent đã nối trước khi nâng bản phải được người dùng đồng ý lại mới đọc được hồ sơ.
@@ -102,6 +103,8 @@ Web có trang để mỗi nhân viên tự nối và ngắt Agent của mình.
 | Q2 | Agent có đọc nội dung tệp đính kèm không | A: chỉ tên, loại, dung lượng, B: tải được tệp; khuyến nghị A vì tệp hay chứa giấy tờ cá nhân, và tên tệp đủ để biết "thiếu minh chứng" | WP20-03 | A: chỉ tên, loại, dung lượng |
 | Q3 | Có cho che riêng từng trường với Agent không | A: chưa, trường nhạy cảm thì không bật loại hồ sơ đó, B: thêm khóa ở trường; khuyến nghị A, ghi vào BACKLOG và làm khi có người cần | WP20-02 | A: chưa; ghi vào BACKLOG khi đóng phase |
 | Q4 | Mẫu có sẵn nào bật công tắc | A: chỉ `retail` để làm ví dụ, B: không mẫu nào, C: mọi mẫu; khuyến nghị B và tài liệu chỉ cách bật, vì người dùng mẫu phải tự quyết việc gửi dữ liệu cho dịch vụ AI | WP20-02 | B: không mẫu nào bật; tài liệu chỉ cách bật |
+| Q5 | Dòng con (`owner_via`) có mở theo hồ sơ cha không | A: luôn theo hồ sơ cha, B: công tắc riêng; khuyến nghị A vì Agent thấy tổng tiền mà không thấy các dòng thì báo sai là đủ hay thiếu | WP20-02 | A: theo hồ sơ cha, dòng con không có công tắc |
+| Q6 | Hồ sơ đã mở trỏ tới loại chưa mở thì Agent thấy gì | A: chỉ thấy mã số, B: thấy cả tên; khuyến nghị A vì loại không có trường tên thì lõi lấy trường chữ đầu tiên, có thể là nội dung nhạy cảm | WP20-02 | A: chỉ mã số; kế hoạch nhắc loại nào chưa mở |
 
 ## 9. Tài liệu cần cập nhật khi xong
 

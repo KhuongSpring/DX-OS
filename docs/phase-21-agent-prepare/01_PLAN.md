@@ -49,6 +49,8 @@ WP21-02 và WP21-03 làm song song được.
   Giá trị sai thì từ chối để Agent sửa; trường bắt buộc còn trống thì vẫn lưu và trả danh sách còn thiếu, vì có thứ chỉ người mới bổ sung được, như tệp.
   Để dùng chung, tách phần kiểm trong `DataService.create` và `update` thành bước gọi được riêng.
 - Chỉ người chủ đọc và bỏ được; tạo và sửa chỉ từ cửa Agent.
+  Mỗi lần liệt kê hay mở, lõi kiểm lại quyền hiện tại của người chủ trên hồ sơ đích, vì bản chuẩn bị chứa dữ liệu của hồ sơ đó.
+  Không còn quyền thì bản đó không hiện và không mở được, rồi tự xóa theo hạn.
 - Có giới hạn số bản đang mở mỗi người và dung lượng mỗi bản.
 - Một việc dọn định kỳ xóa bản quá hạn, theo cách của `IdempotencyCleanup`; gỡ mô hình thì xóa các bản của mô hình đó.
 - Thêm các API này vào danh sách của cửa Agent, trừ việc bấm.
@@ -83,9 +85,11 @@ WP21-02 và WP21-03 làm song song được.
 
 **Hướng làm**
 
-- Ba API ghi đang có (tạo, sửa, làm một bước) nhận thêm header `Dxos-Preparation: <số>`.
+- Các API ghi đang có (tạo bằng JSON, tạo kèm tệp, sửa, làm một bước) nhận thêm header `Dxos-Preparation: <số>`.
   Không có API "bấm" riêng, nên không có đường ghi thứ hai phải giữ cho khớp quyền.
 - Trong cùng giao dịch với việc ghi, lõi khóa bản chuẩn bị, kiểm đúng chủ, đúng đích, còn mở, rồi đánh dấu đã dùng.
+- Khóa chống gửi trùng (`Idempotency-Key`) tính cả số của bản chuẩn bị.
+  Gửi lại đúng yêu cầu cũ thì nhận câu trả lời cũ, không bị báo là bản đã dùng; cùng khóa mà khác bản thì bị từ chối như khi khác nội dung.
 - `engine.record_event` có thêm một cột cho dấu này: trống, Agent chuẩn bị, hoặc Agent chuẩn bị rồi người sửa.
   Lõi tự so nội dung gửi lên với bản chuẩn bị để biết có sửa hay không, không tin lời bên gọi.
 - Dấu nằm trong chuỗi lịch sử chống sửa: thêm phiên bản 3 của hàm băm cho dòng mới; dòng cũ vẫn kiểm bằng phiên bản 1 và 2, như lần đổi trước ở `V11`.
@@ -94,7 +98,7 @@ WP21-02 và WP21-03 làm song song được.
 **Phạm vi ảnh hưởng**
 
 - Module: `dx-engine`.
-- File chính: `DataController.java`, `RecordWriter.java`, `DataService.java`, `EventLog.java`, `RecordEventPublisher`, migration mới.
+- File chính: `DataController.java`, `IdempotencyService.java`, `RecordWriter.java`, `DataService.java`, `EventLog.java`, `RecordEventPublisher`, migration mới.
 - Endpoint, bảng DB, biến môi trường: header mới; cột mới của `record_event`.
 - Vai và client bị ảnh hưởng: không vai nào thêm quyền.
 - Tương thích ngược và dữ liệu cũ: bên nhận webhook cũ bỏ qua trường mới; dòng lịch sử cũ giữ nguyên hash.
@@ -128,7 +132,8 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
   - Nói rõ với người dùng rằng chưa có gì được gửi đi.
   - Căn cứ phải chỉ ra trường hoặc hồ sơ cụ thể, không viết "hợp lệ".
   - Không chắc thì ghi vào chỗ chưa chắc, không đoán.
-- Phạm vi đồng ý khi nối Agent đổi thành "Đọc và soạn sẵn"; Agent nối từ phase 20 phải đồng ý lại.
+- Việc soạn sẵn là một client scope mới cần đồng ý, gắn mặc định vào `dxos-agent` theo G3 của phase 20, nên Agent nối từ phase 20 phải đồng ý lại.
+  Chỉ đổi chữ của phạm vi cũ thì phiên đang nối không bị hỏi lại.
 
 **Phạm vi ảnh hưởng**
 
@@ -197,7 +202,7 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
 | Loại | Đối tượng | Thay đổi | Phá tương thích? |
 |---|---|---|---|
 | Endpoint | `/api/v1/preparations` | Mới | Không |
-| Endpoint | Tạo, sửa và làm một bước ở `/api/v1/data/...` | Nhận thêm header `Dxos-Preparation` | Không |
+| Endpoint | Tạo (cả kèm tệp), sửa và làm một bước ở `/api/v1/data/...` | Nhận thêm header `Dxos-Preparation` | Không |
 | Endpoint | `GET /api/v1/data/{model}/{entity}/{id}/events` | Thêm trường cho dấu "Agent chuẩn bị" | Không |
 | Webhook | Thông điệp của hồ sơ | Thêm trường tương ứng | Không |
 | Tệp mô hình | `entities.<tên>.ai.agents` | Nhận thêm `prepare` | Không |

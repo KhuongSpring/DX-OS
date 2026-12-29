@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|
 | TO1 | Agent ghi tới đâu | A: chỉ bản chuẩn bị, B: ghi thẳng những bước được khai | A | Người bấm mọi việc, không phải đoán ai bấm | Mỗi việc thêm một lần bấm | Thấp: mở thêm sau được |
 | TO2 | Chỗ lưu | A: bảng riêng, B: hồ sơ ở trạng thái nháp | A | Không lẫn vào danh sách, báo cáo, mã số | Thêm bảng và việc dọn | Vừa |
-| TO3 | Cách bấm | A: API ghi đang có kèm số bản chuẩn bị, B: API bấm riêng | A | Một chỗ kiểm quyền | Ba API có thêm một header | Thấp |
+| TO3 | Cách bấm | A: API ghi đang có kèm số bản chuẩn bị, B: API bấm riêng | A | Một chỗ kiểm quyền | Các API ghi có thêm một header | Thấp |
 | TO4 | Dấu "Agent chuẩn bị" | A: nằm trong chuỗi băm, B: chỉ là chú thích | A | Sửa dấu thì bị phát hiện | Thêm một phiên bản hàm băm phải giữ mãi | Cao |
 | TO5 | Bấm hàng loạt | A: không có, B: có | A | Người phải mở từng hồ sơ | Chậm hơn khi có nhiều phiếu | Thấp |
 
@@ -18,7 +18,7 @@
 | R2 | Agent viết căn cứ nghe hợp lý nhưng sai | Vừa | Cao | Hướng dẫn đòi chỉ ra trường hoặc hồ sơ cụ thể; người thấy hồ sơ ngay cạnh | Căn cứ không nhắc trường nào | Bỏ bản, làm tay |
 | R3 | Đổi hàm băm làm hỏng kiểm chuỗi của bản cài cũ | Thấp | Cao | Theo cách của `V11`, T21-10 trên dữ liệu cũ | Kiểm chuỗi báo dòng cũ | Khôi phục bản sao lưu |
 | R4 | Tách phép kiểm khỏi `DataService` làm đổi hành vi đang có | Vừa | Cao | Tách trước, không đổi gì khác, chạy bộ kiểm quy trình rồi mới dùng | Bộ kiểm hiện có đỏ | Hoàn lại phần tách, kiểm bằng giao dịch hoàn tác |
-| R5 | Bản chuẩn bị giữ dữ liệu cá nhân lâu hơn cần thiết | Vừa | Vừa | Tự xóa sau hạn, chỉ người chủ đọc được | Bảng lớn dần | Giảm số ngày giữ |
+| R5 | Bản chuẩn bị giữ dữ liệu cá nhân lâu hơn cần thiết | Vừa | Vừa | Tự xóa sau hạn, chỉ người chủ đọc được và phải còn quyền trên hồ sơ | Bảng lớn dần | Giảm số ngày giữ |
 | R6 | Agent tạo quá nhiều bản | Vừa | Thấp | Giới hạn số bản đang mở | Hộp việc đầy bản chuẩn bị | Bỏ hết và ngắt Agent |
 
 ## 3. Nợ kỹ thuật chấp nhận
@@ -36,4 +36,4 @@
 
 - Lên lõi và các mô hình khác: mọi dòng lịch sử mới dùng hàm băm phiên bản 3, kể cả mô hình không bật Agent.
 - Lên ứng dụng ngoài: dùng được `Dxos-Preparation` nếu tự làm màn hình bấm.
-- Lên phase 20: Agent đã nối phải đồng ý lại một lần nữa, vì phạm vi đổi thành "Đọc và soạn sẵn".
+- Lên phase 20: Agent đã nối phải đồng ý lại một lần nữa, vì có thêm phạm vi soạn sẵn.

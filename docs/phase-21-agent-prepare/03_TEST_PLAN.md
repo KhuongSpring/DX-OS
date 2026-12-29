@@ -15,12 +15,12 @@
 |---|---|---|---|---|---|---|
 | T21-01 | WP21-01 | Happy path | Chuẩn bị tạo (có dòng), sửa, làm một bước; sửa rồi bỏ một bản | Lưu đúng; bảng hồ sơ, lịch sử, bộ đếm mã và webhook không đổi | Claude | |
 | T21-02 | WP21-01 | Âm tính | Trường lạ, sai kiểu, tham chiếu không thấy được, trường vai khác điền, bước không đi được, thiếu căn cứ | Từ chối, chỉ đúng chỗ sai | Claude | |
-| T21-03 | WP21-01 | Phân quyền | Loại chỉ khai `read` hoặc không khai; người khác và `ADMIN` đọc bản của người chủ | Từ chối; không lộ bản có tồn tại hay không | Claude | |
+| T21-03 | WP21-01 | Phân quyền | Loại chỉ khai `read` hoặc không khai; người khác và `ADMIN` đọc bản của người chủ; người chủ mất vai hoặc chuyển đơn vị rồi đọc lại bản cũ | Từ chối; không lộ bản có tồn tại hay không | Claude | |
 | T21-04 | WP21-01 | Ranh giới | Trường bắt buộc còn trống; hồ sơ đổi; mô hình đổi phiên bản; mô hình bị gỡ | Lưu và báo thiếu; đánh dấu đã cũ; đã cũ; bản bị xóa | Claude | |
 | T21-05 | WP21-01 | Phân quyền | Chạy lại T20-03: token của cửa Agent gọi mọi endpoint ghi của hồ sơ, có và không có header `Dxos-Preparation` | Đều 403 | Claude | |
-| T21-06 | WP21-02 | Happy path | Bấm từ bản chuẩn bị cho cả ba việc; sửa nội dung trước khi bấm ở một bản | Lịch sử ghi người bấm, kèm dấu đúng loại; bản chuyển sang đã dùng | Claude | |
+| T21-06 | WP21-02 | Happy path | Bấm từ bản chuẩn bị cho cả ba việc, và tạo hồ sơ kèm tệp; sửa nội dung trước khi bấm ở một bản | Lịch sử ghi người bấm, kèm dấu đúng loại; bản chuyển sang đã dùng | Claude | |
 | T21-07 | WP21-02 | Phân quyền | Bấm bản của người khác; bản cho hồ sơ khác; bản cho bước khác | Từ chối, không ghi gì | Claude | |
-| T21-08 | WP21-02 | Đồng thời | Bấm cùng một bản hai lần cùng lúc; người khác sửa hồ sơ trước khi bấm | Một lần thành công, lần kia bị từ chối; 409 | Claude | |
+| T21-08 | WP21-02 | Đồng thời | Bấm cùng một bản hai lần cùng lúc; người khác sửa hồ sơ trước khi bấm; gửi lại cùng `Idempotency-Key`; cùng khóa với bản khác | Một lần thành công, lần kia bị từ chối; 409; nhận câu trả lời cũ; bị từ chối | Claude | |
 | T21-09 | WP21-02 | Hồi quy | Các phép từ chối khi bấm tay: tự duyệt, giao người khác, thiếu trường, chưa đạt `when`, dịch vụ `check` từ chối | Cùng kết quả, và bản chuẩn bị vẫn còn mở | Claude | |
 | T21-10 | WP21-02 | Dữ liệu cũ | Kiểm chuỗi lịch sử trên bản cài có dòng băm phiên bản 1, 2 và 3; sửa dấu của một dòng trong cơ sở dữ liệu | Đạt; rồi phát hiện đúng dòng bị sửa | Claude | |
 | T21-11 | WP21-03 | Happy path | Client MCP mã mở chuẩn bị ba việc trên hai mô hình, mở bằng đường dẫn trả về | Mở đúng bản trên web | Claude | |

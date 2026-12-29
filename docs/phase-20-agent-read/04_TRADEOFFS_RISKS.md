@@ -20,7 +20,7 @@
 | R3 | Người tin Agent rồi bấm duyệt theo quán tính | Cao | Vừa | Agent phải nêu căn cứ và chỗ chưa chắc; bấm duyệt vẫn ở trang hồ sơ | Thời gian từ lúc mở tới lúc duyệt rất ngắn | Tổ chức tắt Agent cho loại hồ sơ đó |
 | R4 | Hồ sơ chứa lời dụ Agent báo sai | Vừa | Vừa | Agent không có quyền ghi; hướng dẫn gửi kèm coi nội dung là dữ liệu | T20-13 | Người vẫn đọc hồ sơ trước khi duyệt |
 | R5 | Nối từ máy khác hỏng vì chứng chỉ nội bộ chưa được tin | Vừa | Vừa | G4 đã đúng với chứng chỉ được tin; trang "Agent của tôi" chỉ cách khai chứng chỉ gốc | Agent báo `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | Dùng tên miền có chứng chỉ công khai, theo `DEPLOY.md` |
-| R6 | Client hồ sơ bị cấu hình lệch nên token thiếu vai, hoặc mang `ADMIN` | Thấp | Cao | Cấu hình theo G2, đồng bộ lại mỗi lần khởi động, T20-05 | Hộp việc của Agent khác với web | Gắn vai vào client lúc áp dụng mô hình |
+| R6 | Client hồ sơ bị cấu hình lệch nên token thiếu vai, hoặc mang `ADMIN` | Thấp | Cao | Cấu hình theo G2, thử lại sau khi thêm `profile`, đồng bộ lại mỗi lần khởi động, T20-05 | Hộp việc của Agent khác với web | Gắn vai vào client lúc áp dụng mô hình |
 | R7 | Nhánh của phase sống lâu, lệch `Khuong/main` | Vừa | Vừa | Merge `Khuong/main` vào thường xuyên, CI trên pull request | Conflict ở `DataService.java` | |
 
 ## 3. Nợ kỹ thuật chấp nhận
@@ -28,7 +28,7 @@
 - Chưa che riêng từng trường với Agent: có trường nhạy cảm thì không bật loại hồ sơ đó.
 - Chưa cho Agent đọc nội dung tệp đính kèm.
 - Chưa kiểm Agent chạy trên web như claude.ai.
-- `audit_log` chưa có thời hạn lưu.
+- `audit_log` chỉ thêm, chưa có thời hạn lưu, và lớn nhanh hơn khi mỗi lần Agent đọc là một dòng.
 
 ## 4. Điều kiện dừng và rollback
 

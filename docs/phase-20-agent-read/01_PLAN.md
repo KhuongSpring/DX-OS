@@ -76,11 +76,11 @@ Những điều biết thêm:
 - Cổng MCP trả 403 cho người không có quyền thì Claude Code hiện `Needs authentication`, nên người dùng sẽ đăng nhập lại vô ích.
 - Chứng chỉ nội bộ chưa được tin thì Claude Code báo `UNABLE_TO_VERIFY_LEAF_SIGNATURE`; khai chứng chỉ gốc bằng `NODE_EXTRA_CA_CERTS` thì nối được.
 
-Chưa thử: tên miền và Caddy thật (bản thử dùng nginx với chứng chỉ tự tạo), đăng nhập có mã một lần, Codex.
+Chưa thử: client hồ sơ có phạm vi `profile`, tên miền và Caddy thật (bản thử dùng nginx với chứng chỉ tự tạo), đăng nhập có mã một lần, Codex.
 
 ## WP20-02: Công tắc trong tệp mô hình
 
-- Mục tham chiếu: D3, Q1, Q3, Q4.
+- Mục tham chiếu: D3, D9, Q1, Q3, Q4, Q5, Q6.
 - Mục tiêu: người viết mô hình bật Agent cho từng loại hồ sơ, và việc bật hiện rõ trong kế hoạch.
 
 ```yaml
@@ -97,6 +97,9 @@ entities:
 | Khai `ai` mà không có `tasks` | Báo lỗi | Hợp lệ khi có `agents` |
 | Khai `ai.agents: read` | Báo khóa lạ | Loại hồ sơ mở cho Agent đọc |
 | Không khai | | Agent không thấy loại hồ sơ này |
+| Bật loại hồ sơ có dòng con | | Các dòng con mở theo, ở mọi cấp |
+| Khai `ai.agents` ở dòng con | Báo khóa lạ | Báo lỗi, chỉ ra hồ sơ cha là chỗ khai |
+| Bật loại có trường trỏ tới loại chưa bật | | Kế hoạch nhắc tên loại đó và nói Agent chỉ thấy mã số |
 | Bật hoặc tắt rồi lập kế hoạch | | Kế hoạch có dòng riêng, nói rõ nội dung sẽ tới dịch vụ AI mà nhân viên dùng |
 
 **Hướng làm**
@@ -117,11 +120,11 @@ entities:
 
 - Tệp có khóa áp dụng được, áp dụng lại không làm gì; giá trị lạ bị từ chối kèm dòng và cột; kế hoạch nêu được việc bật và tắt.
 
-**Phụ thuộc, lưu ý**: Q1, Q3, Q4.
+**Phụ thuộc, lưu ý**: Q1, Q3, Q4, Q5, Q6.
 
 ## WP20-03: Cửa đọc của Agent ở lõi
 
-- Mục tham chiếu: D1, D2, D4, D6, Q2.
+- Mục tham chiếu: D1, D2, D4, D6, D9, Q2, Q5, Q6.
 - Mục tiêu: lõi tự chặn mọi thứ Agent không được làm, không trông vào dịch vụ MCP.
 
 **Hành vi thay đổi**
@@ -130,16 +133,22 @@ entities:
 |---|---|---|
 | Token của cửa Agent gọi API ghi, API quản trị, tải tệp, in giấy tờ | Client chưa có | 403, có dòng nhật ký từ chối |
 | Token của cửa Agent đọc loại hồ sơ chưa bật | Client chưa có | Bị từ chối như người không có quyền; loại đó cũng không hiện trong Hộp việc và danh sách mô hình |
+| Hồ sơ đã bật trỏ tới hồ sơ của loại chưa bật | Client chưa có | Chỉ có mã số, không có tên |
+| Agent gọi nhiều | Lõi đếm chung với web, 300 lượt mỗi phút cho một người | Đếm riêng, web của người chủ không bị chặn theo |
 | Muốn biết hồ sơ làm được bước nào, thiếu gì | Web tự tính, ứng dụng ngoài phải tự tính lại | Hỏi lõi bằng một API |
 | Token của web, CLI, ứng dụng ngoài | Theo vai | Không đổi |
 
 **Hướng làm**
 
-- `dx-core`: `UserContext` cho biết token đi từ client nào.
+- `dx-core`:
+  - `UserContext` cho biết token đi từ client nào.
+  - `UserRateLimitFilter` đếm lượt của cửa Agent riêng với lượt của chính người đó ở nơi khác.
+  - API nhật ký có thêm tham số bỏ qua một loại hành động; màn nhật ký của Console mặc định bỏ qua `AGENT_READ` và có nút để hiện lại.
 - `dx-engine`:
   - Thêm một `ClientAllowListPolicy` cho client của Agent; API nào không có trong danh sách thì bị chặn, kể cả API thêm sau này.
   - Danh sách: `GET /inbox`, `/inbox/mine`, `/meta/models`, `/meta/models/{model}/entities/{entity}`, `/people`; `GET /data/{model}/{entity}` cùng `/{id}`, `/stats`, `/report`, `/{id}/events`, `/{id}/approvals`, `/{id}/files` và `/{id}/actions`.
   - Chặn loại hồ sơ chưa bật ngay trong `DataService.access`: mọi đường đọc của danh sách trên đều hỏi hàm này, nên chỉ có một chỗ phải đúng.
+    Với dòng con thì hỏi công tắc của hồ sơ cha trên cùng; quyền của người chủ trên dòng con vẫn kiểm như cũ.
   - `GET /data/{model}/{entity}/{id}/actions`: với mỗi bước đi được từ trạng thái hiện tại, trả nhãn, người gọi có làm được không, lý do nếu không, và các trường còn thiếu.
     API dùng lại đúng phép kiểm của lúc bấm, không gọi dịch vụ ngoài của `check` mà chỉ báo là bước đó có kiểm ngoài.
   - Mô tả loại hồ sơ (`/meta/models/...`) cho biết loại nào mở cho Agent, để web hiện được.
@@ -147,8 +156,8 @@ entities:
 
 **Phạm vi ảnh hưởng**
 
-- Module: `dx-core`, `dx-engine`.
-- File chính: `UserContext.java`, `CurrentUserService.java`, `DataService.java`, `DataController.java`, `ProcessRules.java`, một policy mới cạnh `AuthoringClientPolicy.java`.
+- Module: `dx-core`, `dx-engine`, frontend.
+- File chính: `UserContext.java`, `CurrentUserService.java`, `UserRateLimitFilter.java`, `AuditLogQueryService.java`, `DataService.java`, `DataController.java`, `ProcessRules.java`, một policy mới cạnh `AuthoringClientPolicy.java`.
 - Endpoint, bảng DB, biến môi trường: một endpoint mới; dùng bảng `audit_log` đang có; mã client của cửa Agent.
 - Vai và client bị ảnh hưởng: chỉ client mới của Agent.
 - Tương thích ngược và dữ liệu cũ: không migration.
@@ -194,6 +203,7 @@ Giá trị `rollup` và `copy` của loại đã bật có thể lấy từ lo�
 - Kết quả có giới hạn số dòng và dung lượng; bị cắt thì nói là bị cắt.
 - Keycloak, đồng bộ lúc khởi động cùng `authoring-sso.sh`:
   - Client bí mật mới cho cửa hồ sơ, chỉ dùng để đổi token, cấu hình theo G2: mang vai của mô hình và nhóm đơn vị, không mang `ADMIN`.
+    Gắn thêm phạm vi `profile` để dòng nhật ký có tên người; cấu hình ở G2 chưa có phạm vi này nên phải thử lại cả G2 sau khi thêm.
   - `dxos-agent` có thêm client scope cần đồng ý "Đọc hồ sơ bạn được xem", gắn mặc định và chứa `aud` của client hồ sơ, theo G3.
   - `authoring-sso.sh` hiện đặt một mapper cho mỗi client, gắn vai `ADMIN` cho mọi client nó quản lý và xóa mapper `-audience` khác; phải tách phần của client hồ sơ khỏi các bước này.
 - Cổng MCP không từ chối nhân viên bằng 403: không có quyền gì thì trả danh sách công cụ hồ sơ như thường, và công cụ nói rõ chưa có loại hồ sơ nào đọc được.
@@ -276,6 +286,7 @@ Giá trị `rollup` và `copy` của loại đã bật có thể lấy từ lo�
 | Tệp mô hình | `entities.<tên>.ai.agents` ở `dx-model` | Thêm, nhận `read`; `ai.tasks` thành tùy chọn khi có `agents` | Không |
 | Kế hoạch áp dụng | Loại thay đổi về quyền của Agent | Thêm | Không |
 | Nhật ký | `audit_log.action` = `AGENT_READ` | Thêm giá trị | Không |
+| Endpoint | API nhật ký quản trị | Thêm tham số bỏ qua một loại hành động | Không |
 | MCP | `/mcp` | Thêm bảy công cụ; người không phải `ADMIN` dùng được | Không; Agent đã nối phải đồng ý lại |
 | Keycloak | Client của cửa hồ sơ, phạm vi đồng ý của `dxos-agent` | Thêm | Không |
 | Biến môi trường | Mã client của cửa hồ sơ, giới hạn lượt gọi theo người | Thêm, có mặc định | Không |
@@ -300,3 +311,4 @@ Giá trị `rollup` và `copy` của loại đã bật có thể lấy từ lo�
 | D6 | Phần "còn thiếu gì" do lõi trả lời | Một chỗ tính, khớp với lúc bấm thật |
 | D7 | Vài công cụ chung đọc mô tả mô hình lúc chạy, không sinh công cụ cho từng mô hình | Thêm quy trình không phải thêm mã, và Agent ít chọn nhầm công cụ |
 | D8 | Nối từ máy khác nằm trong phase này | Mỗi nhân viên một Agent thì Agent không ở trên máy chủ |
+| D9 | Dòng con mở theo hồ sơ cha; tham chiếu tới loại chưa bật chỉ hiện mã số | Hồ sơ đọc được thì đọc trọn, còn loại chưa bật không lộ gì |

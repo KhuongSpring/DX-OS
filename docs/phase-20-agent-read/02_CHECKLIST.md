@@ -19,7 +19,8 @@ Kết quả đầu ra: bật và tắt được từng loại hồ sơ, kế ho�
 
 - [ ] WP20-02-DOC-01 `MODEL.md`: khóa `ai.agents`.
 - [ ] WP20-02-BE-01 [dx-model] Đọc khóa, lỗi theo dòng và cột, JSON Schema.
-- [ ] WP20-02-BE-02 [dx-engine] Loại thay đổi trong kế hoạch, dữ kiện cho màn xem lại.
+- [ ] WP20-02-BE-02 [dx-engine] Loại thay đổi trong kế hoạch, dữ kiện cho màn xem lại, nhắc loại được trỏ tới mà chưa bật.
+- [ ] WP20-02-BE-03 [dx-model] Từ chối `ai.agents` ở dòng con.
 - [ ] WP20-02-FE-01 Công tắc trong trình soạn, chú thích, chữ hai ngôn ngữ.
 - [ ] WP20-02-TEST-01 Case T20-01, T20-02.
 
@@ -30,10 +31,13 @@ Kết quả đầu ra: token của cửa Agent chỉ đọc được loại hồ
 - [ ] WP20-03-DOC-01 `API.md` và Swagger: cửa Agent gọi được gì, API "làm được gì, còn thiếu gì".
 - [ ] WP20-03-BE-01 [dx-core] `UserContext` cho biết client của token.
 - [ ] WP20-03-BE-02 [dx-engine] Danh sách API của cửa Agent.
-- [ ] WP20-03-BE-03 [dx-engine] Chặn loại hồ sơ chưa bật ở `DataService.access`.
+- [ ] WP20-03-BE-03 [dx-engine] Chặn loại hồ sơ chưa bật ở `DataService.access`; dòng con theo hồ sơ cha.
 - [ ] WP20-03-BE-04 [dx-engine] `GET …/{id}/actions`.
 - [ ] WP20-03-BE-05 [dx-engine] Dòng nhật ký `AGENT_READ`.
 - [ ] WP20-03-BE-06 [dx-engine] Mô tả loại hồ sơ cho biết có mở cho Agent không.
+- [ ] WP20-03-BE-07 [dx-core] Đếm lượt gọi của cửa Agent riêng.
+- [ ] WP20-03-BE-08 [dx-core] Tham số bỏ qua một loại hành động ở API nhật ký.
+- [ ] WP20-03-FE-01 Màn nhật ký mặc định ẩn `AGENT_READ`, có nút hiện lại.
 - [ ] WP20-03-TEST-01 Case T20-03 đến T20-08.
 
 ## WP20-04: Công cụ đọc hồ sơ
@@ -41,7 +45,7 @@ Kết quả đầu ra: token của cửa Agent chỉ đọc được loại hồ
 Kết quả đầu ra: Agent của nhân viên gọi đủ bảy công cụ trên hai mô hình khác nhau.
 
 - [ ] WP20-04-DOC-01 `authoring/README.md`: hai nhóm công cụ, ai thấy nhóm nào.
-- [ ] WP20-04-INFRA-01 Client đổi token cho hồ sơ, phạm vi đồng ý của `dxos-agent`, đồng bộ khi cập nhật bản đã cài.
+- [ ] WP20-04-INFRA-01 Client đổi token cho hồ sơ có phạm vi `profile`, thử lại G2, phạm vi đồng ý của `dxos-agent`, đồng bộ khi cập nhật bản đã cài.
 - [ ] WP20-04-BE-01 [authoring] Nhận người không phải `ADMIN`, chọn nhóm công cụ theo người gọi.
 - [ ] WP20-04-BE-02 [authoring] Bảy công cụ, giới hạn dung lượng, đường dẫn tới hồ sơ trên web.
 - [ ] WP20-04-BE-03 [authoring] Hướng dẫn gửi kèm cho Agent.

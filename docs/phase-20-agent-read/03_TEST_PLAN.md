@@ -18,13 +18,13 @@
 
 | ID | WP | Loại | Mô tả và bước | Kết quả mong đợi | Người chạy | Kết quả |
 |---|---|---|---|---|---|---|
-| T20-01 | WP20-02 | Happy path | Lập kế hoạch và áp dụng mô hình bật, tắt `ai.agents`; áp dụng lại cùng tệp; bật bằng `extends` | Kế hoạch nêu việc bật và tắt; áp dụng lại không làm gì | Claude | |
-| T20-02 | WP20-02 | Âm tính | Giá trị lạ; `ai` rỗng | Từ chối, đúng dòng và cột | Claude | |
+| T20-01 | WP20-02 | Happy path | Lập kế hoạch và áp dụng mô hình bật, tắt `ai.agents`; áp dụng lại cùng tệp; bật bằng `extends`; loại có trường trỏ tới loại chưa bật | Kế hoạch nêu việc bật và tắt, và nhắc loại chưa bật; áp dụng lại không làm gì | Claude | |
+| T20-02 | WP20-02 | Âm tính | Giá trị lạ; `ai` rỗng; khai ở dòng con | Từ chối, đúng dòng và cột | Claude | |
 | T20-03 | WP20-03 | Phân quyền | Token của cửa Agent gọi mọi endpoint của lõi, lấy từ OpenAPI | Ngoài danh sách đều 403; endpoint ghi nào cũng 403 | Claude | |
-| T20-04 | WP20-03 | Phân quyền | Đọc loại chưa bật bằng mọi đường: danh sách, một hồ sơ, tổng hợp, lịch sử, Hộp việc, mô tả, tên hiện ở trường tham chiếu | Không lộ dòng nào, kể cả với `ADMIN` | Claude | |
+| T20-04 | WP20-03 | Phân quyền | Đọc loại chưa bật bằng mọi đường: danh sách, một hồ sơ, tổng hợp, lịch sử, Hộp việc, mô tả, tên hiện ở trường tham chiếu; đọc hồ sơ đã bật có dòng con | Không lộ dòng nào, kể cả với `ADMIN`; tham chiếu chỉ có mã số; dòng con đọc được theo hồ sơ cha | Claude | |
 | T20-05 | WP20-03 | Phân quyền | Với từng vai và phạm vi `own`, `unit`, `assigned`, `read`, `all`: so tập hồ sơ Agent thấy với tập người chủ thấy | Trùng nhau ở loại đã bật | Claude | |
 | T20-06 | WP20-03 | Happy path | API "làm được gì, còn thiếu gì" so với kết quả bấm thật: thiếu trường, sai vai, tự duyệt, giao người khác, chưa đạt `when`, cần nhiều bên | Khớp ở mọi tình huống | Claude | |
-| T20-07 | WP20-03 | Nhật ký | Agent đọc một hồ sơ, một danh sách, một báo cáo; người chủ đọc trên web | Agent có dòng `AGENT_READ` không chứa nội dung; web không có dòng nào | Claude | |
+| T20-07 | WP20-03 | Nhật ký | Agent đọc một hồ sơ, một danh sách, một báo cáo; người chủ đọc trên web | Agent có dòng `AGENT_READ` mang tên người chủ, không chứa nội dung; web không có dòng nào; màn nhật ký ẩn dòng này cho tới khi bấm hiện | Claude | |
 | T20-08 | WP20-03 | Hồi quy | Token của web, CLI và ứng dụng ngoài gọi các API trên | Như trước | Claude | |
 | T20-09 | WP20-04 | Happy path | Nhân viên nối, gọi đủ bảy công cụ trên hai mô hình; áp dụng thêm mô hình thứ ba rồi gọi tiếp | Mô hình mới dùng được ngay, không khởi động lại | Claude | |
 | T20-10 | WP20-04 | Phân quyền | Nhân viên liệt kê công cụ; `ADMIN` liệt kê công cụ; ô hội thoại soạn mô hình | Nhân viên không có công cụ soạn; `ADMIN` có cả hai; ô hội thoại không có công cụ hồ sơ | Claude | |
@@ -34,7 +34,7 @@
 | T20-14 | WP20-05 | Happy path | Nhân viên ở máy khác nối qua HTTPS theo trang "Agent của tôi" | Hỏi được việc đang chờ | user | |
 | T20-15 | WP20-05 | Phân quyền | Nhân viên tự ngắt; `ADMIN` ngắt của nhân viên; nhân viên xem phiên của người khác | Agent bị từ chối ở lần gọi kế tiếp; phiên người khác bị từ chối | Claude | |
 | T20-16 | WP20-05 | Giao diện | Trang ở các trạng thái: chưa bật loại nào, `http` không phải `localhost`, dịch vụ tắt, đang có phiên | Mỗi trạng thái nói rõ phải làm gì; đủ hai ngôn ngữ | Claude | |
-| T20-17 | WP20-05 | Đồng thời | Một người gọi vượt mức, người khác cùng địa chỉ mạng gọi bình thường | Chỉ người gọi vượt mức nhận 429 | Claude | |
+| T20-17 | WP20-05 | Đồng thời | Agent của một người gọi vượt mức, trong lúc người đó dùng web và người khác cùng địa chỉ mạng gọi bình thường | Chỉ Agent gọi vượt mức nhận 429 | Claude | |
 
 ## 3. Hồi quy (không được hỏng)
 

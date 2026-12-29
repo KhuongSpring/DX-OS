@@ -38,7 +38,7 @@ Lịch sử hồ sơ ghi người bấm, và ghi rằng Agent của người đ�
 | `authoring/` (dịch vụ MCP) | Có | Công cụ chuẩn bị |
 | Frontend (web) | Có | Hộp việc, trang hồ sơ, form điền sẵn, dòng lịch sử |
 | Data / Migration | Có | Bảng bản chuẩn bị, cột mới ở lịch sử |
-| Infra / Deploy / CI | Không | |
+| Infra / Deploy / CI | Có | Một phạm vi đồng ý mới ở Keycloak |
 | Docs | Có | |
 
 ## 4. Phạm vi
@@ -51,6 +51,7 @@ Lịch sử hồ sơ ghi người bấm, và ghi rằng Agent của người đ�
 - Ngoài phạm vi:
   - Bấm một lần cho nhiều bản chuẩn bị.
   - Agent đính kèm tệp; người tự thêm tệp ở form.
+  - Soạn sẵn việc giao hồ sơ cho người khác.
   - Mở bớt bước để Agent tự làm không cần người bấm.
   - Chuyển bản chuẩn bị cho người khác bấm.
   - Màn theo dõi cho quản trị viên.

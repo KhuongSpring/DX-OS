@@ -12,7 +12,7 @@ Kết quả đầu ra: lưu, sửa, liệt kê, bỏ được bản chuẩn bị
 - [ ] WP21-01-BE-01 [dx-model] `ai.agents: prepare`, JSON Schema, kế hoạch nêu việc mở rộng.
 - [ ] WP21-01-DATA-01 [dx-engine] Bảng `record_preparation`.
 - [ ] WP21-01-BE-02 [dx-engine] Tách phép kiểm khi tạo và sửa thành bước gọi riêng, không đổi hành vi đang có.
-- [ ] WP21-01-BE-03 [dx-engine] Tạo, sửa, liệt kê, xem, bỏ; chỉ người chủ; đánh dấu đã cũ.
+- [ ] WP21-01-BE-03 [dx-engine] Tạo, sửa, liệt kê, xem, bỏ; chỉ người chủ, kiểm lại quyền trên hồ sơ đích mỗi lần đọc; đánh dấu đã cũ.
 - [ ] WP21-01-BE-04 [dx-engine] Giới hạn số bản và dung lượng, dọn bản quá hạn, xóa khi gỡ mô hình.
 - [ ] WP21-01-BE-05 [dx-engine] Thêm vào danh sách API của cửa Agent.
 - [ ] WP21-01-FE-01 Công tắc trong trình soạn có ba mức: tắt, đọc, chuẩn bị.
@@ -24,7 +24,8 @@ Kết quả đầu ra: bấm từ bản chuẩn bị cho cùng kết quả như 
 
 - [ ] WP21-02-DOC-01 `DATA.md`: header `Dxos-Preparation`; `INTEGRATIONS.md`: trường mới của webhook.
 - [ ] WP21-02-DATA-01 [dx-engine] Cột của `record_event`, hàm băm phiên bản 3.
-- [ ] WP21-02-BE-01 [dx-engine] Nhận header ở tạo, sửa, làm một bước; dùng đúng một lần trong cùng giao dịch.
+- [ ] WP21-02-BE-01 [dx-engine] Nhận header ở tạo, tạo kèm tệp, sửa, làm một bước; dùng đúng một lần trong cùng giao dịch.
+- [ ] WP21-02-BE-04 [dx-engine] Khóa chống gửi trùng tính cả số của bản chuẩn bị.
 - [ ] WP21-02-BE-02 [dx-engine] Dấu trong lịch sử, tự so để biết người có sửa.
 - [ ] WP21-02-BE-03 [dx-engine] API lịch sử và webhook.
 - [ ] WP21-02-TEST-01 Case T21-06 đến T21-10.
@@ -35,7 +36,7 @@ Kết quả đầu ra: Agent chuẩn bị được ba việc trên hai mô hình
 
 - [ ] WP21-03-BE-01 [authoring] Năm công cụ, trả đường dẫn mở bản trên web.
 - [ ] WP21-03-BE-02 [authoring] Hướng dẫn gửi kèm cho Agent.
-- [ ] WP21-03-INFRA-01 Phạm vi đồng ý "Đọc và soạn sẵn".
+- [ ] WP21-03-INFRA-01 Client scope mới cho việc soạn sẵn, cần đồng ý.
 - [ ] WP21-03-TEST-01 Case T21-11, T21-12.
 
 ## WP21-04: Giao diện
