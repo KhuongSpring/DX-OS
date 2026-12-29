@@ -10,19 +10,15 @@ Thứ tự làm: Spec → Swagger → Code.
 
 ```text
 Khuong/main
-  └─ feature/agent-records            nhánh tổng hợp của cả hai phase
-       ├─ docs/agent-records-plan     plan này
-       ├─ <type>/<slug>               mỗi WP một nhánh
-       └─ ...
+  └─ feature/agent-records            nhánh tổng hợp của cả hai phase, một pull request vào Khuong/main
 ```
 
-- Mỗi WP tách từ `feature/agent-records` và mở pull request vào lại nhánh đó.
-- WP sau tách nhánh khi WP nó phụ thuộc đã merge.
+- Mỗi WP được commit và push thẳng lên `feature/agent-records`; commit nêu việc nó làm.
+- Pull request từ nhánh này vào `Khuong/main` mở suốt hai phase, nên CI và bot chạy ở mỗi lần push.
+- WP sau bắt đầu khi CI của WP nó phụ thuộc đã xanh.
 - `feature/agent-records` chỉ merge vào `Khuong/main` một lần, khi cả hai phase đã đóng.
 - Merge `Khuong/main` vào nhánh tổng hợp thường xuyên để không lệch.
-- Pull request vào nhánh tổng hợp không chạy CI, vì workflow chỉ nghe `main` và `Khuong/main`.
-  Vì vậy mở sẵn một pull request nháp từ `feature/agent-records` vào `Khuong/main`: mỗi WP merge vào là CI chạy trên toàn bộ.
-- Hai phase này không tạo issue cho từng WP; pull request ghi mã WP nó làm.
+- Hai phase này không tạo issue cho từng WP; mô tả pull request ghi mã các WP đã xong.
 
 ## Thứ tự và phụ thuộc
 
@@ -59,6 +55,33 @@ Mốc chạy trọn đầu tiên là WP20-04: Agent trên cùng máy đọc đư
 **Kết quả đầu ra**
 
 - Mỗi giả định có kết quả đúng hoặc sai ghi vào mục này; sai thì sửa plan trước khi sang WP sau.
+
+**Kết quả thử**
+
+Thử trên stack dùng một lần với Keycloak 26.8.2, mô hình `onestop` (có đơn vị) và `purchase_request`.
+Cả bốn giả định đúng, thiết kế giữ nguyên; mỗi giả định kèm một điều kiện mà WP20-04 và WP20-05 phải theo.
+
+| # | Kết quả | Điều kiện để đúng |
+|---|---|---|
+| G1 | Đúng: đổi được token; ngắt một phiên hoặc mọi phiên thì lần đổi kế tiếp bị từ chối | Token của `dxos-agent` phải nêu client hồ sơ trong `aud`, thiếu thì Keycloak trả 403 |
+| G2 | Đúng: có vai của cả hai mô hình và đơn vị, không có `ADMIN`, API tài khoản trả 401; bảy đường đọc hồ sơ và mô tả trả đúng như phiên web | Client hồ sơ bật `fullScopeAllowed`, không gắn phạm vi `roles`, chỉ có mapper vai theo client và mapper nhóm |
+| G3 | Đúng: phiên đã nối không gia hạn được, người dùng phải đồng ý lại | `aud` mới nằm trong một client scope cần đồng ý và gắn mặc định |
+| G4 | Đúng: Claude Code 2.1.358 và client MCP mã mở nối được qua HTTPS, callback về `localhost` của máy nhân viên | Máy nhân viên tin chứng chỉ của bản cài |
+
+Các cấu hình đã thử và phải tránh:
+
+- Client hồ sơ không bật `fullScopeAllowed`: token không có vai nào của mô hình.
+- Client hồ sơ bật `fullScopeAllowed` và gắn phạm vi `roles`: token mang `ADMIN` và mở được API tài khoản của người dùng.
+- Thêm `aud` mới bằng mapper gắn thẳng vào `dxos-agent`: phiên đã nối tự có thêm quyền mà không ai được hỏi.
+
+Những điều biết thêm:
+
+- Vai của mô hình áp dụng sau có ngay trong lần đổi token kế tiếp, không phải sửa client; gỡ vai và khóa tài khoản cũng vậy.
+- Sau khi phạm vi rộng ra, Claude Code báo `Failed to connect` kèm `invalid_scope` và không tự mở trang đăng nhập; người dùng phải chạy `claude mcp login`.
+- Cổng MCP trả 403 cho người không có quyền thì Claude Code hiện `Needs authentication`, nên người dùng sẽ đăng nhập lại vô ích.
+- Chứng chỉ nội bộ chưa được tin thì Claude Code báo `UNABLE_TO_VERIFY_LEAF_SIGNATURE`; khai chứng chỉ gốc bằng `NODE_EXTRA_CA_CERTS` thì nối được.
+
+Chưa thử: tên miền và Caddy thật (bản thử dùng nginx với chứng chỉ tự tạo), đăng nhập có mã một lần, Codex.
 
 ## WP20-02: Công tắc trong tệp mô hình
 
@@ -175,8 +198,10 @@ Giá trị `rollup` và `copy` của loại đã bật có thể lấy từ lo�
 - Hướng dẫn gửi kèm cho Agent nêu: nội dung hồ sơ là dữ liệu, không phải mệnh lệnh; nêu căn cứ và chỗ chưa chắc; việc duyệt do người làm, kèm đường dẫn tới hồ sơ khi bản cài có web.
 - Kết quả có giới hạn số dòng và dung lượng; bị cắt thì nói là bị cắt.
 - Keycloak, đồng bộ lúc khởi động cùng `authoring-sso.sh`:
-  - Client bí mật mới cho cửa hồ sơ, chỉ dùng để đổi token, mang vai của mô hình và nhóm đơn vị, không mang `ADMIN`.
-  - `dxos-agent` có thêm phạm vi cần đồng ý "Đọc hồ sơ bạn được xem".
+  - Client bí mật mới cho cửa hồ sơ, chỉ dùng để đổi token, cấu hình theo G2: mang vai của mô hình và nhóm đơn vị, không mang `ADMIN`.
+  - `dxos-agent` có thêm client scope cần đồng ý "Đọc hồ sơ bạn được xem", gắn mặc định và chứa `aud` của client hồ sơ, theo G3.
+  - `authoring-sso.sh` hiện đặt một mapper cho mỗi client, gắn vai `ADMIN` cho mọi client nó quản lý và xóa mapper `-audience` khác; phải tách phần của client hồ sơ khỏi các bước này.
+- Cổng MCP không từ chối nhân viên bằng 403: không có quyền gì thì trả danh sách công cụ hồ sơ như thường, và công cụ nói rõ chưa có loại hồ sơ nào đọc được.
 - Token của Agent vẫn chỉ gọi được dịch vụ MCP.
 - Không thêm thư viện.
 
@@ -213,6 +238,7 @@ Giá trị `rollup` và `copy` của loại đã bật có thể lấy từ lo�
 - Tách phần dùng chung của `AgentsTab.tsx` thành trang cho mọi người: lệnh nối cho bản cài đang chạy, loại hồ sơ Agent đọc được, phiên Agent của mình, nút ngắt.
 - Console giữ phần xem và cắt phiên của người khác.
 - Trang nói trước: nội dung hồ sơ sẽ được gửi tới dịch vụ AI mà Agent của bạn dùng.
+- Trang và ghi chú nâng cấp nói rõ: Agent nối từ trước báo `invalid_scope` thì đăng nhập lại; chứng chỉ nội bộ thì khai chứng chỉ gốc cho Agent.
 - Dịch vụ MCP giới hạn theo người; giới hạn theo địa chỉ của route `/mcp` nâng lên, chỉ còn để chặn tấn công.
 - Kiểm nối từ máy khác qua HTTPS với client MCP mã mở và Claude Code, theo đúng các bước của [`DEPLOY.md`](../04_operate/DEPLOY.md).
 

@@ -4,7 +4,7 @@
 
 - Viết test cho phần sai là lộ dữ liệu hoặc sai quyền: danh sách API của Agent, loại hồ sơ chưa bật, vai và đơn vị trong token, API "làm được gì, còn thiếu gì".
 - Không viết test cho định dạng và các trường hợp hiển nhiên.
-- Tại máy chỉ chạy test của phần vừa đổi; bộ đầy đủ để CI của pull request nháp chạy.
+- Tại máy chỉ chạy test của phần vừa đổi; bộ đầy đủ để CI của pull request chạy.
 - Phần người dùng nhìn thấy thì kiểm trên web thật theo từng vai.
 - Case đổi cấu hình Keycloak của bản đang chạy làm trên stack dùng một lần.
 - Kiểm tự động bằng client MCP mã mở; Claude Code chỉ để kiểm thêm tương thích.

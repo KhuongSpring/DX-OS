@@ -185,7 +185,7 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
 - Cập nhật các tài liệu ở [mục 9 của tổng quan](./00_OVERVIEW.md#9-tài-liệu-cần-cập-nhật-khi-xong).
 - Chạy demo của cả hai phase trên bản dựng từ clone sạch, và trên một bản cài cũ được cập nhật.
 - Gộp việc còn lại vào `docs/dynamic-core/BACKLOG.md`, xóa hai thư mục phase.
-- Chuyển pull request nháp của `feature/agent-records` sang sẵn sàng merge.
+- Cập nhật mô tả pull request của `feature/agent-records` và báo sẵn sàng merge.
 
 **Kết quả đầu ra**
 

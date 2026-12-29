@@ -7,11 +7,11 @@ Mã dòng: `WP20-{xx}-{lớp}-{nn}`; dòng BE ghi module trong ngoặc vuông.
 
 Kết quả đầu ra: bốn giả định G1 đến G4 có kết quả ghi trong plan.
 
-- [ ] WP20-01-DOC-01 Thư mục plan của hai phase vào nhánh tổng hợp.
-- [ ] WP20-01-INFRA-01 G1: đổi token qua client thứ hai, và sau khi thu hồi phiên.
-- [ ] WP20-01-INFRA-02 G2: vai của hai mô hình, nhóm đơn vị, không có `ADMIN`, API tài khoản từ chối.
-- [ ] WP20-01-INFRA-03 G3: phiên đã nối phải đồng ý lại khi thêm phạm vi.
-- [ ] WP20-01-INFRA-04 G4: nối từ máy khác qua HTTPS.
+- [x] WP20-01-DOC-01 Thư mục plan của hai phase vào nhánh tổng hợp.
+- [x] WP20-01-INFRA-01 G1: đổi token qua client thứ hai, và sau khi thu hồi phiên.
+- [x] WP20-01-INFRA-02 G2: vai của hai mô hình, nhóm đơn vị, không có `ADMIN`, API tài khoản từ chối.
+- [x] WP20-01-INFRA-03 G3: phiên đã nối phải đồng ý lại khi thêm phạm vi.
+- [x] WP20-01-INFRA-04 G4: nối từ máy khác qua HTTPS.
 
 ## WP20-02: Công tắc trong tệp mô hình
 
@@ -75,6 +75,6 @@ Kết quả đầu ra: người chưa biết dự án bật và nối được t
 - [ ] `dx-model` không phụ thuộc module nào, `dx-core` không phụ thuộc `dx-engine`, mã lõi và `authoring/` không chứa tên thực thể, vai hay luồng của một lĩnh vực.
 - [ ] Không có secret, mật khẩu hay dữ liệu thật trong diff.
 - [ ] Giao diện mới đã xem trên web bằng tài khoản nhân viên và quản trị viên, cả tiếng Việt và tiếng Anh.
-- [ ] CI của pull request nháp vào `Khuong/main` xanh.
+- [ ] CI của pull request vào `Khuong/main` xanh.
 - [ ] Mọi tiêu chí ở `00_OVERVIEW.md` mục 6 đã đạt và có bằng chứng.
 - [ ] Đọc lại plan phase 21 theo những gì học được ở phase này.

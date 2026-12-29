@@ -4,7 +4,7 @@
 
 - Viết test cho phần sai là hỏng hệ thống hoặc sai người chịu trách nhiệm: cửa Agent không ghi được hồ sơ, dùng một lần, quyền lúc bấm, dấu trong chuỗi lịch sử.
 - Không viết test cho định dạng và các trường hợp hiển nhiên.
-- Tại máy chỉ chạy test của phần vừa đổi; bộ đầy đủ để CI của pull request nháp chạy.
+- Tại máy chỉ chạy test của phần vừa đổi; bộ đầy đủ để CI của pull request chạy.
 - Giao diện kiểm trên web thật theo từng vai.
 - Mô hình thử: tệp mở rộng mẫu `retail`, bật `ai.agents: prepare` ở phiếu đổi trả; tệp mở rộng mẫu `purchase_request` để thử hồ sơ có dòng; một loại hồ sơ chỉ khai `read`.
 - Tài khoản: như phase 20.
