@@ -21,7 +21,7 @@
 | R4 | Hồ sơ chứa lời dụ Agent báo sai | Vừa | Vừa | Agent không có quyền ghi; hướng dẫn gửi kèm coi nội dung là dữ liệu | T20-13 | Người vẫn đọc hồ sơ trước khi duyệt |
 | R5 | Nối từ máy khác hỏng vì chứng chỉ nội bộ chưa được tin | Vừa | Vừa | G4 đã đúng với chứng chỉ được tin; trang "Agent của tôi" chỉ cách khai chứng chỉ gốc | Agent báo `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | Dùng tên miền có chứng chỉ công khai, theo `DEPLOY.md` |
 | R6 | Client hồ sơ bị cấu hình lệch nên token thiếu vai, hoặc mang `ADMIN` | Thấp | Cao | Cấu hình theo G2, đồng bộ lại mỗi lần khởi động, T20-05 | Hộp việc của Agent khác với web | Gắn vai vào client lúc áp dụng mô hình |
-| R7 | Nhánh tổng hợp sống lâu, lệch `Khuong/main` | Vừa | Vừa | Merge `Khuong/main` vào thường xuyên, CI trên pull request | Conflict ở `DataService.java` | |
+| R7 | Nhánh của phase sống lâu, lệch `Khuong/main` | Vừa | Vừa | Merge `Khuong/main` vào thường xuyên, CI trên pull request | Conflict ở `DataService.java` | |
 
 ## 3. Nợ kỹ thuật chấp nhận
 

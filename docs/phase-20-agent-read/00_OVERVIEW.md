@@ -98,10 +98,10 @@ Web có trang để mỗi nhân viên tự nối và ngắt Agent của mình.
 
 | # | Câu hỏi | Lựa chọn và khuyến nghị | Cần trước | Kết luận |
 |---|---|---|---|---|
-| Q1 | Công tắc đặt ở đâu | A: từng loại hồ sơ, B: cả mô hình. Khuyến nghị A: một mô hình có thể vừa có đơn nghỉ phép vừa có bảng lương | WP20-02 | A: từng loại hồ sơ |
-| Q2 | Agent có đọc nội dung tệp đính kèm không | A: chỉ tên, loại, dung lượng, B: tải được tệp. Khuyến nghị A cho phase này: tệp hay chứa giấy tờ cá nhân, và đủ để biết "thiếu minh chứng" | WP20-03 | A: chỉ tên, loại, dung lượng |
-| Q3 | Có cho che riêng từng trường với Agent không | A: chưa, trường nhạy cảm thì không bật loại hồ sơ đó, B: thêm khóa ở trường. Khuyến nghị A, ghi vào BACKLOG và làm khi có người cần | WP20-02 | A: chưa; ghi vào BACKLOG khi đóng phase |
-| Q4 | Mẫu có sẵn nào bật công tắc | A: chỉ `retail` để làm ví dụ, B: không mẫu nào, C: mọi mẫu. Khuyến nghị B, và tài liệu chỉ cách bật: người dùng mẫu phải tự quyết việc gửi dữ liệu cho dịch vụ AI | WP20-02 | B: không mẫu nào bật; tài liệu chỉ cách bật |
+| Q1 | Công tắc đặt ở đâu | A: từng loại hồ sơ, B: cả mô hình; khuyến nghị A vì một mô hình có thể vừa có đơn nghỉ phép vừa có bảng lương | WP20-02 | A: từng loại hồ sơ |
+| Q2 | Agent có đọc nội dung tệp đính kèm không | A: chỉ tên, loại, dung lượng, B: tải được tệp; khuyến nghị A vì tệp hay chứa giấy tờ cá nhân, và tên tệp đủ để biết "thiếu minh chứng" | WP20-03 | A: chỉ tên, loại, dung lượng |
+| Q3 | Có cho che riêng từng trường với Agent không | A: chưa, trường nhạy cảm thì không bật loại hồ sơ đó, B: thêm khóa ở trường; khuyến nghị A, ghi vào BACKLOG và làm khi có người cần | WP20-02 | A: chưa; ghi vào BACKLOG khi đóng phase |
+| Q4 | Mẫu có sẵn nào bật công tắc | A: chỉ `retail` để làm ví dụ, B: không mẫu nào, C: mọi mẫu; khuyến nghị B và tài liệu chỉ cách bật, vì người dùng mẫu phải tự quyết việc gửi dữ liệu cho dịch vụ AI | WP20-02 | B: không mẫu nào bật; tài liệu chỉ cách bật |
 
 ## 9. Tài liệu cần cập nhật khi xong
 

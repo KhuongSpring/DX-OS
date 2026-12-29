@@ -7,7 +7,7 @@ Mã dòng: `WP20-{xx}-{lớp}-{nn}`; dòng BE ghi module trong ngoặc vuông.
 
 Kết quả đầu ra: bốn giả định G1 đến G4 có kết quả ghi trong plan.
 
-- [x] WP20-01-DOC-01 Thư mục plan của hai phase vào nhánh tổng hợp.
+- [x] WP20-01-DOC-01 Viết plan của hai phase.
 - [x] WP20-01-INFRA-01 G1: đổi token qua client thứ hai, và sau khi thu hồi phiên.
 - [x] WP20-01-INFRA-02 G2: vai của hai mô hình, nhóm đơn vị, không có `ADMIN`, API tài khoản từ chối.
 - [x] WP20-01-INFRA-03 G3: phiên đã nối phải đồng ý lại khi thêm phạm vi.

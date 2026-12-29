@@ -93,8 +93,8 @@ Lịch sử hồ sơ ghi người bấm, và ghi rằng Agent của người đ�
 
 | # | Câu hỏi | Lựa chọn và khuyến nghị | Cần trước | Kết luận |
 |---|---|---|---|---|
-| Q1 | Agent có được chuẩn bị cả bước duyệt và từ chối không | A: mọi bước, B: chỉ bước được khai trong mô hình. Khuyến nghị A: người vẫn là người bấm, và lõi không biết bước nào là quyết định. Đổi lại phải có căn cứ, và không bấm hàng loạt | WP21-01 | A: mọi bước, căn cứ bắt buộc, không bấm hàng loạt |
-| Q2 | Người sửa bản chuẩn bị trước khi bấm thì lịch sử ghi gì | A: ghi thêm "đã sửa trước khi bấm", B: chỉ ghi "Agent chuẩn bị". Khuyến nghị A: đây là dấu cho thấy người có đọc | WP21-02 | A: ghi thêm "đã sửa trước khi bấm" |
+| Q1 | Agent có được chuẩn bị cả bước duyệt và từ chối không | A: mọi bước, B: chỉ bước được khai trong mô hình; khuyến nghị A vì người vẫn là người bấm và lõi không biết bước nào là quyết định, đổi lại phải có căn cứ và không bấm hàng loạt | WP21-01 | A: mọi bước, căn cứ bắt buộc, không bấm hàng loạt |
+| Q2 | Người sửa bản chuẩn bị trước khi bấm thì lịch sử ghi gì | A: ghi thêm "đã sửa trước khi bấm", B: chỉ ghi "Agent chuẩn bị"; khuyến nghị A để biết nội dung gửi lên khác bản Agent soạn, dù dấu này không chứng minh người bấm đã đọc căn cứ | WP21-02 | A: ghi thêm "đã sửa trước khi bấm" |
 | Q3 | Bản chuẩn bị giữ bao lâu | Khuyến nghị 30 ngày rồi tự xóa, đổi được bằng cấu hình | WP21-01 | 30 ngày, đổi được bằng cấu hình |
 | Q4 | Webhook có báo bước do Agent chuẩn bị không | Khuyến nghị có, thêm một trường, bên nhận cũ bỏ qua được | WP21-02 | Có, thêm một trường |
 
@@ -107,5 +107,6 @@ Lịch sử hồ sơ ghi người bấm, và ghi rằng Agent của người đ�
 - [ ] `website/docs/huong-dan/nguoi-xu-ly.md`, `nguoi-nop.md`.
 - [ ] `ARCHITECTURE.md`.
 - [ ] `ROADMAP.md`: bỏ mục "Agent làm việc qua quy trình" khỏi phần sắp làm.
+- [ ] `docs/dynamic-core/mang-tri-thuc/AGENT_VA_TAI_LIEU.md`: chuyển hai liên kết tới thư mục phase sang tài liệu được giữ lại.
 - [ ] `docs/dynamic-core/BACKLOG.md`: gộp việc còn lại của cả hai phase, rồi xóa hai thư mục phase.
 - [ ] Đồng bộ bản tiếng Anh và đóng dấu `docs/translations.json`.

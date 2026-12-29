@@ -176,16 +176,15 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
 
 **Phụ thuộc, lưu ý**: WP21-02.
 
-## WP21-05: Tài liệu, đóng phase và merge
+## WP21-05: Tài liệu và đóng phase
 
-- Mục tiêu: tài liệu khớp hệ thống, và cả hai phase vào `Khuong/main` trong một lần merge.
+- Mục tiêu: tài liệu khớp hệ thống đang chạy, và phase 21 sẵn sàng vào `Khuong/main`.
 
 **Hướng làm**
 
 - Cập nhật các tài liệu ở [mục 9 của tổng quan](./00_OVERVIEW.md#9-tài-liệu-cần-cập-nhật-khi-xong).
 - Chạy demo của cả hai phase trên bản dựng từ clone sạch, và trên một bản cài cũ được cập nhật.
 - Gộp việc còn lại vào `docs/dynamic-core/BACKLOG.md`, xóa hai thư mục phase.
-- Cập nhật mô tả pull request của `feature/agent-records` và báo sẵn sàng merge.
 
 **Kết quả đầu ra**
 

@@ -79,7 +79,7 @@ Cột cuối là hướng đang nghiêng về, chưa phải quyết định.
 |---|---|---|
 | C1 | Nối bước sang tài liệu ở mô hình khác bằng cách nào? | Chỉ ghi mã tài liệu ở bước, không tạo tham chiếu trong cơ sở dữ liệu, để mỗi mô hình vẫn áp dụng và quay lui riêng được |
 | C2 | Tài liệu gốc nằm ngoài DX-OS, làm sao biết nó đã đổi? | Người giữ báo bản mới trong DX-OS, kèm hạn xem lại định kỳ để phòng quên |
-| C3 | Báo cho người phải xem lại bằng cách nào? Hộp việc hiện chỉ liệt kê hồ sơ | Tài liệu là hồ sơ nên việc xem lại vào thẳng Hộp việc |
+| C3 | Báo cho người phải xem lại bằng cách nào, khi Hộp việc chỉ liệt kê hồ sơ người đó làm được một bước? | Tài liệu là hồ sơ có quy trình: lên bản mới thì sang trạng thái "cần xem lại", với một bước giao cho vai phải xem lại |
 | C4 | Ai thấy được gì? | Thấy tên tài liệu và người giữ; nội dung thì theo quyền ở nơi giữ bản gốc |
 | C5 | Người giữ nghỉ thì sao? | Tài liệu gắn với vai, cá nhân chỉ đang giữ |
-| C6 | Tài liệu gắn vào cả bước hay vào từng luật của bước? Ví dụ luật "trên 5 triệu" dựa vào điều khoản nào | Bắt đầu ở mức bước |
+| C6 | Tài liệu gắn vào cả bước hay vào từng luật của bước, ví dụ luật "trên 5 triệu"? | Bắt đầu ở mức bước |

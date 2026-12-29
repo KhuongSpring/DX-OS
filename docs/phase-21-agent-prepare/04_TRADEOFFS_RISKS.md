@@ -36,4 +36,4 @@
 
 - Lên lõi và các mô hình khác: mọi dòng lịch sử mới dùng hàm băm phiên bản 3, kể cả mô hình không bật Agent.
 - Lên ứng dụng ngoài: dùng được `Dxos-Preparation` nếu tự làm màn hình bấm.
-- Lên cả hai phase: đây là phase cuối trước khi `feature/agent-records` vào `Khuong/main`.
+- Lên phase 20: Agent đã nối phải đồng ý lại một lần nữa, vì phạm vi đổi thành "Đọc và soạn sẵn".

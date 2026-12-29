@@ -33,7 +33,7 @@
 
 ## 3. Hồi quy (không được hỏng)
 
-- [ ] Toàn bộ case Phân quyền của phase 20.
+- [ ] Toàn bộ case Phân quyền của phase 20; riêng T20-03 đổi theo T21-05, vì cửa Agent giờ ghi được `/api/v1/preparations`, còn mọi endpoint ghi của hồ sơ vẫn 403.
 - [ ] Tạo, sửa, làm một bước không kèm bản chuẩn bị: kết quả, lịch sử, webhook và khóa chống gửi trùng như trước.
 - [ ] Trạng thái hồ sơ chỉ đổi qua quy trình; hành động sai trạng thái và cập nhật bản cũ bị từ chối (HTTP 409).
 - [ ] Bên nhận webhook và `examples/history-witness` chạy như trước.

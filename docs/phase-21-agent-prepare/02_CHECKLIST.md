@@ -49,9 +49,9 @@ Kết quả đầu ra: nhân viên hiểu, sửa và bấm được trên web th
 - [ ] WP21-04-FE-05 Dấu trong dòng lịch sử; chữ hai ngôn ngữ; điện thoại.
 - [ ] WP21-04-TEST-01 Case T21-13 đến T21-15.
 
-## WP21-05: Tài liệu, đóng phase và merge
+## WP21-05: Tài liệu và đóng phase
 
-Kết quả đầu ra: `feature/agent-records` sẵn sàng merge vào `Khuong/main`.
+Kết quả đầu ra: pull request của phase sẵn sàng merge vào `Khuong/main`.
 
 - [ ] WP21-05-DOC-01 Các tài liệu ở mục 9 của [`00_OVERVIEW.md`](./00_OVERVIEW.md).
 - [ ] WP21-05-TEST-01 Case T21-16, T21-17.
@@ -67,4 +67,4 @@ Kết quả đầu ra: `feature/agent-records` sẵn sàng merge vào `Khuong/ma
 - [ ] Không có secret, mật khẩu hay dữ liệu thật trong diff.
 - [ ] Giao diện mới đã xem trên web bằng tài khoản nhân viên, cả hai ngôn ngữ và cỡ điện thoại.
 - [ ] CI của pull request vào `Khuong/main` xanh.
-- [ ] Mọi tiêu chí ở `00_OVERVIEW.md` mục 6 của cả hai phase đã đạt và có bằng chứng.
+- [ ] Mọi tiêu chí ở `00_OVERVIEW.md` mục 6 đã đạt và có bằng chứng.

@@ -65,7 +65,7 @@ Chỉ ra được bước đó thì đưa vào mạng, không chỉ ra được 
 | Cần biết để làm đúng | DX-OS có giữ không |
 |---|---|
 | Làm bước nào, ai quyết định | Có, trong tệp mô hình |
-| Trước đây xử lý ra sao, vì lý do gì | Có, trong lịch sử hồ sơ |
+| Trước đây xử lý ra sao, vì lý do gì | Có, trong lịch sử hồ sơ; lý do chỉ có khi người làm đã ghi |
 | Căn cứ vào đâu | Chưa; phần 3 |
 | Không chắc thì hỏi ai | Một phần: biết vai, chưa biết ai giữ tài liệu |
 

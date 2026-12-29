@@ -8,17 +8,12 @@ Thứ tự làm: Spec → Swagger → Code.
 
 Áp dụng cho cả phase 20 và 21.
 
-```text
-Khuong/main
-  └─ feature/agent-records            nhánh tổng hợp của cả hai phase, một pull request vào Khuong/main
-```
-
-- Mỗi WP được commit và push thẳng lên `feature/agent-records`; commit nêu việc nó làm.
-- Pull request từ nhánh này vào `Khuong/main` mở suốt hai phase, nên CI và bot chạy ở mỗi lần push.
-- WP sau bắt đầu khi CI của WP nó phụ thuộc đã xanh.
-- `feature/agent-records` chỉ merge vào `Khuong/main` một lần, khi cả hai phase đã đóng.
-- Merge `Khuong/main` vào nhánh tổng hợp thường xuyên để không lệch.
+- Mỗi phase một nhánh, tách từ `Khuong/main` mới nhất, và một pull request vào `Khuong/main`.
+- Các WP của phase là các commit trên nhánh đó; CI và bot chạy ở mỗi lần push.
+- Phase 21 tách nhánh sau khi pull request của phase 20 đã merge.
+- Merge phase 20 không mở gì cho Agent, vì công tắc `ai.agents` mặc định tắt.
 - Hai phase này không tạo issue cho từng WP; mô tả pull request ghi mã các WP đã xong.
+- Thư mục phase 20 giữ tới khi đóng phase 21, vì plan phase 21 dẫn tới các quyết định ở đây.
 
 ## Thứ tự và phụ thuộc
 
@@ -289,7 +284,9 @@ Giá trị `rollup` và `copy` của loại đã bật có thể lấy từ lo�
 
 - Migration: không.
 - Dữ liệu cũ: giữ nguyên.
-- Rollback: bỏ `ai.agents` khỏi mô hình rồi áp dụng là Agent hết quyền đọc; quay về bản trước thì mô hình có khóa này phải bỏ khóa trước, vì bản cũ báo khóa lạ.
+- Rollback: bỏ `ai.agents` khỏi mô hình rồi áp dụng là Agent hết quyền đọc.
+  Loại hồ sơ không có `ai.tasks` thì bỏ cả khóa `ai`, vì `ai` rỗng bị từ chối.
+  Quay về bản trước thì phải bỏ khóa này trước, vì bản cũ báo khóa lạ.
 
 ## Quyết định thiết kế đã chốt
 

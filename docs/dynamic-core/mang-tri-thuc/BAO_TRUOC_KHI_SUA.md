@@ -27,13 +27,14 @@ Có sẵn để dựa vào: web, `dxos`, GitOps và Agent đều sửa mô hình
 ```text
 Tệp mô hình ──► Danh sách đường nối ──┐
                                       ├──► Bảng luật lan ──► Phần "Ảnh hưởng" trong kế hoạch
-Danh sách thay đổi của kế hoạch ──────┘                                │
+Khác biệt giữa bản cũ và bản mới ─────┘                                │
                                                       web · dxos · GitOps · Agent
 ```
 
 | Phần | Làm gì |
 |---|---|
 | Danh sách đường nối | Một hàm đọc tệp mô hình, trả về các dòng "A dựa vào B, vì khóa nào"; tính lại mỗi lần, không lưu nên không bao giờ cũ |
+| Khác biệt giữa hai bản | Nêu đúng phần tử và thuộc tính đã đổi, ví dụ `when` của hành động `approve`; danh sách thay đổi của kế hoạch chưa đủ, vì đổi `when` chỉ ra `CHANGE_FLOW` mà không nêu hành động nào |
 | Bài kiểm đủ | Mỗi khóa của định dạng mô hình phải được xếp là "có nhắc tên" hoặc "không nhắc tên"; khóa mới chưa xếp thì bản dựng hỏng |
 | Bảng luật lan | Bảng bên dưới, viết thành dữ liệu; mỗi kết quả kèm lý do |
 | Phần "Ảnh hưởng" | Gồm hai phần **biết chắc** và **chưa nhìn thấy**; thêm vào kết quả kế hoạch, chỉ để tham khảo, không chặn áp dụng; tính lỗi thì kế hoạch vẫn chạy |
@@ -89,6 +90,7 @@ Làm theo thứ tự; mỗi việc gộp riêng được.
 
 - **Vấn đề:** thay đổi hợp lệ nhưng đổi nghĩa đi qua mà không ai được báo.
 - **Làm:**
+  - So hai bản mô hình để biết hành động nào, thuộc tính nào đã đổi, vì `CHANGE_FLOW` gộp mọi thay đổi của đường đi vào một dòng.
   - Xếp 58 loại thay đổi của `ModelDiff` vào bảng luật lan; bốn loại `REPAIR_*` chỉ dựng lại phần hạ tầng bị thiếu nên không lan.
   - Kế hoạch trả thêm danh sách chỗ bị ảnh hưởng: mức, chỗ nào, vì đường nối nào.
   - Kèm phần "chưa nhìn thấy": ứng dụng ngoài và đích webhook của mô hình mà lõi đã biết tên, nhưng chưa biết họ dựa vào gì.
@@ -124,7 +126,7 @@ Cột cuối là hướng đang nghiêng về, chưa phải quyết định.
 | A2 | Cảnh báo xóa trên web chạy ngay trong trình duyệt, trên tệp chưa lưu; dùng danh sách của lõi thì phải hỏi máy chủ | Hỏi lúc bấm xóa; máy chủ lỗi thì vẫn cho xóa, vì lõi còn chặn lúc áp dụng |
 | A3 | Hai hành động rẽ nhánh theo cùng một trường, đổi ngưỡng một bên mà quên bên kia thì hở hoặc chồng nhau | Nêu các hành động khác cùng trạng thái và cùng đọc trường đó, mức "phải xem lại" |
 | A4 | Có đếm số hồ sơ bị ảnh hưởng không? | Chỉ đếm hồ sơ đang mở, và chỉ với thay đổi áp dụng ngay |
-| A5 | Thế nào là phần này đạt? | Người viết danh sách chỗ bị đụng trước khi xem kết quả máy; đạt khi không sót chỗ "phải sửa" và "phải xem lại" nào. Bộ thử gồm bốn mô hình của đợt mô phỏng, bản đầu so với bản cuối, thêm vài lần đổi ngưỡng, công thức và vai |
+| A5 | Thế nào là phần này đạt? | Người viết danh sách chỗ bị đụng trước khi xem kết quả máy; đạt khi không sót chỗ "phải sửa" và "phải xem lại" nào; bộ thử gồm bốn mô hình của đợt mô phỏng, bản đầu so với bản cuối, thêm vài lần đổi ngưỡng, công thức và vai |
 
 ## 24 kiểu chỗ nhắc tên một trường
 
