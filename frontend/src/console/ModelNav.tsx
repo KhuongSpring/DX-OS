@@ -24,7 +24,7 @@ export const ENTITY_PART_LABEL: Record<EntityPart, string> = {
   process: t("Quy trình"),
   ui: t("Giao diện"),
   documents: t("Mẫu in"),
-  ai: t("Trợ lý nghiệp vụ"),
+  ai: t("Trợ lý và Agent"),
 };
 
 export const PROCESS_PART_LABEL: Record<ProcessPart, string> = {

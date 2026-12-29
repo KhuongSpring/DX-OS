@@ -76,14 +76,36 @@ interface Props {
   problems: Issue[];
 }
 
-function AiTaskFields({ value, fields, onChange }: { value: unknown; fields: Rec; onChange: (value: unknown) => void }) {
-  const tasks = rec(rec(value).tasks);
-  const replace = (name: string, task: Rec) => onChange({ tasks: { ...tasks, [name]: task } });
+// The assistant tasks of an entity and whether agents read it. owner is the entity the records belong
+// to, empty for one of its own: the lines of a record follow that record.
+function AiFields({ value, fields, owner, onChange }: { value: unknown; fields: Rec; owner: string; onChange: (value: unknown) => void }) {
+  const ai = rec(value);
+  const tasks = rec(ai.tasks);
+  const reads = ai.agents !== undefined;
+  // An ai key with nothing under it is refused, so it goes away with its last part.
+  const set = (patch: Rec) => {
+    const next = Object.entries({ ...ai, ...patch }).filter(([, part]) => part !== undefined);
+    onChange(next.length > 0 ? Object.fromEntries(next) : undefined);
+  };
+  const replace = (name: string, task: Rec) => set({ tasks: { ...tasks, [name]: task } });
   const change = (name: string, patch: Rec) => replace(name, { ...rec(tasks[name]), ...patch });
   const fieldType = (key: string) => text(rec(fields[key]).type);
   const textFields = Object.keys(fields).filter(key => fieldType(key) === "text");
   const outputFields = Object.keys(fields).filter(key => fieldType(key) === "choice" && !rec(fields[key]).multiple);
   return <Box sx={{ display: "grid", gap: 2 }}>
+    <Box>
+      <Typography variant="subtitle2">{t("Agent của người dùng")}</Typography>
+      <FormControlLabel
+        control={<Checkbox checked={reads} disabled={owner !== "" && !reads} onChange={(event) => set({ agents: event.target.checked ? "read" : undefined })} />}
+        label={t("Cho Agent đọc loại hồ sơ này")}
+      />
+      <Typography variant="body2" color="text.secondary">
+        {owner !== ""
+          ? t("Đây là dòng con của {owner}: Agent đọc được khi {owner} mở cho Agent.", { owner })
+          : t("Ai xem được hồ sơ nào thì Agent của người đó đọc được hồ sơ đó, kể cả các dòng con. Nội dung được gửi tới dịch vụ AI mà mỗi người dùng.")}
+      </Typography>
+    </Box>
+    <Typography variant="subtitle2">{t("Trợ lý nghiệp vụ")}</Typography>
     <Typography variant="body2">{t("Nhiệm vụ chỉ tạo đề xuất; quyền ghi vẫn do Core kiểm tra sau xác nhận. Chỉ có tác dụng khi stack chạy ở chế độ full.")}</Typography>
     {Object.entries(tasks).map(([name, raw]) => {
       const task = rec(raw);
@@ -98,7 +120,7 @@ function AiTaskFields({ value, fields, onChange }: { value: unknown; fields: Rec
           {outputFields.map(key => <MenuItem key={key} value={key}>{text(rec(fields[key]).label) || key}</MenuItem>)}
         </TextField>
         <Button color="error" onClick={() => {
-          const remaining = { ...tasks }; delete remaining[name]; onChange(Object.keys(remaining).length ? { tasks: remaining } : undefined);
+          const remaining = { ...tasks }; delete remaining[name]; set({ tasks: Object.keys(remaining).length ? remaining : undefined });
         }}>{t("Xóa nhiệm vụ")}</Button>
       </Box>;
     })}
@@ -584,7 +606,10 @@ export default function ModelForm({ schema, value, template, onChange, nav, onNa
       });
       return <DocumentsEditor key={entityKey} entity={entity} states={states} lineEntities={lineEntities} setEntity={(changes) => setEntity(entityKey, changes)} />;
     }
-    if (target.part === "ai") return <AiTaskFields key={entityKey} value={entity.ai} fields={fields} onChange={(ai) => setEntity(entityKey, { ai })} />;
+    if (target.part === "ai") {
+      const owner = text(rec(fields[text(entity.owner_via)]).to);
+      return <AiFields key={entityKey} value={entity.ai} fields={fields} owner={text(rec(entities[owner]).label) || owner} onChange={(ai) => setEntity(entityKey, { ai })} />;
+    }
     return (
       <ProcessEditor
         entity={entity}

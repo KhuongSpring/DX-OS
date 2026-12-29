@@ -38,6 +38,15 @@ public record Model(
         .orElse(roleName);
   }
 
+  // What agents may do with an entity: the lines of a record follow the record they belong to.
+  public AgentAccess agentAccess(Entity entity) {
+    Entity top = entity;
+    while (top.ownerVia() != null) {
+      top = entities.get(top.fields().get(top.ownerVia()).to());
+    }
+    return top.agents();
+  }
+
   // The days of the week a calendar works, the working hours of each of those days and the dates
   // that are off. An end of 24:00 is stored as midnight.
   public record Calendar(Set<DayOfWeek> days, List<TimeRange> hours, Set<LocalDate> holidays) {}
@@ -53,6 +62,7 @@ public record Model(
   // ui is how the entity looks on screen, or null when the model file has no ui block. documents
   // are the print templates of the entity, empty when the model file declares none. uniques are the
   // keys made of several fields, each a list of field names whose values together occur once.
+  // agents is what the file declares on the entity itself; Model.agentAccess says what holds.
   public record Entity(
       String name,
       String label,
@@ -63,6 +73,7 @@ public record Model(
       Ui ui,
       List<Document> documents,
       Map<String, AiTask> aiTasks,
+      AgentAccess agents,
       boolean addsAfterClose,
       List<List<String>> uniques) {
 
@@ -83,7 +94,17 @@ public record Model(
         Ui ui,
         List<Document> documents) {
       this(
-          name, label, fields, access, process, ownerVia, ui, documents, Map.of(), false,
+          name,
+          label,
+          fields,
+          access,
+          process,
+          ownerVia,
+          ui,
+          documents,
+          Map.of(),
+          AgentAccess.NONE,
+          false,
           List.of());
     }
 
@@ -99,6 +120,7 @@ public record Model(
           ui,
           documents,
           aiTasks,
+          agents,
           addsAfterClose,
           uniques);
     }

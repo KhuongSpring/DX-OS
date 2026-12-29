@@ -18,8 +18,8 @@
 
 | ID | WP | Loại | Mô tả và bước | Kết quả mong đợi | Người chạy | Kết quả |
 |---|---|---|---|---|---|---|
-| T20-01 | WP20-02 | Happy path | Lập kế hoạch và áp dụng mô hình bật, tắt `ai.agents`; áp dụng lại cùng tệp; bật bằng `extends`; loại có trường trỏ tới loại chưa bật | Kế hoạch nêu việc bật và tắt, và nhắc loại chưa bật; áp dụng lại không làm gì | Claude | |
-| T20-02 | WP20-02 | Âm tính | Giá trị lạ; `ai` rỗng; khai ở dòng con | Từ chối, đúng dòng và cột | Claude | |
+| T20-01 | WP20-02 | Happy path | Lập kế hoạch và áp dụng mô hình bật, tắt `ai.agents`; áp dụng lại cùng tệp; bật bằng `extends`; loại có trường trỏ tới loại chưa bật | Kế hoạch nêu việc bật và tắt, và nhắc loại chưa bật; áp dụng lại không làm gì | Claude | Đạt: `ModelDiffTest`, chạy thật bằng API, `dxos plan` và web |
+| T20-02 | WP20-02 | Âm tính | Giá trị lạ; `ai` rỗng; khai ở dòng con | Từ chối, đúng dòng và cột | Claude | Đạt: `ModelParserSectionsTest`, chạy thật bằng API |
 | T20-03 | WP20-03 | Phân quyền | Token của cửa Agent gọi mọi endpoint của lõi, lấy từ OpenAPI | Ngoài danh sách đều 403; endpoint ghi nào cũng 403 | Claude | |
 | T20-04 | WP20-03 | Phân quyền | Đọc loại chưa bật bằng mọi đường: danh sách, một hồ sơ, tổng hợp, lịch sử, Hộp việc, mô tả, tên hiện ở trường tham chiếu; đọc hồ sơ đã bật có dòng con | Không lộ dòng nào, kể cả với `ADMIN`; tham chiếu chỉ có mã số; dòng con đọc được theo hồ sơ cha | Claude | |
 | T20-05 | WP20-03 | Phân quyền | Với từng vai và phạm vi `own`, `unit`, `assigned`, `read`, `all`: so tập hồ sơ Agent thấy với tập người chủ thấy | Trùng nhau ở loại đã bật | Claude | |

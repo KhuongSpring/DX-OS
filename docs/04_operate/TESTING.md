@@ -277,7 +277,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Thẻ ở trang Mô hình ghi các loại hồ sơ theo thứ tự trong tệp, số vai và số đơn vị; rê chuột vào một loại hồ sơ hiện họ quy trình, "Tự khai báo" khi tệp tự khai quy trình, "Không có quy trình" khi không khai.
     Đổi nhãn một loại hồ sơ rồi áp dụng: thẻ và ô tìm nhận nhãn mới mà không tải lại trang.
     Mở trang Mô hình thì tab Network của trình duyệt có đúng một lần `GET /api/v1/models?summary=true` và không đọc tệp của mô hình nào; bấm Sửa mô hình mới đọc tệp của mô hình đó.
-22. **Chế độ Điền form:** cây bên trái gồm Thông tin chung, Vai trò, Đơn vị và từng loại hồ sơ với Thông tin chung, Trường dữ liệu, Quyền truy cập, Quy trình (Tổng quan, Trạng thái, Hành động, Thời hạn, Tự động hóa), Giao diện, Mẫu in và Trợ lý nghiệp vụ; đường dẫn phía trên nêu chỗ đang sửa.
+22. **Chế độ Điền form:** cây bên trái gồm Thông tin chung, Vai trò, Đơn vị và từng loại hồ sơ với Thông tin chung, Trường dữ liệu, Quyền truy cập, Quy trình (Tổng quan, Trạng thái, Hành động, Thời hạn, Tự động hóa), Giao diện, Mẫu in, Trợ lý và Agent; đường dẫn phía trên nêu chỗ đang sửa.
     Trang Giao diện sửa biểu tượng, nhóm và thứ tự menu, cột và cách sắp xếp của danh sách, nhóm trường trên form và gợi ý của trường; ô chọn trường của một nhóm chỉ còn trường chưa nằm trong nhóm khác, và nhóm chưa có trường thì báo đỏ.
     Trang Mẫu in sửa tên mẫu, nhãn, tên tệp, tiêu đề, trạng thái được in và các khối nội dung, đổi thứ tự được; dòng ký nhận tối đa bốn tiêu đề, và thêm mẫu thứ 11 bị chặn.
     Một khối để trống làm Core từ chối tệp, và lỗi hiện ở đúng trang Giao diện hoặc Mẫu in.
@@ -415,6 +415,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - `own` sang `assigned`, hoặc `read` sang `own`, ra `CHANGE_ACCESS`.
     - `GRANT_ACCESS` và `WIDEN_ACCESS` ở mức `MIGRATION` kèm câu hỏi `role BORROWER gets wider access to ...`: `dxos apply` không có `--accept MIGRATION` thoát mã 1 và không đổi gì, khung Kế hoạch đòi tick "mở rộng quyền của vai", và `dxos gitops` ở chế độ `auto` để kế hoạch đó chờ duyệt.
     - `NARROW_ACCESS`, `REVOKE_ACCESS` và `CHANGE_ACCESS` ở mức `SAFE`, `dxos apply` không cần `--accept`; chỉ đổi nhãn thì không có dòng quyền nào, và tệp giống mô hình đang chạy thì `dxos plan --check` thoát mã 0.
+    - Thêm `ai: {agents: read}` vào một loại hồ sơ có dòng con ra `OPEN_AGENTS` cho cả loại đó và dòng con, mức `MIGRATION`, kèm câu hỏi nêu nơi nội dung sẽ tới; bỏ đi ra `CLOSE_AGENTS` ở mức `SAFE`.
     - Khung Kế hoạch ghi nhãn đúng ở tiếng Việt và tiếng Anh, dòng `vai: cũ → mới` hiện dưới nhãn.
 50. **Lịch làm việc:** áp dụng một mô hình có `calendars` (ngày làm thứ Hai đến thứ Sáu, giờ `['08:00-12:00', '13:00-17:00']`) và hai loại hồ sơ có quy trình, một có `calendar: office` và `deadline: 4h`, một có `deadline: 1d` cùng lịch, một không có lịch:
     - Hồ sơ tạo 15:00 thứ Hai ở loại hồ sơ `4h` có `handle_by` 10:00 thứ Ba; loại hồ sơ `1d` có `handle_by` 15:00 thứ Ba; hồ sơ tạo chiều thứ Sáu hoặc ngày nghỉ tính từ lần mở cửa kế tiếp; loại hồ sơ không có lịch có `handle_by` đúng bằng lúc tạo cộng hạn.

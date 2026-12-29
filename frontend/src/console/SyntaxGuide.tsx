@@ -80,7 +80,7 @@ export function focusOf(nav: NavTarget): Focus {
   if (nav.part === "access") return { part: PART_TITLE.access, sections: ["access"] };
   if (nav.part === "ui") return { part: PART_TITLE.ui, sections: ["ui"], keys: "entities.ui." };
   if (nav.part === "documents") return { part: PART_TITLE.documents, sections: ["documents"], keys: "entities.documents." };
-  if (nav.part === "ai") return { part: t("Trợ lý nghiệp vụ"), sections: [], assistant: true };
+  if (nav.part === "ai") return { part: t("Trợ lý và Agent"), sections: [], assistant: true };
   if (nav.part === "process") return { part: PART_TITLE.process, sections: [], process: nav.step ?? "overview" };
   return { part: PART_TITLE.entities, sections: ["entities"] };
 }
@@ -192,7 +192,7 @@ export default function SyntaxGuide({ focus }: { focus?: Focus }) {
       {focus?.assistant && (
         <Accordion disableGutters elevation={0} square defaultExpanded>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="subtitle2">{t("Trợ lý nghiệp vụ")}</Typography>
+            <Typography variant="subtitle2">{t("Trợ lý và Agent")}</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Box component="ul" sx={{ m: 0, pl: 2.5, fontSize: 13 }}>

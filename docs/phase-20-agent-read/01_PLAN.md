@@ -105,9 +105,9 @@ entities:
 **Hướng làm**
 
 - `dx-model`: đọc khóa, báo lỗi theo dòng và cột, thêm vào `model-v1.schema.json`; phase này chỉ nhận giá trị `read`.
-- `dx-engine`: `ModelDiff` có loại thay đổi riêng, mức `SAFE` vì không động tới dữ liệu đã lưu; `ModelSummary` và màn xem lại bản nháp nêu loại hồ sơ nào mở cho Agent.
+- `dx-engine`: `ModelDiff` có loại thay đổi riêng; mở thêm ở loại đang có là mức `MIGRATION` để người áp dụng phải xác nhận, như khi mở rộng quyền của vai, còn lại là `SAFE`; `ModelSummary` và màn xem lại bản nháp nêu loại hồ sơ nào mở cho Agent.
 - Tệp dùng `extends` bật hoặc tắt được trên mẫu nó mở rộng.
-- Web: công tắc ở phần "Trợ lý nghiệp vụ" của trình soạn, chú thích trong `formGuide.ts`, chữ tiếng Việt và tiếng Anh.
+- Web: công tắc ở phần "Trợ lý và Agent" của trình soạn, chú thích trong `formGuide.ts`, chữ tiếng Việt và tiếng Anh.
 
 **Phạm vi ảnh hưởng**
 

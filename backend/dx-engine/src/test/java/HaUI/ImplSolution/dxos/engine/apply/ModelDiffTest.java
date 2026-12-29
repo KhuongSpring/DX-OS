@@ -93,6 +93,34 @@ class ModelDiffTest {
   }
 
   @Test
+  void openingRecordsToAgentsNeedsAcceptAndNamesTheLinesThatFollow() {
+    String lines =
+        "  note:\n    owner_via: item\n    fields:\n"
+            + "      item: {type: reference, to: item, required: true}\n"
+            + "      maker: {type: reference, to: maker}\n    access: {A: all}\n"
+            + "  maker:\n    fields:\n      name: {type: text}\n    access: {A: all}\n";
+    String closed = fields(FIELDS) + lines;
+    String open = fields(FIELDS) + "    ai: {agents: read}\n" + lines;
+
+    ModelDiff opening = diff(closed, open);
+    assertEquals(List.of("OPEN_AGENTS", "OPEN_AGENTS"), kinds(opening));
+    assertEquals(Level.MIGRATION, opening.level());
+    assertTrue(opening.questions.get(0).contains("item, note"), opening.questions.toString());
+    assertTrue(
+        opening.questions.get(1).contains("note points to maker"), opening.questions.toString());
+
+    ModelDiff closing = diff(open, closed);
+    assertEquals(List.of("CLOSE_AGENTS", "CLOSE_AGENTS"), kinds(closing));
+    assertEquals(Level.SAFE, closing.level());
+    assertTrue(diff(open, open).changes.isEmpty());
+
+    // A model without records yet opens them as part of being created, and still says so.
+    ModelDiff first = diff(null, open);
+    assertEquals(Level.SAFE, first.level());
+    assertTrue(kinds(first).contains("OPEN_AGENTS"));
+  }
+
+  @Test
   void aFirstModelAddsItsRolesAndEntities() {
     ModelDiff diff = diff(null, fields(FIELDS));
 

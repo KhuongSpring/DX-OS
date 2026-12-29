@@ -28,6 +28,7 @@ plan_text() {
       CHANGE_COPY: "Change where the value is copied from", DROP_COPY: "Remove the copied value",
       CHANGE_UI: "Change how the entity is displayed", CHANGE_DOCUMENTS: "Change the printable documents",
       CHANGE_AI_TASKS: "Change the assistant tasks",
+      OPEN_AGENTS: "Let people'"'"'s agents read", CLOSE_AGENTS: "Stop people'"'"'s agents from reading",
       GRANT_ACCESS: "Grant access to a role", REVOKE_ACCESS: "Revoke the access of a role",
       WIDEN_ACCESS: "Widen access", NARROW_ACCESS: "Narrow access", CHANGE_ACCESS: "Change access",
       CHANGE_OWNER_VIA: "Change the owner taken from the parent record",
