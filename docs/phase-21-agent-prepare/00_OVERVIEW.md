@@ -7,20 +7,20 @@
 | Nhóm ưu tiên | A |
 | Module chính | `dx-model`, `dx-engine`, `authoring/`, frontend |
 | Người phụ trách | KhuongSpring |
-| Phụ thuộc | [Phase 20](../phase-20-agent-read/00_OVERVIEW.md) đã đóng |
+| Phụ thuộc | Agent đọc hồ sơ (`ai.agents: read`) đã vào `Khuong/main` |
 
 ## 1. Tham chiếu
 
 | Nguồn yêu cầu | Nội dung | Mức độ | Phạm vi trong phase này |
 |---|---|---|---|
-| Quyết định D1 đến D8 của [phase 20](../phase-20-agent-read/01_PLAN.md#quyết-định-thiết-kế-đã-chốt) | Agent có người chủ, không ghi thẳng vào hồ sơ | Quan trọng | Phần chuẩn bị |
+| Quyết định D1 đến D9 ở [`01_PLAN.md`](./01_PLAN.md#quyết-định-kế-thừa-từ-phần-đọc) | Agent có người chủ, không ghi thẳng vào hồ sơ | Quan trọng | Phần chuẩn bị |
 | Quyết định E1 đến E7 ở [`01_PLAN.md`](./01_PLAN.md#quyết-định-thiết-kế-đã-chốt) | Cách lưu, bấm và ghi lịch sử | Quan trọng | Toàn bộ |
 | `ROADMAP.md`, mục "Agent làm việc qua quy trình" | Agent làm việc trên hồ sơ | Quan trọng | Phần còn lại |
 
 ## 2. Lý do
 
-- Vấn đề đang gặp: sau phase 20 Agent biết phiếu nào thiếu gì, nhưng người vẫn phải tự gõ lại từng ghi chú và từng trường.
-- Vì sao tách khỏi phase 20: phần này thêm chỗ lưu, đổi lịch sử chống sửa và đổi form trên web; nên dựng khi phần đọc đã chạy đúng quyền.
+- Vấn đề đang gặp: Agent biết phiếu nào thiếu gì, nhưng người vẫn phải tự gõ lại từng ghi chú và từng trường.
+- Vì sao tách khỏi phần đọc: phần này thêm chỗ lưu, đổi lịch sử chống sửa và đổi form trên web; nên dựng khi phần đọc đã chạy đúng quyền.
 
 ## 3. Tổng quan sửa đổi
 
@@ -108,6 +108,6 @@ Lịch sử hồ sơ ghi người bấm, và ghi rằng Agent của người đ�
 - [ ] `website/docs/huong-dan/nguoi-xu-ly.md`, `nguoi-nop.md`.
 - [ ] `ARCHITECTURE.md`.
 - [ ] `ROADMAP.md`: bỏ mục "Agent làm việc qua quy trình" khỏi phần sắp làm.
-- [ ] `docs/dynamic-core/mang-tri-thuc/AGENT_VA_TAI_LIEU.md`: chuyển hai liên kết tới thư mục phase sang tài liệu được giữ lại.
-- [ ] `docs/dynamic-core/BACKLOG.md`: gộp việc còn lại của cả hai phase, rồi xóa hai thư mục phase.
+- [ ] `docs/dynamic-core/mang-tri-thuc/AGENT_VA_TAI_LIEU.md`: chuyển liên kết tới thư mục phase sang tài liệu được giữ lại.
+- [ ] `docs/dynamic-core/BACKLOG.md`: gộp việc còn lại, rồi xóa thư mục phase.
 - [ ] Đồng bộ bản tiếng Anh và đóng dấu `docs/translations.json`.

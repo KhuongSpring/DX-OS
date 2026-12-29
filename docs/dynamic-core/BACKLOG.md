@@ -10,7 +10,7 @@ Cột Issue ghi số issue trên GitHub; "chưa có" là chưa mở issue.
 | Việc | Ghi chú | Issue |
 |---|---|---|
 | Nâng Spring Boot lên dòng mới | Spring Boot 4.1 được hỗ trợ nguồn mở đến 2027-07-31, còn Dependabot chỉ mở bản vá, nên trước hạn đó nâng làm tay: đọc ghi chú phát hành rồi chạy các kiểm của `docs/04_operate/TESTING.md` | chưa có |
-| Agent soạn mô hình ngoài bản cài tại máy | Chưa kiểm claude.ai trên web, Agent khác ngoài Claude Code và client MCP mã mở, và bản cài có địa chỉ công khai | chưa có |
+| Nối Agent ngoài bản cài tại máy | Chưa kiểm claude.ai trên web, Agent khác ngoài Claude Code và client MCP mã mở, tài khoản đăng nhập có mã một lần, và bản cài có địa chỉ công khai | chưa có |
 | Cảnh báo Scorecard và huy hiệu | Tab Security có hai cảnh báo của Scorecard: CodeReview, và Vulnerabilities do `domutils` của trang tài liệu, chỉ chạy lúc dựng trang và được nhận đến hạn ghi ở `.trivyignore` vì `cheerio` và `renderkid` chưa có bản dùng được bản vá; huy hiệu OpenSSF Best Practices mức passing còn ba tiêu chí khuyến nghị chưa đạt (`test_most`, `warnings_strict`, `dynamic_analysis`) | chưa có |
 
 ## 2. Giới hạn chấp nhận

@@ -3,7 +3,12 @@
 Plan tổng quan theo từng work package (WP).
 Việc chi tiết nằm ở [`02_CHECKLIST.md`](./02_CHECKLIST.md).
 Thứ tự làm: Spec → Swagger → Code.
-Nhánh và pull request theo [quy ước của phase 20](../phase-20-agent-read/01_PLAN.md#nhánh-và-pull-request).
+
+## Nhánh và pull request
+
+- Một nhánh tách từ `Khuong/main` mới nhất, và một pull request vào `Khuong/main`.
+- Các WP là các commit trên nhánh đó; CI và bot chạy ở mỗi lần push.
+- Không tạo issue cho từng WP; mô tả pull request ghi các việc đã xong.
 
 ## Thứ tự và phụ thuộc
 
@@ -31,7 +36,7 @@ WP21-02 và WP21-03 làm song song được.
 
 **Hướng làm**
 
-- Theo mã của phase 20:
+- Theo mã của phần đọc:
   - `DataService.access` cố ý không trả quyền ghi cho cửa Agent, nên phép kiểm lúc lưu phải hỏi riêng quyền ghi của người chủ, và không mở quyền ghi ở hàm này.
   - Bước đi được và trường còn thiếu lấy từ phép kiểm của `GET …/{id}/actions`, không viết lại.
   - `AgentRecordsPolicy` chỉ có các đường `GET`; các đường của bản chuẩn bị được thêm từng dòng, và danh sách trong `check_agent_records.py` đổi theo.
@@ -71,7 +76,7 @@ WP21-02 và WP21-03 làm song song được.
 
 - Lưu, sửa, liệt kê, bỏ được bản chuẩn bị cho ba việc; hồ sơ và lịch sử không đổi dòng nào.
 
-**Phụ thuộc, lưu ý**: phase 20, Q1, Q3.
+**Phụ thuộc, lưu ý**: phần đọc đã vào `Khuong/main`, Q1, Q3.
 
 ## WP21-02: Người bấm và lịch sử
 
@@ -136,7 +141,8 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
   - Nói rõ với người dùng rằng chưa có gì được gửi đi.
   - Căn cứ phải chỉ ra trường hoặc hồ sơ cụ thể, không viết "hợp lệ".
   - Không chắc thì ghi vào chỗ chưa chắc, không đoán.
-- Việc soạn sẵn là một client scope mới cần đồng ý, gắn mặc định vào `dxos-agent` theo G3 của phase 20, nên Agent nối từ phase 20 phải đồng ý lại.
+- Việc soạn sẵn là một client scope mới cần đồng ý, gắn mặc định vào `dxos-agent`, nên Agent đã nối phải đồng ý lại.
+  Thêm `aud` mới bằng mapper gắn thẳng vào `dxos-agent` thì phiên đang nối tự có thêm quyền mà không ai được hỏi.
   Chỉ đổi chữ của phạm vi cũ thì phiên đang nối không bị hỏi lại.
   Phạm vi mới đi cùng đường với phạm vi hồ sơ trong `authoring-sso.sh`.
 
@@ -193,8 +199,8 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
 **Hướng làm**
 
 - Cập nhật các tài liệu ở [mục 9 của tổng quan](./00_OVERVIEW.md#9-tài-liệu-cần-cập-nhật-khi-xong).
-- Chạy demo của cả hai phase trên bản dựng từ clone sạch, và trên một bản cài cũ được cập nhật.
-- Gộp việc còn lại vào `docs/dynamic-core/BACKLOG.md`, xóa hai thư mục phase.
+- Chạy demo đọc rồi soạn sẵn trên bản dựng từ clone sạch, và trên một bản cài cũ được cập nhật.
+- Gộp việc còn lại vào `docs/dynamic-core/BACKLOG.md`, xóa thư mục phase.
 
 **Kết quả đầu ra**
 
@@ -222,6 +228,20 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
 - Dữ liệu cũ: không sửa dòng lịch sử nào.
 - Rollback: hạ `ai.agents` về `read` là dừng việc chuẩn bị; quay về bản trước cần khôi phục bản sao lưu, như mọi bản có migration.
 
+## Quyết định kế thừa từ phần đọc
+
+| # | Quyết định | Lý do ngắn |
+|---|---|---|
+| D1 | Agent nào cũng có một người chủ; người đó quyết định và chịu trách nhiệm | Agent làm sai thì biết hỏi ai |
+| D2 | Agent chỉ đọc và chuẩn bị, không bao giờ ghi thẳng vào hồ sơ | DX-OS không kiểm được lời "chủ tôi đã đồng ý" của Agent |
+| D3 | Mặc định đóng với Agent, bật trong tệp mô hình | Việc bật được xem trước và lưu phiên bản như mọi thay đổi |
+| D4 | Chặn ở lõi, không trông vào Agent hay dịch vụ MCP | Hồ sơ có thể chứa lời dụ Agent |
+| D5 | Một cổng MCP, hai client đổi token: một cho soạn mô hình, một cho hồ sơ | Phần soạn không đọc được hồ sơ, phần hồ sơ không mang quyền `ADMIN` |
+| D6 | Phần "còn thiếu gì" do lõi trả lời | Một chỗ tính, khớp với lúc bấm thật |
+| D7 | Vài công cụ chung đọc mô tả mô hình lúc chạy, không sinh công cụ cho từng mô hình | Thêm quy trình không phải thêm mã, và Agent ít chọn nhầm công cụ |
+| D8 | Agent nối được từ máy khác | Mỗi nhân viên một Agent thì Agent không ở trên máy chủ |
+| D9 | Dòng con mở theo hồ sơ cha; tham chiếu tới loại chưa bật chỉ hiện mã số | Hồ sơ đọc được thì đọc trọn, còn loại chưa bật không lộ gì |
+
 ## Quyết định thiết kế đã chốt
 
 | # | Quyết định | Lý do ngắn |
@@ -232,4 +252,4 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
 | E4 | Lịch sử ghi người bấm là người làm; Agent chỉ là dấu kèm theo | Người chịu trách nhiệm là người bấm |
 | E5 | Chỉ người chủ thấy bản chuẩn bị của mình | Đó là bản nháp cá nhân, chưa phải hồ sơ |
 | E6 | Kiểm lúc lưu để Agent sửa sớm, kiểm lại đầy đủ lúc bấm | Hồ sơ có thể đổi giữa hai lúc |
-| E7 | Công cụ chung cho mọi mô hình | Như D7 của phase 20 |
+| E7 | Công cụ chung cho mọi mô hình | Như D7 |
