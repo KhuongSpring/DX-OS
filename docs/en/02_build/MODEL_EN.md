@@ -1134,7 +1134,7 @@ dxos model export <model> --out <directory>
 
 ## Letting agents read records
 
-The key `ai.agents` lets the agent of each person read the records of a type; without it agents do not see that type.
+The key `ai.agents` lets the agent of each person read the records of a type; without it agents do not see that type, except lines of a type that is open.
 
 ```yaml
 entities:

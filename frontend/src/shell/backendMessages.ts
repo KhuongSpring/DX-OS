@@ -423,6 +423,7 @@ const VI: Rule[] = [
   // Outgoing messages and the accounts service.
   pattern("No handler for (.+)", "Chưa có bộ xử lý cho chủ đề $1"),
   pattern("Unknown operation (.+)", "Thao tác $1 không có"),
+  fixed("The accounts could not be asked whether you can take this action", "Chưa hỏi được dịch vụ đăng nhập xem bạn có làm được thao tác này không"),
   fixed("Keycloak is unreachable", "Không kết nối được dịch vụ đăng nhập"),
   pattern("Keycloak has no group (.+)", "Dịch vụ đăng nhập chưa có nhóm $1"),
   fixed("Keycloak returned no access token", "Dịch vụ đăng nhập không trả mã truy cập"),

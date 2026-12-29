@@ -141,7 +141,8 @@ public class MetaController {
   @Operation(
       summary = "Applied models with the entities the caller can reach",
       description =
-          "An entity no role of the caller reaches is left out, and so is a model with no"
+          "An entity no role of the caller reaches is left out, for an AI agent also one that is"
+              + " not open to agents, and so is a model with no"
               + " entity left. A model that is held is listed with held = true and no entities, only"
               + " when the caller reaches one of its entities. retired is true for a model that"
               + " can be read but not written; every write to it is 409 MODEL_RETIRED. modelVersion is the applied version"
@@ -204,8 +205,8 @@ public class MetaController {
               + " default, which a new record may leave out. A record closed before the field became"
               + " mandatory may still hold no value. agents says whether the AI agents of the people"
               + " who read the entity read it too, none or read. 403 with data.reason NO_ROLE_FOR_ENTITY when no"
-              + " role of the caller reaches the entity; an ADMIN reads the description of every"
-              + " entity.")
+              + " role of the caller reaches the entity; an ADMIN, though not their AI agent, reads"
+              + " the description of every entity.")
   public ApiResponse<EntityMeta> entity(@PathVariable String model, @PathVariable String entity) {
     Model m = registry.require(model);
     Entity e =
