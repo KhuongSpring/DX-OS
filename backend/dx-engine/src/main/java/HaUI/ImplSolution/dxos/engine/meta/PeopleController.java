@@ -67,8 +67,8 @@ public class PeopleController {
               + " ids is a comma-separated list of at most 50 account ids and returns the accounts"
               + " that exist, for any signed-in user; no lookup starts after 5 seconds, and the"
               + " request answers 502 when ids are still left. Nothing but id and display name"
-              + " is returned. The AI agent of a person finds people only with a model that opens a"
-              + " record type to agents.")
+              + " is returned. The AI agent of a person uses ids like its owner, and q only with a"
+              + " model that opens a record type to agents.")
   public ApiResponse<List<Person>> people(
       @RequestParam(required = false) String q,
       @RequestParam(required = false) String ids,

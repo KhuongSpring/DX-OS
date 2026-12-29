@@ -1050,10 +1050,7 @@ public class DataService {
     } else {
       process.act(model, entity, id, action, me);
     }
-    Person holder =
-        entity.process().definition().takes(action)
-            ? holderOf(model, entity, action, record, id, me, roles)
-            : null;
+    Person holder = holderOf(model, entity, action, record, id, me, roles);
     if (holder != null) {
       jdbc.update(
           "UPDATE " + table(model, entity) + " SET assignee = :me WHERE id = :id",
@@ -1080,22 +1077,25 @@ public class DataService {
       long id,
       String me,
       Set<String> roles) {
-    if (record.get("assignee") != null) {
-      return null;
-    }
-    boolean open =
-        entity.process().definition().handlerActionsFrom(taken.to()).stream()
-            .allMatch(
-                next ->
-                    next.byField() == null
-                        && !Collections.disjoint(roles, entity.process().rolesFor(next)));
-    if (!open) {
+    if (!mayHold(entity, taken, record, roles)) {
       return null;
     }
     return handlers(model, entity, row(model, entity, id)).stream()
         .filter(person -> person.id().equals(me))
         .findFirst()
         .orElse(null);
+  }
+
+  // What the record and the roles of the caller say about it, before the accounts are asked.
+  private static boolean mayHold(
+      Entity entity, Action taken, Map<String, Object> record, Set<String> roles) {
+    return entity.process().definition().takes(taken)
+        && record.get("assignee") == null
+        && entity.process().definition().handlerActionsFrom(taken.to()).stream()
+            .allMatch(
+                next ->
+                    next.byField() == null
+                        && !Collections.disjoint(roles, entity.process().rolesFor(next)));
   }
 
   // An action that names a user field is taken by the person in it. When the field is empty, or the
@@ -1218,6 +1218,12 @@ public class DataService {
     }
     requireDesignated(model, entity, action, record, me);
     if (action.approvals().isEmpty()) {
+      // Whoever takes the record may become its holder, which asks the accounts too.
+      if (mayHold(entity, action, record, roles)) {
+        Map<String, Object> moved = new LinkedHashMap<>(record);
+        moved.put("status", action.to());
+        handlers(model, entity, moved);
+      }
       return;
     }
     // An agreement for a party the action no longer has counts for nobody.

@@ -685,6 +685,8 @@ class WorkflowIntegrationTest {
       return e.getReason();
     } catch (ModelValidationException e) {
       return "missing " + e.fieldErrors().keySet().iterator().next();
+    } catch (KeycloakAdminException e) {
+      return "ACCOUNTS_UNAVAILABLE";
     }
   }
 
@@ -762,28 +764,21 @@ class WorkflowIntegrationTest {
   }
 
   @Test
-  void aStepThatNeedsTheAccountsIsNotOfferedWhileTheyCannotBeAsked() {
-    Model.Entity memo = model.entities().get("memo");
+  void whileTheAccountsCannotBeAskedOnlyTheStepsThatNeedThemAreHeldBack() {
+    Model.Entity ticket = model.entities().get("ticket");
+    long asked = openMemo("boss");
     student("stu");
-    long id =
-        id(
-            tx(
-                () ->
-                    data.create(
-                        model,
-                        memo,
-                        new LinkedHashMap<>(Map.of("title", "A", "manager", "boss")))));
+    long waiting =
+        id(tx(() -> data.create(model, ticket, new LinkedHashMap<>(Map.of("title", "A")))));
     officer("north", "NORTH");
     accountsAnswer = false;
 
-    Map<String, String> said = new LinkedHashMap<>();
-    for (DataService.ActionState state : tx(() -> data.actions(model, memo, id))) {
-      said.put(state.name(), state.allowed() ? "ok" : state.reason());
-    }
-
     assertEquals(
         Map.of("pick", "ACCOUNTS_UNAVAILABLE", "sign", "ok", "settle", "ACCOUNTS_UNAVAILABLE"),
-        said);
+        offered(memo, asked));
+    Map<String, String> ofTicket = offered(ticket, waiting);
+    assertEquals("ACCOUNTS_UNAVAILABLE", ofTicket.get("start"));
+    assertTrue(ofTicket.containsValue("ok"), ofTicket.toString());
   }
 
   @Test

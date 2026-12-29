@@ -4623,7 +4623,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/actions": {
       "get": {
-        "description": "allowed is what the same caller would meet on taking the action now: reason and message are those of its refusal (such as HANDLER_ONLY, SELF_DECISION, ASSIGNED_TO_OTHER, CONDITION_NOT_MET, NOT_DESIGNATED, NOT_A_PARTY, ALREADY_APPROVED, NOT_STARTED or MODEL_RETIRED), or ACCOUNTS_UNAVAILABLE when the accounts have to be asked and cannot be; missing names the fields the action needs that hold no value. needsNote says the action takes a note. checkedOutside says a service is asked when the action is taken; it is not asked here and may still refuse. An action of several parties is allowed to a party it still waits for. Empty for an entity with no process and for a record in a final state.",
+        "description": "allowed is what the person would meet on taking the action now, also when their AI agent asks, which takes none itself: reason and message are those of the refusal (such as HANDLER_ONLY, SELF_DECISION, ASSIGNED_TO_OTHER, CONDITION_NOT_MET, NOT_DESIGNATED, NOT_A_PARTY, ALREADY_APPROVED, NOT_STARTED or MODEL_RETIRED), or ACCOUNTS_UNAVAILABLE when the accounts have to be asked and cannot be; missing names the fields the action needs that hold no value. needsNote says the action takes a note. checkedOutside says a service is asked when the action is taken; it is not asked here and may still refuse. An action of several parties is allowed to a party it still waits for. Empty for an entity with no process and for a record in a final state.",
         "operationId": "actions",
         "parameters": [
           {
@@ -4664,7 +4664,7 @@
             "description": "OK"
           }
         },
-        "summary": "The actions of the state of a record, whether the caller could take each and why not",
+        "summary": "The actions of the state of a record, whether the person could take each and why not",
         "tags": [
           "Data"
         ]
@@ -4749,7 +4749,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/approvals": {
       "get": {
-        "description": "For each action of the state that needs several parties, the parties with whether each has agreed, who agreed and when, and for a user field of the record who is expected. awaitsCaller is false when the action would refuse an agreement of the caller; true says nothing about the condition and the required fields of the action, and is also the answer when the accounts have to be asked and cannot be. An agreement given before someone else changed the record no longer counts. Empty when no action of the state needs several parties.",
+        "description": "For each action of the state that needs several parties, the parties with whether each has agreed, who agreed and when, and for a user field of the record who is expected. awaitsCaller is false when the action would refuse an agreement of the caller, or of the person an AI agent asks for; true says nothing about the condition and the required fields of the action, and is also the answer when the accounts have to be asked and cannot be. An agreement given before someone else changed the record no longer counts. Empty when no action of the state needs several parties.",
         "operationId": "approvals",
         "parameters": [
           {
@@ -5498,7 +5498,7 @@
     },
     "/api/v1/inbox": {
       "get": {
-        "description": "Records in a state the handler role of the caller can act on, the when condition of the action met or reading a field that role fills, within the rows it reaches and held by nobody else, and the caller's own records waiting for them, and the records escalated to a role of the caller until their deadline is renewed or they are decided, on every applied model that is not retired. A record that was just created, resubmitted or reopened comes before one that has waited unchanged. page starts at 0 and size is at most 100. overdue counts every waiting record past its deadline, whatever the page. createdBy and assignee are account ids; GET /api/v1/people?ids= names them.",
+        "description": "Records in a state the handler role of the caller can act on, the when condition of the action met or reading a field that role fills, within the rows it reaches and held by nobody else, and the caller's own records waiting for them, and the records escalated to a role of the caller until their deadline is renewed or they are decided, on every applied model that is not retired. A record that was just created, resubmitted or reopened comes before one that has waited unchanged. page starts at 0 and size is at most 100. overdue counts every waiting record past its deadline, whatever the page. createdBy and assignee are account ids; GET /api/v1/people?ids= names them. An AI agent gets the records of its person in the entities open to agents.",
         "operationId": "inbox",
         "parameters": [
           {
@@ -5542,7 +5542,7 @@
     },
     "/api/v1/inbox/mine": {
       "get": {
-        "description": "Records of entities with a process that the caller created and can still read, in any state, on every applied model. page starts at 0 and size is at most 100.",
+        "description": "Records of entities with a process that the caller created and can still read, in any state, on every applied model. page starts at 0 and size is at most 100. An AI agent gets those of its person in the entities open to agents.",
         "operationId": "mine_1",
         "parameters": [
           {
@@ -5608,7 +5608,7 @@
     },
     "/api/v1/meta/models": {
       "get": {
-        "description": "An entity no role of the caller reaches is left out, and so is a model with no entity left. A model that is held is listed with held = true and no entities, only when the caller reaches one of its entities. retired is true for a model that can be read but not written; every write to it is 409 MODEL_RETIRED. modelVersion is the applied version for conditional actions and assignment; null while the model is held. Completion effects have asynchronous=true because they are queued in the outbox; this is not a delivery receipt.",
+        "description": "An entity no role of the caller reaches is left out, for an AI agent also one that is not open to agents, and so is a model with no entity left. A model that is held is listed with held = true and no entities, only when the caller reaches one of its entities. retired is true for a model that can be read but not written; every write to it is 409 MODEL_RETIRED. modelVersion is the applied version for conditional actions and assignment; null while the model is held. Completion effects have asynchronous=true because they are queued in the outbox; this is not a delivery receipt.",
         "operationId": "models",
         "responses": {
           "200": {
@@ -5630,7 +5630,7 @@
     },
     "/api/v1/meta/models/{model}/entities/{entity}": {
       "get": {
-        "description": "modelVersion identifies the applied model. In a retired model canWrite, canHandle and canAssign are false and handlerActions is empty. process.effects maps destination states to queued effects; asynchronous effects may still be pending after an action. handlerActions lists the process actions the roles of the caller may take, so a client shows only the buttons that can work. fields[].formerOptions are the choices or units the model no longer offers that closed records the caller reads still hold; no write takes one. process.actions[].when, when not null, is {field, op, value}: the action is taken only on a record whose field meets the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET. process.afterStart lists the actions of a booking taken only once its time has started, refused with 409 and data.reason NOT_STARTED before. process.escalations[].toLabels is what people read for the roles in to. fields[].defaultValue is what a new record holds when the field is not sent: a value of the field, a number as text like min and max, or today, now or me for the day, the moment or the person of the request. fields[].mandatory is true when a write may not leave the field empty; required is false for such a field with a default, which a new record may leave out. A record closed before the field became mandatory may still hold no value. agents says whether the AI agents of the people who read the entity read it too, none or read. 403 with data.reason NO_ROLE_FOR_ENTITY when no role of the caller reaches the entity; an ADMIN reads the description of every entity.",
+        "description": "modelVersion identifies the applied model. In a retired model canWrite, canHandle and canAssign are false and handlerActions is empty. process.effects maps destination states to queued effects; asynchronous effects may still be pending after an action. handlerActions lists the process actions the roles of the caller may take, so a client shows only the buttons that can work. fields[].formerOptions are the choices or units the model no longer offers that closed records the caller reads still hold; no write takes one. process.actions[].when, when not null, is {field, op, value}: the action is taken only on a record whose field meets the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET. process.afterStart lists the actions of a booking taken only once its time has started, refused with 409 and data.reason NOT_STARTED before. process.escalations[].toLabels is what people read for the roles in to. fields[].defaultValue is what a new record holds when the field is not sent: a value of the field, a number as text like min and max, or today, now or me for the day, the moment or the person of the request. fields[].mandatory is true when a write may not leave the field empty; required is false for such a field with a default, which a new record may leave out. A record closed before the field became mandatory may still hold no value. agents says whether the AI agents of the people who read the entity read it too, none or read. 403 with data.reason NO_ROLE_FOR_ENTITY when no role of the caller reaches the entity; an ADMIN, though not their AI agent, reads the description of every entity.",
         "operationId": "entity",
         "parameters": [
           {
@@ -7229,7 +7229,7 @@
     },
     "/api/v1/people": {
       "get": {
-        "description": "q finds up to 20 accounts whose name, username or email contains the text; it is empty for text shorter than 2 characters. With model, q finds only the enabled accounts that hold a role of that model, and the caller must hold a role of it (or be ADMIN); without model, q is for ADMIN and project administrators. ids is a comma-separated list of at most 50 account ids and returns the accounts that exist, for any signed-in user; no lookup starts after 5 seconds, and the request answers 502 when ids are still left. Nothing but id and display name is returned. The AI agent of a person finds people only with a model that opens a record type to agents.",
+        "description": "q finds up to 20 accounts whose name, username or email contains the text; it is empty for text shorter than 2 characters. With model, q finds only the enabled accounts that hold a role of that model, and the caller must hold a role of it (or be ADMIN); without model, q is for ADMIN and project administrators. ids is a comma-separated list of at most 50 account ids and returns the accounts that exist, for any signed-in user; no lookup starts after 5 seconds, and the request answers 502 when ids are still left. Nothing but id and display name is returned. The AI agent of a person uses ids like its owner, and q only with a model that opens a record type to agents.",
         "operationId": "people",
         "parameters": [
           {

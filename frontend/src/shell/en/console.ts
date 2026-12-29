@@ -871,7 +871,7 @@ export const console: Record<string, string> = {
   "Mẫu in {name}": "Print template {name}",
   "Phần đang sửa: {part}": "Part being edited: {part}",
   "Phần AI của loại hồ sơ: tasks để người dùng nhờ trợ lý đề xuất giá trị cho một trường, agents để Agent của người dùng đọc hồ sơ. Khai ít nhất một trong hai.": "The AI part of a record type: tasks let users ask the assistant to suggest a value for one field, agents lets people's agents read the records. Declare at least one of them.",
-  "read để Agent của mỗi người đọc được những hồ sơ mà người đó xem được. Không khai thì Agent không thấy loại hồ sơ này. Dòng con theo hồ sơ cha nên không khai ở dòng con.": "read lets the agent of each person read the records that person can see. Without it agents do not see this record type. Lines follow the record they belong to, so it is not declared on a line.",
+  "read để Agent của mỗi người đọc được những hồ sơ mà người đó xem được. Không khai thì Agent không thấy loại hồ sơ này, trừ khi nó là dòng con: dòng con theo hồ sơ cha và không khai khóa này.": "read lets the agent of each person read the records that person can see. Without it agents do not see this record type, unless its records are lines: lines follow the record they belong to and do not declare this key.",
   "Từ một đến tám nhiệm vụ, khóa là mã nhiệm vụ. Mỗi nhiệm vụ cần classifier, input_fields và output_field.": "Declare one to eight tasks keyed by task code. Each task requires classifier, input_fields and output_field.",
   "Tên bộ phân loại đã nạp, bắt buộc.": "The name of a loaded classifier, required.",
   "Bộ phân loại chỉ đọc trường text theo thứ tự khai báo.": "The classifier reads text fields in the declared order.",

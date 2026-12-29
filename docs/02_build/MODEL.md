@@ -1134,7 +1134,7 @@ dxos model export <mô hình> --out <thư mục>
 
 ## Cho Agent đọc hồ sơ
 
-Khóa `ai.agents` cho Agent của mỗi người đọc hồ sơ của một loại; không khai thì Agent không thấy loại đó.
+Khóa `ai.agents` cho Agent của mỗi người đọc hồ sơ của một loại; không khai thì Agent không thấy loại đó, trừ dòng con của một loại đã mở.
 
 ```yaml
 entities:

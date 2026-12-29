@@ -72,7 +72,8 @@ public class InboxController {
               + " comes before one that has waited unchanged. page starts at 0 and size is at most "
               + MAX_SIZE
               + ". overdue counts every waiting record past its deadline, whatever the page."
-              + " createdBy and assignee are account ids; GET /api/v1/people?ids= names them.")
+              + " createdBy and assignee are account ids; GET /api/v1/people?ids= names them."
+              + " An AI agent gets the records of its person in the entities open to agents.")
   public ApiResponse<Waiting> inbox(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
     PageResponse<Item> found =
@@ -107,7 +108,7 @@ public class InboxController {
           "Records of entities with a process that the caller created and can still read, in any"
               + " state, on every applied model. page starts at 0 and size is at most "
               + MAX_SIZE
-              + ".")
+              + ". An AI agent gets those of its person in the entities open to agents.")
   public ApiResponse<PageResponse<Item>> mine(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
     PageResponse<Item> found =

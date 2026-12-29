@@ -448,7 +448,7 @@ public class DataController {
           "For each action of the state that needs several parties, the parties with whether each"
               + " has agreed, who agreed and when, and for a user field of the record who is"
               + " expected. awaitsCaller is false when the action would refuse an agreement of the"
-              + " caller; true says nothing about the condition and the required fields of the"
+              + " caller, or of the person an AI agent asks for; true says nothing about the condition and the required fields of the"
               + " action, and is also the answer when the accounts have to be asked and cannot be."
               + " An agreement given before someone else changed the record no longer counts."
               + " Empty when no action of the state needs several parties.")
@@ -463,10 +463,11 @@ public class DataController {
   @GetMapping("/{id}/actions")
   @Operation(
       summary =
-          "The actions of the state of a record, whether the caller could take each and why not",
+          "The actions of the state of a record, whether the person could take each and why not",
       description =
-          "allowed is what the same caller would meet on taking the action now: reason and message"
-              + " are those of its refusal (such as HANDLER_ONLY, SELF_DECISION, ASSIGNED_TO_OTHER,"
+          "allowed is what the person would meet on taking the action now, also when their AI agent"
+              + " asks, which takes none itself: reason and message"
+              + " are those of the refusal (such as HANDLER_ONLY, SELF_DECISION, ASSIGNED_TO_OTHER,"
               + " CONDITION_NOT_MET, NOT_DESIGNATED, NOT_A_PARTY, ALREADY_APPROVED, NOT_STARTED or"
               + " MODEL_RETIRED), or ACCOUNTS_UNAVAILABLE when the accounts have to be asked and"
               + " cannot be; missing names the fields the action needs that hold no value."
