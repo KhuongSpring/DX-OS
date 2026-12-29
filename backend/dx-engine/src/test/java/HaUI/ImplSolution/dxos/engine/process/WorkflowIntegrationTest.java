@@ -762,6 +762,31 @@ class WorkflowIntegrationTest {
   }
 
   @Test
+  void aStepThatNeedsTheAccountsIsNotOfferedWhileTheyCannotBeAsked() {
+    Model.Entity memo = model.entities().get("memo");
+    student("stu");
+    long id =
+        id(
+            tx(
+                () ->
+                    data.create(
+                        model,
+                        memo,
+                        new LinkedHashMap<>(Map.of("title", "A", "manager", "boss")))));
+    officer("north", "NORTH");
+    accountsAnswer = false;
+
+    Map<String, String> said = new LinkedHashMap<>();
+    for (DataService.ActionState state : tx(() -> data.actions(model, memo, id))) {
+      said.put(state.name(), state.allowed() ? "ok" : state.reason());
+    }
+
+    assertEquals(
+        Map.of("pick", "ACCOUNTS_UNAVAILABLE", "sign", "ok", "settle", "ACCOUNTS_UNAVAILABLE"),
+        said);
+  }
+
+  @Test
   void aRecordKeepsTheDeadlineOfTheRulesItWasCreatedUnder() {
     Model changed = ModelParser.parse(YAML.replace("deadline: 48h,", "deadline: 8h,"));
     Model.Entity newer = changed.entities().get("request");
