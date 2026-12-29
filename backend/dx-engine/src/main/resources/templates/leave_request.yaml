@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
+# SPDX-License-Identifier: Apache-2.0
+format: 1
+name: leave_request
+label: Xin nghỉ phép
+roles:
+  - name: REQUESTER
+    description: Người lao động nộp và theo dõi đơn xin nghỉ phép của mình
+  - name: UNIT_HEAD
+    description: Trưởng đơn vị duyệt, trả lại hoặc từ chối đơn
+    staff: true
+entities:
+  request:
+    label: Đơn xin nghỉ phép
+    fields:
+      kind: {type: choice, label: Loại nghỉ, required: true, options: [Nghỉ phép năm, Nghỉ ốm, Nghỉ không lương]}
+      starts: {type: date, label: Từ ngày, required: true}
+      ends: {type: date, label: Đến ngày, required: true, valid_when: "ends >= starts"}
+      reason: {type: text, label: Lý do, required: true}
+    access: {REQUESTER: own, UNIT_HEAD: read}
+    process: {family: approval, handler: UNIT_HEAD, editable_in: [returned]}

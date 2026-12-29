@@ -80,6 +80,6 @@ The administrator describes the model in words; the one who applies it is always
 | Single sign-on | Through Keycloak; administrators can be required to enter a one-time code |
 | [Business assistant](../../../assistant/README.md) (Vietnamese) | An AI model the team trained itself, running with the install; it reads the content of a record to suggest how to fill it in, with the words it relied on, and points out records to review; the user confirms before saving |
 
-## Eleven ready templates
+## Twelve ready templates
 
-You can pick them at once in the control panel: student one-stop service, technical support, equipment incident, room booking, IT service access, equipment loan, notes, an asset register, clinic appointments, retail returns and purchase requests with multiple item lines.
+You can pick them at once in the control panel: student one-stop service, technical support, equipment incident, room booking, IT service access, equipment loan, notes, an asset register, clinic appointments, retail returns, purchase requests with multiple item lines and leave requests.

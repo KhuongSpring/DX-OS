@@ -7,6 +7,10 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+### Tính năng
+
+- Thêm mẫu Xin nghỉ phép để người lao động nộp đơn và trưởng đơn vị duyệt, trả lại để bổ sung hoặc từ chối.
+
 ## [2.4.2] - 2026-12-28
 
 Quyết định gửi từ web chỉ được nhận khi người duyệt đã xem nội dung mới nhất của hồ sơ, kể cả khi chỉ dòng của hồ sơ đổi; tệp mô hình mở rộng từ mẫu (`extends`) dùng được ở sơ đồ, Điền form, bản nháp, chạy thử và kịch bản kiểm; bản chạy thử tạo được hồ sơ kèm dòng và trả mã từ chối như API thật; có thêm mẫu Đề nghị mua sắm, và bản tiếng Anh của hướng dẫn đóng góp, chính sách bảo mật và quy tắc ứng xử.

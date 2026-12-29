@@ -75,5 +75,12 @@
     "name": "Đề nghị mua sắm",
     "family": "approval",
     "description": "Đơn vị đề nghị nhiều mặt hàng với số lượng và đơn giá dự kiến; trưởng đơn vị duyệt, trả lại hoặc từ chối phiếu."
+  },
+  {
+    "id": "leave_request",
+    "file": "leave_request.yaml",
+    "name": "Xin nghỉ phép",
+    "family": "approval",
+    "description": "Người lao động nộp đơn xin nghỉ phép; trưởng đơn vị duyệt, trả lại để bổ sung hoặc từ chối đơn."
   }
 ]

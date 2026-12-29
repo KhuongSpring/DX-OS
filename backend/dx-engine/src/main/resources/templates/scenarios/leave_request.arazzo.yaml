@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
+# SPDX-License-Identifier: Apache-2.0
+arazzo: 1.0.1
+info:
+  title: Leave request approval
+  version: 1.0.0
+sourceDescriptions:
+  - {name: api, url: ./openapi.json, type: openapi}
+workflows:
+  - workflowId: return-and-approve
+    summary: The unit head returns a request, then approves it after the employee revises it
+    steps:
+      - stepId: file
+        operationId: createRequest
+        x-dxos-role: REQUESTER
+        requestBody:
+          payload: {kind: Nghỉ phép năm, starts: '2027-03-01', ends: '2027-03-01', reason: Personal leave}
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/data/status == 'submitted'
+        outputs:
+          id: $response.body#/data/id
+      - stepId: return
+        operationId: actionRequestReturn
+        x-dxos-role: UNIT_HEAD
+        parameters:
+          - {name: id, in: path, value: $steps.file.outputs.id}
+        requestBody:
+          payload: {note: Please confirm the handover}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/data/status == 'returned'
+      - stepId: revise
+        operationId: updateRequest
+        x-dxos-role: REQUESTER
+        parameters:
+          - {name: id, in: path, value: $steps.file.outputs.id}
+        requestBody:
+          payload: {reason: Personal leave with handover confirmed}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/data/status == 'returned'
+      - stepId: resubmit
+        operationId: actionRequestResubmit
+        x-dxos-role: REQUESTER
+        parameters:
+          - {name: id, in: path, value: $steps.file.outputs.id}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/data/status == 'submitted'
+      - stepId: approve
+        operationId: actionRequestApprove
+        x-dxos-role: UNIT_HEAD
+        parameters:
+          - {name: id, in: path, value: $steps.file.outputs.id}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/data/status == 'approved'
+  - workflowId: reject-request
+    summary: The unit head declines a submitted leave request
+    steps:
+      - stepId: file
+        operationId: createRequest
+        x-dxos-role: REQUESTER
+        requestBody:
+          payload: {kind: Nghỉ không lương, starts: '2027-03-08', ends: '2027-03-09', reason: Personal travel}
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/data/status == 'submitted'
+        outputs:
+          id: $response.body#/data/id
+      - stepId: reject
+        operationId: actionRequestReject
+        x-dxos-role: UNIT_HEAD
+        parameters:
+          - {name: id, in: path, value: $steps.file.outputs.id}
+        requestBody:
+          payload: {note: The unit cannot cover both days}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/data/status == 'rejected'
+  - workflowId: reject-reversed-dates
+    summary: The model refuses an end date before the start date
+    steps:
+      - stepId: file
+        operationId: createRequest
+        x-dxos-role: REQUESTER
+        requestBody:
+          payload: {kind: Nghỉ phép năm, starts: '2027-03-09', ends: '2027-03-08', reason: Personal leave}
+        successCriteria:
+          - condition: $statusCode == 400
