@@ -1185,6 +1185,9 @@ public class DataService {
     } catch (InvalidStateException e) {
       reason = e.getReason();
       message = e.getMessage();
+    } catch (KeycloakAdminException e) {
+      reason = "ACCOUNTS_UNAVAILABLE";
+      message = "The accounts could not be asked whether you can take this action";
     }
     List<MissingField> missing =
         rules.missing(action, record).stream()
@@ -1224,7 +1227,7 @@ public class DataService {
             .filter(item -> action.approvals().contains(item.party()))
             .toList();
     requireNotAgreed(given, me);
-    if (!awaits(model, entity, action, record, me, roles, given)) {
+    if (awaitedAs(model, entity, action, record, me, roles, given).findAny().isEmpty()) {
       throw notAParty();
     }
   }

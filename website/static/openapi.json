@@ -4623,7 +4623,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/actions": {
       "get": {
-        "description": "allowed is what the same caller would meet on taking the action now: reason and message are those of its refusal (such as HANDLER_ONLY, SELF_DECISION, ASSIGNED_TO_OTHER, CONDITION_NOT_MET, NOT_DESIGNATED, NOT_A_PARTY, ALREADY_APPROVED, NOT_STARTED or MODEL_RETIRED), and missing names the fields the action needs that hold no value. needsNote says the action takes a note. checkedOutside says a service is asked when the action is taken; it is not asked here and may still refuse. An action of several parties is allowed to a party it still waits for. Empty for an entity with no process and for a record in a final state.",
+        "description": "allowed is what the same caller would meet on taking the action now: reason and message are those of its refusal (such as HANDLER_ONLY, SELF_DECISION, ASSIGNED_TO_OTHER, CONDITION_NOT_MET, NOT_DESIGNATED, NOT_A_PARTY, ALREADY_APPROVED, NOT_STARTED or MODEL_RETIRED), or ACCOUNTS_UNAVAILABLE when the accounts have to be asked and cannot be; missing names the fields the action needs that hold no value. needsNote says the action takes a note. checkedOutside says a service is asked when the action is taken; it is not asked here and may still refuse. An action of several parties is allowed to a party it still waits for. Empty for an entity with no process and for a record in a final state.",
         "operationId": "actions",
         "parameters": [
           {

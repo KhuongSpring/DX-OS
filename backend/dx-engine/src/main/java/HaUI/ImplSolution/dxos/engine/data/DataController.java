@@ -455,7 +455,9 @@ public class DataController {
   public ApiResponse<List<DataService.AwaitedAction>> approvals(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
     Model m = registry.require(model);
-    return ApiResponse.success(service.waiting(m, entity(m, entity), id));
+    List<DataService.AwaitedAction> waiting = service.waiting(m, entity(m, entity), id);
+    agents.read(m, entity(m, entity), id, "approvals");
+    return ApiResponse.success(waiting);
   }
 
   @GetMapping("/{id}/actions")
@@ -466,7 +468,8 @@ public class DataController {
           "allowed is what the same caller would meet on taking the action now: reason and message"
               + " are those of its refusal (such as HANDLER_ONLY, SELF_DECISION, ASSIGNED_TO_OTHER,"
               + " CONDITION_NOT_MET, NOT_DESIGNATED, NOT_A_PARTY, ALREADY_APPROVED, NOT_STARTED or"
-              + " MODEL_RETIRED), and missing names the fields the action needs that hold no value."
+              + " MODEL_RETIRED), or ACCOUNTS_UNAVAILABLE when the accounts have to be asked and"
+              + " cannot be; missing names the fields the action needs that hold no value."
               + " needsNote says the action takes a note. checkedOutside says a service is asked when"
               + " the action is taken; it is not asked here and may still refuse. An action of"
               + " several parties is allowed to a party it still waits for. Empty for an entity with"
@@ -474,7 +477,9 @@ public class DataController {
   public ApiResponse<List<DataService.ActionState>> actions(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
     Model m = registry.require(model);
-    return ApiResponse.success(service.actions(m, entity(m, entity), id));
+    List<DataService.ActionState> actions = service.actions(m, entity(m, entity), id);
+    agents.read(m, entity(m, entity), id, "actions");
+    return ApiResponse.success(actions);
   }
 
   @GetMapping("/{id}/designation")
