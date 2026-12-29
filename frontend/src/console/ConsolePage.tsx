@@ -285,7 +285,7 @@ function FullConsole() {
           writing={unapplied ? source : null}
           onTemplate={() => navigate(TEMPLATES)}
           onChat={() => navigate(CHAT)}
-          onAgent={() => navigate("/console/integrations/agents")}
+          onAgent={() => navigate("/agent")}
           onBlank={() => edit(BLANK, t("Tệp mới"))}
           onResume={() => navigate(EDITOR)}
         />
