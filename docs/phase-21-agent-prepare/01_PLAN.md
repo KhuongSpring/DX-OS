@@ -31,7 +31,11 @@ WP21-02 và WP21-03 làm song song được.
 
 **Hướng làm**
 
-- Đọc lại plan này theo những gì học được ở phase 20 trước khi viết mã.
+- Theo mã của phase 20:
+  - `DataService.access` cố ý không trả quyền ghi cho cửa Agent, nên phép kiểm lúc lưu phải hỏi riêng quyền ghi của người chủ, và không mở quyền ghi ở hàm này.
+  - Bước đi được và trường còn thiếu lấy từ phép kiểm của `GET …/{id}/actions`, không viết lại.
+  - `AgentRecordsPolicy` chỉ có các đường `GET`; các đường của bản chuẩn bị được thêm từng dòng, và danh sách trong `check_agent_records.py` đổi theo.
+  - `agents` ở mô tả loại hồ sơ có thêm giá trị `prepare`; trang "Agent của tôi" và trình soạn phải hiện được giá trị này.
 - `dx-model`: `ai.agents` nhận thêm `prepare`, bao gồm cả `read`; kế hoạch nêu việc mở rộng.
 - `dx-engine`: API `/api/v1/preparations` để tạo, sửa, liệt kê, xem và bỏ.
 - Một bản chuẩn bị gồm:
@@ -134,6 +138,7 @@ Số của migration lấy theo số lớn nhất trên `Khuong/main` lúc merge
   - Không chắc thì ghi vào chỗ chưa chắc, không đoán.
 - Việc soạn sẵn là một client scope mới cần đồng ý, gắn mặc định vào `dxos-agent` theo G3 của phase 20, nên Agent nối từ phase 20 phải đồng ý lại.
   Chỉ đổi chữ của phạm vi cũ thì phiên đang nối không bị hỏi lại.
+  Phạm vi mới đi cùng đường với phạm vi hồ sơ trong `authoring-sso.sh`.
 
 **Phạm vi ảnh hưởng**
 

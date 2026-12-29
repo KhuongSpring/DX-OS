@@ -27,7 +27,7 @@ DX-OS lắp từ phần mềm nguồn mở có giấy phép được OSI công n
 ## Điểm nổi bật
 
 - **Một tệp dựng cả hệ thống:** bảng dữ liệu, tài khoản, vai, quy trình, màn hình và tài liệu API đều sinh từ tệp mô hình.
-- **AI soạn, người quyết định:** AI chỉ lưu được bản nháp; quyền áp dụng luôn thuộc về người.
+- **AI giúp, người quyết định:** AI chỉ lưu được bản nháp, và chỉ đọc hồ sơ ở loại đã mở cho nó; quyền áp dụng và phê duyệt luôn thuộc về người.
 - **Thử trước khi áp dụng:** chạy thử bản nháp với từng vai, không đụng tới hồ sơ thật.
 - **Đổi nghiệp vụ khi đang chạy:** xem trước tác động, giữ dữ liệu cũ, quay về được phiên bản trước.
 - **Quy trình và quyền không lách được:** không ai tự duyệt hồ sơ của mình, quá hạn thì tự báo, lịch sử có dấu kiểm để chỉ ra dòng bị xóa, chèn hoặc sửa phần cốt lõi.

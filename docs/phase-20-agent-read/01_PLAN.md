@@ -76,7 +76,9 @@ Những điều biết thêm:
 - Cổng MCP trả 403 cho người không có quyền thì Claude Code hiện `Needs authentication`, nên người dùng sẽ đăng nhập lại vô ích.
 - Chứng chỉ nội bộ chưa được tin thì Claude Code báo `UNABLE_TO_VERIFY_LEAF_SIGNATURE`; khai chứng chỉ gốc bằng `NODE_EXTRA_CA_CERTS` thì nối được.
 
-Chưa thử: client hồ sơ có phạm vi `profile`, tên miền và Caddy thật (bản thử dùng nginx với chứng chỉ tự tạo), đăng nhập có mã một lần, Codex.
+Client hồ sơ gắn thêm phạm vi `profile` vẫn giữ kết quả của G2, và token có tên người.
+
+Chưa thử: tên miền và Caddy thật (bản thử dùng nginx với chứng chỉ tự tạo), đăng nhập có mã một lần, Codex.
 
 ## WP20-02: Công tắc trong tệp mô hình
 
@@ -143,7 +145,7 @@ entities:
 - `dx-core`:
   - `UserContext` cho biết token đi từ client nào.
   - `UserRateLimitFilter` đếm lượt của cửa Agent riêng với lượt của chính người đó ở nơi khác.
-  - API nhật ký có thêm tham số bỏ qua một loại hành động; màn nhật ký của Console mặc định bỏ qua `AGENT_READ` và có nút để hiện lại.
+  - API nhật ký có thêm tham số bỏ qua một loại hành động; màn giám sát không tính `AGENT_READ` vào thao tác quản trị gần đây.
 - `dx-engine`:
   - Thêm một `ClientAllowListPolicy` cho client của Agent; API nào không có trong danh sách thì bị chặn, kể cả API thêm sau này.
   - Danh sách: `GET /inbox`, `/inbox/mine`, `/meta/models`, `/meta/models/{model}/entities/{entity}`, `/people`; `GET /data/{model}/{entity}` cùng `/{id}`, `/stats`, `/report`, `/{id}/events`, `/{id}/approvals`, `/{id}/files` và `/{id}/actions`.
@@ -156,7 +158,7 @@ entities:
 
 **Phạm vi ảnh hưởng**
 
-- Module: `dx-core`, `dx-engine`, frontend.
+- Module: `dx-core`, `dx-engine`, `dx-monitor`.
 - File chính: `UserContext.java`, `CurrentUserService.java`, `UserRateLimitFilter.java`, `AuditLogQueryService.java`, `DataService.java`, `DataController.java`, `ProcessRules.java`, một policy mới cạnh `AuthoringClientPolicy.java`.
 - Endpoint, bảng DB, biến môi trường: một endpoint mới; dùng bảng `audit_log` đang có; mã client của cửa Agent.
 - Vai và client bị ảnh hưởng: chỉ client mới của Agent.
@@ -203,7 +205,7 @@ Giá trị `rollup` và `copy` của loại đã bật có thể lấy từ lo�
 - Kết quả có giới hạn số dòng và dung lượng; bị cắt thì nói là bị cắt.
 - Keycloak, đồng bộ lúc khởi động cùng `authoring-sso.sh`:
   - Client bí mật mới cho cửa hồ sơ, chỉ dùng để đổi token, cấu hình theo G2: mang vai của mô hình và nhóm đơn vị, không mang `ADMIN`.
-    Gắn thêm phạm vi `profile` để dòng nhật ký có tên người; cấu hình ở G2 chưa có phạm vi này nên phải thử lại cả G2 sau khi thêm.
+    Gắn thêm phạm vi `profile` để dòng nhật ký có tên người.
   - `dxos-agent` có thêm client scope cần đồng ý "Đọc hồ sơ bạn được xem", gắn mặc định và chứa `aud` của client hồ sơ, theo G3.
   - `authoring-sso.sh` hiện đặt một mapper cho mỗi client, gắn vai `ADMIN` cho mọi client nó quản lý và xóa mapper `-audience` khác; phải tách phần của client hồ sơ khỏi các bước này.
 - Cổng MCP không từ chối nhân viên bằng 403: không có quyền gì thì trả danh sách công cụ hồ sơ như thường, và công cụ nói rõ chưa có loại hồ sơ nào đọc được.

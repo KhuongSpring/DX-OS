@@ -82,6 +82,11 @@ Bấm dấu **Cần rà** để mở hồ sơ và xem đề xuất.
 Đánh dấu giữ được khoảng hai phút; hồ sơ không đọc được thì được báo số lượng và rà lại được.
 Gợi ý có thể sai, nên đối chiếu nội dung hồ sơ trước khi xác nhận.
 
+## Agent của bạn
+
+Nối Agent AI trên máy bạn ở mục **Agent của tôi** để hỏi việc đang chờ và hồ sơ còn thiếu gì; Agent chỉ đọc.
+Cách nối và ngắt ở [Dùng Agent của bạn](./agent-cua-ban.md).
+
 ## Các cách xem khác
 
 - **Theo trạng thái:** danh sách hiện như một bảng, mỗi cột là một trạng thái; bảng không có bộ lọc hay ô tìm.

@@ -1,19 +1,19 @@
 {
   "ARCHITECTURE.md": {
-    "vi": "5c4edd882a432fde",
-    "en": "32be767728f88493"
+    "vi": "0319fc6da5390c48",
+    "en": "77a4fbf3165c3cc0"
   },
   "CODE_OF_CONDUCT.md": {
     "vi": "c36f9f25711bc5a8",
     "en": "f9a4463fd8e2201f"
   },
   "CONTRIBUTING.md": {
-    "vi": "bb08f980de895c86",
-    "en": "7f74386d957baf98"
+    "vi": "a7f6582aca90a2af",
+    "en": "e2acddc91121c4ee"
   },
   "README.md": {
-    "vi": "6e0d67fa2da18f0d",
-    "en": "9caa24f699012622"
+    "vi": "f066545f5f79b473",
+    "en": "aebd8cc01e8e69b1"
   },
   "SECURITY.md": {
     "vi": "af62fdc576ddeb65",
@@ -28,12 +28,12 @@
     "en": "a8079aaaf4870da4"
   },
   "docs/01_start/FEATURES.md": {
-    "vi": "32bca147daa7b368",
-    "en": "22c2e545b6350331"
+    "vi": "42dd33b0dcca5493",
+    "en": "78138c5178828ee6"
   },
   "docs/01_start/GLOSSARY.md": {
-    "vi": "f4738f8df8a9ddd4",
-    "en": "b323107fa21750fc"
+    "vi": "a50888134c3dbd01",
+    "en": "54430a4915041c9b"
   },
   "docs/01_start/QUICKSTART.md": {
     "vi": "2d9c8df877f110f5",
@@ -44,8 +44,8 @@
     "en": "2960ccb770166a80"
   },
   "docs/03_integrate/API.md": {
-    "vi": "81f5e8e7a787ba87",
-    "en": "5eb71e9979de22ce"
+    "vi": "385495600e572d60",
+    "en": "67fd31302bc34177"
   },
   "docs/03_integrate/AUTH.md": {
     "vi": "71cce2a6d4e18912",
@@ -88,8 +88,8 @@
     "en": "e95fd603b8a7da66"
   },
   "docs/04_operate/MONITORING.md": {
-    "vi": "24c29cb22c2ad98b",
-    "en": "072275271f06b526"
+    "vi": "aa8ecbda29f72ad9",
+    "en": "bee52151496e4b2b"
   },
   "docs/04_operate/SIZING.md": {
     "vi": "8494f3d8c015f690",
@@ -100,8 +100,8 @@
     "en": "44ce190e8c9d92f4"
   },
   "website/developers/huong-dan/nguoi-trien-khai.md": {
-    "vi": "512647101a7f4ebf",
-    "en": "96abfbdedfd9751e"
+    "vi": "962d7c0f5a94747d",
+    "en": "3d2c8097b0b68168"
   },
   "website/developers/intro.mdx": {
     "vi": "86b933abd329501d",
@@ -111,13 +111,17 @@
     "vi": "41edc8a897e53b20",
     "en": "ca5d62179111baa6"
   },
+  "website/docs/huong-dan/agent-cua-ban.md": {
+    "vi": "1fe9822097e2566a",
+    "en": "848a694cfa19c633"
+  },
   "website/docs/huong-dan/nguoi-nop.md": {
-    "vi": "f4d22918b53481f1",
-    "en": "efd9416742f31389"
+    "vi": "624fb00238695fed",
+    "en": "eb434ae5aaa5ae61"
   },
   "website/docs/huong-dan/nguoi-xu-ly.md": {
-    "vi": "5082a59bdc2ac290",
-    "en": "b1dadeb5a7e340e9"
+    "vi": "075e229ac45b2651",
+    "en": "2e323102fb07045f"
   },
   "website/docs/intro.mdx": {
     "vi": "0396d8d6b2be8eb4",

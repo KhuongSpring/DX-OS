@@ -89,4 +89,4 @@ Các tài liệu sản phẩm cũng đọc được trên [trang docs](https://k
 
 Việc chưa làm và giới hạn chấp nhận ở [`BACKLOG.md`](./dynamic-core/BACKLOG.md).
 Giới hạn của từng tính năng ở [ma trận bằng chứng](https://khuongspring.github.io/DX-OS/docs/evidence-matrix).
-AI soạn mô hình là tùy chọn, xem [`authoring/README.md`](../authoring/README.md); phần trí tuệ nhân tạo trên hồ sơ mới có trợ lý đề xuất giá trị một trường bằng bộ phân loại tự huấn luyện, xem [`assistant/README.md`](../assistant/README.md).
+AI soạn mô hình là tùy chọn, xem [`authoring/README.md`](../authoring/README.md); trí tuệ nhân tạo trên hồ sơ có hai phần: trợ lý đề xuất giá trị một trường bằng bộ phân loại tự huấn luyện, xem [`assistant/README.md`](../assistant/README.md), và Agent của từng người đọc hồ sơ ở loại đã mở, xem [Vận hành](./04_operate/OPERATIONS.md#cho-nhân-viên-dùng-agent-đọc-hồ-sơ).

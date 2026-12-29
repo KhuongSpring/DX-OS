@@ -88,13 +88,14 @@ Chi tiết ở [Viết tệp mô hình](../tai-lieu/viet-mo-hinh.md#ngừng-dùn
 ## Để AI soạn mô hình
 
 - **Soạn bằng lời:** đặt địa chỉ và tên mô hình của một dịch vụ AI tương thích OpenAI trong `deploy/.env` thì trang **Mô hình** có nút **Sinh mô hình từ mô tả**.
-- **Dùng Agent của bạn:** trang **Tích hợp** → **Agent (MCP)** ghi sẵn lệnh nối, và là nơi thu hồi kết nối.
+- **Dùng Agent của bạn:** trang **Agent của tôi** ghi sẵn lệnh nối; trang **Tích hợp** → **Agent (MCP)** là nơi thu hồi kết nối của người khác.
 - **Áp dụng:** mọi bản nháp nằm ở trang **Bản nháp**; đọc màn xem lại rồi mới bấm áp dụng.
 
 > [!WARNING]
 > Với cách soạn bằng lời, nội dung trao đổi và tệp mô hình được gửi tới dịch vụ AI đó.
 
 Cấu hình ở [Cài đặt và vận hành](../tai-lieu/van-hanh.md#kết-nối-agent-soạn-mô-hình).
+Muốn nhân viên dùng Agent để đọc hồ sơ thì xem [Cho nhân viên dùng Agent đọc hồ sơ](../tai-lieu/van-hanh.md#cho-nhân-viên-dùng-agent-đọc-hồ-sơ).
 
 ## Người dùng và vai
 

@@ -88,13 +88,14 @@ Details in [Writing a model file](../tai-lieu/viet-mo-hinh.md#ngừng-dùng-và-
 ## Letting AI write the model {#để-ai-soạn-mô-hình}
 
 - **In words:** set the address and model name of an OpenAI-compatible AI service in `deploy/.env` and the **Model** page gets the **Generate a model from a description** button.
-- **With your own agent:** the **Integrations** → **Agent (MCP)** page shows the commands that connect it, and is where a connection is ended.
+- **With your own agent:** the **My agent** page shows the commands that connect it; the **Integrations** → **Agent (MCP)** page is where the connections of other people are ended.
 - **Applying:** every draft is on the **Drafts** page; read its review screen before applying.
 
 > [!WARNING]
 > With the in-words way, the conversation and the model files are sent to that AI service.
 
 Settings are in [Install and operations](/developers/docs/van-hanh#kết-nối-agent-soạn-mô-hình) (Vietnamese).
+To let staff read records with their agents, see [Agents that read records](/developers/docs/van-hanh#cho-nhân-viên-dùng-agent-đọc-hồ-sơ) (Vietnamese).
 
 ## Users and roles {#người-dùng-và-vai}
 

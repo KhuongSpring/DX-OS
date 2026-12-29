@@ -36,7 +36,8 @@ Keycloak giữ tài khoản, mật khẩu và vai; realm `dxos` được nhập 
 | `dxos-backend-admin` | Tài khoản dịch vụ của backend gọi Admin API: tạo client, vai, nhóm và quản trị người dùng |
 | `dxos-assistant` | Trợ lý nghiệp vụ liên kết với tài khoản của từng người bằng PKCE; trợ lý gọi Core bằng phiên của chính người đó, không có tài khoản dịch vụ riêng |
 | `dxos-authoring` | Dịch vụ soạn mô hình đổi token của quản trị viên để gọi các API soạn của lõi |
-| `dxos-agent` | Agent của quản trị viên đăng nhập bằng PKCE; token chỉ gọi được dịch vụ soạn |
+| `dxos-agent` | Agent của người dùng đăng nhập bằng PKCE, người dùng đồng ý trước; token chỉ gọi được dịch vụ `authoring` |
+| `dxos-agent-records` | Dịch vụ `authoring` đổi token của Agent để đọc hồ sơ thay người dùng; mang vai mô hình và đơn vị của người đó, không mang `ADMIN` |
 | `dxos-m-<mô hình>` | Chỉ để chứa vai của mô hình, không cho ai đăng nhập |
 | `dxos-app-<tên>` | Một ứng dụng ngoài gọi API bằng token máy; tài khoản dịch vụ giữ đúng một vai của một mô hình |
 
@@ -194,7 +195,7 @@ Trạng thái của hồ sơ chỉ đổi qua quy trình.
 |---|---|
 | `engine` | Phiên bản mô hình, lịch sử áp dụng, dòng lịch sử của bản ghi, bảng của Flowable |
 | `m_<mô hình>` | Bảng nghiệp vụ sinh từ mô hình |
-| `public` (bảng `audit_log`) | Nhật ký truy cập và thao tác quản trị |
+| `public` (bảng `audit_log`) | Nhật ký truy cập, thao tác quản trị và lượt đọc của Agent |
 | `monitor` | Dữ liệu của màn hình giám sát |
 | `keycloak` (cơ sở dữ liệu riêng) | Tài khoản, vai, phiên |
 
@@ -223,8 +224,10 @@ Flowable đặt `search_path` của kết nối nó dùng về `engine` và khô
   Core kiểm quyền cùng `modelVersion` và `version` trong giao dịch ghi.
 - Dịch vụ [`authoring/`](./authoring/README.md) soạn tệp mô hình bằng AI, qua MCP cho Agent của người dùng hoặc qua ô hội thoại của Console: đổi token của quản trị viên rồi gọi các API soạn của lõi, không giữ dữ liệu và không áp dụng được.
 - Dịch vụ AI của ô hội thoại và của lượt rà bản nháp do người triển khai cấu hình; chỉ dịch vụ soạn gọi ra đó, lõi không gọi mô hình nào mà chỉ lưu cảnh báo kèm hash của nội dung đã rà.
-- Agent của quản trị viên nối vào dịch vụ này qua MCP ở `/mcp` và đăng nhập tại Keycloak; token của Agent chỉ gọi được dịch vụ soạn.
-  Phiên của Agent do Keycloak giữ; quản trị viên xem và thu hồi qua API của lõi, và dịch vụ soạn từ chối phiên đã thu hồi ngay ở yêu cầu kế tiếp.
+- Agent của người dùng nối vào dịch vụ này qua MCP ở `/mcp` và đăng nhập tại Keycloak; token của Agent chỉ gọi được dịch vụ này.
+  Ai cũng có công cụ đọc hồ sơ, chỉ quản trị viên có thêm công cụ soạn mô hình.
+  Mỗi nhóm công cụ đổi token qua một client riêng, và lõi chặn theo client: nhóm soạn không đọc được hồ sơ, nhóm hồ sơ chỉ đọc những loại mà mô hình mở bằng `ai.agents`.
+  Phiên của Agent do Keycloak giữ; mỗi người xem và thu hồi phiên của mình, quản trị viên của mọi người, qua API của lõi, và dịch vụ từ chối phiên đã thu hồi ngay ở yêu cầu kế tiếp.
   Nó ở network riêng, tới được lõi, Keycloak và cổng vào, và có đường ra ngoài stack.
 - Chi tiết vận hành ở [`docs/04_operate/OPERATIONS.md`](./docs/04_operate/OPERATIONS.md), log và audit ở [`docs/04_operate/MONITORING.md`](./docs/04_operate/MONITORING.md), webhook và lịch sử chống sửa ở [`docs/03_integrate/INTEGRATIONS.md`](./docs/03_integrate/INTEGRATIONS.md).
 
@@ -332,3 +335,12 @@ Lý do chọn từng công cụ ở [trang thành phần](https://khuongspring.g
   Dịch vụ AI do người triển khai chọn và không đi kèm sản phẩm.
   Ai đưa terminal hoặc mật khẩu quản trị cho Agent thì Agent đi vòng được ranh giới này.
   [Dịch vụ soạn mô hình](./authoring/README.md)
+
+### QĐ-11: Agent luôn có người chủ, chỉ đọc hồ sơ
+
+- **Bối cảnh:** nhân viên muốn hỏi Agent của mình về hồ sơ đang xử lý, nhưng nội dung hồ sơ do người khác viết có thể chứa lời dụ Agent.
+- **Phương án:** Agent là một tài khoản riêng mang vai; Agent ghi thay người bằng tài khoản của họ; Agent của từng người chỉ đọc.
+- **Quyết định:** Agent dùng quyền của người chủ và chỉ đọc; người chủ tự bấm mọi quyết định.
+  Loại hồ sơ mặc định đóng, mở bằng `ai.agents` trong tệp mô hình, và lõi là nơi chặn.
+- **Hệ quả:** mọi lần đọc có người chịu trách nhiệm trong nhật ký.
+  Nội dung đã đọc nằm ở dịch vụ AI mà người chủ dùng, ngoài tầm kiểm soát của DX-OS.

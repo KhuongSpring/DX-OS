@@ -29,6 +29,17 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 - `POST /api/v1/models/plan`, `/merge`, `/diagram`.
 - Các API bản nháp `/api/v1/model-drafts`, trừ áp dụng và bỏ, gồm chạy kịch bản của nháp; vẫn theo vai của người dùng.
 
+## Token của Agent đọc hồ sơ
+
+Khi Agent của một người đọc hồ sơ, token đi vào Core thuộc client `dxos-agent-records` và chỉ gọi được các đường `GET` sau; mọi đường khác trả 403.
+
+- `/api/v1/inbox`, `/inbox/mine`, `/people`.
+- `/api/v1/meta/models`, `/meta/models/{model}/entities/{entity}`.
+- `/api/v1/data/{model}/{entity}`, kèm `/stats`, `/report`, `/{id}`, `/{id}/actions`, `/{id}/approvals`, `/{id}/events`, `/{id}/files`.
+
+Các đường này trả lời theo vai và đơn vị của người đó, và chỉ với loại hồ sơ mà mô hình mở bằng [`ai.agents`](../02_build/MODEL.md#cho-agent-đọc-hồ-sơ).
+Token không mang vai `ADMIN`, kể cả khi người đó là quản trị viên.
+
 ## Mô hình
 
 | Đường dẫn | Việc | Quyền |
@@ -95,7 +106,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | `GET /api/v1/model-drafts/{id}/review` | Những gì cần xem trước khi áp dụng | ADMIN |
 | `PUT /api/v1/model-drafts/{id}/ai-review` | Lưu cảnh báo mà một mô hình AI đưa ra cho nháp đang mở | ADMIN |
 | `POST /api/v1/model-drafts/{id}/apply` | Áp dụng nháp như `/models/apply` | ADMIN |
-| `GET /api/v1/agent-sessions` | Phiên Agent soạn mô hình của người gọi | Người đăng nhập; `all=true` cần ADMIN |
+| `GET /api/v1/agent-sessions` | Phiên Agent của người gọi | Người đăng nhập; `all=true` cần ADMIN |
 | `DELETE /api/v1/agent-sessions/{id}`, `DELETE /api/v1/agent-sessions` | Thu hồi một phiên Agent, hoặc mọi phiên của một người | Người đăng nhập; của người khác cần ADMIN |
 
 **Danh sách và lưu nháp**
@@ -152,6 +163,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 **Metadata**
 
 - Kèm `modelVersion` và `aiTasks` của thực thể khi có khai báo.
+- Mỗi thực thể có `agents`: `read` khi Agent của người dùng đọc được loại hồ sơ này, `none` khi chưa mở.
 - Mô hình đang bị giữ hiện với `held`, `modelVersion=null` và không có thực thể.
 - Mỗi trường có thêm `multiple`, `min`, `max`, `pattern`, `requiredWhen` và `validWhen` (`{field, op, value}`, với `value` là `{field}` khi so với một trường khác; điều kiện nối bằng `and` hoặc `or` là `{op, conditions}`), `formula`, `rollup` và `copy` (văn bản khai báo) khi tệp mô hình khai báo; trường có `formula`, `rollup` hoặc `copy` chỉ đọc.
 - Mỗi trường có `defaultValue`: giá trị khai ở `default` theo kiểu của trường, hoặc `today`, `now`, `me`; `null` khi không khai.
@@ -187,6 +199,7 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 | `POST /api/v1/data/{model}/{entity}/{id}/actions/{action}` | Hành động của quy trình | Theo vai |
 | `POST .../{id}/assign`, `GET .../{id}/handlers` | Giao việc; danh sách người giao được | Theo vai |
 | `GET .../{id}/approvals` | Các bên một hành động của trạng thái hiện tại còn chờ, bên nào đã đồng ý (lượt đồng ý trước khi người khác đổi hồ sơ không còn được tính); `awaitsCaller` là `false` khi hành động sẽ từ chối lượt đồng ý của người gọi, `true` thì điều kiện và trường bắt buộc của hành động vẫn chưa xét, và đó cũng là câu trả lời khi cần hỏi Keycloak mà chưa hỏi được | Theo vai |
+| `GET .../{id}/actions` | Với mỗi hành động của trạng thái hiện tại, người gọi làm được không, vì sao không, và còn thiếu trường nào | Theo vai |
 | `GET .../{id}/designation` | Với mỗi hành động của trạng thái hiện tại có `by_field`, người gọi có đúng là người được chỉ định không (chỉ điều kiện `by_field`, quyền và điều kiện khác của hành động vẫn phải kiểm) | Theo vai |
 | `GET .../{id}/events` | Dòng lịch sử của bản ghi | Theo vai |
 | `.../{id}/files` | Tải lên, liệt kê, lấy link tải có hạn (`/{fileId}/link`) và gỡ tệp đính kèm | Theo vai |
@@ -208,6 +221,15 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
   Một hồ sơ từng quá hạn rồi xong đúng hạn ở hạn mới vẫn tính là đã từng quá hạn.
 - Thực thể có trường `unit` thêm `byUnit`.
 - Truy vấn bị cắt sau 10 giây.
+
+**Làm được gì, còn thiếu gì (`actions`)**
+
+- Mỗi hành động có `name`, `label`, `to` (trạng thái sẽ tới) và `by` (bên được làm).
+- `allowed` là kết quả mà chính người gọi sẽ gặp nếu làm ngay; `reason` và `message` là lý do bị từ chối.
+- `missing` là các trường hành động đòi mà hồ sơ chưa có giá trị.
+- `needsNote` đúng khi hành động nhận ghi chú.
+- `checkedOutside` đúng khi lúc làm còn hỏi một dịch vụ ngoài; ở đây chưa hỏi, nên dịch vụ đó vẫn có thể từ chối.
+- Rỗng với loại hồ sơ không có quy trình và hồ sơ đã ở trạng thái cuối.
 
 **Báo cáo (`report`)**
 
@@ -363,6 +385,7 @@ Mã lỗi ở [Mã lỗi và giới hạn tốc độ](./ERRORS.md).
 **Nhật ký (`audit-logs`)**
 
 - Lọc theo `actor`, `action`, `targetType`, `targetId`, `outcome`, `from`, `to`.
+- `exceptAction` bỏ một loại hành động ra khỏi kết quả, ví dụ `AGENT_READ`.
 
 ## Trợ lý
 

@@ -36,9 +36,9 @@ Web có trang để mỗi nhân viên tự nối và ngắt Agent của mình.
 | `dx-model` (định dạng tệp mô hình) | Có | Khóa `ai.agents` |
 | `dx-core` (thư viện dùng chung) | Có | Biết token đi từ client nào, đếm lượt gọi của Agent riêng, lọc nhật ký |
 | `dx-engine` (API chung, quy trình, áp dụng mô hình) | Có | Danh sách API của Agent, chặn loại hồ sơ chưa bật, API "làm được gì, còn thiếu gì", nhật ký đọc |
-| `dx-monitor` (giám sát) | Không | |
+| `dx-monitor` (giám sát) | Có | Lượt đọc của Agent không tính là thao tác quản trị |
 | `authoring/` (dịch vụ MCP) | Có | Công cụ đọc hồ sơ, đăng nhập của nhân viên |
-| Frontend (web) | Có | Trang "Agent của tôi", công tắc trong trình soạn mô hình, màn nhật ký ẩn lượt đọc của Agent |
+| Frontend (web) | Có | Trang "Agent của tôi", công tắc trong trình soạn mô hình |
 | Data / Migration | Không | |
 | Infra / Deploy / CI | Có | Một client Keycloak mới, giới hạn tốc độ của cổng |
 | Docs | Có | |
@@ -72,7 +72,7 @@ Web có trang để mỗi nhân viên tự nối và ngắt Agent của mình.
 
 ## 6. Kết quả đầu ra mong đợi (Definition of Done)
 
-- Demo được, với một tệp mở rộng (`extends`) mẫu đổi trả hàng `retail` để bật công tắc:
+- Demo được, với một tệp mở rộng (`extends`) mẫu đổi trả hàng `retail_return` để bật công tắc:
   - Nhân viên cửa hàng nối Agent từ máy của mình, hỏi "phiếu nào đang chờ tôi, phiếu nào thiếu gì".
   - Agent trả lời đúng danh sách ở Hộp việc và chỉ ra phiếu chưa có minh chứng.
   - Nhân viên mở phiếu trên web rồi tự duyệt.
@@ -108,13 +108,13 @@ Web có trang để mỗi nhân viên tự nối và ngắt Agent của mình.
 
 ## 9. Tài liệu cần cập nhật khi xong
 
-- [ ] `README.md`, `README_EN.md`, `CHANGELOG.md` (chỉ ghi trạng thái cuối).
-- [ ] Swagger (springdoc) và `docs/03_integrate/API.md`.
-- [ ] `docs/02_build/MODEL.md` (khóa `ai.agents`), `docs/02_build/AI.md`, `docs/01_start/FEATURES.md`, `docs/01_start/GLOSSARY.md`.
-- [ ] `docs/04_operate/OPERATIONS.md` (nối Agent, biến môi trường, tra nhật ký), `authoring/README.md`.
-- [ ] `website/docs/huong-dan/nguoi-xu-ly.md`, `nguoi-nop.md` và `website/developers/huong-dan/nguoi-trien-khai.md`.
-- [ ] `ARCHITECTURE.md` (đường đi của Agent) và mục "Thêm một nghiệp vụ mới" ở `CONTRIBUTING.md`.
-- [ ] `deploy/.env.example` nếu đổi cấu hình.
-- [ ] `ROADMAP.md`: mục "Agent làm việc qua quy trình" ghi Agent luôn có người chủ, không dùng tài khoản máy.
-- [ ] `docs/dynamic-core/BACKLOG.md`: viết lại các dòng về phạm vi AI và Agent, thêm việc phát sinh.
-- [ ] Đồng bộ bản tiếng Anh và đóng dấu `docs/translations.json`.
+- [x] `README.md`, `README_EN.md`, `CHANGELOG.md` (chỉ ghi trạng thái cuối).
+- [x] Swagger (springdoc) và `docs/03_integrate/API.md`.
+- [x] `docs/02_build/MODEL.md` (khóa `ai.agents`), `docs/02_build/AI.md`, `docs/01_start/FEATURES.md`, `docs/01_start/GLOSSARY.md`.
+- [x] `docs/04_operate/OPERATIONS.md` (nối Agent, biến môi trường, tra nhật ký), `authoring/README.md`.
+- [x] `website/docs/huong-dan/nguoi-xu-ly.md`, `nguoi-nop.md` và `website/developers/huong-dan/nguoi-trien-khai.md`.
+- [x] `ARCHITECTURE.md` (đường đi của Agent) và mục "Thêm một nghiệp vụ mới" ở `CONTRIBUTING.md`.
+- [x] `deploy/.env.example` nếu đổi cấu hình.
+- [x] `ROADMAP.md`: mục "Agent làm việc qua quy trình" ghi Agent luôn có người chủ, không dùng tài khoản máy.
+- [x] `docs/dynamic-core/BACKLOG.md`: viết lại các dòng về phạm vi AI và Agent, thêm việc phát sinh.
+- [x] Đồng bộ bản tiếng Anh và đóng dấu `docs/translations.json`.
