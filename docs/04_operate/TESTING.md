@@ -134,7 +134,7 @@ Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên 
 ```bash
 (
   set -e
-  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do
+  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent agent_records chat docs conformance cli browser; do
     python3 e2e/api/check_$c.py
   done
 )

@@ -33,6 +33,18 @@ def up(service, extra_env=None):
                           cwd=f"{rt.REPO}/deploy", env=env)
 
 
+def wait_sign_in_jobs(seconds=300):
+    """The jobs that register clients go on after the backend answers; stopping Keycloak under them leaves half a setup."""
+    end = time.time() + seconds
+    while time.time() < end:
+        running = subprocess.run(rt.COMPOSE + ["ps", "--status", "running", "--format", "{{.Service}}"],
+                                 capture_output=True, text=True, check=True, cwd=f"{rt.REPO}/deploy")
+        if not {"authoring-sso", "assistant-sso"} & set(running.stdout.split()):
+            return
+        time.sleep(3)
+    raise AssertionError("the sign-in jobs did not end")
+
+
 def main():
     # T5-11
     kc.ensure_user("keeper1", ["equipment/KEEPER"])
@@ -59,6 +71,7 @@ def main():
     # T5-05
     admin = kc.token("admin1")
     content = TEMPORARY_MODEL
+    wait_sign_in_jobs()
     rt.sh(rt.COMPOSE + ["stop", "keycloak"])
     status, body = kc.api(admin, "POST", "/models/apply", content, YAML)
     rt.check("T5-05 apply fails while Keycloak is down", status >= 500, str(status))

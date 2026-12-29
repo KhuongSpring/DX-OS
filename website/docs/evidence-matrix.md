@@ -155,7 +155,7 @@ Chạy ở gốc repository, trên stack rỗng:
 ```bash
 deploy/make_env.sh
 cd deploy && docker compose up -d --build && cd ..
-(set -e; for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do python3 e2e/api/check_$c.py; done)
+(set -e; for c in api recovery case change process booking documents codes demo guards users authoring drafts agent agent_records chat docs conformance cli browser; do python3 e2e/api/check_$c.py; done)
 python3 e2e/api/check_events.py
 python3 e2e/api/check_bootstrap.py
 ```
