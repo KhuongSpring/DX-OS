@@ -29,7 +29,9 @@ import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import ViewSidebarOutlinedIcon from "@mui/icons-material/ViewSidebarOutlined";
 import YAML, { isMap, isSeq, type Document } from "yaml";
 import { ApiError } from "../shell/api";
-import { applyModel, createDraft, planModel, saveDraft, saveModelScenario, type Plan, type Template } from "./api";
+import { applyModel, planModel, saveModelScenario, type Plan, type Template } from "./api";
+import { editorFile, fileHeld, saveFile, sendFile } from "./editorFile";
+import { useShown } from "../shell/back";
 import { DiagramStatus, useDiagrams } from "./diagramState";
 import ModelForm from "./ModelForm";
 import { holds } from "./formParts";
@@ -44,32 +46,13 @@ import { loadFamilies, useFamilies } from "./useFamilies";
 import YamlEditor from "./YamlEditor";
 import { t } from "../shell/t";
 
-// The draft whose file the editor holds.
-export interface EditedDraft {
-  id: number;
-  revision: number;
-  baseVersion: number;
-  currentVersion: number;
-  stale: boolean;
-}
-
 interface Props {
-  // Set while the text is a draft: it is saved back and applied from its review.
-  draft: EditedDraft | null;
-  // The text that was sent goes with the answer: the person may have written on, or left, in the meantime.
-  onDraftSaved: (id: number, text: string) => void;
-  // The running version the file was opened from, none for a new file or a template.
-  base: { model: string; version: number } | null;
-  // The scenario of the template the file started from.
-  scenario: string | null;
-  text: string;
-  // The text differs from the one opened or last applied.
-  changed: boolean;
+  // done: the editor still shows and holds exactly what was sent, so its work is over.
+  onDraftSaved: (id: number, done: boolean) => void;
   schema: Record<string, unknown>;
   // The templates a file can extend.
   templates: Template[];
-  onText: (text: string) => void;
-  onApplied: (message: string, text: string) => void;
+  onApplied: (message: string, done: boolean) => void;
 }
 
 // The form leaves empty strings, lists and objects behind for fields nobody filled in.
@@ -165,21 +148,20 @@ export function patch(doc: Document, path: Path, before: unknown, after: unknown
 
 const message = (error: unknown) => (error instanceof Error ? error.message : t("Không xử lý được"));
 
-// The version a new draft of this file was written on: none once it names another model than the one opened.
-export function writtenOn(text: string, base: { model: string; version: number } | null) {
-  try {
-    return base && (YAML.parse(text) as { name?: unknown } | null)?.name === base.model ? base.version : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 // Writes a model with the form or in YAML, shows what applying it would do, and applies it.
-export default function EditorTab({ draft, base, onDraftSaved, text, changed, schema, templates, onText, onApplied, scenario }: Props) {
+export default function EditorTab({ onDraftSaved, schema, templates, onApplied }: Props) {
+  // A file that is a draft is saved back to it and applied from its review.
+  const { text, draft, base, sending } = editorFile.use();
+  const changed = fileHeld();
+  const onText = (next: string) => editorFile.set({ text: next });
+  const shown = useShown();
   const [mode, setMode] = useState<"form" | "yaml">("yaml");
-  const [plan, setPlan] = useState<Plan | null>(null);
+  // A plan holds for the text it was made of; it may come after the person has written on.
+  const [planned, setPlanned] = useState<{ text: string; plan: Plan } | null>(null);
+  const plan = planned?.text === text ? planned.plan : null;
   const [problems, setProblems] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [working, setBusy] = useState(false);
+  const busy = working || sending;
   const [entity, setEntity] = useState("");
   const [zoomed, setZoomed] = useState(false);
   // The place of the form being edited and whether the side panel shows; both survive a switch to YAML and back.
@@ -189,7 +171,7 @@ export default function EditorTab({ draft, base, onDraftSaved, text, changed, sc
   const [rebased, setRebased] = useState(false);
 
   useEffect(() => {
-    setPlan(null);
+    setPlanned(null);
     setProblems([]);
   }, [text]);
 
@@ -236,7 +218,7 @@ export default function EditorTab({ draft, base, onDraftSaved, text, changed, sc
     try {
       await work();
     } catch (error) {
-      setPlan(null);
+      setPlanned(null);
       setProblems(error instanceof ApiError && Array.isArray(error.data) ? (error.data as string[]) : [message(error)]);
     } finally {
       setBusy(false);
@@ -245,27 +227,28 @@ export default function EditorTab({ draft, base, onDraftSaved, text, changed, sc
 
   const showPlan = () => {
     setSide(true);
-    return run(async () => setPlan(await planModel(text)));
+    return run(async () => setPlanned({ text, plan: await planModel(text) }));
   };
   const apply = (accept?: string) =>
     run(async () => {
       if (!plan) return;
-      const done = await applyModel(text, plan.fromVersion > 0 ? plan.fromVersion : undefined, accept);
-      // A scenario the edited file no longer fits is kept too; running it says what to change.
-      if (scenario) await saveModelScenario(done.model, scenario);
-      setPlan(null);
-      onApplied(t("Đã áp dụng {model} phiên bản {version}", { model: done.model, version: done.version }), text);
+      const { answer, unchanged } = await sendFile(
+        async (file) => {
+          const done = await applyModel(file.text, plan.fromVersion > 0 ? plan.fromVersion : undefined, accept);
+          // A scenario the edited file no longer fits is kept too; running it says what to change.
+          if (file.scenario) await saveModelScenario(done.model, file.scenario);
+          return done;
+        },
+        ({ model, version }) => ({ base: { model, version } }),
+      );
+      setPlanned(null);
+      onApplied(t("Đã áp dụng {model} phiên bản {version}", { model: answer.model, version: answer.version }), unchanged && shown.current);
     });
 
   const save = () =>
     run(async () => {
-      if (draft) {
-        await saveDraft(draft.id, text, draft.revision, draft.stale && rebased ? draft.currentVersion : undefined);
-        onDraftSaved(draft.id, text);
-        return;
-      }
-      const created = await createDraft(text, writtenOn(text, base), scenario ?? undefined);
-      onDraftSaved(created.id, text);
+      const { answer, unchanged } = await saveFile(rebased);
+      onDraftSaved(answer.id, unchanged && shown.current);
     });
 
   const step = plan ? 2 : 1;

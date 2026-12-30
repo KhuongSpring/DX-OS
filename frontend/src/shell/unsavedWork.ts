@@ -15,7 +15,14 @@ export function guardUnsavedWork(check: () => boolean) {
 
 export const hasUnsavedWork = (): boolean => unsavedCheck?.() ?? false;
 
-// For a page that has to go: the person has already answered, or the session is over.
-export function leaveWithoutAsking() {
+// Runs what takes the page away without a question: the person has already answered, or the session is over.
+// A page that could not leave asks again from then on.
+export async function leaveWithoutAsking(go: () => void | Promise<void>) {
   window.removeEventListener("beforeunload", ask);
+  try {
+    await go();
+  } catch (error) {
+    if (unsavedCheck) window.addEventListener("beforeunload", ask);
+    throw error;
+  }
 }

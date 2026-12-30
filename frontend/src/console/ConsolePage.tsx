@@ -12,19 +12,17 @@ import {
   type Draft,
   type ProjectScope,
   type Template,
-  createDraft,
-  saveDraft,
 } from "./api";
 import { getChatStatus, type ChatStatus } from "./chatApi";
 import AgentsTab from "./AgentsTab";
 import AiServiceTab from "./AiServiceTab";
 import ChatTab from "./ChatTab";
-import { conversation, conversationHeld } from "./conversation";
+import { conversation, conversationHeld, conversationOpen } from "./conversation";
 import DraftReview from "./DraftReview";
 import DraftsTab from "./DraftsTab";
 import { describeSchema } from "./formGuide";
-import { heldState } from "./heldState";
-import EditorTab, { writtenOn, type EditedDraft } from "./EditorTab";
+import { editorFile, fileHeld, fromDraft, openFile, saveFile, type EditedDraft } from "./editorFile";
+import EditorTab from "./EditorTab";
 import ModelsTab from "./ModelsTab";
 import QuickStart from "./QuickStart";
 import TemplatesTab from "./TemplatesTab";
@@ -35,7 +33,7 @@ import ProjectsTab from "./ProjectsTab";
 import AppsTab from "./AppsTab";
 import DataCatalogTab from "./DataCatalogTab";
 import UsersTab from "./UsersTab";
-import { useBack, useLeave } from "../shell/back";
+import { useBack, useLeave, useShown } from "../shell/back";
 import { guardUnsavedWork } from "../shell/unsavedWork";
 import { ApiError } from "../shell/api";
 import { modelsChanged } from "../admin/api";
@@ -53,23 +51,8 @@ entities:
     access: {USER: all}
 `;
 
-// The file in the editor, kept while other pages show.
-const editor = heldState<{
-  text: string;
-  // The text as it was loaded or last applied; a different text in the editor is work not yet applied.
-  baseline: string;
-  source: string;
-  // The draft whose file is in the editor, if it came from one.
-  draft: EditedDraft | null;
-  // The running version the file was opened from.
-  base: { model: string; version: number } | null;
-  // The scenario of the template in the editor, kept with the draft or the model it becomes.
-  scenario: string | null;
-}>({ text: BLANK, baseline: BLANK, source: t("Tệp mới"), draft: null, base: null, scenario: null });
-
-const editorHeld = () => editor.get().text !== editor.get().baseline;
-
-guardUnsavedWork(() => editorHeld() || conversationHeld());
+openFile(BLANK, { source: t("Tệp mới"), draft: null, base: null, scenario: null });
+guardUnsavedWork(() => fileHeld() || conversationHeld());
 
 // The whole control panel for the platform administrator; an administrator of projects gets only
 // the people of those projects.
@@ -144,8 +127,8 @@ function FullConsole() {
   const [params] = useSearchParams();
   const asked = Number(params.get("draft"));
   const reviewed = Number.isInteger(asked) && asked > 0 ? asked : null;
-  const { text, baseline, source, draft, base, scenario } = editor.use();
-  const { messages, draft: chatDraft } = conversation.use();
+  const { source, draft, sending } = editorFile.use();
+  const { draft: chatDraft } = conversation.use();
   const [schema, setSchema] = useState<Record<string, unknown> | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
   // Offered only when a language model is configured.
@@ -183,13 +166,13 @@ function FullConsole() {
   const [pending, setPending] = useState<{ content: string; label: string; draft: EditedDraft | null; running: { model: string; version: number } | null; scenario: string | null } | null>(null);
 
   const open = (content: string, label: string, from: EditedDraft | null, running: { model: string; version: number } | null = null, tested: string | null = null) => {
-    editor.set({ text: content, baseline: content, source: label, draft: from, base: running, scenario: tested });
+    openFile(content, { source: label, draft: from, base: running, scenario: tested });
     navigate(EDITOR);
   };
 
   // Opening a model or a template replaces the text; the editor asks first when that would lose changes.
   const edit = (content: string, label: string, from: EditedDraft | null = null, running: { model: string; version: number } | null = null, tested: string | null = null) => {
-    if (!editorHeld()) open(content, label, from, running, tested);
+    if (!fileHeld()) open(content, label, from, running, tested);
     else setPending({ content, label, draft: from, running, scenario: tested });
   };
 
@@ -199,16 +182,23 @@ function FullConsole() {
     setPending(null);
     setUnkept([]);
   };
-  // Saves the work in the editor as a draft, then opens what was asked for.
+  const shown = useShown();
+  // Saves the work in the editor as a draft, then opens what was asked for, if the person is still here.
   const keepThenOpen = async () => {
     if (!pending) return;
     setKeeping(true);
     setUnkept([]);
     try {
-      const kept = draft ? await saveDraft(draft.id, text, draft.revision) : await createDraft(text, writtenOn(text, base), scenario ?? undefined);
-      setNote(t("Đã lưu bản nháp #{id}", { id: kept.id }));
-      setRefresh((value) => value + 1);
-      open(pending.content, pending.label, pending.draft, pending.running, pending.scenario);
+      // A save that was on its way may have kept it already.
+      if (fileHeld()) {
+        const { answer } = await saveFile();
+        setNote(t("Đã lưu bản nháp #{id}", { id: answer.id }));
+        setRefresh((value) => value + 1);
+      }
+      if (!shown.current) return;
+      // The draft asked for may be the one just saved: the editor holds its newest text.
+      if (pending.draft && pending.draft.id === editorFile.get().draft?.id) navigate(EDITOR);
+      else open(pending.content, pending.label, pending.draft, pending.running, pending.scenario);
       setPending(null);
     } catch (e) {
       setUnkept(e instanceof ApiError && Array.isArray(e.data) ? (e.data as string[]) : [e instanceof Error ? e.message : t("Không xử lý được")]);
@@ -218,27 +208,19 @@ function FullConsole() {
   };
 
   const leave = useLeave();
-  // Saving and applying take a moment; a person who has gone to another page by then stays there.
+  // Applying a draft takes a moment; a person who has gone to another page by then stays there.
   const leaveFrom = (page: string, target: string) => {
     if (window.location.pathname + window.location.search === page) leave(target);
   };
-  // What was sent is no longer unsaved, unless another file was opened while it was on its way.
-  const settled = (sent: string) => {
-    if (editor.get().baseline === baseline) editor.set({ baseline: sent, draft: null });
-  };
   const backToList = useBack("/console/drafts");
   const review = (id: number) => navigate(`/console/drafts?draft=${id}`);
-  const editDraft = (item: Draft) =>
-    edit(item.content ?? "", t("Bản nháp #{id}: {model}", { id: item.id, model: item.model }), {
-      id: item.id,
-      revision: item.revision,
-      baseVersion: item.baseVersion,
-      currentVersion: item.currentVersion,
-      stale: item.stale,
-    });
+  const editDraft = (item: Draft) => {
+    const from = fromDraft(item);
+    edit(item.content ?? "", from.source, from.draft);
+  };
   // A draft that is applied or discarded no longer takes what the editor holds.
   const closed = (id: number, text: string) => {
-    if (editor.get().draft?.id === id) editor.set({ draft: null });
+    if (editorFile.get().draft?.id === id) editorFile.set({ draft: null });
     setNote(text);
     setRefresh((value) => value + 1);
   };
@@ -247,9 +229,9 @@ function FullConsole() {
   // An address of the console without a section, such as the review link an agent is given.
   if (!SECTIONS.includes(section)) return <Navigate to={reviewed === null ? MODELS : `/console/drafts?draft=${reviewed}`} replace />;
 
-  const unapplied = editorHeld();
+  const unapplied = fileHeld();
   // An open conversation stays readable when the AI service cannot be reached.
-  const chatting = chat?.enabled || messages.length > 0;
+  const chatting = chat?.enabled || conversationOpen();
 
   // The layout grows to the narrowest width of its content, so the page stays as wide as the screen.
   return (
@@ -291,7 +273,7 @@ function FullConsole() {
           chat={chat?.enabled ?? false}
           chatOff={chat !== null && !chat.enabled}
           onAiService={() => navigate("/console/integrations/ai")}
-          talking={messages.length > 0}
+          talking={conversationOpen()}
           writing={unapplied ? source : null}
           onTemplate={() => navigate(TEMPLATES)}
           onChat={() => navigate(CHAT)}
@@ -323,26 +305,18 @@ function FullConsole() {
       )}
       {schema && section === "models/editor" && (
         <EditorTab
-          text={text}
-          changed={unapplied}
           schema={schema}
           templates={templates}
-          draft={draft}
-          onDraftSaved={(id, sent) => {
-            settled(sent);
+          onDraftSaved={(id, done) => {
             setNote(t("Đã lưu bản nháp #{id}", { id }));
             setRefresh((value) => value + 1);
-            leaveFrom(EDITOR, `/console/drafts?draft=${id}`);
+            if (done) leave(`/console/drafts?draft=${id}`);
           }}
-          base={base}
-          scenario={scenario}
-          onText={(next) => editor.set({ text: next })}
-          onApplied={(message, sent) => {
+          onApplied={(message, done) => {
             modelsChanged();
-            settled(sent);
             setNote(message);
             setRefresh((value) => value + 1);
-            leaveFrom(EDITOR, MODELS);
+            if (done) leave(MODELS);
           }}
         />
       )}
@@ -398,7 +372,7 @@ function FullConsole() {
           >
             {t("Thay thế")}
           </Button>
-          <Button variant="contained" disabled={keeping} onClick={() => void keepThenOpen()}>
+          <Button variant="contained" disabled={keeping || sending} onClick={() => void keepThenOpen()}>
             {t("Lưu bản nháp rồi mở")}
           </Button>
         </DialogActions>

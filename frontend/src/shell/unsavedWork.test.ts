@@ -31,9 +31,11 @@ describe("work that is not saved", () => {
     expect(asks()).toBe(false);
   });
 
-  it("does not hold a page that has to go", () => {
+  it("does not hold a page that has to go, and asks again when it could not go", async () => {
     guardUnsavedWork(() => true);
-    leaveWithoutAsking();
+    await leaveWithoutAsking(() => undefined);
     expect(asks()).toBe(false);
+    await expect(leaveWithoutAsking(() => Promise.reject(new Error("offline")))).rejects.toThrow("offline");
+    expect(asks()).toBe(true);
   });
 });

@@ -26,6 +26,9 @@ const EMPTY: Conversation = { messages: [], saved: false, draft: null, input: ""
 
 export const conversation = heldState<Conversation>(EMPTY);
 
+// Whether there is something to come back to.
+export const conversationOpen = () => conversation.get().messages.length > 0 || conversation.get().input.trim() !== "";
+
 // Whether closing the page would lose something: words, or a conversation whose result is not in a draft.
 export const conversationHeld = () => {
   const { messages, saved, input } = conversation.get();

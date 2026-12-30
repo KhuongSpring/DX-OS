@@ -30,6 +30,5 @@ export function setLocale(locale: Locale) {
   } catch {
     // Without storage the page reloads in the same language.
   }
-  leaveWithoutAsking();
-  window.location.reload();
+  void leaveWithoutAsking(() => window.location.reload());
 }
