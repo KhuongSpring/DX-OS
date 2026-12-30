@@ -76,12 +76,12 @@ interface Props {
   problems: Issue[];
 }
 
-// The assistant tasks of an entity and whether agents read it. owner is the entity the records belong
+// The assistant tasks of an entity and what agents may do with it. owner is the entity the records belong
 // to, empty for one of its own: the lines of a record follow that record.
 function AiFields({ value, fields, owner, onChange }: { value: unknown; fields: Rec; owner: string; onChange: (value: unknown) => void }) {
   const ai = rec(value);
   const tasks = rec(ai.tasks);
-  const reads = ai.agents !== undefined;
+  const agents = text(ai.agents);
   // An ai key with nothing under it is refused, so it goes away with its last part.
   const set = (patch: Rec) => {
     const next = Object.entries({ ...ai, ...patch }).filter(([, part]) => part !== undefined);
@@ -95,15 +95,30 @@ function AiFields({ value, fields, owner, onChange }: { value: unknown; fields: 
   return <Box sx={{ display: "grid", gap: 2 }}>
     <Box>
       <Typography variant="subtitle2">{t("Agent của người dùng")}</Typography>
-      <FormControlLabel
-        control={<Checkbox checked={reads} disabled={owner !== "" && !reads} onChange={(event) => set({ agents: event.target.checked ? "read" : undefined })} />}
-        label={t("Cho Agent đọc loại hồ sơ này")}
-      />
+      <TextField
+        select
+        fullWidth
+        size="small"
+        sx={{ my: 1 }}
+        label={t("Agent được làm gì với loại hồ sơ này")}
+        value={agents}
+        disabled={owner !== "" && agents === ""}
+        onChange={(event) => set({ agents: event.target.value || undefined })}
+      >
+        <MenuItem value="">{t("Không thấy loại hồ sơ này")}</MenuItem>
+        <MenuItem value="read">{t("Đọc")}</MenuItem>
+        <MenuItem value="prepare">{t("Đọc và soạn sẵn để người bấm")}</MenuItem>
+      </TextField>
       <Typography variant="body2" color="text.secondary">
         {owner !== ""
-          ? t("Đây là dòng con của {owner}: Agent đọc được khi {owner} mở cho Agent.", { owner })
+          ? t("Đây là dòng con của {owner}: Agent làm được gì là theo {owner}.", { owner })
           : t("Ai xem được hồ sơ nào thì Agent của người đó đọc được hồ sơ đó, kể cả các dòng con. Nội dung được gửi tới dịch vụ AI mà mỗi người dùng.")}
       </Typography>
+      {agents === "prepare" && (
+        <Typography variant="body2" color="text.secondary">
+          {t("Agent soạn sẵn hồ sơ mới, việc sửa hoặc một bước; nội dung soạn chỉ vào hồ sơ khi chính người đó xem và bấm.")}
+        </Typography>
+      )}
     </Box>
     <Typography variant="subtitle2">{t("Trợ lý nghiệp vụ")}</Typography>
     <Typography variant="body2">{t("Nhiệm vụ chỉ tạo đề xuất; quyền ghi vẫn do Core kiểm tra sau xác nhận. Chỉ có tác dụng khi stack chạy ở chế độ full.")}</Typography>

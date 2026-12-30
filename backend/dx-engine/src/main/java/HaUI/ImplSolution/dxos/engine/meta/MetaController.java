@@ -106,7 +106,7 @@ public class MetaController {
       boolean addsAfterClose,
       // The keys of several fields whose values together occur once.
       List<List<String>> uniques,
-      // What the AI agents of the people who read the entity may do with it, none or read.
+      // What the AI agents of the people who read the entity may do with it, none, read or prepare.
       String agents) {}
 
   // A print template as the screens need it: when is empty for a template of any state.
@@ -203,8 +203,9 @@ public class MetaController {
               + " day, the moment or the person of the request. fields[].mandatory is true when a"
               + " write may not leave the field empty; required is false for such a field with a"
               + " default, which a new record may leave out. A record closed before the field became"
-              + " mandatory may still hold no value. agents says whether the AI agents of the people"
-              + " who read the entity read it too, none or read. 403 with data.reason NO_ROLE_FOR_ENTITY when no"
+              + " mandatory may still hold no value. agents says what the AI agents of the people"
+              + " who read the entity may do with it: none, read, or prepare, which reads and saves"
+              + " what it proposes for the person to submit. 403 with data.reason NO_ROLE_FOR_ENTITY when no"
               + " role of the caller reaches the entity; an ADMIN, though not their AI agent, reads"
               + " the description of every entity.")
   public ApiResponse<EntityMeta> entity(@PathVariable String model, @PathVariable String entity) {

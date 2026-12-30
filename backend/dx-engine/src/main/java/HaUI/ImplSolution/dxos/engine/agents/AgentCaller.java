@@ -36,6 +36,11 @@ public class AgentCaller {
     return !isAgent() || model.agentAccess(entity) != AgentAccess.NONE;
   }
 
+  // Whether agents may prepare records of the entity, whoever asks.
+  public boolean prepares(Model model, Entity entity) {
+    return model.agentAccess(entity) == AgentAccess.PREPARE;
+  }
+
   // Whether the model leaves any entity open to the caller, as reaches says.
   public boolean reachesAny(Model model) {
     return model.entities().values().stream().anyMatch(entity -> reaches(model, entity));
@@ -56,6 +61,19 @@ public class AgentCaller {
 
   public void readInbox(String what, long rows) {
     record(null, Map.of("what", what, "rows", rows));
+  }
+
+  // Keeps that an agent saved, changed or discarded what it prepares for its owner, without what it
+  // holds.
+  public void prepared(String what, long preparation, String target) {
+    if (isAgent()) {
+      audit.record(
+          AuditEvent.success(
+              "AGENT_PREPARE",
+              "PREPARATION",
+              String.valueOf(preparation),
+              Map.of("what", what, "for", target)));
+    }
   }
 
   private void record(String target, Map<String, Object> facts) {

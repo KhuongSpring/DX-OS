@@ -109,10 +109,11 @@ Mỗi bản ghi có người thực hiện (`sub`, tên, vai, client của token
 | `USER_*` (tạo, khóa, mở, đặt lại mật khẩu, gán và gỡ vai, thêm và bỏ đơn vị) | ADMIN đổi tài khoản ở trang Người dùng; `target_id` là mã người dùng, `metadata` có tên đăng nhập và mô hình, vai hoặc đơn vị; không có mật khẩu |
 | `AGENT_SESSION_REVOKED`, `AGENT_DISCONNECTED` | Thu hồi một phiên Agent, hoặc ngắt mọi Agent của một người; `target_id` là mã người dùng đó, `metadata` có mã phiên và việc trình duyệt có bị đăng xuất, hoặc số phiên |
 | `AGENT_READ` | Agent của một người đọc một hồ sơ, các bước làm được, những người đã đồng ý, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc; người thực hiện là người đó, `target_id` là `mô hình/loại hồ sơ` kèm mã khi đọc một hồ sơ và trống với Hộp việc, `metadata` có việc đã đọc và số dòng; không ghi nội dung hay từ khóa tìm |
+| `AGENT_PREPARE` | Agent của một người lưu, đổi hoặc bỏ một bản soạn sẵn; người thực hiện là người đó, `target_type` là `PREPARATION`, `target_id` là mã của bản, `metadata` có việc đã làm, loại hồ sơ, mã hồ sơ và bước; không ghi nội dung |
 
 > [!TIP]
 > Agent đọc nhiều thì `AGENT_READ` nhiều dòng: thêm `exceptAction=AGENT_READ` để xem phần còn lại.
-> Màn giám sát không tính các dòng này vào thao tác quản trị gần đây.
+> Màn giám sát không tính các dòng `AGENT_READ` và `AGENT_PREPARE` vào thao tác quản trị gần đây.
 
 > [!NOTE]
 > Thay đổi tài khoản làm thẳng ở Keycloak Admin Console không vào `audit_log`.

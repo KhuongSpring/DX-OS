@@ -1327,6 +1327,7 @@ public class ApplyService {
     jdbc.update("DELETE FROM engine.model_retired WHERE model = ?", modelName);
     jdbc.update("DELETE FROM engine.model_reopened WHERE model = ?", modelName);
     jdbc.update("DELETE FROM engine.record_approval WHERE model = ?", modelName);
+    jdbc.update("DELETE FROM engine.record_preparation WHERE model = ?", modelName);
   }
 
   // The latest version of each model with what that version declares; the summary when asked for.

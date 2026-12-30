@@ -53,6 +53,8 @@ const REASON_MESSAGES: Record<string, string> = {
   DRAFT_CHANGED: t("Bản nháp vừa được sửa, hãy xem lại bản mới"),
   DRAFT_STALE: t("Mô hình đã đổi sau khi bản nháp được soạn; hãy đối chiếu và lưu lại bản nháp"),
   DRAFT_BUSY: t("Bản nháp đang được sửa hoặc áp dụng, hãy thử lại"),
+  PREPARATION_USED: t("Việc Agent soạn sẵn này đã được gửi rồi"),
+  PREPARATION_FOR_ANOTHER: t("Việc Agent soạn sẵn này dành cho hồ sơ hoặc bước khác"),
   NOT_ASSIGNER: t("Vai của bạn không được giao hồ sơ này"),
   CANNOT_CREATE: t("Vai của bạn không được tạo hồ sơ này"),
   NO_ROLE_FOR_ENTITY: t("Vai của bạn không truy cập được loại hồ sơ này"),

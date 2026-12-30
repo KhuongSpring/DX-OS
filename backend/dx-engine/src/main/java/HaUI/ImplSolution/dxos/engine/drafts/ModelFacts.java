@@ -14,7 +14,7 @@ public record ModelFacts(
 
   // access maps a role to its scope. calendar is the working calendar the deadline of the process
   // is counted in, null for round the clock; workingDays is true for a deadline in its days.
-  // agents is what the agents of the people who reach it may do, none or read.
+  // agents is what the agents of the people who reach it may do, none, read or prepare.
   public record EntityFacts(
       String name,
       String label,

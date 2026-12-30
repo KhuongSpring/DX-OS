@@ -31,11 +31,15 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 
 ## The token of an agent that reads records
 
-When the agent of a person reads records, the token that reaches the core belongs to the client `dxos-agent-records` and may call only the `GET` paths below; every other path answers 403.
+When the agent of a person reads records, the token that reaches the core belongs to the client `dxos-agent-records` and may call only the paths below; every other path answers 403.
+
+Reading, with `GET` only:
 
 - `/api/v1/inbox`, `/inbox/mine`, `/people`.
 - `/api/v1/meta/models`, `/meta/models/{model}/entities/{entity}`.
 - `/api/v1/data/{model}/{entity}`, with `/stats`, `/report`, `/{id}`, `/{id}/actions`, `/{id}/approvals`, `/{id}/events`, `/{id}/files`.
+
+Preparing: the five paths of [preparations](#preparations-of-an-agent), which write to no record.
 
 These paths answer by the roles and units of that person, and only for the entities the model opens with [`ai.agents`](../02_build/MODEL_EN.md#letting-agents-read-records).
 The token never carries the `ADMIN` role, even when the person is an administrator.
@@ -152,6 +156,41 @@ The token never carries the `ADMIN` role, even when the person is an administrat
 - Ending one `sharesBrowser` session signs that browser out too; ending every session does not, and the next connection asks for the grant again.
 - 404 when the user has no such agent session.
 
+## Preparations of an agent
+
+The agent of a person prepares work for that person to submit, on the record types the model opens with [`ai.agents: prepare`](../02_build/MODEL_EN.md#letting-agents-read-records).
+
+| Path | What it does | Who |
+|---|---|---|
+| `GET /api/v1/preparations` | What waits for the caller, newest first; narrowed by `model`, `entity`, `recordId` | A signed-in person, their own only |
+| `GET /api/v1/preparations/{id}` | One preparation | Its owner |
+| `POST /api/v1/preparations` | Save one | Agents only |
+| `PUT /api/v1/preparations/{id}` | Replace the content of a waiting one | Agents only |
+| `DELETE /api/v1/preparations/{id}` | Discard a waiting one | Its owner, or their agent |
+
+**Saving one**
+
+| `kind` | Goes with |
+|---|---|
+| `create` | `fields`, optionally with `_lines.<line entity>.create` |
+| `change` | `recordId`, `fields` |
+| `action` | `recordId`, `action`, and `note` when the step needs one |
+
+- Each needs `model`, `entity` and `grounds`; `unsure` (what the agent could not settle) is optional; each text is at most 2000 characters.
+- The core judges it like the real write, by the roles and units of that person: 400 names the problem of each field, 403 and 409 carry `data.reason`.
+- A required field that is still empty is not refused but listed in `missing`.
+- Judged only when the person submits: totals of the lines, unique values, the outside service a step asks, and a condition on a field copied from a record type agents do not read.
+- `version`, when given, must be the version of the record; otherwise 409 `ERR_CONCURRENT_MODIFICATION`.
+
+**Life cycle**
+
+- `webUrl` is the page where that person looks at it and submits it; absent with `dxos start --core`.
+- `outdated` is true once the record or the model changed after it was prepared.
+- One is hidden when that person no longer reaches the record, or the model no longer opens `prepare`; reading it directly answers 404.
+- Anyone else, an `ADMIN` included, gets 404.
+- A person has at most 50 waiting; beyond that 409 `TOO_MANY_PREPARATIONS`.
+- One that nobody changes for 30 days is deleted; `AGENT_PREPARATION_DAYS` sets the number of days.
+
 ## Model metadata and OpenAPI
 
 | Path | What it does | Who |
@@ -163,7 +202,7 @@ The token never carries the `ADMIN` role, even when the person is an administrat
 **Metadata**
 
 - With `modelVersion` and the `aiTasks` of an entity when declared.
-- Each entity has `agents`: `read` when the agents of its readers can read it, `none` when it is not open.
+- Each entity has `agents`: `read` when the agents of its readers can read it, `prepare` when they can also prepare work for it, `none` when it is not open.
 - A held model shows with `held`, `modelVersion=null` and no entities.
 - Each field also has `multiple`, `min`, `max`, `pattern`, `requiredWhen` and `validWhen` (`{field, op, value}`, with `value` as `{field}` when it compares with another field; a condition joined by `and` or `or` is `{op, conditions}`), `formula`, `rollup` and `copy` (the declared text) when the model file declares them; a field with `formula`, `rollup` or `copy` is read-only.
 - Each field has `defaultValue`: the value of its `default` in the type of the field, or `today`, `now` or `me`; `null` when none is declared.

@@ -10,7 +10,7 @@ import java.util.List;
 public record ModelSummary(List<RecordType> entities, int roles, int units) {
 
   // The family is custom when the file declares the process itself, null without a process. agents
-  // is what AI agents may do with the records, none or read.
+  // is what AI agents may do with the records, none, read or prepare.
   public record RecordType(String name, String label, String family, String agents) {}
 
   static ModelSummary of(Model model) {

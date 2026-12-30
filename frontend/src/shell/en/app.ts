@@ -329,6 +329,9 @@ export const app: Record<string, string> = {
   "Bắt đầu sử dụng": "Start using",
   "Vắng mặt|action": "Mark as no-show",
   "Hoàn tất": "Complete",
+  // What the agent of a person prepared
+  "Việc Agent soạn sẵn này đã được gửi rồi": "What your agent prepared was already submitted",
+  "Việc Agent soạn sẵn này dành cho hồ sơ hoặc bước khác": "What your agent prepared is for another record or step",
   // The short guide of the top bar
   "Hướng dẫn": "Help",
   "Hướng dẫn nhanh": "Quick guide",

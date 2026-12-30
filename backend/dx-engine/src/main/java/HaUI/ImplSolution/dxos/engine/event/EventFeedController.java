@@ -66,7 +66,7 @@ public class EventFeedController {
     List<Map<String, Object>> rows =
         jdbc.queryForList(
             "SELECT id, model, entity, record_id, action, from_status, to_status, actor, actor_name, "
-                + "at, hash, detail FROM engine.record_event WHERE id > ?"
+                + "at, hash, detail, prepared FROM engine.record_event WHERE id > ?"
                 + filter
                 + " ORDER BY id LIMIT ?",
             args);
@@ -87,6 +87,7 @@ public class EventFeedController {
               instant(row.get("at")),
               (String) row.get("hash"),
               (String) row.get("detail"),
+              (String) row.get("prepared"),
               links.record(
                   (String) row.get("model"),
                   (String) row.get("entity"),

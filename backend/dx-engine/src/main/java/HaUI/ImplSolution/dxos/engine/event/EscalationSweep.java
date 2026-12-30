@@ -179,7 +179,8 @@ public class EscalationSweep {
         "System",
         instant(row.get("at")),
         chain.link(id),
-        (String) row.get("detail"));
+        (String) row.get("detail"),
+        null);
   }
 
   private static Instant instant(Object at) {

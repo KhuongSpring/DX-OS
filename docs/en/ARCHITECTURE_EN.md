@@ -178,7 +178,7 @@ The status of a record changes only through the workflow.
 
 ## 10. Integrity and recovery
 
-- **Tamper-evident history:** the `engine.record_event` rows are chained into a hash chain in which a new row hashes only the action, the object, the status, the time and the id of the actor, while the name, the note and the detail are outside the chain; every hour the backend writes an anchor into the object store, outside Postgres.
+- **Tamper-evident history:** the `engine.record_event` rows are chained into a hash chain in which a new row hashes only the action, the object, the status, the time, the id of the actor and the mark of what an agent prepared, while the name, the note and the detail are outside the chain; every hour the backend writes an anchor into the object store, outside Postgres.
   `dxos history verify` or `GET /api/v1/history/verify` (ADMIN) recomputes the chain and compares it with the anchors.
   The chain detects and does not prevent an edit; a webhook receiver that keeps the `hash` of the messages it received has one more anchor outside the server (`examples/history-witness`).
 - **Data lake:** `dxos archive` exports records that reached a final status, and their history, to Parquet with a `manifest.json` recording the row counts and the sha256, into a folder or (`--store`) into a separate bucket of SeaweedFS.

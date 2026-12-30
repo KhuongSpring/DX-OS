@@ -64,11 +64,12 @@ public class RecordEventPublisher {
         actorName,
         at,
         hash,
+        null,
         null);
   }
 
   // detail is the detail column of the line; only the lines of an escalation put it in the
-  // message, as its level and round.
+  // message, as its level and round. prepared is its column of that name.
   public void publish(
       long eventId,
       String model,
@@ -81,7 +82,8 @@ public class RecordEventPublisher {
       String actorName,
       Instant at,
       String hash,
-      String detail) {
+      String detail,
+      String prepared) {
     inbox.changed();
     if (registry.find(model).filter(targets::sends).isEmpty()) {
       return;
@@ -100,6 +102,7 @@ public class RecordEventPublisher {
             at,
             hash,
             detail,
+            prepared,
             links.record(model, entity, recordId));
     outbox.publish(
         WebhookHandler.TOPIC, "record_event:" + eventId, model, entity, recordId, payload);
@@ -119,6 +122,7 @@ public class RecordEventPublisher {
       Instant at,
       String hash,
       String detail,
+      String prepared,
       String webUrl) {
     Map<String, Object> payload = new LinkedHashMap<>();
     payload.put("schemaVersion", SCHEMA_VERSION);
@@ -134,6 +138,7 @@ public class RecordEventPublisher {
     payload.put("toStatus", toStatus);
     payload.put("actor", actor);
     payload.put("actorName", actorName);
+    payload.put("prepared", prepared);
     payload.put("at", at.toString());
     payload.put("hash", hash);
     int[] step = EscalationSweep.parse(action, detail);

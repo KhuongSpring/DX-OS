@@ -9,11 +9,14 @@ import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Field;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.LongConsumer;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -59,6 +62,73 @@ public class RecordWriter {
                   lines.forEach((name, change) -> write(model, id, change, left));
                   requireAllTaken(left);
                 }));
+  }
+
+  // Judges a record and its lines as create does, without writing them. What still needs a value is
+  // returned, that of a line named after its place in the request.
+  @Transactional
+  public List<DataService.MissingField> judgeNew(
+      Model model, Entity entity, Map<String, Object> body) {
+    Map<String, Object> fields = new LinkedHashMap<>(body);
+    Map<String, Lines> lines = read(model, entity, fields.remove(LINES));
+    List<DataService.MissingField> missing =
+        new ArrayList<>(data.judgeNew(model, entity, fields, false).missing());
+    lines.forEach(
+        (name, change) -> {
+          if (!change.update().isEmpty() || !change.delete().isEmpty()) {
+            throw new ModelValidationException(
+                LINES + "." + name, "takes only create with a new record");
+          }
+          for (int i = 0; i < change.create().size(); i++) {
+            Map<String, Object> values = change.create().get(i);
+            String place = LINES + "." + name + ".create." + i;
+            at(
+                place,
+                () -> {
+                  requireUnset(change.entity(), values);
+                  return data.judgeNew(model, change.entity(), values, true).missing().stream()
+                      .map(
+                          field ->
+                              new DataService.MissingField(
+                                  place + "." + field.name(), field.label()))
+                      .map(missing::add)
+                      .toList();
+                });
+          }
+        });
+    return missing;
+  }
+
+  // Whether a request would write something else than what was proposed; id is null for a new
+  // record. Lines are proposed with a new record only.
+  public boolean differs(
+      Model model,
+      Entity entity,
+      Long id,
+      Map<String, Object> submitted,
+      Map<String, Object> proposed) {
+    if (data.differs(model, entity, id, submitted, proposed)) {
+      return true;
+    }
+    Map<String, Lines> sent = read(model, entity, submitted.get(LINES));
+    Map<String, Lines> offered = read(model, entity, proposed.get(LINES));
+    Set<String> names = new HashSet<>(sent.keySet());
+    names.addAll(offered.keySet());
+    return names.stream()
+        .anyMatch(
+            name -> {
+              Lines mine = sent.get(name);
+              List<Map<String, Object>> made = mine == null ? List.of() : mine.create();
+              List<Map<String, Object>> asked =
+                  offered.containsKey(name) ? offered.get(name).create() : List.of();
+              if (made.size() != asked.size()
+                  || mine != null && !(mine.update().isEmpty() && mine.delete().isEmpty())) {
+                return true;
+              }
+              Entity line = (mine == null ? offered.get(name) : mine).entity();
+              return IntStream.range(0, made.size())
+                  .anyMatch(i -> data.differs(model, line, null, made.get(i), asked.get(i)));
+            });
   }
 
   @Transactional

@@ -143,8 +143,10 @@ services:
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # Keycloak client of the model authoring service: its tokens may call only the authoring APIs
       AUTHORING_CLIENT_ID: ${AUTHORING_CLIENT_ID:-dxos-authoring}
-      # Keycloak client through which the AI agent of a person reads records: its tokens may only read
+      # Keycloak client through which the AI agent of a person reads records and saves what it prepares: its tokens write no record
       AGENT_RECORDS_CLIENT_ID: ${AGENT_RECORDS_CLIENT_ID:-dxos-agent-records}
+      # Days a preparation of an agent is kept after its last change
+      ENGINE_PREPARATIONS_KEEPDAYS: ${AGENT_PREPARATION_DAYS:-30}
       # Password of the user "metrics" that scrapes /actuator/prometheus on the internal network only; empty closes it
       METRICS_PASSWORD: ${METRICS_PASSWORD:-}
       # Milliseconds between two counts of the numbers /actuator/prometheus serves

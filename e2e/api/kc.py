@@ -154,8 +154,9 @@ def token(user):
         "grant_type": "password", "client_id": CLIENT, "username": user, "password": "Test1234!"})
 
 
-def api(user_token, method, path, body=None, content_type=None):
+def api(user_token, method, path, body=None, content_type=None, extra=None):
     headers = {"Authorization": f"Bearer {user_token}"} if user_token else {}
+    headers.update(extra or {})
     if content_type:
         headers["Content-Type"] = content_type
     # The scripts share one address, and the gateway limits the requests of an address per minute. A refused

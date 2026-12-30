@@ -54,6 +54,7 @@ The backend sends a JSON `POST` with these fields:
 | `action` | The action, for example `created`, `updated`, `deleted`, `assigned`, `due_soon`, `overdue`, `file_added`, `lines_changed`, `completion_skipped`, `auto_closed`, or the name of a workflow action |
 | `fromStatus`, `toStatus` | The status before and after |
 | `actor`, `actorName` | The user id and the name of the person who acted, sent outside the system; `actor` is `system` and `actorName` is `System` for the rows the platform writes by itself: `due_soon`, `overdue`, `escalated`, `auto_closed`, and `completion_skipped` of a record that closed by itself |
+| `prepared` | `agent` when the agent of the person prepared it and they submitted it as it was, `edited` when they changed it first, `null` when no agent prepared it ([see](./DATA_EN.md#submitting-what-an-agent-prepared)) |
 | `at` | The time, in UTC |
 | `schemaVersion` | The version of the message format, currently 1 |
 | `hash` | The hash of the row in the history chain (see "Tamper-evident history"); a receiver that keeps it has an anchor outside the database |
@@ -200,8 +201,8 @@ These changes send a message of the kind `admin.event` with `eventId`, `kind`, `
 ### How it works
 
 - Each `engine.record_event` row has `hash = sha256(prev_hash || normalized content of the row)`; the rows are chained into one single chain, written under an advisory lock.
-- Hash version 1 still verifies the rows already released without recomputing the hash or invalidating the old anchors.
-- New events use version 2: the hash is computed from the action, the object, the status, the time and the id of the person who acted (`actor`); `actor_name`, `note` and `detail` still serve display but are not in the hash.
+- Hash versions 1 and 2 still verify the rows already released without recomputing the hash or invalidating the old anchors.
+- New events use version 3: the hash is computed from the action, the object, the status, the time, the id of the person who acted (`actor`) and the mark of what an agent prepared (`prepared`); `actor_name`, `note` and `detail` still serve display but are not in the hash.
 - Every hour the backend writes an anchor (id, hash, time) into the object `history/anchors.jsonl` of the object store, outside Postgres and included in the backup of the store; `dxos history anchor` writes an anchor at once.
 - The event webhook carries the `hash` of each row, so the receiver has an extra anchor outside the server.
 
@@ -223,7 +224,7 @@ The result has:
 
 | Detected | Not detected |
 |---|---|
-| An edit of the immutable part of a row | An edit of the name of the actor or the free content of a version 2 event: they are outside the integrity commitment (the id of the actor is still in the hash) |
+| An edit of the immutable part of a row | An edit of the name of the actor or the free content of an event of version 2 or later: they are outside the integrity commitment (the id of the actor is still in the hash) |
 | A deletion or an insertion of a row made with SQL | Someone who rewrites the whole chain and also the anchor object on the server |
 | A cutting off of the tail of the history after an anchor | |
 

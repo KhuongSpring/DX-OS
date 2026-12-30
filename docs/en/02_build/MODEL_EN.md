@@ -1152,15 +1152,32 @@ entities:
 - `ai` needs at least one of the keys `agents` and `tasks`.
   To switch off the only key, remove the whole `ai`; a file that uses `extends` writes `ai: null`.
 
+**Letting agents prepare**
+
+The value `prepare` includes `read`, and lets an agent prepare work for its owner to submit.
+
+```yaml
+entities:
+  return_request:
+    ai:
+      agents: prepare
+```
+
+- An agent can prepare three things: a new record with its lines, a change of fields, and a step of the process with its note.
+- What was prepared reaches the record only when that person looks and submits.
+- An agent prepares only what that person could do, by the same roles, units and rules of the model.
+- Each one carries its grounds: the fields or records the proposal rests on.
+
 **In the plan**
 
 | Kind | Meaning | Level |
 |---|---|---|
-| `OPEN_AGENTS` | Opened to agents | `MIGRATION`; `SAFE` for a newly added entity |
-| `CLOSE_AGENTS` | No longer open | `SAFE` |
+| `OPEN_AGENTS` | Opened to agents, or raised from `read` to `prepare` | `MIGRATION`; `SAFE` for a newly added entity |
+| `CLOSE_AGENTS` | No longer open, or lowered from `prepare` to `read` | `SAFE` |
 
 - Each entity has its own line, including lines that change with the record they belong to.
 - When more is opened the plan asks a question naming the entities and where the content goes, and says which referenced types are not open.
+  Opening `prepare` adds a question about what agents prepare.
 - The `MIGRATION` level needs `--accept MIGRATION` or a confirmation in the Plan panel, because it takes effect as soon as it is applied.
 
 ## Business assistant tasks

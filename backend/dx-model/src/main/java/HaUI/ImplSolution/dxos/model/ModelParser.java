@@ -782,7 +782,7 @@ public final class ModelParser {
     }
     AgentAccess agents = AgentAccess.of(scalar(node));
     if (agents == null) {
-      problem(node, "ai.agents is read");
+      problem(node, "ai.agents is read or prepare");
       return AgentAccess.NONE;
     }
     if (ownerVia != null) {

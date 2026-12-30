@@ -1152,15 +1152,32 @@ entities:
 - `ai` cần ít nhất một trong hai khóa `agents` và `tasks`.
   Tắt khóa duy nhất thì bỏ cả `ai`; tệp dùng `extends` thì ghi `ai: null`.
 
+**Cho Agent soạn sẵn**
+
+Giá trị `prepare` gồm cả `read`, và cho Agent soạn sẵn việc để người chủ của nó bấm.
+
+```yaml
+entities:
+  return_request:
+    ai:
+      agents: prepare
+```
+
+- Agent soạn sẵn được ba việc: một hồ sơ mới kèm dòng con, việc sửa các trường, và một bước của quy trình kèm ghi chú.
+- Việc soạn sẵn chỉ vào hồ sơ khi chính người đó xem và bấm.
+- Agent chỉ soạn sẵn được việc mà người đó tự làm được, theo đúng vai, đơn vị và quy tắc của mô hình.
+- Mỗi việc kèm căn cứ, là các trường hoặc hồ sơ mà đề xuất dựa vào.
+
 **Trong kế hoạch**
 
 | Loại | Nghĩa | Mức |
 |---|---|---|
-| `OPEN_AGENTS` | Mở cho Agent | `MIGRATION`; `SAFE` với loại hồ sơ mới thêm |
-| `CLOSE_AGENTS` | Thôi mở | `SAFE` |
+| `OPEN_AGENTS` | Mở cho Agent, hoặc từ `read` lên `prepare` | `MIGRATION`; `SAFE` với loại hồ sơ mới thêm |
+| `CLOSE_AGENTS` | Thôi mở, hoặc từ `prepare` về `read` | `SAFE` |
 
 - Mỗi loại hồ sơ có một dòng, kể cả dòng con đổi theo hồ sơ cha.
 - Mở thêm thì kế hoạch kèm câu hỏi nêu các loại hồ sơ và nơi nội dung sẽ tới, và nhắc loại nào được trỏ tới mà chưa mở.
+  Mở `prepare` thì có thêm câu hỏi về việc Agent soạn sẵn.
 - Mức `MIGRATION` cần `--accept MIGRATION` hoặc xác nhận ở khung Kế hoạch, vì có hiệu lực ngay khi áp dụng.
 
 ## Nhiệm vụ trợ lý nghiệp vụ

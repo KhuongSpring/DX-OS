@@ -114,6 +114,12 @@ class ModelDiffTest {
     assertEquals(Level.SAFE, closing.level());
     assertTrue(diff(open, open).changes.isEmpty());
 
+    // Agents that read already gain the right to prepare, which needs accept as well.
+    ModelDiff preparing = diff(open, open.replace("agents: read", "agents: prepare"));
+    assertEquals(Level.MIGRATION, change(preparing, "OPEN_AGENTS").level());
+    assertEquals(1, preparing.questions.size(), preparing.questions.toString());
+    assertTrue(preparing.questions.get(0).contains("item, note can prepare"));
+
     // A model without records yet opens them as part of being created, and still says so.
     ModelDiff first = diff(null, open);
     assertEquals(Level.SAFE, first.level());
