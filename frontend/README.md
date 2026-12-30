@@ -23,6 +23,7 @@ Giao diện có tiếng Việt và tiếng Anh, chọn bằng nút VI và EN.
 Trang đăng nhập Keycloak theo ngôn ngữ đang chọn (`ui_locales`).
 Lựa chọn nằm ở `localStorage` với khóa `dxos.locale` và được portal đọc chung; đổi ngôn ngữ thì tải lại trang.
 Khi bảng điều khiển còn phần đang soạn chưa lưu, nút hỏi xác nhận trước khi tải lại; đăng xuất cũng vậy, còn tải lại hoặc đóng tab thì trình duyệt hỏi (`shell/unsavedWork.ts`).
+Hết phiên đăng nhập thì trang giữ nguyên và mời đăng nhập lại (`shell/SignInAgain.tsx`); mã gọi API lấy token qua `getToken` hoặc `withToken` của `shell/auth.ts`, hai hàm này tự gia hạn và tự chờ người dùng đăng nhập lại.
 Backend trả thông báo tiếng Anh kèm `errorCode` ổn định; `shell/backendMessages.ts` dịch chúng theo từng mẫu câu, nên thông báo mới của backend cần thêm một mẫu ở đó, nếu không sẽ hiện nguyên văn.
 Chữ có sẵn của react-admin nằm ở `shell/viMessages.ts`.
 Ngôn ngữ hiện tại giữ ở `shell/locale.ts`, nên thêm một ngôn ngữ là thêm bảng thông báo, bảng mẫu câu của backend và một nút gọi `setLocale`.

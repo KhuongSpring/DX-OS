@@ -3,7 +3,7 @@
 import { expect, it, vi } from "vitest";
 
 // The screens read the browser address through the sign-in module when they load.
-vi.mock("../shell/auth", () => ({ getToken: async () => null, clearSession: () => undefined }));
+vi.mock("../shell/auth", () => ({}));
 
 import syntax from "../../../backend/dx-model/src/main/java/HaUI/ImplSolution/dxos/model/ProcessSyntax.java?raw";
 import { EVENT_LABELS } from "./caseParts";

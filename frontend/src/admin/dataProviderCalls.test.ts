@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 // The real request layer reads the browser address through the sign-in module; only the call itself is replaced.
-vi.mock("../shell/auth", () => ({ getToken: async () => null, clearSession: () => undefined }));
+vi.mock("../shell/auth", () => ({ withToken: (send: (token: string) => unknown) => send("token-1") }));
 vi.mock("../shell/api", async () => ({ ...(await vi.importActual<object>("../shell/api")), request }));
 
 import { ApiError } from "../shell/api";

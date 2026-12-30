@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { clearSession } = vi.hoisted(() => ({ clearSession: vi.fn() }));
-vi.mock("./auth", () => ({ getToken: async () => "token-1", clearSession }));
+vi.mock("./auth", () => ({ withToken: (send: (token: string) => unknown) => send("token-1") }));
 
 import * as admin from "../admin/api";
 import * as console_ from "../console/api";
-import { API_V1, ApiError, queryString, request, requestFile } from "./api";
+import { API_V1, queryString, request, requestFile } from "./api";
 
 const calls: { url: string; init: RequestInit }[] = [];
 
@@ -22,7 +21,6 @@ function answer(body: unknown, status = 200, headers: Record<string, string> = {
 const sent = () => ({ path: calls[0].url.replace(API_V1, ""), method: calls[0].init?.method ?? "GET", body: calls[0].init?.body });
 
 beforeEach(() => {
-  clearSession.mockClear();
   answer({ success: true, data: { page: { items: [] }, rejections: [], questions: [], changes: [] } });
 });
 
@@ -31,12 +29,6 @@ describe("a call of the API", () => {
     answer({ success: true, data: 7 });
     expect(await request<number>("/models")).toBe(7);
     expect(new Headers(calls[0].init.headers).get("Authorization")).toBe("Bearer token-1");
-  });
-
-  it("ends the session on 401", async () => {
-    answer({ success: false, message: "no" }, 401);
-    await expect(request("/models")).rejects.toBeInstanceOf(ApiError);
-    expect(clearSession).toHaveBeenCalled();
   });
 
   it("keeps the status and translates the problems of a refusal", async () => {

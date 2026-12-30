@@ -5,7 +5,7 @@
 import { t } from "../shell/t";
 import { DRAFTS_CHANGED } from "./api";
 import { ChatError, sendChat, type ChatDraft, type ChatMessage } from "./chatApi";
-import { heldState } from "./heldState";
+import { heldState } from "../shell/heldState";
 
 const REPLY_LENGTH = 20000;
 

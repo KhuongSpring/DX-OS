@@ -290,6 +290,13 @@ export const app: Record<string, string> = {
   "Thêm": "Add",
   // Sign-in
   "Đăng nhập thất bại": "Sign-in failed",
+  "Phiên đăng nhập đã hết hạn": "Your session has expired",
+  "Đăng nhập lại để làm tiếp. Những gì đang nhập vẫn còn trên trang, và thao tác vừa bấm sẽ chạy tiếp ngay sau khi đăng nhập.":
+    "Sign in again to go on. What you were typing is still on the page, and the action you just took goes on right after you sign in.",
+  "Chưa đăng nhập được. Nếu không thấy cửa sổ đăng nhập, hãy cho phép trang này mở cửa sổ bật lên rồi thử lại. Đăng nhập ngay ở trang này thì phần chưa lưu sẽ mất.":
+    "You are not signed in yet. If no sign-in window opened, allow pop-ups for this page and try again. Signing in on this page loses what is not saved.",
+  "Đăng nhập ở trang này": "Sign in on this page",
+  "Đăng nhập lại": "Sign in again",
   "Thử lại": "Try again",
   "Không hoàn tất được đăng nhập. Thử lại; nếu vẫn lỗi, hãy báo quản trị viên.": "Sign-in could not be completed. Try again; if it keeps failing, tell an administrator.",
   // Action result

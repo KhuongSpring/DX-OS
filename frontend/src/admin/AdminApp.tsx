@@ -34,6 +34,7 @@ import { i18nProvider } from "../shell/i18n";
 import HelpButton from "../shell/HelpButton";
 import LanguageSwitch from "../shell/LanguageSwitch";
 import UserItems from "./UserItems";
+import SignInAgain from "../shell/SignInAgain";
 import { darkTheme, lightTheme } from "../shell/theme";
 import { listModels, MODELS_CHANGED } from "./api";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
@@ -259,6 +260,7 @@ const AppLayout = ({ children }: LayoutProps) => (
     <FitSidebar />
     <LiveRefresh />
     <Trail />
+    <SignInAgain />
     {children}
   </Layout>
 );
@@ -314,7 +316,12 @@ export default function AdminApp() {
   );
 
   if (error) return <p className="section-subtitle">{error}</p>;
-  if (!models) return <div className="login-screen" />;
+  if (!models)
+    return (
+      <div className="login-screen">
+        <SignInAgain />
+      </div>
+    );
 
   return (
     <MenuModels.Provider value={{ models, assistantEnabled }}>

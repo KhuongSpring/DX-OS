@@ -4,7 +4,7 @@
 import * as YAML from "yaml";
 import { t } from "../shell/t";
 import { createDraft, saveDraft, type Draft } from "./api";
-import { heldState } from "./heldState";
+import { heldState } from "../shell/heldState";
 
 export interface EditedDraft {
   id: number;
