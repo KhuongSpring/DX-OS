@@ -168,9 +168,9 @@ function recordTools(): Tool[] {
     },
     {
       name: 'read_record', readOnly: true, input: input({ model, type, id }, ['model', 'type', 'id']),
-      description: 'One record with its lines, the names of its files, and every step of its state: whether the person '
-        + 'could take it now, the reason when not, and the fields still missing. A reference is the number of a record; '
-        + 'its name is given when that type is open to agents. linesOfTheirOwn names types whose records hang under these '
+      description: 'One record with its lines, what its files are (not what is in them), and every step of its state: whether the person '
+        + 'could take it now, the reason when not, and the fields still missing. A reference is the number of a record: '
+        + 'read that one, of the type the field names, when it is open to agents. linesOfTheirOwn names types whose records hang under these '
         + 'lines and are not in the answer: read a line to see them.',
       run: async (core, args) => {
         const at = `${path(args)}/${args.id}`;
@@ -183,7 +183,7 @@ function recordTools(): Tool[] {
         const [steps, parties, files, ...lines] = await Promise.all([
           entity.hasProcess ? core.call<unknown[]>('GET', `${at}/actions`) : [],
           entity.hasProcess ? core.call<unknown[]>('GET', `${at}/approvals`) : [],
-          entity.fields.some(field => field.type === 'file') ? core.call<unknown[]>('GET', `${at}/files`) : [],
+          entity.fields.some(field => field.type === 'file') ? core.call<Row[]>('GET', `${at}/files`) : [],
           ...linesOf(args.type).map(async line => {
             const found = await core.call<Page>('GET', `/data/${args.model}/${line.name}`
               + query({ [`filter.${line.ownerVia}`]: args.id as number, sort: 'id', order: 'asc', size: LINES }));
@@ -192,7 +192,7 @@ function recordTools(): Tool[] {
               ...(deeper.length ? { linesOfTheirOwn: deeper } : {}) };
           }),
         ]);
-        return withLines({ record, people: await people(core, [record], accountFields(entity)), steps, parties, files }, lines);
+        return withLines({ record, people: await people(core, [record, ...files], [...accountFields(entity), 'uploaded_by']), steps, parties, files }, lines);
       },
     },
     {

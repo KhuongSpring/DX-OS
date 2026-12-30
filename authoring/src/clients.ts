@@ -59,8 +59,9 @@ export const webAudience = (service: string) => audience('dxos-authoring-audienc
 // (an agent may add an identifier of its own after /callback/), or to one of the further addresses the operator names
 // for agents that cannot use that port. The person confirms the connection, because any program of the machine can
 // start this sign-in. Its token is meant for this service only, and its session ends after the given days without use.
+export const AGENT_CLIENT = 'dxos-agent';
 export const agentClient = (service: string, callbackPort: number, idleDays: number, redirectUris: string[] = []) => ({
-  ...client('dxos-agent', 'DX-OS agent'),
+  ...client(AGENT_CLIENT, 'DX-OS agent'),
   publicClient: true, standardFlowEnabled: true, consentRequired: true,
   redirectUris: [
     ...['localhost', '127.0.0.1'].flatMap(host => [`http://${host}:${callbackPort}/callback`, `http://${host}:${callbackPort}/callback/*`]),

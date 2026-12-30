@@ -434,7 +434,7 @@ Mỗi người cắt phiên Agent của mình ở trang **Agent của tôi**; qu
 | `AUTHORING_AGENT_IDLE_DAYS` | Số ngày không dùng thì phiên của Agent hết hạn, mặc định 7; tối đa theo offline session của realm (mặc định 30 ngày) |
 | `AUTHORING_AGENT_MINUTE_LIMIT` | Số lượt mỗi phút các Agent của một người gọi được, mặc định 120 |
 | `AUTHORING_CLIENT_ID` | Tên client Keycloak của dịch vụ soạn, mặc định `dxos-authoring` |
-| `AGENT_RECORDS_CLIENT_ID` | Tên client Keycloak để đọc hồ sơ thay người dùng, mặc định `dxos-agent-records`; phải khác `AUTHORING_CLIENT_ID` |
+| `AGENT_RECORDS_CLIENT_ID` | Tên client Keycloak để đọc hồ sơ thay người dùng, mặc định `dxos-agent-records`; hai tên này phải khác nhau và khác `dxos-agent` |
 
 Đổi biến thì chạy lại `dxos start` hoặc `docker compose up -d`; `authoring-sso` cập nhật các client của Agent lúc khởi động và không đổi client, người dùng hay vai khác.
 `dxos start` và `dxos update` chờ `authoring-sso` xong; chạy `docker compose up -d` thì chờ `docker compose ps -a authoring-sso` báo đã thoát, khoảng một phút, trước khi đăng nhập Agent.

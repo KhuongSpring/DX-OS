@@ -217,12 +217,13 @@ test('the record tools only read, and one record comes with its lines, steps and
   const core = await agent({ roles: ['STAFF'] });
   const at = { model: 'shop', type: 'refund' };
   const args = { describe_record_type: at, find_records: { ...at, filters: { 'amount.gte': '5', status: 'submitted' } },
-    read_record: { ...at, id: 4 }, read_history: { ...at, id: 4 }, summarize_records: { ...at, group_by: 'status' } };
+    read_record: { ...at, id: 4 }, read_history: { ...at, id: 4 }, summarize_records: { ...at, group_by: 'status', figures: 'count,sum(amount)' } };
   const answers = {};
   for (const tool of recordsTools) answers[tool.name] = await runTool(recordsTools, tool.name, core, args[tool.name] ?? {});
   assert.ok(calls.every(call => call.method === 'GET'));
   assert.ok(calls.some(call => call.url === '/api/v1/data/shop/refund?filter.amount.gte=5&filter.status=submitted&sort=id&order=desc&size=20'));
   assert.ok(calls.some(call => call.url.startsWith('/api/v1/data/shop/refund_line?filter.refund=4&')));
+  assert.ok(calls.some(call => decodeURIComponent(call.url) === '/api/v1/data/shop/refund/report?groupBy=status&metrics=count,sum(amount)&limit=50'));
   const read = answers.read_record;
   assert.deepEqual([read.record.id, read.steps.length, read.files.length, read.lines[0].type], [4, 1, 1, 'refund_line']);
   assert.ok(JSON.stringify(answers.find_records).length < 60000);

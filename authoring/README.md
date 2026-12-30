@@ -69,7 +69,7 @@ Mọi Agent đều có nhóm này, chỉ Agent của `ADMIN` có thêm công c�
 | `list_work` | Hồ sơ đang chờ người dùng, hoặc hồ sơ họ đã tạo |
 | `list_record_types`, `describe_record_type` | Loại hồ sơ đọc được; trường, trạng thái và bước của một loại |
 | `find_records` | Lọc và tìm, 20 hồ sơ mỗi trang |
-| `read_record` | Một hồ sơ kèm dòng, tên tệp, từng bước làm được hay không và còn thiếu gì |
+| `read_record` | Một hồ sơ kèm dòng, thông tin tệp đính kèm (không có nội dung tệp), từng bước làm được hay không và còn thiếu gì |
 | `read_history` | Ai đã làm gì, lúc nào, lý do |
 | `summarize_records` | Đếm, tổng, trung bình theo nhóm |
 

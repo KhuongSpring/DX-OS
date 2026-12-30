@@ -3,7 +3,7 @@
 import { chmodSync, chownSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { isAbsolute, join } from 'node:path';
-import { agentClient, recordsAudience, recordsClient, recordsMappers, recordsScope, serviceClient, webAudience } from './clients.js';
+import { AGENT_CLIENT, agentClient, recordsAudience, recordsClient, recordsMappers, recordsScope, serviceClient, webAudience } from './clients.js';
 
 // Prepares, as root and before the service starts, the secrets of its two clients in the identity service, the
 // descriptions of what is registered there and the mapper added to the web client. A secret that exists is kept.
@@ -27,7 +27,8 @@ const redirects = (name: string) => (process.env[name] ?? '').split(/[\s,]+/).fi
 });
 const clientId = process.env.AUTHORING_CLIENT_ID || 'dxos-authoring';
 const recordsId = process.env.AGENT_RECORDS_CLIENT_ID || 'dxos-agent-records';
-if (recordsId === clientId) throw new Error('AGENT_RECORDS_CLIENT_ID must differ from AUTHORING_CLIENT_ID');
+if (new Set([clientId, recordsId, AGENT_CLIENT]).size < 3)
+  throw new Error(`AUTHORING_CLIENT_ID and AGENT_RECORDS_CLIENT_ID must differ from each other and from ${AGENT_CLIENT}`);
 const callbackPort = number('AUTHORING_AGENT_CALLBACK_PORT', 18792, 65535);
 const idleDays = number('AUTHORING_AGENT_IDLE_DAYS', 7, 365);
 const agentRedirects = redirects('AUTHORING_AGENT_REDIRECT_URIS');
