@@ -81,6 +81,6 @@ The administrator describes the model in words; the one who applies it is always
 | [Business assistant](../../../assistant/README.md) (Vietnamese) | An AI model the team trained itself, running with the install; it reads the content of a record to suggest how to fill it in, with the words it relied on, and points out records to review; the user confirms before saving |
 | My agent | Each person connects the AI assistant on their machine to ask what is waiting and what a record is missing; it only reads the records that person can see, of the types an administrator opened; the person still decides |
 
-## Eleven ready templates
+## Twelve ready templates
 
-You can pick them at once in the control panel: student one-stop service, technical support, equipment incident, room booking, IT service access, equipment loan, notes, an asset register, clinic appointments, retail returns and purchase requests with multiple item lines.
+You can pick them at once in the control panel: student one-stop service, technical support, equipment incident, room booking, IT service access, equipment loan, notes, an asset register, clinic appointments, retail returns, purchase requests with multiple item lines and leave requests.

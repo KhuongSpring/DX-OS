@@ -24,6 +24,7 @@ Hai hành vi đổi khi nâng cấp:
 - Nhật ký quản trị có dòng `AGENT_READ` khi Agent đọc hồ sơ, các bước của nó, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc, không kèm nội dung; `GET /api/v1/audit-logs` nhận `exceptAction` để bỏ một loại hành động.
 - Lượt gọi của Agent đếm riêng theo người, nên một người gọi quá nhiều không chặn web của chính họ hay Agent của người khác.
   Gateway còn một ngưỡng chung chống dồn dập cho mỗi địa chỉ mạng: 3000 lượt mỗi phút cho mọi Agent ở sau địa chỉ đó.
+- Thêm mẫu Xin nghỉ phép để người lao động nộp đơn và trưởng đơn vị duyệt, trả lại để bổ sung hoặc từ chối.
 
 ### Sửa lỗi
 
