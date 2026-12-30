@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { HttpError, type DataProvider } from "react-admin";
 import { ApiError, json, queryString, request } from "../shell/api";
+import { fromPreparation } from "./api";
 import { isCalculated, splitResource, type EntityMeta, type Page } from "./types";
 
 type Row = Record<string, unknown>;
@@ -179,25 +180,25 @@ export function createDataProvider(metaOf: (resource: string) => EntityMeta | un
         order: sort?.order.toLowerCase(),
         ...filterParams(filter, { [target]: id }),
       }),
-    create: async (resource, { data }) => {
+    create: async (resource, { data, meta }) => {
       const { _write: write, ...values } = data as Row & { _write?: WriteRequest };
       return {
         data: (await call(
           () =>
-            request<Row>(path(resource), writeInit("POST", body(metaOf(resource), values), write)).catch((error) => {
+            request<Row>(path(resource), fromPreparation(writeInit("POST", body(metaOf(resource), values), write), meta?.preparation)).catch((error) => {
               throw onRows(error, write);
             }),
           namesOf(metaOf(resource), write),
         )) as never,
       };
     },
-    update: async (resource, { id, data, previousData }) => {
+    update: async (resource, { id, data, previousData, meta }) => {
       const { _write: write, ...values } = data as Row & { _write?: WriteRequest };
       const payload = { ...edited(metaOf(resource), body(metaOf(resource), values), previousData), ...versionOf(previousData) };
       return {
         data: (await call(
           () =>
-            request<Row>(`${path(resource)}/${id}`, writeInit("PATCH", payload, write)).catch((error) => {
+            request<Row>(`${path(resource)}/${id}`, fromPreparation(writeInit("PATCH", payload, write), meta?.preparation)).catch((error) => {
               throw onRows(error, write);
             }),
           namesOf(metaOf(resource), write),

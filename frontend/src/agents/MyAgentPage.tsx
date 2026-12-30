@@ -30,10 +30,10 @@ export default function MyAgentPage({ models }: { models: ModelMeta[] }) {
       <Title title={t("Agent của tôi")} />
       <PageHeader
         title={t("Agent của tôi")}
-        subtitle={t("Nối Agent AI trên máy bạn để hỏi việc đang chờ, đọc hồ sơ và xem còn thiếu gì. Agent chỉ đọc hồ sơ; duyệt, sửa và gửi vẫn do bạn làm.")}
+        subtitle={t("Nối Agent AI trên máy bạn để hỏi việc đang chờ, đọc hồ sơ và xem còn thiếu gì. Ở loại hồ sơ cho phép, Agent còn soạn sẵn hồ sơ mới, việc sửa hoặc một bước; duyệt, sửa và gửi vẫn do chính bạn bấm.")}
       />
-      <Card component="section" aria-label={t("Agent đọc được gì")} sx={{ p: 2.5, display: "grid", gap: 1.5 }}>
-        <Typography variant="h6">{t("Agent đọc được gì")}</Typography>
+      <Card component="section" aria-label={t("Agent làm được gì")} sx={{ p: 2.5, display: "grid", gap: 1.5 }}>
+        <Typography variant="h6">{t("Agent làm được gì")}</Typography>
         {readable.length === 0 ? (
           <Alert severity="info">
             {t("Chưa có loại hồ sơ nào bạn xem được mà mở cho Agent. Quản trị viên mở từng loại trong mô hình.")}
@@ -46,11 +46,14 @@ export default function MyAgentPage({ models }: { models: ModelMeta[] }) {
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {title}
                 </Typography>
-                {types.map((label) => (
-                  <Chip key={label} size="small" variant="outlined" label={label} />
+                {types.map(({ label, prepares }) => (
+                  <Chip key={label} size="small" variant="outlined" label={prepares ? t("{name}: đọc và soạn sẵn", { name: label }) : label} />
                 ))}
               </Box>
             ))}
+            {readable.some(({ types }) => types.some(({ prepares }) => prepares)) && (
+              <Typography variant="body2">{t("Việc Agent soạn sẵn nằm ở Hộp việc và trên trang của hồ sơ. Chỉ bạn thấy, và nội dung chỉ vào hồ sơ khi chính bạn bấm.")}</Typography>
+            )}
           </>
         )}
         {admin && (

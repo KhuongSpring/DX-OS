@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { modelTitles, type ModelMeta } from "../admin/types";
 
-// The record types the agent of this person reads, by model. The lines of a record are left out: they follow it.
-export function readableByAgent(models: ModelMeta[]): { model: string; title: string; types: string[] }[] {
+// The record types the agent of this person reads, by model, and whether it prepares work on them. The lines of a record are left out: they follow it.
+export function readableByAgent(models: ModelMeta[]): { model: string; title: string; types: { label: string; prepares: boolean }[] }[] {
   const titleOf = modelTitles(models);
   return models
     .map((model) => ({
       model: model.name,
       title: titleOf(model.name),
-      types: model.entities.filter((entity) => entity.canRead && entity.agents === "read" && !entity.ownerVia).map((entity) => entity.label),
+      types: model.entities.filter((entity) => entity.canRead && (entity.agents === "read" || entity.agents === "prepare") && !entity.ownerVia).map((entity) => ({ label: entity.label, prepares: entity.agents === "prepare" && (entity.canWrite || entity.canHandle) })),
     }))
     .filter((model) => model.types.length > 0);
 }

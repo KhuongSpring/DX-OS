@@ -105,6 +105,7 @@ Mỗi script in `N/M passed` và thoát với mã 1 khi có kiểm hỏng; số 
 | Dịch vụ soạn mô hình chỉ gọi được API soạn; bản nháp chờ người áp dụng, nháp soạn trên bản cũ bị từ chối | `AuthoringClientPolicyTest`; `check_authoring.py`, `check_drafts.py` | `python3 e2e/api/check_drafts.py` | Hoàn thiện | Chỉ `ADMIN` soạn và áp dụng |
 | Agent của người dùng soạn qua MCP; xem và thu hồi phiên Agent | `npm test` trong `authoring/`; `check_agent.py` | `python3 e2e/api/check_agent.py` | Hoàn thiện | Mới kiểm với Claude Code và client MCP mã mở trên bản cài tại máy |
 | Agent của mỗi người đọc hồ sơ trong quyền của họ, chỉ ở loại đã mở | `DataServiceIntegrationTest`, `WorkflowIntegrationTest`, `npm test` trong `authoring/`; `check_agent_records.py` | `python3 e2e/api/check_agent_records.py` | Hoàn thiện | Mới kiểm với Claude Code và client MCP mã mở; nội dung Agent đọc nằm ở dịch vụ AI của người dùng |
+| Agent soạn sẵn hồ sơ mới, việc sửa hoặc một bước; chỉ vào hồ sơ khi người chủ bấm, lịch sử có dấu | `DataServiceIntegrationTest`, `HistoryChainIntegrationTest`, `npm test` trong `authoring/`; `check_agent_preparations.py` | `python3 e2e/api/check_agent_preparations.py` | Hoàn thiện | Mới kiểm với Claude Code và client MCP mã mở; căn cứ do Agent viết nên người bấm phải đối chiếu; không kèm được tệp |
 | Soạn bằng hội thoại và AI rà bản nháp | `check_chat.py` (không cần dịch vụ AI), `npm test` trong `authoring/`; bộ đề mẫu `eval_authoring.py` chạy tay | `python3 e2e/api/check_chat.py` | Cần dịch vụ AI | Hội thoại chạy được với máy chủ suy luận mã mở và mô hình mở tự chạy, mô hình nhỏ trên CPU ít khi viết đúng tệp; AI rà mới chạy với một dịch vụ AI bên ngoài |
 | Ngừng dùng, mở lại và gỡ hẳn một mô hình (`retire`, `reopen`, `remove`) | `ApplyIntegrationTest` (mô hình ngừng dùng không nhận phiên bản mới cho đến khi mở lại; mô hình gỡ rồi áp dụng lại đếm tiếp phiên bản và id), `ModelDiffTest`, `check_process.py` | `cd backend && ./mvnw verify`; `python3 e2e/api/check_process.py` | Hoàn thiện | Thẻ ngừng dùng và hộp thoại gỡ hẳn ở Console kiểm tay theo `docs/04_operate/TESTING.md` mục 6, «Ngừng dùng và gỡ mô hình» |
 | Chạy thử bản nháp và kịch bản kiểm (Arazzo) | `ScenarioParserTest`, `TemplateScenariosTest` (kịch bản của các mẫu có sẵn hợp với mẫu), `ScenarioRunnerTest` (dịch vụ `check` không trả lời), `DataServiceIntegrationTest` (hồ sơ kèm dòng và lần gọi bị từ chối), `check_trial.py` (kịch bản đạt và hỏng đúng như viết, kịch bản của mọi mẫu có sẵn đạt, bản tạm không để lại dấu vết, mỗi vai chỉ có quyền của vai, tối đa ba bản mở), `trialModel.test.ts`, `scenarioModel.test.ts` | `python3 e2e/api/check_trial.py` | Hoàn thiện | Trang Chạy thử ở Console kiểm tay theo `docs/04_operate/TESTING.md` mục 6, «Chạy thử bản nháp» |
@@ -141,7 +142,7 @@ Mỗi script in `N/M passed` và thoát với mã 1 khi có kiểm hỏng; số 
 
 | Nội dung | Mức | Ghi chú |
 |---|---|---|
-| Hỏi đáp sinh câu trả lời và tác tử AI nghe sự kiện | Chưa làm | Có trợ lý đề xuất giá trị một trường và Agent của từng người đọc hồ sơ; xem [Việc tồn đọng](https://github.com/KhuongSpring/DX-OS/blob/main/docs/dynamic-core/BACKLOG.md), mục 2 |
+| Hỏi đáp sinh câu trả lời và tác tử AI nghe sự kiện | Chưa làm | Có trợ lý đề xuất giá trị một trường và Agent của từng người đọc hồ sơ, soạn sẵn việc khi được gọi; xem [Việc tồn đọng](https://github.com/KhuongSpring/DX-OS/blob/main/docs/dynamic-core/BACKLOG.md), mục 2 |
 | Lớp truy vấn riêng trên kho Parquet | Chưa làm | Xem [Việc tồn đọng](https://github.com/KhuongSpring/DX-OS/blob/main/docs/dynamic-core/BACKLOG.md), mục 2 |
 | Bản sao số | Chưa làm | Giới hạn chấp nhận, xem [Việc tồn đọng](https://github.com/KhuongSpring/DX-OS/blob/main/docs/dynamic-core/BACKLOG.md), mục 2 |
 | Nhiều bản backend sau gateway | Chưa làm | Chạy một bản; hai bản thì danh sách mô hình giữ lệch nhau sau một lần áp dụng |
@@ -155,7 +156,7 @@ Chạy ở gốc repository, trên stack rỗng:
 ```bash
 deploy/make_env.sh
 cd deploy && docker compose up -d --build && cd ..
-(set -e; for c in api recovery case change process booking documents codes demo guards users authoring drafts agent agent_records chat docs conformance cli browser; do python3 e2e/api/check_$c.py; done)
+(set -e; for c in api recovery case change process booking documents codes demo guards users authoring drafts agent agent_records agent_preparations chat docs conformance cli browser; do python3 e2e/api/check_$c.py; done)
 python3 e2e/api/check_events.py
 python3 e2e/api/check_bootstrap.py
 ```

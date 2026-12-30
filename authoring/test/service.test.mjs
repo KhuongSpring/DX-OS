@@ -7,6 +7,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { agentClient, recordsClient, recordsMappers, serviceClient } from '../dist/clients.js';
 import { authoringTools } from '../dist/tools/authoring.js';
 import { recordsTools } from '../dist/tools/records.js';
+import { preparationsTools } from '../dist/tools/preparations.js';
 import { runTool } from '../dist/tools/tool.js';
 import { guide, issuer, stack } from './stack.mjs';
 
@@ -122,8 +123,9 @@ for (const mode of ['legacy', 'auto']) test(`an MCP client lists the tools and s
   await client.connect(transport);
   t.after(() => client.close());
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 20);
-  assert.ok(tools.every(tool => !/apply|discard/.test(tool.name)));
+  assert.equal(tools.length, 25);
+  // What a person decides on is out of reach; only what the agent itself prepared can be discarded.
+  assert.deepEqual(tools.map(tool => tool.name).filter(name => /apply|discard/.test(name)), ['discard_preparation']);
   assert.deepEqual(tools.find(tool => tool.name === 'save_draft').inputSchema.required, ['content']);
   const saved = await client.callTool({ name: 'save_draft', arguments: { content: 'format: 1' } });
   const draft = JSON.parse(saved.content[0].text);
@@ -182,7 +184,7 @@ test('the clients of the identity service carry no more than they need', () => {
   const records = recordsClient('dxos-agent-records', 'secret');
   assert.ok(!records.defaultClientScopes.includes('roles'));
   assert.ok(recordsMappers().every(item => !item.protocolMapper.includes('realm-role')));
-  assert.ok(agent.defaultClientScopes.includes('dxos-agent-records'));
+  for (const agreed of ['dxos-agent-records', 'dxos-agent-prepare']) assert.ok(agent.defaultClientScopes.includes(agreed));
 });
 
 const toolsOf = async (app, token) => {
@@ -193,13 +195,40 @@ const toolsOf = async (app, token) => {
 };
 
 test('any person has the record tools, only an administrator those of models, and the web app none of records', async t => {
+  const prepare = preparationsTools.map(tool => tool.name);
   const { app, sign, exchanges } = await stack(t);
   const records = recordsTools.map(tool => tool.name);
   assert.equal(records.length, 7);
-  assert.deepEqual(await toolsOf(app, await sign({ roles: ['STAFF'] })), records);
+  assert.deepEqual(await toolsOf(app, await sign({ roles: ['STAFF'] })), [...records, ...prepare]);
+  // A session from before the person agreed to preparing keeps reading only.
+  assert.deepEqual(await toolsOf(app, await sign({ roles: ['STAFF'], scope: 'openid dxos-agent-records' })), records);
   assert.equal(exchanges.at(-1).form.client_id, 'dxos-agent-records');
-  assert.equal((await toolsOf(app, await sign())).length, 20);
-  assert.ok((await toolsOf(app, await sign({ client: 'dxos-web' }))).every(name => !records.includes(name)));
+  assert.equal((await toolsOf(app, await sign())).length, 25);
+  assert.ok((await toolsOf(app, await sign({ client: 'dxos-web' }))).every(name => ![...records, ...prepare].includes(name)));
+});
+
+test('what an agent prepares goes to the preparations of the core and nowhere else', async t => {
+  const held = { id: 7, kind: 'change', model: 'shop', entity: 'refund', recordId: 4, action: null, webUrl: 'https://dxos.invalid/x' };
+  const { agent, calls } = await stack(t, { core: () => [200, { success: true, data: held }] });
+  const core = await agent({ roles: ['STAFF'] });
+  const at = { model: 'shop', type: 'refund', grounds: 'receipt is empty' };
+  const run = (name, args) => runTool(preparationsTools, name, core, args);
+  await run('prepare_record', { ...at, fields: { amount: 5 }, lines: { refund_line: [{ item: 'Lamp' }] } });
+  assert.deepEqual(JSON.parse(calls.at(-1).body), { kind: 'create', model: 'shop', entity: 'refund', grounds: at.grounds,
+    fields: { amount: 5, _lines: { refund_line: { create: [{ item: 'Lamp' }] } } } });
+  await run('prepare_action', { ...at, id: 4, step: 'approve', version: 2 });
+  assert.deepEqual(JSON.parse(calls.at(-1).body), { kind: 'action', model: 'shop', entity: 'refund', recordId: 4,
+    action: 'approve', grounds: at.grounds, version: 2 });
+  const saved = await run('prepare_change', { ...at, id: 4, fields: { receipt: 'R-1' }, replaces: 7 });
+  assert.deepEqual([calls.at(-1).method, saved.webUrl], ['PUT', held.webUrl]);
+  await assert.rejects(run('prepare_change', { ...at, id: 5, fields: { receipt: 'R-1' }, replaces: 7 }), { status: 409 });
+  await run('list_preparations', { model: 'shop', type: 'refund', id: 4 });
+  await run('discard_preparation', { preparation: 7 });
+  assert.ok(calls.every(call => /^\/api\/v1\/preparations(\/7|\?.*)?$/.test(call.url)));
+  const count = calls.length;
+  await assert.rejects(run('prepare_change', { ...at, id: 4, fields: { '_lines': {} } }), { errorCode: 'ERR_ARGUMENTS' });
+  await assert.rejects(run('prepare_change', { model: 'shop', type: 'refund', id: 4, fields: {} }), { errorCode: 'ERR_ARGUMENTS' });
+  assert.equal(calls.length, count);
 });
 
 test('the record tools only read, and one record comes with its lines, steps and files', async t => {

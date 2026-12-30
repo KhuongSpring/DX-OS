@@ -225,8 +225,8 @@ Flowable sets the `search_path` of the connection it uses to `engine` and does n
 - The [`authoring/`](../../authoring/README.md) service authors model files with an AI, over MCP for the agent of a user or through the chat of the console: it exchanges the token of an administrator and calls the authoring APIs of the core, keeps no data and cannot apply.
 - The deployer configures the AI service of the chat and of the review of drafts; only the authoring service calls out to it, and the core calls no model but keeps the warnings with a hash of what was reviewed.
 - The agent of a user connects to this service over MCP at `/mcp` and signs in at Keycloak; the token of the agent reaches only this service.
-  Everyone has the tools that read records, and only an administrator also has the authoring tools.
-  Each group of tools exchanges the token through a client of its own, and the core limits by client: the authoring group reads no record, and the record group reads only the entities a model opens with `ai.agents`.
+  Everyone has the tools that read records and prepare work, and only an administrator also has the authoring tools.
+  Each group of tools exchanges the token through a client of its own, and the core limits by client: the authoring group reads no record, and the record group writes no record, and reads and prepares only for the entities a model opens with `ai.agents`.
   Keycloak holds the sessions of agents; each user lists and ends their own and an administrator those of everyone, through the API of the core, and the service refuses an ended session at the next request.
   It sits on its own network, reaches the core, Keycloak and the gateway, and has a way out of the stack.
 - Operation details are in [`docs/04_operate/OPERATIONS.md`](../04_operate/OPERATIONS.md), logs and audit in [`docs/04_operate/MONITORING.md`](./04_operate/MONITORING_EN.md), webhooks and tamper-evident history in [`docs/03_integrate/INTEGRATIONS.md`](./03_integrate/INTEGRATIONS_EN.md).
@@ -336,11 +336,11 @@ The reasons for choosing each tool are on the [components page](https://khuongsp
   Whoever hands a terminal or an administrator password to an agent lets it go around this boundary.
   [The authoring service](https://github.com/KhuongSpring/DX-OS/blob/main/authoring/README.md) (Vietnamese)
 
-### QĐ-11: An agent always has an owner and only reads records
+### QĐ-11: An agent always has an owner and never writes records
 
-- **Context:** staff want to ask their own agent about the records they handle, but the content of a record is written by others and may try to steer the agent.
-- **Options:** the agent as an account with a role of its own; the agent writing with the account of a person; the agent of each person only reading.
-- **Decision:** the agent uses the rights of its owner and only reads records; the owner takes every decision.
+- **Context:** staff want to ask their own agent about the records they handle and have it prepare work, but the content of a record is written by others and may try to steer the agent.
+- **Options:** the agent as an account with a role of its own; the agent writing with the account of a person; the agent of each person reading and preparing, the person submitting.
+- **Decision:** the agent uses the rights of its owner to read and prepare; what it prepares is kept apart, and reaches a record only when the owner submits it.
   An entity is closed by default and opened with `ai.agents` in the model file, and the core is where the limit holds.
-- **Consequences:** every read has a person answerable for it in the log.
+- **Consequences:** every read and preparation has a person answerable for it in the log; the history of a record names the person who submitted, with a mark that an agent prepared it.
   What was read sits with the AI service the owner uses, outside the control of DX-OS.

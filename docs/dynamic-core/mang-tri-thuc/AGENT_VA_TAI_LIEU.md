@@ -1,17 +1,17 @@
 # Agent xử lý hồ sơ và gắn tài liệu vào bước
 
 Phác thảo phần 2 và 3 của [mạng tri thức](../MANG_TRI_THUC.md).
-Phần 2 đang làm; phần 3 đang tạm gác và chưa chốt cách làm.
+Phần 2 đã chạy; phần 3 đang tạm gác và chưa chốt cách làm.
 Cả hai là chức năng bổ sung, bật tắt được.
 
 ## Agent xử lý hồ sơ
 
-Chia hai phần, phần đọc đã chạy và phần soạn sẵn đã có plan:
+Hai phần, cả hai đã chạy:
 
 | Phần | Agent làm được |
 |---|---|
 | [Đọc và báo](../../02_build/AI.md) | Xem việc đang chờ, đọc hồ sơ, biết còn thiếu gì |
-| [Chuẩn bị, người bấm](../../phase-21-agent-prepare/00_OVERVIEW.md) | Soạn sẵn hồ sơ, việc sửa hoặc một bước kèm căn cứ; người chủ xem rồi tự bấm |
+| [Soạn sẵn, người bấm](../../02_build/MODEL.md#cho-agent-đọc-hồ-sơ) | Soạn sẵn hồ sơ, việc sửa hoặc một bước kèm căn cứ; người chủ xem rồi tự bấm |
 
 - Agent nào cũng có một người chủ, dùng quyền của người đó, và người đó chịu trách nhiệm.
 - Agent không ghi thẳng vào hồ sơ và chỉ làm việc khi được gọi.

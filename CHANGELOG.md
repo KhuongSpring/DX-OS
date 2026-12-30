@@ -7,21 +7,27 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
-Mỗi người nối được Agent AI của mình để đọc những hồ sơ họ xem được, ở loại hồ sơ mà mô hình mở; Agent chỉ đọc hồ sơ, người vẫn tự quyết định.
-Nâng cấp từ `2.4.2` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
-Hai hành vi đổi khi nâng cấp:
+Mỗi người nối được Agent AI của mình để đọc những hồ sơ họ xem được và soạn sẵn việc, ở loại hồ sơ mà mô hình mở; việc Agent soạn chỉ vào hồ sơ khi chính người đó xem và bấm.
+Nâng cấp từ `2.4.2` giữ nguyên dữ liệu; migration `V21` và `V22` chạy khi backend khởi động, không cần biến cấu hình mới.
+Ba hành vi đổi khi nâng cấp:
 
 - Agent đã nối để soạn mô hình bị báo `invalid_scope` và phải đăng nhập lại một lần (`claude mcp login dxos`), vì quyền xin đã rộng hơn.
+- Dòng lịch sử mới băm theo phiên bản 3, có thêm dấu Agent soạn sẵn; ứng dụng tự kiểm chuỗi thì thêm [công thức này](./docs/03_integrate/INTEGRATIONS.md).
 - Lệnh nối Agent chuyển từ **Tích hợp** → **Agent (MCP)** sang trang **Agent của tôi**; trang cũ giữ phần cắt phiên của người khác.
 
 ### Tính năng
 
 - Khóa `ai.agents: read` trong tệp mô hình mở một loại hồ sơ, kèm các dòng con, cho Agent của những người xem được nó; mặc định mọi loại đều đóng.
   Kế hoạch áp dụng nêu loại nào được mở và nội dung sẽ tới đâu, và cần xác nhận khi mở loại đang dùng.
-- Trang **Agent của tôi** cho mọi người đăng nhập: lệnh nối, loại hồ sơ Agent đọc được, phiên đang mở và nút ngắt.
+- Khóa `ai.agents: prepare` cho Agent soạn sẵn một hồ sơ mới, việc sửa hoặc một bước của quy trình, kèm căn cứ và chỗ nó chưa chắc; bản soạn sẵn nằm riêng, không đổi hồ sơ, và chỉ người chủ thấy.
+- Hộp việc và trang hồ sơ hiện việc Agent đã soạn: mở ra là form hoặc ghi chú đã điền, người dùng xem, sửa rồi tự bấm.
+  Lịch sử hồ sơ, API và webhook có dấu `prepared`, phân biệt bấm nguyên bản với đã sửa trước khi bấm.
+- API `/api/v1/preparations`, header `Dxos-Preparation` khi tạo, sửa và làm một bước, và năm công cụ MCP soạn sẵn.
+  Bản không ai đổi trong 30 ngày tự xóa; đổi số ngày bằng `AGENT_PREPARATION_DAYS`.
+- Trang **Agent của tôi** cho mọi người đăng nhập: lệnh nối, loại hồ sơ Agent đọc và soạn sẵn được, phiên đang mở và nút ngắt.
 - Bảy công cụ MCP đọc hồ sơ, dùng chung cho mọi mô hình: việc đang chờ, tìm hồ sơ, đọc một hồ sơ và chỗ còn thiếu, lịch sử, tổng hợp.
 - `GET /api/v1/data/{model}/{entity}/{id}/actions` trả từng bước của trạng thái hiện tại: người gọi (với Agent là người chủ của nó) làm được không, vì sao không, còn thiếu trường nào.
-- Nhật ký quản trị có dòng `AGENT_READ` khi Agent đọc hồ sơ, các bước của nó, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc, không kèm nội dung; `GET /api/v1/audit-logs` nhận `exceptAction` để bỏ một loại hành động.
+- Nhật ký quản trị có dòng `AGENT_READ` khi Agent đọc hồ sơ, các bước của nó, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc, không kèm nội dung, và dòng `AGENT_PREPARE` khi Agent soạn, đổi hoặc bỏ một bản soạn sẵn; `GET /api/v1/audit-logs` nhận `exceptAction` để bỏ một loại hành động.
 - Lượt gọi của Agent đếm riêng theo người, nên một người gọi quá nhiều không chặn web của chính họ hay Agent của người khác.
   Gateway còn một ngưỡng chung chống dồn dập cho mỗi địa chỉ mạng: 3000 lượt mỗi phút cho mọi Agent ở sau địa chỉ đó.
 - Thêm mẫu Xin nghỉ phép để người lao động nộp đơn và trưởng đơn vị duyệt, trả lại để bổ sung hoặc từ chối.

@@ -3,10 +3,10 @@
 import { ApiError } from '../errors.js';
 import type { Core } from '../core/client.js';
 
-// An object argument holds texts by key; keys is the pattern its keys follow.
+// An object argument holds texts by key, or any JSON value when it says so; keys is the pattern its keys follow.
 export type Property = {
   type: 'string' | 'integer' | 'object'; description: string; enum?: string[]; pattern?: string; maxLength?: number;
-  minimum?: number; keys?: string;
+  minimum?: number; keys?: string; anyValue?: boolean;
 };
 export type InputSchema = {
   type: 'object'; properties: Record<string, Property>; required: string[]; additionalProperties: false;
@@ -21,8 +21,8 @@ export const input = (properties: Record<string, Property> = {}, required: strin
 
 // The schema as clients read it: JSON Schema says how the keys and values of an object look in its own words.
 export const jsonSchema = (schema: InputSchema) => ({ ...schema, properties: Object.fromEntries(
-  Object.entries(schema.properties).map(([name, { keys, ...rule }]) => [name, rule.type === 'object'
-    ? { ...rule, propertyNames: { pattern: keys }, additionalProperties: { type: 'string', maxLength: 500 } } : rule])) });
+  Object.entries(schema.properties).map(([name, { keys, anyValue, ...rule }]) => [name, rule.type === 'object'
+    ? { ...rule, propertyNames: { pattern: keys }, additionalProperties: anyValue ? {} : { type: 'string', maxLength: 500 } } : rule])) });
 
 // Refuses arguments that the input schema of a tool does not allow, before anything reaches the core.
 export function checkArguments(schema: InputSchema, args: unknown): Record<string, unknown> {
@@ -38,7 +38,7 @@ export function checkArguments(schema: InputSchema, args: unknown): Record<strin
       if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse(`${name} must be an object`);
       for (const [key, item] of Object.entries(value as object)) {
         if (rule.keys && !new RegExp(rule.keys).test(key)) refuse(`${name} has no ${key}`);
-        if (typeof item !== 'string' || item.length > 500) refuse(`${key} of ${name} must be a text of at most 500 characters`);
+        if (!rule.anyValue && (typeof item !== 'string' || item.length > 500)) refuse(`${key} of ${name} must be a text of at most 500 characters`);
       }
     } else {
       if (typeof value !== 'string') refuse(`${name} must be text`);

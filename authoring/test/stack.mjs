@@ -33,7 +33,7 @@ export async function stack(t, { exchanged = {}, refuse, core, chat, callsPerMin
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const jwk = { ...await exportJWK(publicKey), kid: 'key', alg: 'RS256' };
   const sign = ({ subject = 'person', audience = ['dxos-authoring', 'dxos-agent-records'], client = 'dxos-agent', roles = ['ADMIN'],
-    from = issuer, expiry = '2m' } = {}) => new SignJWT({ azp: client, realm_access: { roles } })
+    from = issuer, expiry = '2m', scope = 'openid dxos-agent-records dxos-agent-prepare' } = {}) => new SignJWT({ azp: client, scope, realm_access: { roles } })
     .setProtectedHeader({ alg: 'RS256', kid: 'key' }).setSubject(subject).setIssuer(from).setAudience(audience)
     .setIssuedAt().setExpirationTime(expiry).sign(privateKey);
   const exchanges = [], calls = [];

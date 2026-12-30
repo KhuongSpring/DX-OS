@@ -6,10 +6,10 @@ import { input, type Property, type Tool } from './tool.js';
 
 // The tools the agent of a person reads records with. They name no business: what a model holds is read from the core
 // at every call, so a model that is applied later works at once. Nothing here writes.
-const NAME = '^[a-z][a-z0-9_]{0,39}$';
-const model: Property = { type: 'string', description: 'Name of the model, from list_record_types', pattern: NAME };
-const type: Property = { type: 'string', description: 'Name of the record type, from list_record_types', pattern: NAME };
-const id: Property = { type: 'integer', description: 'Number of the record', minimum: 1 };
+export const NAME = '^[a-z][a-z0-9_]{0,39}$';
+export const model: Property = { type: 'string', description: 'Name of the model, from list_record_types', pattern: NAME };
+export const type: Property = { type: 'string', description: 'Name of the record type, from list_record_types', pattern: NAME };
+export const id: Property = { type: 'integer', description: 'Number of the record', minimum: 1 };
 const page: Property = { type: 'integer', description: 'Page, from 0', minimum: 0 };
 const filters: Property = {
   type: 'object', keys: '^[a-z][a-z0-9_]{0,62}(\\.(eq|ne|lt|lte|gt|gte|like|in|contains))?$',
@@ -30,6 +30,7 @@ type Action = { name: string; label: string; from: string[]; to: string; by: str
 type Entity = {
   name: string; label: string | null; fields: Field[]; hasProcess: boolean; ownerVia: string | null;
   process: { states: Row[]; actions: Action[] } | null; handlerActions: string[]; unitField: string | null;
+  agents?: string;
 };
 type Model = { name: string; label: string | null; entities: Entity[]; held: boolean; retired: boolean };
 
@@ -129,11 +130,12 @@ function recordTools(): Tool[] {
     },
     {
       name: 'list_record_types', readOnly: true, input: input(),
-      description: 'The record types the person can read that are open to agents, by model. lineOf names the type whose '
+      description: 'The record types the person can read that are open to agents, by model. prepare marks the types '
+        + 'you can also prepare work for. lineOf names the type whose '
         + 'records hold the rows.',
       run: async core => {
         const open = (await models(core)).map(item => compact({ model: item.name, label: item.label, retired: item.retired,
-          types: item.entities.map(entity => compact({ name: entity.name, label: entity.label, hasProcess: entity.hasProcess,
+          types: item.entities.map(entity => compact({ name: entity.name, label: entity.label, hasProcess: entity.hasProcess, prepare: entity.agents === 'prepare',
             lineOf: entity.fields.find(field => field.name === entity.ownerVia)?.reference })) }));
         return open.length ? { models: open } : { models: [], note: NOTHING };
       },
@@ -222,7 +224,7 @@ function recordTools(): Tool[] {
 }
 
 // A closed type answers as one the person has no role for, so the agent is told both reasons.
-const explained = (tool: Tool): Tool => ({ ...tool, run: async (core, args) => {
+export const explained = (tool: Tool): Tool => ({ ...tool, run: async (core, args) => {
   try { return await tool.run(core, args); } catch (error) {
     if (error instanceof ApiError && error.status === 403
       && (error.data as { reason?: unknown } | null | undefined)?.reason === 'NO_ROLE_FOR_ENTITY')

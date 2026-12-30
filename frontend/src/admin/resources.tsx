@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { Fragment, useRef } from "react";
+import { Fragment, useRef, type ReactNode } from "react";
 import {
   AutocompleteInput,
   BooleanField,
@@ -51,15 +51,15 @@ import {
   useSaveContext,
   useShowContext,
 } from "react-admin";
-import { Alert, Box, Card, TextField as MuiTextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, type Theme } from "@mui/material";
+import { Alert, Box, Button as MuiButton, Card, TextField as MuiTextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, type Theme } from "@mui/material";
 import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
 import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import EventIcon from "@mui/icons-material/Event";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import { Labeled, useGetIdentity, useNotify } from "react-admin";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BulkBar } from "./BulkActions";
-import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel, type Loaded, useApprovals, useHistory } from "./caseParts";
+import { ActionButtons, ApprovalsPanel, AssignPanel, FilesPanel, HistoryPanel, type Loaded, useApprovals, useHistory, useSteps } from "./caseParts";
 import CodeField from "./CodeField";
 import DateTimeViInput from "./DateTimeViInput";
 import NumberViInput from "./NumberViInput";
@@ -70,17 +70,18 @@ import { EditReadFailed, ReadFailed, useRecordRead } from "./RecordRead";
 import RecordAssistant from "../assistant/RecordAssistant";
 import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
-import { conditionFields, conditionMet, conditionText, surelyMet } from "./condition";
+import { conditionFields, conditionMet, conditionText, missingFields, surelyMet } from "./condition";
 import { leftToServer, newValues, startingValues } from "./defaults";
 import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { useModelColumns } from "./listColumns";
 import { PersonField, PersonInput, PersonName } from "./people";
+import { filledByAgent, PreparationCard, PreparationMissing, preparationSettled, preparedLines, useAskedPreparation, usePreparations, type Asked } from "./preparations";
 import { StatusChip } from "./StatusChip";
-import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type ProcessCondition, type Waiting } from "./types";
+import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type Preparation, type ProcessCondition, type Waiting } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
-import { formatDate, formatNumber, intlLocale, timeAgo } from "../shell/format";
+import { formatDate, formatDateTime, formatNumber, intlLocale, timeAgo } from "../shell/format";
 
 interface Catalog {
   model: string;
@@ -541,16 +542,96 @@ function codeOf(entity: EntityMeta, record: Record<string, unknown>): string | n
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-function ShowActions({ model, entity, approvals, parentClosed }: { model: string; entity: EntityMeta; approvals: Loaded<Waiting[]>; parentClosed: boolean }) {
+function ShowActions({ model, entity, approvals, steps, parentClosed }: { model: string; entity: EntityMeta; approvals: Loaded<Waiting[]>; steps: ReturnType<typeof useSteps>; parentClosed: boolean }) {
   const record = useRecordContext();
   const { data: identity } = useGetIdentity();
   const closed = isClosed(entity, record) || isEditLocked(entity, record, entity, identity?.id as string | undefined) || parentClosed;
   return (
     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
       {entity.canWrite && !closed && <EditButton label={t("Sửa")} />}
-      <ActionButtons model={model} entity={entity} approvals={approvals} canFill={entity.canWrite && !closed} />
+      <ActionButtons model={model} entity={entity} approvals={approvals} steps={steps} canFill={entity.canWrite && !closed} />
       <PrintButton model={model} entity={entity} />
     </Box>
+  );
+}
+
+// A value as text: a person by name, a record by its number.
+function proposedValue(field: FieldMeta | undefined, value: unknown, units: Catalog["units"]): ReactNode {
+  if (isEmptyValue(value)) return "—";
+  if (!field) return String(value);
+  if (Array.isArray(value)) return value.map((item) => (field.type === "reference" ? `#${item}` : optionLabel(field, item, units))).join(", ");
+  if (field.type === "user") return <PersonName id={String(value)} />;
+  if (field.type === "boolean") return value === true ? t("Có") : t("Không");
+  if (field.type === "datetime") return formatDateTime(String(value));
+  return field.type === "reference" ? `#${value}` : mobileFieldValue(field, value, units);
+}
+
+// What the agent of the person prepared for this record, above everything they can press.
+function RecordPreparations({ meta, entity, catalog, steps, editable }: { meta: ModelMeta; entity: EntityMeta; catalog: Catalog; steps: ReturnType<typeof useSteps>; editable: boolean }) {
+  const record = useRecordContext();
+  const [params, setParams] = useSearchParams();
+  const enabled = entity.agents === "prepare" && record?.id !== undefined;
+  const { items, failed, retry } = usePreparations(enabled, { model: meta.name, entity: entity.name, recordId: Number(record?.id) });
+  const asked = params.get("preparation");
+  const seen = useRef<string | null>(null);
+  if (!record || !enabled) return asked ? <PreparationMissing asked={{ state: "gone" }} /> : null;
+  if (failed && !items) {
+    return (
+      <Alert severity="warning" sx={{ mb: 2 }} action={<MuiButton color="inherit" size="small" onClick={retry}>{t("Thử lại")}</MuiButton>}>
+        {t("Không tải được việc Agent soạn sẵn.")}
+      </Alert>
+    );
+  }
+  // One that was here and is not any more was settled on this page, which the person already knows.
+  const here = asked !== null && items?.some((item) => String(item.id) === asked);
+  if (here) seen.current = asked;
+  const dropAsked = () => setParams((held) => { held.delete("preparation"); return held; }, { replace: true });
+  const ordered = [...(items ?? [])].sort((a, b) => Number(String(b.id) === asked) - Number(String(a.id) === asked));
+  return (
+    <>
+      {asked !== null && items && !here && seen.current !== asked && <PreparationMissing asked={{ state: "gone" }} />}
+      {ordered.map((item) => {
+        const step = item.kind === "action" ? steps.allowed.find((action) => action.name === item.action) : undefined;
+        // Told by the record on the page, so filling a field or adding a file clears it.
+        const files = entity.fields.filter((field) => field.type === "file" && step?.require?.includes(field.name) && !record[field.name]);
+        const missing = (item.kind === "action" ? (step ? [...missingFields(step, entity.fields, record), ...files] : []) : item.missing).map((field) => field.label);
+        const blocked = item.kind === "action" ? !step || missing.length > 0 || !conditionMet(step.when, record) : !editable;
+        const values = Object.entries(item.fields ?? {}).filter(([name]) => name !== "_lines");
+        return (
+          <PreparationCard key={item.id} preparation={item} entity={entity} missing={missing} onDiscarded={String(item.id) === asked ? dropAsked : undefined}
+            next={item.kind === "action" ? t("Bước này chưa được thực hiện; nó chờ chính bạn bấm.") : t("Hồ sơ chưa đổi gì; nội dung này chờ chính bạn lưu.")}
+            open={
+              item.kind === "action" ? (
+                <MuiButton variant="contained" disabled={blocked} onClick={() => step && steps.open(step, item)}>{t("Xem và thực hiện")}</MuiButton>
+              ) : (
+                <MuiButton variant="contained" disabled={blocked} component={Link} to={`/${resourceName(meta.name, entity.name)}/${record.id}?preparation=${item.id}`}>{t("Mở form đã điền")}</MuiButton>
+              )
+            }>
+            {values.length > 0 && (
+              <Box sx={{ display: "grid", gap: 0.75 }}>
+                {values.map(([name, value]) => {
+                  const field = entity.fields.find((candidate) => candidate.name === name);
+                  return (
+                    <Typography key={name} component="div" variant="body2" sx={{ overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+                      <b>{field?.label ?? name}</b>: {proposedValue(field, record[name], catalog.units)} → {proposedValue(field, value, catalog.units)}
+                    </Typography>
+                  );
+                })}
+              </Box>
+            )}
+            {item.fields?._lines !== undefined && <Typography variant="body2">{t("Có thay đổi ở các dòng, xem trong form.")}</Typography>}
+            {item.note && (
+              <Typography component="div" variant="body2" sx={{ overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+                <b>{t("Ghi chú")}</b>: {item.note}
+              </Typography>
+            )}
+            {blocked && missing.length === 0 && (
+              <Alert severity="info">{item.kind === "action" ? t("Lúc này bạn chưa thực hiện được bước này trên hồ sơ.") : t("Lúc này bạn không sửa được hồ sơ này.")}</Alert>
+            )}
+          </PreparationCard>
+        );
+      })}
+    </>
   );
 }
 
@@ -563,14 +644,18 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
   const model = meta.name;
   const history = useHistory(model, entity);
   const approvals = useApprovals(model, entity, history.data?.length);
+  const steps = useSteps(model, entity, approvals);
+  const { data: identity } = useGetIdentity();
   const { error, refetch } = useShowContext();
   const failed = <ReadFailed error={error} retry={refetch} />;
   if (!record) return failed;
   const title = record[displayField(entity)] ?? `#${record.id}`;
   const overdueShown = hasDeadline(entity.process);
+  const editable = entity.canWrite && !parentClosed && !isClosed(entity, record) && !isEditLocked(entity, record, entity, identity?.id as string | undefined);
   return (
     <Box>
       {failed}
+      <RecordPreparations meta={meta} entity={entity} catalog={catalog} steps={steps} editable={editable} />
       <Card sx={{ p: 2.5, mb: 2, display: "flex", gap: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="caption" color="text.secondary">
@@ -586,7 +671,7 @@ function ShowBody({ meta, entity, catalog }: { meta: ModelMeta; entity: EntityMe
             </Typography>
           </Box>
         </Box>
-        <ShowActions model={model} entity={entity} approvals={approvals} parentClosed={parentClosed} />
+        <ShowActions model={model} entity={entity} approvals={approvals} steps={steps} parentClosed={parentClosed} />
       </Card>
       <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 2fr) minmax(0, 1fr)" } }}>
         <Box sx={{ display: "grid", gap: 2 }}>
@@ -658,39 +743,68 @@ function CreateToolbar() {
   );
 }
 
+const preparationOf = (asked: Asked): Preparation | undefined => (asked.state === "ready" ? asked.preparation : undefined);
+
+// What the agent prepared, above the form it filled.
+function FormPreparation({ asked, entity, next, onDiscarded }: { asked: Asked; entity: EntityMeta; next: string; onDiscarded: () => void }) {
+  const preparation = preparationOf(asked);
+  if (!preparation) return <PreparationMissing asked={asked} />;
+  return <PreparationCard preparation={preparation} entity={entity} missing={preparation.missing.map((field) => field.label)} next={next} onDiscarded={onDiscarded} />;
+}
+
+// The lines of the form, with a word on those the agent filled.
+const markedLines = (lines: EntityMeta[], preparation: Preparation | undefined) =>
+  lines.map((child) => (preparation?.fields?._lines && child.name in (preparation.fields._lines as object) ? { ...child, label: t("{label} (Agent điền)", { label: child.label }) } : child));
+
 // The form of a new record, shown once the signed-in person is known, as a default may be them.
-function CreateForm({ entity, catalog, lines }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[] }) {
+function CreateForm({ entity, catalog, lines, asked }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; asked: Asked }) {
   const { data: identity, isPending } = useGetIdentity();
   // Taken once: the form starts over when these change, which would drop what was typed.
   const starting = useRef<Record<string, unknown>>(undefined);
-  if (isPending) return null;
-  starting.current ??= startingValues(entity.fields, identity?.id as string | undefined);
+  if (isPending || asked.state === "loading") return null;
+  const me = identity?.id as string | undefined;
+  const preparation = preparationOf(asked);
+  const { _lines: _, ...given } = preparation?.fields ?? {};
+  starting.current ??= {
+    ...startingValues(entity.fields, me),
+    ...given,
+    ...preparedLines(preparation?.fields, {}, (name) => startingValues(lines.find((child) => child.name === name)?.fields ?? [], me)),
+  };
   return (
     <SimpleForm sx={FORM_SX} toolbar={<CreateToolbar />} defaultValues={starting.current}>
-      {formInputs(entity, catalog, "all")}
-      {lineInputs(lines, catalog)}
+      {formInputs(filledByAgent(entity, given), catalog, "all")}
+      {lineInputs(markedLines(lines, preparation), catalog)}
     </SimpleForm>
   );
 }
 
 // The form of an existing record, shown once its lines are read.
-function EditForm({ entity, catalog, lines: allLines, loaded }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
+function EditForm({ entity, catalog, lines: allLines, loaded, asked }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; asked: Asked; loaded: { current: Record<string, Record<string, unknown>[]> } }) {
   const record = useRecordContext();
   const { data: identity, isPending } = useGetIdentity();
   // The lines that a person held by the lock cannot change stay off the form, so saving the record never carries one.
   const lines = allLines.filter((child) => !isEditLocked(entity, record, child, identity?.id as string | undefined));
   const found = useLines(catalog.model, lines, record?.id);
-  if (isPending || (lines.length > 0 && !found)) return null;
+  if (isPending || asked.state === "loading" || (lines.length > 0 && !found)) return null;
   loaded.current = found ?? {};
+  const me = identity?.id as string | undefined;
+  const preparation = preparationOf(asked);
+  const { _lines: _, ...given } = preparation?.fields ?? {};
+  const rows = {
+    ...Object.fromEntries(Object.entries(loaded.current).map(([name, held]) => [lineSource(name), held])),
+    ...preparedLines(preparation?.fields, loaded.current, (name) => startingValues(lines.find((child) => child.name === name)?.fields ?? [], me)),
+  };
   return (
     <LineValues value={{ lines, before: loaded.current }}>
       <SimpleForm
         sx={FORM_SX}
-        toolbar={entity.hasProcess ? SAVE_ONLY : undefined}
-        defaultValues={Object.fromEntries(Object.entries(loaded.current).map(([name, rows]) => [lineSource(name), rows]))}
+        // What the agent filled is there to be saved as it is.
+        toolbar={preparation ? <CreateToolbar /> : entity.hasProcess ? SAVE_ONLY : undefined}
+        record={preparation ? { ...record, ...given } : record}
+        defaultValues={rows}
       >
-        {formInputs(entity, catalog)}
-        {lineInputs(lines, catalog)}
+        {formInputs(filledByAgent(entity, given), catalog)}
+        {lineInputs(markedLines(lines, preparation), catalog)}
       </SimpleForm>
     </LineValues>
   );
@@ -969,20 +1083,26 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
   const EntityCreate = () => {
     const leave = useLeave();
     const notify = useNotify();
+    const asked = useAskedPreparation("create", model.name, entity.name);
+    const preparation = preparationOf(asked)?.id;
     return (
       <Box sx={FORM_PAGE}>
         <PageHeader title={t("Tạo {what}", { what: entity.label })} back={back} />
+        <FormPreparation asked={asked} entity={entity} next={t("Xem và sửa rồi bấm Lưu. Chưa có gì được gửi.")} onDiscarded={() => leave("/")} />
         <Create
+          key={preparation}
           transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, newValues(entity.fields, data))}
           mutationOptions={{
+            meta: { preparation },
             onSuccess: (record: { id: unknown }) => {
+              if (preparation !== undefined) preparationSettled();
               notify("ra.notification.created", { type: "info", messageArgs: { smart_count: 1 } });
               leave(shownAt(record.id));
             },
           }}
         >
           <LineValues value={{ lines, before: {} }}>
-            <CreateForm entity={entity} catalog={catalog} lines={lines} />
+            <CreateForm entity={entity} catalog={catalog} lines={lines} asked={asked} />
           </LineValues>
         </Create>
       </Box>
@@ -994,26 +1114,31 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
     const leave = useLeave();
     const notify = useNotify();
     const reading = useRecordRead(back);
+    const asked = useAskedPreparation("change", model.name, entity.name, id);
+    const preparation = preparationOf(asked)?.id;
     // The lines the form was opened with, to tell which ones were changed or removed.
     const loaded = useRef<Record<string, Record<string, unknown>[]>>({});
     return (
       <Box sx={FORM_PAGE}>
         <PageHeader title={t("Sửa {what}", { what: entity.label })} back={back} />
+        <FormPreparation asked={asked} entity={entity} next={t("Xem và sửa rồi bấm Lưu. Hồ sơ chưa đổi gì.")} onDiscarded={() => leave(shownAt(id))} />
         <Edit
-          key={id}
+          key={`${id}/${preparation}`}
           mutationMode="pessimistic"
           actions={false}
           queryOptions={reading}
           error={<EditReadFailed />}
           transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, data, loaded.current)}
           mutationOptions={{
+            meta: { preparation },
             onSuccess: (record: { id: unknown }) => {
+              if (preparation !== undefined) preparationSettled();
               notify("ra.notification.updated", { type: "info", messageArgs: { smart_count: 1 } });
               leave(shownAt(record.id));
             },
           }}
         >
-          <EditForm entity={entity} catalog={catalog} lines={lines} loaded={loaded} />
+          <EditForm entity={entity} catalog={catalog} lines={lines} loaded={loaded} asked={asked} />
         </Edit>
       </Box>
     );

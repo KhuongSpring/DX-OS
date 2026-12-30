@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { PREPARE_SCOPE } from '../clients.js';
 import { ApiError } from '../errors.js';
 
-// admin tells whether the account holds the ADMIN role; source names where a draft saved for this caller comes from; expiresAt is when the token stops working, in seconds.
-export type Caller = { subject: string; client: string; source: 'console' | 'agent'; admin: boolean; token: string; expiresAt: number };
+// admin tells whether the account holds the ADMIN role; prepares whether the person agreed that this agent prepares work for
+// them; source names where a draft saved for this caller comes from; expiresAt is when the token stops working, in seconds.
+export type Caller = { subject: string; client: string; source: 'console' | 'agent'; admin: boolean; prepares: boolean; token: string; expiresAt: number };
 
 export type IdentityConfig = {
   issuer: string; audience: string; jwksUrl: URL; consoleClient: string; agentClient: string;
@@ -19,7 +21,7 @@ export function identityVerifier(config: IdentityConfig) {
     if (!authorization?.startsWith('Bearer ') || authorization.length > 16384)
       throw new ApiError(401, 'ERR_UNAUTHORIZED', 'Authentication required');
     const token = authorization.slice(7);
-    let subject: string, client: unknown, roles: unknown, expiresAt: number;
+    let subject: string, client: unknown, roles: unknown, scope: unknown, expiresAt: number;
     try {
       const { payload } = await jwtVerify(token, jwks, { issuer: config.issuer, audience: config.audience,
         algorithms: ['RS256'], requiredClaims: ['sub', 'exp', 'iat', 'azp'] });
@@ -27,6 +29,7 @@ export function identityVerifier(config: IdentityConfig) {
       subject = payload.sub;
       client = payload.azp;
       expiresAt = payload.exp!;
+      scope = payload.scope;
       roles = (payload.realm_access as { roles?: unknown } | undefined)?.roles;
     } catch {
       throw new ApiError(401, 'ERR_UNAUTHORIZED', 'The session is invalid or expired');
@@ -37,6 +40,7 @@ export function identityVerifier(config: IdentityConfig) {
     const source = client === config.consoleClient ? 'console' : 'agent';
     if (!admin && !(anyAgent && source === 'agent'))
       throw new ApiError(403, 'ERR_FORBIDDEN', 'Model authoring needs the ADMIN role');
-    return { subject, client, source, admin, token, expiresAt };
+    const prepares = source === 'agent' && typeof scope === 'string' && scope.split(' ').includes(PREPARE_SCOPE);
+    return { subject, client, source, admin, prepares, token, expiresAt };
   };
 }

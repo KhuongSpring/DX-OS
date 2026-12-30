@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 # SPDX-License-Identifier: Apache-2.0
 # Synchronizes the clients of model authoring during stack startup: the confidential client of the service, the one that
-# reads records for agents with the scope a person agrees to for it, and the public client agents sign in with, and adds
+# reads records for agents with the scopes a person agrees to for it, and the public client agents sign in with, and adds
 # the audience of the service to the web client. Other clients, users and roles are not changed.
 set -euo pipefail
 config="$(mktemp /tmp/kcadm-authoring.XXXXXX)"
@@ -59,6 +59,20 @@ attach_scopes() {
   done
 }
 
+# Creates or updates the client scope a file describes and leaves its identifier in $scope.
+set_scope() {
+  local name
+  name="$(mapper_name "$(< "$1")")"
+  scope="$(id_of client-scopes "$name")"
+  if [[ -n "$scope" ]]; then
+    managed "client-scopes/$scope" "The client scope $name"
+    kc update "client-scopes/$scope" -r dxos -f "$1" >/dev/null
+  else
+    kc create client-scopes -r dxos -f "$1" >/dev/null
+    scope="$(id_of client-scopes "$name")"
+  fi
+}
+
 # The client that reads records for agents. The scope "roles" would give its token the ADMIN role of the person, so it
 # is taken off if someone attached it.
 set_client /bootstrap/records.json
@@ -67,16 +81,10 @@ attach_scopes /bootstrap/records.json
 extra="$(id_of "clients/$client/default-client-scopes" roles)"
 [[ -z "$extra" ]] || kc delete "clients/$client/default-client-scopes/$extra" -r dxos >/dev/null
 
-# The scope a person agrees to before their agent reads records; it puts that client in the token of the agent.
-scope_name="$(sed -n 's/^{"name":"\([^"]*\)".*/\1/p' /bootstrap/records-scope.json)"
-scope="$(id_of client-scopes "$scope_name")"
-if [[ -n "$scope" ]]; then
-  managed "client-scopes/$scope" "The client scope $scope_name"
-  kc update "client-scopes/$scope" -r dxos -f /bootstrap/records-scope.json >/dev/null
-else
-  kc create client-scopes -r dxos -f /bootstrap/records-scope.json >/dev/null
-  scope="$(id_of client-scopes "$scope_name")"
-fi
+# What a person agrees to before their agent prepares work, and before it reads records; the latter puts that client in
+# the token of the agent.
+set_scope /bootstrap/prepare-scope.json
+set_scope /bootstrap/records-scope.json
 set_mapper "client-scopes/$scope" "$(< /bootstrap/records-audience.json)"
 
 for file in /bootstrap/service.json /bootstrap/agent.json; do

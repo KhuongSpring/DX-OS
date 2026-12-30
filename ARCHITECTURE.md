@@ -225,8 +225,8 @@ Flowable đặt `search_path` của kết nối nó dùng về `engine` và khô
 - Dịch vụ [`authoring/`](./authoring/README.md) soạn tệp mô hình bằng AI, qua MCP cho Agent của người dùng hoặc qua ô hội thoại của Console: đổi token của quản trị viên rồi gọi các API soạn của lõi, không giữ dữ liệu và không áp dụng được.
 - Dịch vụ AI của ô hội thoại và của lượt rà bản nháp do người triển khai cấu hình; chỉ dịch vụ soạn gọi ra đó, lõi không gọi mô hình nào mà chỉ lưu cảnh báo kèm hash của nội dung đã rà.
 - Agent của người dùng nối vào dịch vụ này qua MCP ở `/mcp` và đăng nhập tại Keycloak; token của Agent chỉ gọi được dịch vụ này.
-  Ai cũng có công cụ đọc hồ sơ, chỉ quản trị viên có thêm công cụ soạn mô hình.
-  Mỗi nhóm công cụ đổi token qua một client riêng, và lõi chặn theo client: nhóm soạn không đọc được hồ sơ, nhóm hồ sơ chỉ đọc những loại mà mô hình mở bằng `ai.agents`.
+  Ai cũng có công cụ đọc hồ sơ và soạn sẵn việc, chỉ quản trị viên có thêm công cụ soạn mô hình.
+  Mỗi nhóm công cụ đổi token qua một client riêng, và lõi chặn theo client: nhóm soạn không đọc được hồ sơ, nhóm hồ sơ không ghi hồ sơ, và chỉ đọc, soạn sẵn ở những loại mà mô hình mở bằng `ai.agents`.
   Phiên của Agent do Keycloak giữ; mỗi người xem và thu hồi phiên của mình, quản trị viên của mọi người, qua API của lõi, và dịch vụ từ chối phiên đã thu hồi ngay ở yêu cầu kế tiếp.
   Nó ở network riêng, tới được lõi, Keycloak và cổng vào, và có đường ra ngoài stack.
 - Chi tiết vận hành ở [`docs/04_operate/OPERATIONS.md`](./docs/04_operate/OPERATIONS.md), log và audit ở [`docs/04_operate/MONITORING.md`](./docs/04_operate/MONITORING.md), webhook và lịch sử chống sửa ở [`docs/03_integrate/INTEGRATIONS.md`](./docs/03_integrate/INTEGRATIONS.md).
@@ -336,11 +336,11 @@ Lý do chọn từng công cụ ở [trang thành phần](https://khuongspring.g
   Ai đưa terminal hoặc mật khẩu quản trị cho Agent thì Agent đi vòng được ranh giới này.
   [Dịch vụ soạn mô hình](./authoring/README.md)
 
-### QĐ-11: Agent luôn có người chủ, chỉ đọc hồ sơ
+### QĐ-11: Agent luôn có người chủ, không ghi hồ sơ
 
-- **Bối cảnh:** nhân viên muốn hỏi Agent của mình về hồ sơ đang xử lý, nhưng nội dung hồ sơ do người khác viết có thể chứa lời dụ Agent.
-- **Phương án:** Agent là một tài khoản riêng mang vai; Agent ghi thay người bằng tài khoản của họ; Agent của từng người chỉ đọc.
-- **Quyết định:** Agent dùng quyền của người chủ và chỉ đọc hồ sơ; người chủ tự bấm mọi quyết định.
+- **Bối cảnh:** nhân viên muốn hỏi Agent của mình về hồ sơ đang xử lý và nhờ nó soạn trước, nhưng nội dung hồ sơ do người khác viết có thể chứa lời dụ Agent.
+- **Phương án:** Agent là một tài khoản riêng mang vai; Agent ghi thay người bằng tài khoản của họ; Agent của từng người đọc và soạn sẵn, người bấm.
+- **Quyết định:** Agent dùng quyền của người chủ để đọc và soạn sẵn; bản soạn sẵn nằm riêng, và chỉ vào hồ sơ khi người chủ tự bấm.
   Loại hồ sơ mặc định đóng, mở bằng `ai.agents` trong tệp mô hình, và lõi là nơi chặn.
-- **Hệ quả:** mọi lần đọc có người chịu trách nhiệm trong nhật ký.
+- **Hệ quả:** mọi lần đọc và soạn có người chịu trách nhiệm trong nhật ký; lịch sử hồ sơ ghi người bấm, kèm dấu Agent soạn sẵn.
   Nội dung đã đọc nằm ở dịch vụ AI mà người chủ dùng, ngoài tầm kiểm soát của DX-OS.
