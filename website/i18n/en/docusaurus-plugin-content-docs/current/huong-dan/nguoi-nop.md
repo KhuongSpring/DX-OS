@@ -8,6 +8,7 @@ The names of the menu items and the fields of the forms are set by the business 
 Sign in once with the account the deployer gave you; the first time, the system makes you change the temporary password.
 The VI and EN buttons in the top corner switch the language of the interface.
 You see only your own records.
+If you come back after a long break and see "Your session has expired", click **Sign in again**: what you were filling in is still there, and the action you just took goes on after you sign in.
 
 ## Create a record {#tạo-hồ-sơ}
 

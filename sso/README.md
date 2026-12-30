@@ -82,6 +82,17 @@ Vì vậy dịch vụ lõi dùng `jwk-set-uri` (chỉ lấy public key) thay cho
 Gateway kiểm `iss` theo danh sách do `apisix-config` dựng: `KEYCLOAK_HOSTNAME`, `GATEWAY_PUBLIC_URL`, `localhost`, `127.0.0.1`, `host.docker.internal` và `apisix:9080`.
 Triển khai thật cần reverse proxy để hai bên dùng cùng một hostname, khi đó bật lại `issuer-uri`.
 
+## Hết phiên
+
+Web tự gia hạn token trước khi hết hạn; token đã hết hạn mà phiên Keycloak còn thì lượt gọi sau gia hạn lại.
+Phiên kết thúc khi quá `ssoSessionIdleTimeout` không gia hạn (mặc định của Keycloak: 30 phút), hoặc tới `ssoSessionMaxLifespan` (mặc định: 10 giờ):
+
+- Trang đang mở giữ nguyên và hiện hộp thoại mời đăng nhập lại ở cửa sổ riêng; yêu cầu đang chờ được gửi sau khi đăng nhập.
+- Đăng nhập lại bằng tài khoản khác thì trang tải lại và bỏ yêu cầu đang chờ.
+- Không gọi được Keycloak thì trang báo mất kết nối, không coi là hết phiên.
+
+Keycloak trả lời cửa sổ đăng nhập và khung ẩn hỏi trạng thái phiên ở `/session/return` của web, nên client `dxos-web` phải cho phép địa chỉ này trong `redirectUris` (mặc định `/*`).
+
 ## Đăng xuất
 
 Đăng xuất ở web kết thúc phiên Keycloak; web đang mở ở tab khác tự phát hiện qua `monitorSession` của `oidc-client-ts` và đăng xuất.

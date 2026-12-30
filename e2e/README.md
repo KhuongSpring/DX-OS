@@ -13,6 +13,7 @@ Bài kiểm Playwright của bảng điều khiển, chạy trên một stack đ
 Bài này cần `python3` và `deploy/.env` ở thư mục gốc repository, cùng `KEYCLOAK_ADMIN_CONSOLE=true` như bước tạo tài khoản ở dưới.
 `web/tests/console-draft.spec.ts` viết một bản đang soạn ở trình soạn rồi dùng một mẫu: hộp thoại "Thay bản đang soạn?" hiện ra, Hủy giữ nguyên bản đang soạn và trang hiện tại, Thay thế mở mẫu; chưa viết gì thì mở ngay, không hỏi.
 Bài này còn kiểm bản đang soạn còn nguyên sau khi sang Hộp việc, và trình duyệt hỏi trước khi tải lại trang.
+`web/tests/session-over.spec.ts` cho token hết hạn và máy chủ từ chối gia hạn khi trình soạn còn phần chưa lưu: hộp thoại mời đăng nhập lại hiện ra, đăng nhập ở cửa sổ riêng xong thì trang vừa bấm mở ra và phần đang soạn còn nguyên.
 `web/tests/phone.spec.ts` chạy ở cỡ điện thoại 390 px và kiểm bảng điều khiển cùng hộp việc không rộng hơn màn hình.
 `web/tests/stale-decision.spec.ts` có năm ca: cán bộ mở một hồ sơ Một cửa, hồ sơ (hoặc mô hình) bị đổi ở nơi khác, rồi cán bộ bấm Duyệt, Nhận việc hoặc Duyệt hàng loạt; bốn ca chặn luồng sự kiện để trang không tự đọc lại, ca còn lại để trang tự đọc bản mới trong lúc cán bộ gõ lý do từ chối.
 Mỗi ca kiểm quyết định không được nhận, màn hình báo hồ sơ vừa đổi (hoặc mô hình vừa đổi thì báo tải lại trang) và hồ sơ hiện nội dung mới; ca gõ lý do kiểm thêm lý do còn nguyên khi mở lại.

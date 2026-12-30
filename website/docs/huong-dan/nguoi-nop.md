@@ -8,6 +8,7 @@ Tên các mục trong menu và các trường của biểu mẫu do nghiệp v�
 Đăng nhập một lần bằng tài khoản do người triển khai cấp; lần đầu hệ thống bắt đổi mật khẩu tạm.
 Nút VI và EN ở góc trên đổi ngôn ngữ giao diện.
 Bạn chỉ thấy hồ sơ của chính mình.
+Để máy nghỉ lâu rồi quay lại mà thấy "Phiên đăng nhập đã hết hạn" thì bấm **Đăng nhập lại**: phần đang điền vẫn còn, và việc vừa bấm chạy tiếp sau khi đăng nhập.
 
 ## Tạo hồ sơ
 

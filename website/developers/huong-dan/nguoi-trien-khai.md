@@ -44,6 +44,7 @@ Vào `/console` bằng tài khoản `ADMIN`.
 > [!TIP]
 > Mở một mẫu hoặc một mô hình khác khi bản đang soạn có thay đổi chưa áp dụng thì bảng điều khiển hỏi trước; chọn Hủy giữ nguyên bản đang soạn.
 > Sang trang khác rồi quay lại **Mô hình** thì chọn **Soạn tiếp** để làm tiếp; tải lại, đóng tab hoặc đăng xuất thì mất phần chưa lưu, nên hệ thống hỏi trước.
+> Phiên đăng nhập hết hạn thì bấm **Đăng nhập lại** ở hộp thoại; đăng nhập đúng tài khoản đó thì bản đang soạn còn nguyên.
 
 Thêm một nghiệp vụ mới là thêm một tệp mô hình; cách viết ở [Viết tệp mô hình](../tai-lieu/viet-mo-hinh.md).
 
