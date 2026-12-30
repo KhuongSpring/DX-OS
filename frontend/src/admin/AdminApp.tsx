@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Suspense, createContext, lazy, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Route, useLocation } from "react-router-dom";
-import { Box, ButtonBase, Chip, Collapse, ListItemIcon, ListItemText, ListSubheader, MenuItem, Typography, useMediaQuery } from "@mui/material";
+import { Box, ButtonBase, Chip, Collapse, ListSubheader, Typography, useMediaQuery } from "@mui/material";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import ApiOutlinedIcon from "@mui/icons-material/ApiOutlined";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
@@ -10,7 +10,6 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
 import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
-import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import EventSeatOutlinedIcon from "@mui/icons-material/EventSeatOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import HubIcon from "@mui/icons-material/Hub";
@@ -22,21 +21,19 @@ import {
   AppBar,
   CustomRoutes,
   Layout,
-  Logout,
   Menu,
   Resource,
-  UserMenu,
   usePermissions,
   useSidebarState,
   useStore,
   type LayoutProps,
 } from "react-admin";
 import { DRAFTS_CHANGED, listDrafts } from "../console/api";
-import { ACCOUNT_URL } from "../shell/auth";
 import { Trail } from "../shell/back";
 import { i18nProvider } from "../shell/i18n";
 import HelpButton from "../shell/HelpButton";
 import LanguageSwitch from "../shell/LanguageSwitch";
+import UserItems from "./UserItems";
 import { darkTheme, lightTheme } from "../shell/theme";
 import { listModels, MODELS_CHANGED } from "./api";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
@@ -81,24 +78,9 @@ function Brand() {
   );
 }
 
-// Password, OTP and sessions are Keycloak's own page, which opens in a new tab.
-const AccountItem = () => (
-  <MenuItem component="a" href={ACCOUNT_URL} target="_blank" rel="noopener noreferrer">
-    <ListItemIcon>
-      <ManageAccountsOutlinedIcon fontSize="small" />
-    </ListItemIcon>
-    <ListItemText>{t("Tài khoản của tôi")}</ListItemText>
-  </MenuItem>
-);
-
 const AppTopBar = () => (
   <AppBar
-    userMenu={
-      <UserMenu>
-        <AccountItem />
-        <Logout />
-      </UserMenu>
-    }
+    userMenu={<UserItems />}
     color="inherit"
     elevation={0}
     sx={{ backgroundColor: "background.paper", color: "text.primary", borderBottom: 1, borderColor: "divider" }}

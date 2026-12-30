@@ -22,6 +22,7 @@ function browser(stored: string | null, blocked = false) {
       },
     },
     location: { reload },
+    removeEventListener: () => undefined,
   });
   vi.stubGlobal("document", { documentElement: root });
   return store;
@@ -79,29 +80,5 @@ describe("the language of the interface", () => {
     locale.setLocale("vi");
     expect(store.size).toBe(0);
     expect(reload).not.toHaveBeenCalled();
-  });
-});
-
-describe("unsaved work", () => {
-  it("asks the screen that registered a check", async () => {
-    browser(null);
-    const locale = await load();
-    expect(locale.hasUnsavedWork()).toBe(false);
-    let dirty = true;
-    const remove = locale.guardUnsavedWork(() => dirty);
-    expect(locale.hasUnsavedWork()).toBe(true);
-    dirty = false;
-    expect(locale.hasUnsavedWork()).toBe(false);
-    remove();
-    expect(locale.hasUnsavedWork()).toBe(false);
-  });
-
-  it("does not remove the check of a later screen", async () => {
-    browser(null);
-    const locale = await load();
-    const removeFirst = locale.guardUnsavedWork(() => false);
-    locale.guardUnsavedWork(() => true);
-    removeFirst();
-    expect(locale.hasUnsavedWork()).toBe(true);
   });
 });

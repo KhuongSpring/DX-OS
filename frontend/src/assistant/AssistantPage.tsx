@@ -47,6 +47,8 @@ export default function AssistantPage() {
         setBusy(true); setError("");
         void assistantRequest<{ url: string }>("/me/core/link", "POST", {}).then(result => {
           window.location.assign(result.url);
+          // The browser may ask about unsaved work, and the person may stay.
+          setBusy(false);
         }).catch(e => { setError(e instanceof Error ? e.message : t("Không thể liên kết tài khoản.")); setBusy(false); });
       }}>{me?.linked ? t("Liên kết lại DX-OS") : t("Liên kết DX-OS")}</Button>
       {me?.linked && <Button disabled={busy} color="error" variant="outlined" sx={{ alignSelf: "flex-start" }} onClick={() => {

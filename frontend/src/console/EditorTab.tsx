@@ -56,7 +56,8 @@ export interface EditedDraft {
 interface Props {
   // Set while the text is a draft: it is saved back and applied from its review.
   draft: EditedDraft | null;
-  onDraftSaved: (id: number) => void;
+  // The text that was sent goes with the answer: the person may have written on, or left, in the meantime.
+  onDraftSaved: (id: number, text: string) => void;
   // The running version the file was opened from, none for a new file or a template.
   base: { model: string; version: number } | null;
   // The scenario of the template the file started from.
@@ -68,7 +69,7 @@ interface Props {
   // The templates a file can extend.
   templates: Template[];
   onText: (text: string) => void;
-  onApplied: (message: string) => void;
+  onApplied: (message: string, text: string) => void;
 }
 
 // The form leaves empty strings, lists and objects behind for fields nobody filled in.
@@ -253,18 +254,18 @@ export default function EditorTab({ draft, base, onDraftSaved, text, changed, sc
       // A scenario the edited file no longer fits is kept too; running it says what to change.
       if (scenario) await saveModelScenario(done.model, scenario);
       setPlan(null);
-      onApplied(t("Đã áp dụng {model} phiên bản {version}", { model: done.model, version: done.version }));
+      onApplied(t("Đã áp dụng {model} phiên bản {version}", { model: done.model, version: done.version }), text);
     });
 
   const save = () =>
     run(async () => {
       if (draft) {
         await saveDraft(draft.id, text, draft.revision, draft.stale && rebased ? draft.currentVersion : undefined);
-        onDraftSaved(draft.id);
+        onDraftSaved(draft.id, text);
         return;
       }
       const created = await createDraft(text, writtenOn(text, base), scenario ?? undefined);
-      onDraftSaved(created.id);
+      onDraftSaved(created.id, text);
     });
 
   const step = plan ? 2 : 1;

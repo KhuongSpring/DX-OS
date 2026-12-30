@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, MenuItem, Skeleton, Snackbar, Tab, Tabs, TextField } from "@mui/material";
 import PageHeader from "../shell/PageHeader";
@@ -19,9 +19,11 @@ import { getChatStatus, type ChatStatus } from "./chatApi";
 import AgentsTab from "./AgentsTab";
 import AiServiceTab from "./AiServiceTab";
 import ChatTab from "./ChatTab";
+import { conversation, conversationHeld } from "./conversation";
 import DraftReview from "./DraftReview";
 import DraftsTab from "./DraftsTab";
 import { describeSchema } from "./formGuide";
+import { heldState } from "./heldState";
 import EditorTab, { writtenOn, type EditedDraft } from "./EditorTab";
 import ModelsTab from "./ModelsTab";
 import QuickStart from "./QuickStart";
@@ -34,7 +36,7 @@ import AppsTab from "./AppsTab";
 import DataCatalogTab from "./DataCatalogTab";
 import UsersTab from "./UsersTab";
 import { useBack, useLeave } from "../shell/back";
-import { guardUnsavedWork } from "../shell/locale";
+import { guardUnsavedWork } from "../shell/unsavedWork";
 import { ApiError } from "../shell/api";
 import { modelsChanged } from "../admin/api";
 import { t } from "../shell/t";
@@ -50,6 +52,24 @@ entities:
       title: {type: text, label: ${t("Tiêu đề")}, required: true}
     access: {USER: all}
 `;
+
+// The file in the editor, kept while other pages show.
+const editor = heldState<{
+  text: string;
+  // The text as it was loaded or last applied; a different text in the editor is work not yet applied.
+  baseline: string;
+  source: string;
+  // The draft whose file is in the editor, if it came from one.
+  draft: EditedDraft | null;
+  // The running version the file was opened from.
+  base: { model: string; version: number } | null;
+  // The scenario of the template in the editor, kept with the draft or the model it becomes.
+  scenario: string | null;
+}>({ text: BLANK, baseline: BLANK, source: t("Tệp mới"), draft: null, base: null, scenario: null });
+
+const editorHeld = () => editor.get().text !== editor.get().baseline;
+
+guardUnsavedWork(() => editorHeld() || conversationHeld());
 
 // The whole control panel for the platform administrator; an administrator of projects gets only
 // the people of those projects.
@@ -124,29 +144,20 @@ function FullConsole() {
   const [params] = useSearchParams();
   const asked = Number(params.get("draft"));
   const reviewed = Number.isInteger(asked) && asked > 0 ? asked : null;
-  // The draft whose file is in the editor, if it came from one.
-  const [draft, setDraft] = useState<EditedDraft | null>(null);
+  const { text, baseline, source, draft, base, scenario } = editor.use();
+  const { messages, draft: chatDraft } = conversation.use();
   const [schema, setSchema] = useState<Record<string, unknown> | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
   // Offered only when a language model is configured.
   const [chat, setChat] = useState<ChatStatus | null>(null);
-  const [talking, setTalking] = useState(false);
-  const [text, setText] = useState(BLANK);
-  const [source, setSource] = useState(t("Tệp mới"));
   const [refresh, setRefresh] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The text as it was loaded or last applied; a different text in the editor is work not yet applied.
-  const textRef = useRef(text);
-  const baselineRef = useRef(text);
-  textRef.current = text;
 
-  const chatHeld = useRef(false);
-  const holdChat = useCallback((holds: boolean) => {
-    chatHeld.current = holds;
-    setTalking(holds);
-  }, []);
-  useEffect(() => guardUnsavedWork(() => textRef.current !== baselineRef.current || chatHeld.current), []);
+  // A draft the conversation saves shows in the lists at once.
+  useEffect(() => {
+    if (chatDraft) setRefresh((value) => value + 1);
+  }, [chatDraft]);
 
   useEffect(() => {
     Promise.all([getSchema(), listTemplates()]).then(
@@ -171,25 +182,14 @@ function FullConsole() {
   // What waits for an answer while the editor holds changes that are not applied.
   const [pending, setPending] = useState<{ content: string; label: string; draft: EditedDraft | null; running: { model: string; version: number } | null; scenario: string | null } | null>(null);
 
-  // The scenario of the template in the editor, kept with the draft or the model it becomes.
-  const [scenario, setScenario] = useState<string | null>(null);
-
-  // The running version the file in the editor was opened from.
-  const [base, setBase] = useState<{ model: string; version: number } | null>(null);
-
   const open = (content: string, label: string, from: EditedDraft | null, running: { model: string; version: number } | null = null, tested: string | null = null) => {
-    setScenario(tested);
-    setBase(running);
-    setDraft(from);
-    baselineRef.current = content;
-    setText(content);
-    setSource(label);
+    editor.set({ text: content, baseline: content, source: label, draft: from, base: running, scenario: tested });
     navigate(EDITOR);
   };
 
   // Opening a model or a template replaces the text; the editor asks first when that would lose changes.
   const edit = (content: string, label: string, from: EditedDraft | null = null, running: { model: string; version: number } | null = null, tested: string | null = null) => {
-    if (textRef.current === baselineRef.current) open(content, label, from, running, tested);
+    if (!editorHeld()) open(content, label, from, running, tested);
     else setPending({ content, label, draft: from, running, scenario: tested });
   };
 
@@ -205,7 +205,7 @@ function FullConsole() {
     setKeeping(true);
     setUnkept([]);
     try {
-      const kept = draft ? await saveDraft(draft.id, textRef.current, draft.revision) : await createDraft(textRef.current, writtenOn(textRef.current, base), scenario ?? undefined);
+      const kept = draft ? await saveDraft(draft.id, text, draft.revision) : await createDraft(text, writtenOn(text, base), scenario ?? undefined);
       setNote(t("Đã lưu bản nháp #{id}", { id: kept.id }));
       setRefresh((value) => value + 1);
       open(pending.content, pending.label, pending.draft, pending.running, pending.scenario);
@@ -218,6 +218,14 @@ function FullConsole() {
   };
 
   const leave = useLeave();
+  // Saving and applying take a moment; a person who has gone to another page by then stays there.
+  const leaveFrom = (page: string, target: string) => {
+    if (window.location.pathname + window.location.search === page) leave(target);
+  };
+  // What was sent is no longer unsaved, unless another file was opened while it was on its way.
+  const settled = (sent: string) => {
+    if (editor.get().baseline === baseline) editor.set({ baseline: sent, draft: null });
+  };
   const backToList = useBack("/console/drafts");
   const review = (id: number) => navigate(`/console/drafts?draft=${id}`);
   const editDraft = (item: Draft) =>
@@ -230,7 +238,7 @@ function FullConsole() {
     });
   // A draft that is applied or discarded no longer takes what the editor holds.
   const closed = (id: number, text: string) => {
-    if (draft?.id === id) setDraft(null);
+    if (editor.get().draft?.id === id) editor.set({ draft: null });
     setNote(text);
     setRefresh((value) => value + 1);
   };
@@ -239,7 +247,9 @@ function FullConsole() {
   // An address of the console without a section, such as the review link an agent is given.
   if (!SECTIONS.includes(section)) return <Navigate to={reviewed === null ? MODELS : `/console/drafts?draft=${reviewed}`} replace />;
 
-  const unapplied = text !== baselineRef.current;
+  const unapplied = editorHeld();
+  // An open conversation stays readable when the AI service cannot be reached.
+  const chatting = chat?.enabled || messages.length > 0;
 
   // The layout grows to the narrowest width of its content, so the page stays as wide as the screen.
   return (
@@ -281,12 +291,11 @@ function FullConsole() {
           chat={chat?.enabled ?? false}
           chatOff={chat !== null && !chat.enabled}
           onAiService={() => navigate("/console/integrations/ai")}
-          talking={talking}
+          talking={messages.length > 0}
           writing={unapplied ? source : null}
           onTemplate={() => navigate(TEMPLATES)}
           onChat={() => navigate(CHAT)}
-          // Outside the console, so a tab of its own: leaving would drop the file in the editor.
-          onAgent={() => window.open("/agent", "_blank", "noopener")}
+          onAgent={() => navigate("/agent")}
           onBlank={() => edit(BLANK, t("Tệp mới"))}
           onResume={() => navigate(EDITOR)}
         />
@@ -306,13 +315,8 @@ function FullConsole() {
       {schema && section === "models/templates" && (
         <TemplatesTab templates={templates} onUse={(template) => edit(template.content, t("Mẫu {name}", { name: t(template.name) }), null, null, template.scenario)} />
       )}
-      {/* Kept while another page of the console shows, so the conversation is still there after a review. */}
-      {schema && chat?.enabled && (
-        <Box sx={{ display: section === "models/chat" ? "block" : "none" }}>
-          <ChatTab onReview={review} onSaved={() => setRefresh((value) => value + 1)} onHolds={holdChat} />
-        </Box>
-      )}
-      {section === "models/chat" && chat && !chat.enabled && (
+      {schema && section === "models/chat" && chatting && <ChatTab onReview={review} />}
+      {section === "models/chat" && chat && !chatting && (
         <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => navigate("/console/integrations/ai")}>{t("Xem cách bật")}</Button>}>
           {t("Chưa cấu hình dịch vụ AI nên chưa soạn bằng lời được.")}
         </Alert>
@@ -324,22 +328,21 @@ function FullConsole() {
           schema={schema}
           templates={templates}
           draft={draft}
-          onDraftSaved={(id) => {
-            baselineRef.current = textRef.current;
-            setDraft(null);
+          onDraftSaved={(id, sent) => {
+            settled(sent);
             setNote(t("Đã lưu bản nháp #{id}", { id }));
             setRefresh((value) => value + 1);
-            leave(`/console/drafts?draft=${id}`);
+            leaveFrom(EDITOR, `/console/drafts?draft=${id}`);
           }}
           base={base}
           scenario={scenario}
-          onText={setText}
-          onApplied={(message) => {
+          onText={(next) => editor.set({ text: next })}
+          onApplied={(message, sent) => {
             modelsChanged();
-            baselineRef.current = textRef.current;
+            settled(sent);
             setNote(message);
             setRefresh((value) => value + 1);
-            leave(MODELS);
+            leaveFrom(EDITOR, MODELS);
           }}
         />
       )}
@@ -359,14 +362,12 @@ function FullConsole() {
           onEdit={editDraft}
           onApplied={(id, text) => {
             modelsChanged();
-            // The editor held the file that now runs, so nothing in it waits to be applied.
-            if (draft?.id === id) baselineRef.current = textRef.current;
             closed(id, text);
-            leave(MODELS);
+            leaveFrom(`/console/drafts?draft=${id}`, MODELS);
           }}
           onDiscarded={(id, text) => {
             closed(id, text);
-            leave("/console/drafts");
+            leaveFrom(`/console/drafts?draft=${id}`, "/console/drafts");
           }}
         />
       )}
