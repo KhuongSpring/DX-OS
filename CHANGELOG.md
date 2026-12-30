@@ -28,7 +28,8 @@ Hai hành vi đổi khi nâng cấp:
 ### Sửa lỗi
 
 - Tệp mô hình đang soạn và cuộc hội thoại sinh mô hình còn nguyên khi người soạn sang trang khác rồi quay lại; tải lại, đóng tab hoặc đăng xuất khi còn phần chưa lưu thì được hỏi trước.
-- Lưu bản nháp hoặc áp dụng xong khi người soạn đã sang trang khác thì họ vẫn ở trang đó; phần viết thêm trong lúc chờ được giữ là chưa lưu.
+- Lưu bản nháp, áp dụng mô hình hoặc lưu hồ sơ xong khi người dùng đã sang trang khác thì họ vẫn ở trang đó; phần viết thêm vào tệp mô hình trong lúc chờ được giữ là chưa lưu.
+- Kế hoạch xem trước không còn hiện cho nội dung đã sửa trong lúc chờ kế hoạch, nên không áp dụng nhầm phần chưa xem.
 
 ## [2.4.2] - 2026-12-28
 
