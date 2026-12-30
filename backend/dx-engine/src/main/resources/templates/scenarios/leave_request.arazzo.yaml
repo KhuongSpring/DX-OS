@@ -20,6 +20,16 @@ workflows:
           - condition: $response.body#/data/status == 'submitted'
         outputs:
           id: $response.body#/data/id
+      - stepId: change-after-submit
+        operationId: updateRequest
+        x-dxos-role: REQUESTER
+        parameters:
+          - {name: id, in: path, value: $steps.file.outputs.id}
+        requestBody:
+          payload: {ends: '2027-03-05'}
+        successCriteria:
+          - condition: $statusCode == 409
+          - condition: $response.body#/data/reason == 'RECORD_LOCKED'
       - stepId: return
         operationId: actionRequestReturn
         x-dxos-role: UNIT_HEAD
