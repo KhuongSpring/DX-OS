@@ -99,15 +99,22 @@ def sign_in(auth_url, redirect, user, accept=True, cookies=None):
     cookies = new_cookies() if cookies is None else cookies
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies), NoRedirect())
 
-    def visit(url, fields=None):
-        data = None if fields is None else urllib.parse.urlencode(fields).encode()
+    def send(url, data):
         try:
             with opener.open(urllib.request.Request(url, data=data)) as response:
-                return None, response.read().decode()
+                return response.status, None, response.read().decode()
         except urllib.error.HTTPError as error:
+            if error.code == 429:
+                return error.code, None, ""
             if error.code not in (301, 302, 303, 307, 308):
                 raise
-            return urllib.parse.urljoin(url, error.headers.get("Location", "")), ""
+            return error.code, urllib.parse.urljoin(url, error.headers.get("Location", "")), ""
+
+    def visit(url, fields=None):
+        data = None if fields is None else urllib.parse.urlencode(fields).encode()
+        status, location, page = kc.patiently(lambda: send(url, data), urllib.parse.urlparse(url).path)
+        assert status != 429, f"The gateway still refuses {urllib.parse.urlparse(url).path} after a minute"
+        return location, page
 
     location, page = visit(auth_url)
     form = LoginForm()
@@ -148,15 +155,21 @@ def login_tokens(client_id, redirect, user, scope="openid profile", cookies=None
         "code_challenge": challenge,
         "code_challenge_method": "S256",
     })
-    location, asked = sign_in(f"{kc.BASE}/realms/dxos/protocol/openid-connect/auth?{query}", redirect, user,
-                              cookies=cookies)
-    callback = urllib.parse.urlparse(location)
-    values = urllib.parse.parse_qs(callback.query)
-    assert "code" in values and "error" not in values, values
-    status, token = kc.form(f"{kc.BASE}/realms/dxos/protocol/openid-connect/token", {
-        "grant_type": "authorization_code", "client_id": client_id,
-        "redirect_uri": redirect, "code": values["code"][0],
-        "code_verifier": verifier})
+    asked = False
+    for _ in range(2):
+        location, now = sign_in(f"{kc.BASE}/realms/dxos/protocol/openid-connect/auth?{query}", redirect, user,
+                                cookies=cookies)
+        asked = asked or now
+        callback = urllib.parse.urlparse(location)
+        values = urllib.parse.parse_qs(callback.query)
+        assert "code" in values and "error" not in values, values
+        status, token = kc.form(f"{kc.BASE}/realms/dxos/protocol/openid-connect/token", {
+            "grant_type": "authorization_code", "client_id": client_id,
+            "redirect_uri": redirect, "code": values["code"][0],
+            "code_verifier": verifier})
+        # The code lives for a minute, so it is over when the gateway made the exchange wait: sign in once more.
+        if status != 400 or token.get("error") != "invalid_grant":
+            break
     assert status == 200 and token.get("access_token"), (status, token)
     return dict(token, consent_asked=asked)
 
