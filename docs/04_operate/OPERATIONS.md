@@ -445,13 +445,13 @@ Ranh giới này không giữ được nếu người dùng đưa cho Agent mậ
 ### Cho nhân viên dùng Agent đọc hồ sơ
 
 Ai có tài khoản cũng nối được Agent của mình, bằng cùng địa chỉ MCP và cùng lệnh nối ở trên.
-Agent của người không phải quản trị viên chỉ có công cụ đọc hồ sơ.
+Agent của người không phải quản trị viên chỉ có công cụ đọc hồ sơ, và công cụ soạn sẵn việc khi người đó đã đồng ý lúc đăng nhập.
 
-1. Mở loại hồ sơ cho Agent bằng khóa `ai.agents` trong tệp mô hình ([cách khai](../02_build/MODEL.md#cho-agent-đọc-hồ-sơ)); mặc định mọi loại đều đóng.
+1. Mở loại hồ sơ cho Agent bằng khóa `ai.agents` trong tệp mô hình: `read` để đọc, `prepare` để đọc và soạn sẵn ([cách khai](../02_build/MODEL.md#cho-agent-đọc-hồ-sơ)); mặc định mọi loại đều đóng.
 2. Bật HTTPS nếu Agent nằm ở máy khác máy chủ ([Triển khai lên máy chủ](./DEPLOY.md)).
 3. Chỉ nhân viên tới trang **Agent của tôi** và hướng dẫn [Dùng Agent của bạn](https://khuongspring.github.io/DX-OS/docs/huong-dan/agent-cua-ban).
 
-- Agent đã nối từ trước bản có tính năng này bị báo `invalid_scope`: người dùng đăng nhập lại và đồng ý thêm quyền đọc hồ sơ.
+- Agent đã nối từ trước bản có tính năng này bị báo `invalid_scope`: người dùng đăng nhập lại và đồng ý thêm quyền đọc hồ sơ và soạn sẵn việc.
 - Bản cài dùng chứng chỉ nội bộ thì khai chứng chỉ gốc cho Agent; với Claude Code:
 
 ```bash
@@ -459,8 +459,8 @@ export NODE_EXTRA_CA_CERTS=/duong-dan/chung-chi-goc.crt
 ```
 
 - Bản Agent soạn sẵn mà không ai đổi trong 30 ngày thì bị xóa; đổi số ngày bằng `AGENT_PREPARATION_DAYS`.
-- Muốn ngừng ngay với mọi người: bỏ `ai.agents` rồi áp dụng lại mô hình, có hiệu lực từ lần đọc kế tiếp.
-- Tra Agent của ai đã đọc hồ sơ nào bằng các dòng `AGENT_READ` của nhật ký quản trị ([Giám sát và nhật ký](./MONITORING.md)).
+- Muốn ngừng ngay với mọi người: bỏ `ai.agents` rồi áp dụng lại mô hình, có hiệu lực từ lần đọc kế tiếp; chỉ ngừng việc soạn sẵn thì đổi `prepare` thành `read`.
+- Tra Agent của ai đã đọc hồ sơ nào bằng các dòng `AGENT_READ`, và đã soạn gì bằng `AGENT_PREPARE`, của nhật ký quản trị ([Giám sát và nhật ký](./MONITORING.md)).
 
 > [!WARNING]
 > Nội dung hồ sơ mà Agent đọc được gửi tới dịch vụ AI của từng người, ngoài tầm kiểm soát của DX-OS.

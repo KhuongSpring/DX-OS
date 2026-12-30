@@ -21,6 +21,7 @@ import kc
 RECORDS = kc.ENV.get("AGENT_RECORDS_CLIENT_ID") or "dxos-agent-records"
 TOOLS = {"list_work", "list_record_types", "describe_record_type", "find_records", "read_record", "read_history",
          "summarize_records"}
+PREPARE = {"prepare_record", "prepare_change", "prepare_action", "list_preparations", "discard_preparation"}
 # The refund and its lines are open to agents; the product and the salary, of the same roles, are not.
 REFUND = """format: 1
 name: agent_refund
@@ -123,7 +124,7 @@ def door(core):
     allowed = {"/inbox", "/inbox/mine", "/meta/models", "/meta/models/{model}/entities/{entity}", "/people",
                "/data/{model}/{entity}", *(f"/data/{{model}}/{{entity}}/{end}" for end in (
                    "stats", "report", "{id}", "{id}/actions", "{id}/approvals", "{id}/events", "{id}/files"))}
-    # What it prepares is kept apart from the records.
+    # What it prepares is kept apart from the records; check_agent_preparations.py checks it.
     own = {(m, "/preparations") for m in ("GET", "POST")} | {
         (m, "/preparations/{id}") for m in ("GET", "PUT", "DELETE")}
     spec = kc.http("GET", f"{kc.BASE}/v3/api-docs")[1]["paths"]
@@ -218,10 +219,10 @@ def main():
 
     status, _, body = agent.mcp(connected["ag_clerk"], "tools/list")
     names = {item["name"] for item in body["result"]["tools"]} if status == 200 else status
-    rt.check("a clerk has the record tools only", names == TOOLS, str(names))
+    rt.check("a clerk has the tools of records and preparations only", names == TOOLS | PREPARE, str(names))
     status, _, body = agent.mcp(connected["admin1"], "tools/list")
     names = {item["name"] for item in body["result"]["tools"]}
-    rt.check("an administrator has both groups", TOOLS < names and "save_draft" in names, str(names))
+    rt.check("an administrator has the authoring tools too", TOOLS | PREPARE < names and "save_draft" in names, str(names))
 
     def ask(user, name, **arguments):
         status, failed, value = agent.tool(connected[user], name, arguments)

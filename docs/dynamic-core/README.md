@@ -382,7 +382,7 @@ Cách cấu hình, giới hạn và gỡ ở [`assistant/README.md`](../../assis
 Hỏi đáp có nguồn, tìm kiếm tri thức và tác tử nghe sự kiện không nằm trong phạm vi; lý do ở mục "Phạm vi AI" của [`BACKLOG.md`](./BACKLOG.md).
 
 Mỗi người nối được Agent AI của mình để đọc hồ sơ họ xem được, ở loại hồ sơ mà mô hình mở bằng `ai.agents`.
-Với hồ sơ, Agent chỉ đọc và chỉ ra chỗ còn thiếu; mọi bước của quy trình vẫn do người bấm.
+Với hồ sơ, Agent chỉ ra chỗ còn thiếu, và ở loại mở `prepare` thì soạn sẵn hồ sơ mới, việc sửa hoặc một bước kèm căn cứ; mọi thay đổi vẫn do người bấm.
 
 AI cũng giúp soạn tệp mô hình, qua ô hội thoại của bảng điều khiển hoặc Agent của quản trị viên.
 AI chỉ lưu bản nháp; người đọc màn xem lại rồi mới áp dụng.

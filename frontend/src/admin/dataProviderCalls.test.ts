@@ -167,6 +167,16 @@ describe("a refused call", () => {
     expect(error.body).toBeNull();
   });
 
+  it("shows no code of a refusal under a field named reason", async () => {
+    const provider = createDataProvider(() => ({ fields: [field("reason", "text")] }) as EntityMeta);
+    const answer = async (status: number, data: unknown) => {
+      request.mockRejectedValue(new ApiError("Refused", status, data));
+      return ((await refused(provider.create("support-ticket", { data: { reason: "A" } }))) as HttpError).body;
+    };
+    expect(await answer(409, { reason: "PREPARATION_USED" })).toBeNull();
+    expect(await answer(400, { reason: "is required" })).toEqual({ errors: { reason: "is required" } });
+  });
+
   it("lets any other error through", async () => {
     request.mockImplementation(async () => {
       throw new TypeError("network");

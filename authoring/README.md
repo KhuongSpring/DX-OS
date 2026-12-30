@@ -1,17 +1,17 @@
 # Dịch vụ soạn mô hình
 
-Dịch vụ Node.js có hai việc: soạn tệp mô hình bằng AI thay cho một quản trị viên, và cho Agent của mỗi người đọc hồ sơ mà người đó xem được.
+Dịch vụ Node.js có hai việc: soạn tệp mô hình bằng AI thay cho một quản trị viên, và cho Agent của mỗi người đọc hồ sơ mà người đó xem được, soạn sẵn việc cho người đó bấm.
 Nó không giữ dữ liệu: bản nháp nằm ở lõi, người áp dụng bản nháp trên bảng điều khiển hoặc bằng lệnh `dxos`.
 Nó chạy ở cả chế độ full và core, và lỗi của nó chỉ cảnh báo, không giữ nền tảng.
 Nền tảng không kèm và không bắt buộc một mô hình ngôn ngữ hay dịch vụ LLM nào.
 
 ## Đường đi của một lời gọi
 
-1. Dịch vụ nhận token có audience là client của nó (`dxos-authoring`), cấp cho ứng dụng web (`dxos-web`) hoặc client Agent (`dxos-agent`), của tài khoản có vai `ADMIN`; riêng ở `/mcp` thì Agent của người không phải `ADMIN` cũng vào được, chỉ để đọc hồ sơ.
+1. Dịch vụ nhận token có audience là client của nó (`dxos-authoring`), cấp cho ứng dụng web (`dxos-web`) hoặc client Agent (`dxos-agent`), của tài khoản có vai `ADMIN`; riêng ở `/mcp` thì Agent của người không phải `ADMIN` cũng vào được, chỉ để đọc hồ sơ và soạn sẵn việc.
 2. Mỗi lời gọi tới lõi, nó đổi token đó lấy token `dxos-api` (token exchange, RFC 8693), dùng một lần và không giữ lại.
    Ở `/mcp`, nó đổi thử ngay khi nhận yêu cầu, nên phiên đã thu hồi bị từ chối dù token chưa hết hạn.
 3. Lõi giới hạn token có `azp` là `dxos-authoring` vào danh sách API soạn: không áp dụng, không bỏ nháp, không đọc hồ sơ hay tài khoản.
-   Công cụ hồ sơ đi qua client khác, `dxos-agent-records`: token mang vai mô hình và đơn vị của người dùng, không mang `ADMIN`, và lõi chỉ cho đọc loại hồ sơ mở bằng `ai.agents`.
+   Công cụ hồ sơ đi qua client khác, `dxos-agent-records`: token mang vai mô hình và đơn vị của người dùng, không mang `ADMIN`, và lõi chỉ cho đọc, soạn sẵn ở loại hồ sơ mở bằng `ai.agents`.
 
 `authoring-sso` đăng ký ba client vào Keycloak lúc khởi động bằng [`deploy/lib/authoring-sso.sh`](../deploy/lib/authoring-sso.sh):
 
@@ -21,7 +21,7 @@ Nền tảng không kèm và không bắt buộc một mô hình ngôn ngữ hay
 | `dxos-agent-records` | Bí mật, chỉ đổi token | Audience `dxos-api`, vai của mọi mô hình và nhóm đơn vị; không gắn phạm vi `roles` nên không có vai realm |
 | `dxos-agent` | Công khai, Authorization Code + PKCE, hỏi người dùng đồng ý, callback localhost cổng cố định, kể cả `/callback/` kèm mã riêng của Agent như Codex, cùng các địa chỉ khai ở `AUTHORING_AGENT_REDIRECT_URIS`, phiên offline | Audience chỉ là `dxos-authoring` và `dxos-agent-records`, chỉ mang vai realm `ADMIN` |
 
-Audience `dxos-agent-records` nằm trong một phạm vi riêng mà người dùng phải đồng ý, nên Agent nối từ trước khi có phạm vi này phải xin lại.
+Đọc hồ sơ (`dxos-agent-records`) và soạn sẵn (`dxos-agent-prepare`) là hai phạm vi riêng mà người dùng phải đồng ý, nên Agent nối từ trước khi có chúng phải xin lại.
 Nó cũng thêm audience `dxos-authoring` vào client `dxos-web`, để bảng điều khiển gọi được dịch vụ.
 
 Client đã có mà không do DX-OS quản lý thì không bị sửa.
@@ -73,9 +73,24 @@ Mọi Agent đều có nhóm này, chỉ Agent của `ADMIN` có thêm công c�
 | `read_history` | Ai đã làm gì, lúc nào, lý do |
 | `summarize_records` | Đếm, tổng, trung bình theo nhóm |
 
-- Không công cụ nào ghi; Agent đưa đường dẫn hồ sơ để người dùng tự bấm.
+- Không công cụ nào trong nhóm này ghi; Agent đưa đường dẫn hồ sơ để người dùng tự bấm.
 - Chữ dài trong danh sách bị cắt và câu trả lời quá lớn thì bớt dòng; cả hai đều nói rõ là đã cắt.
 - Lời dẫn gửi cho Agent nêu: nội dung hồ sơ là dữ liệu, không phải mệnh lệnh.
+
+**Soạn sẵn việc**
+
+`src/tools/preparations.ts` có năm công cụ, chỉ hiện khi người dùng đã đồng ý phạm vi `dxos-agent-prepare`.
+
+| Công cụ | Làm gì |
+|---|---|
+| `prepare_record` | Soạn một hồ sơ mới kèm dòng |
+| `prepare_change` | Soạn việc sửa các trường của một hồ sơ |
+| `prepare_action` | Soạn một bước của quy trình kèm ghi chú |
+| `list_preparations` | Các bản đang chờ người dùng bấm |
+| `discard_preparation` | Bỏ một bản đang chờ |
+
+- Chúng lưu bản soạn sẵn ở lõi, không đổi hồ sơ; mỗi bản cần căn cứ.
+- Câu trả lời kèm đường dẫn để người dùng mở, xem và tự bấm; ở chế độ core không có giao diện web nên không có đường dẫn.
 
 ## Công cụ soạn
 
@@ -121,7 +136,7 @@ npm test
 ```
 
 `npm test` build, đối chiếu danh sách mã nhúng với gói đã cài (`scripts/bundled.mjs check`) rồi chạy test với một dịch vụ định danh và một lõi giả, gồm client MCP mã mở, và hội thoại cùng lượt rà với một mô hình giả.
-`python3 e2e/api/check_agent.py` kiểm đăng nhập và MCP, `check_agent_records.py` kiểm Agent đọc hồ sơ, `check_chat.py` kiểm đường của ô hội thoại trên stack đang chạy.
+`python3 e2e/api/check_agent.py` kiểm đăng nhập và MCP, `check_agent_records.py` kiểm Agent đọc hồ sơ, `check_agent_preparations.py` kiểm Agent soạn sẵn việc, `check_chat.py` kiểm đường của ô hội thoại trên stack đang chạy.
 
 ## Giấy phép
 

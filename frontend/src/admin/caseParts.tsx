@@ -8,6 +8,7 @@ import {
   Alert,
   Button,
   Card,
+  Chip,
   createFilterOptions,
   Dialog,
   DialogActions,
@@ -22,6 +23,7 @@ import {
 } from "@mui/material";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { EditButton, useGetIdentity, useNotify, useRecordContext, useRefresh } from "react-admin";
 import { ApiError } from "../shell/api";
@@ -32,9 +34,9 @@ import { StatusChip, TONES } from "./StatusChip";
 import { conditionMet, conditionText, missingFields } from "./condition";
 import { useNames } from "./people";
 import { useServerClock } from "./serverClock";
-import { MAX_UPLOAD_BYTES, assignRecord, fileLink, listApprovals, listDesignation, listEvents, listFiles, listHandlers, removeFile, takeAction, uploadFile } from "./api";
+import { MAX_UPLOAD_BYTES, assignRecord, fileLink, listApprovals, listDesignation, listEvents, listFiles, listHandlers, preparationSettled, removeFile, takeAction, uploadFile } from "./api";
 import type { EscalationLevel } from "../console/api";
-import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, opensAt, type Person, type ProcessAction, processOf, type RecordEvent } from "./types";
+import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, opensAt, type Person, type Preparation, type ProcessAction, processOf, type RecordEvent } from "./types";
 import { t, ta } from "../shell/t";
 
 interface Props {
@@ -182,29 +184,28 @@ function useDesignation(model: string, entity: EntityMeta): Loaded<Record<string
   );
 }
 
-// The actions of the process the signed-in user can take on this record now.
-export function ActionButtons({ model, entity, approvals, canFill }: Props & { approvals: Loaded<Waiting[]>; canFill?: boolean }) {
+// The actions of the process the signed-in user can take on this record now, and the one whose note is being written.
+export function useSteps(model: string, entity: EntityMeta, approvals: Loaded<Waiting[]>) {
   const record = useRecordContext();
   const { data: identity } = useGetIdentity();
-  const notify = useNotify();
-  const refresh = useRefresh();
-  const [busy, setBusy] = useState(false);
   // The action whose note is being written, and the version of the record it was opened on: a change that comes
   // behind the dialog has not been seen, so the decision must be refused rather than taken for the new version.
-  const [writing, setWriting] = useState<{ action: ProcessAction; version: unknown } | null>(null);
-  // The notes by action, kept until an action is taken: the record may have to be read again before that.
+  // preparation is what the agent of the person prepared for it.
+  const [writing, setWriting] = useState<{ action: ProcessAction; version: unknown; preparation?: { id?: number; note: string } } | null>(null);
+  // Held here, since a step can be opened from outside the buttons and what is sent clears the notes.
+  const [busy, setBusy] = useState(false);
+  // The notes by action, kept until an action is taken: the record may have to be read again before that. What an agent
+  // wrote is kept under the name of its preparation, so it is never sent as a note the person wrote.
   const [notes, setNotes] = useState<Record<string, string>>({});
   const process = processOf(entity, record);
   const now = useServerClock(process?.actions.map((action) => opensAt(entity, action, record)) ?? []);
-  const { data: waiting, failed: approvalsFailed, retry: retryApprovals } = approvals;
+  const { data: waiting } = approvals;
   const { data: designation, failed: designationFailed, retry: retryDesignation } = useDesignation(model, entity);
-  if (!record || !process) return null;
-
   const me = identity?.id;
   // Only a clear no hides the button, so a server that does not answer this yet still judges the action itself.
   const awaited = (action: ProcessAction) => waiting.some((item) => item.action === action.name && item.awaitsCaller !== false);
-  const allowed = process.actions.filter((action) => {
-    if (!action.from.includes(record.status) || opensAt(entity, action, record) > now) return false;
+  const allowed = (record ? (process?.actions ?? []) : []).filter((action) => {
+    if (!record || !process || !action.from.includes(record.status) || opensAt(entity, action, record) > now) return false;
     if (action.by === "OWNER") return record.created_by === me;
     if (!entity.canHandle || entity.handlerActions?.includes(action.name) === false) return false;
     if (!process.allowSelfDecision && record.created_by === me) return false;
@@ -214,28 +215,54 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
     if ((action.approvals?.length ?? 0) > 0) return awaited(action);
     return !record.assignee || record.assignee === me;
   });
+  // Opens the note of a step as the agent of the person wrote it.
+  const open = (action: ProcessAction, preparation: Preparation) => {
+    const note = `${preparation.id}@${preparation.updatedAt}`;
+    setNotes((held) => ({ ...held, [note]: held[note] ?? preparation.note ?? "" }));
+    setWriting({ action, version: record?.version, preparation: { id: preparation.id, note } });
+  };
+  return { allowed, designationFailed, retryDesignation, writing, setWriting, notes, setNotes, busy, setBusy, open };
+}
+
+export function ActionButtons({ model, entity, approvals, steps, canFill }: Props & {
+  approvals: Loaded<Waiting[]>;
+  steps: ReturnType<typeof useSteps>;
+  canFill?: boolean;
+}) {
+  const record = useRecordContext();
+  const notify = useNotify();
+  const refresh = useRefresh();
+  const { allowed, designationFailed, retryDesignation, writing, setWriting, notes, setNotes, busy, setBusy } = steps;
+  const { failed: approvalsFailed, retry: retryApprovals } = approvals;
+  if (!record || !processOf(entity, record)) return null;
 
   // What the actions this user could take still wait for, by label, to point at the edit form.
   const fill = [...new Set(allowed.flatMap((action) => missingFields(action, entity.fields, record).map((field) => field.label)))];
 
   const noteFor = writing?.action;
-  const note = noteFor ? (notes[noteFor.name] ?? "") : "";
+  const noteKey = writing?.preparation?.note ?? noteFor?.name ?? "";
+  const note = notes[noteKey] ?? "";
   const closeNote = () => setWriting(null);
 
-  const send = async (action: ProcessAction, version: unknown, text?: string) => {
+  const send = async (action: ProcessAction, version: unknown, text?: string, preparation?: number) => {
     setBusy(true);
     try {
-      await takeAction(model, entity.name, record.id, action.name, text, { version, modelVersion: entity.modelVersion });
+      await takeAction(model, entity.name, record.id, action.name, text, { version, modelVersion: entity.modelVersion }, preparation);
       notify(t("{action}: xong", { action: ta(action.label) }), { type: "success" });
       window.dispatchEvent(new Event(ACTION_TAKEN));
+      if (preparation !== undefined) preparationSettled();
       closeNote();
       setNotes({});
       refresh();
     } catch (error) {
       notify(message(error), { type: "error" });
+      if (preparation !== undefined) preparationSettled();
       if (changed(error)) {
         closeNote();
         refresh();
+      } else if (error instanceof ApiError && error.status === 404) {
+        // The preparation is gone; its note stays, to be sent as one the person wrote.
+        setWriting((held) => held && { ...held, preparation: held.preparation && { note: held.preparation.note } });
       }
     } finally {
       setBusy(false);
@@ -253,7 +280,7 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
             {...actionStyle(action)}
             sx={{ ml: 1 }}
             disabled={busy || waiting || missing.length > 0}
-            onClick={() => (action.needsNote || action.name === WITHDRAW ? setWriting({ action, version: record.version }) : send(action, record.version))}
+            onClick={() => (action.needsNote || action.name === WITHDRAW ? setWriting({ action, version: record.version }) : void send(action, record.version))}
           >
             {ta(action.label)}
           </Button>
@@ -306,18 +333,19 @@ export function ActionButtons({ model, entity, approvals, canFill }: Props & { a
             fullWidth
             multiline
             minRows={3}
-            label={noteFor?.needsNote ? t("Ghi chú") : t("Lý do (không bắt buộc)")}
+            label={noteFor?.needsNote ? t("Ghi chú") : noteFor?.name === WITHDRAW ? t("Lý do (không bắt buộc)") : t("Ghi chú (không bắt buộc)")}
+            helperText={writing?.preparation !== undefined && note ? t("Agent của bạn viết ghi chú này; sửa lại trước khi gửi nếu cần.") : undefined}
             value={note}
-            onChange={(event) => noteFor && setNotes({ ...notes, [noteFor.name]: event.target.value })}
+            onChange={(event) => noteFor && setNotes({ ...notes, [noteKey]: event.target.value })}
           />
         </DialogContent>
         <DialogActions>
           <Button onClick={closeNote}>{t("Hủy")}</Button>
           <Button
             disabled={busy || (noteFor?.needsNote === true && !note.trim())}
-            onClick={() => writing && send(writing.action, writing.version, note.trim() || undefined)}
+            onClick={() => writing && void send(writing.action, writing.version, note.trim() || undefined, writing.preparation?.id)}
           >
-            {noteFor?.name === WITHDRAW ? t("Rút lại") : t("Gửi")}
+            {noteFor?.name === WITHDRAW ? t("Rút lại") : writing?.preparation !== undefined && noteFor ? ta(noteFor.label) : t("Gửi")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -644,6 +672,10 @@ export function HistoryPanel({ entity, history, lines = [] }: { entity: EntityMe
                 <Typography sx={{ fontWeight: 600 }}>{actionLabel(event.action)}</Typography>
                 {event.to_status && event.to_status !== event.from_status && (
                   <StatusChip entity={entity} status={event.to_status} />
+                )}
+                {event.prepared && (
+                  <Chip size="small" variant="outlined" icon={<SmartToyOutlinedIcon />}
+                    label={event.prepared === "edited" ? t("Agent soạn sẵn, người gửi đã sửa") : t("Agent soạn sẵn")} />
                 )}
               </Box>
               <Typography variant="body2" color="text.secondary">

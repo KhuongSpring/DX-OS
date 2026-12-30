@@ -16,9 +16,6 @@ Mọi việc dưới đây giữ hướng đó: thêm nghiệp vụ là thêm t�
 
 ## Sau đó
 
-- **Agent chuẩn bị việc cho người:** Agent của mỗi người đã đọc được hồ sơ; bước tiếp là để nó soạn sẵn hồ sơ hoặc một bước quy trình kèm căn cứ, và người chủ xem, sửa rồi tự bấm.
-  Agent luôn có một người chủ chịu trách nhiệm, không dùng tài khoản máy.
-  Agent chỉ làm việc khi được gọi; tác tử tự nghe sự kiện thuộc mục "Đã cân nhắc và không làm".
 - **Quy trình:** thêm họ mẫu (Kiểm tra định kỳ, Đánh giá và chọn lọc) khi có đủ ba miền chạy được bằng tham số.
 
 ## Định hướng xa hơn

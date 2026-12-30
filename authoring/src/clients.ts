@@ -50,6 +50,13 @@ export const RECORDS_SCOPE = 'dxos-agent-records';
 export const recordsScope = () => ({ name: RECORDS_SCOPE, protocol: 'openid-connect',
   attributes: { ...managed, 'include.in.token.scope': 'true', 'display.on.consent.screen': 'true',
     'consent.screen.text': 'Read the records you can see, of the types opened to agents. It cannot change or approve them.' } });
+
+// What a person agrees to before their agent prepares work for them, apart from reading for the same reason. The token
+// carries its name, which the tools that prepare ask for.
+export const PREPARE_SCOPE = 'dxos-agent-prepare';
+export const prepareScope = () => ({ name: PREPARE_SCOPE, protocol: 'openid-connect',
+  attributes: { ...managed, 'include.in.token.scope': 'true', 'display.on.consent.screen': 'true',
+    'consent.screen.text': 'Prepare new records, changes and steps for you. Nothing changes until you submit it yourself.' } });
 export const recordsAudience = (records: string) => audience('dxos-agent-records-audience', records);
 
 // The web app calls model authoring too, so its token also names the service. This mapper is added to its client.
@@ -72,6 +79,6 @@ export const agentClient = (service: string, callbackPort: number, idleDays: num
     'display.on.consent.screen': 'true',
     'consent.screen.text': 'For administrators: read the models and save drafts of them. It cannot apply a draft.',
     'client.offline.session.idle.timeout': String(idleDays * 86400) },
-  defaultClientScopes: ['basic', 'acr', 'profile', 'email', 'roles', 'offline_access', RECORDS_SCOPE], optionalClientScopes: [],
+  defaultClientScopes: ['basic', 'acr', 'profile', 'email', 'roles', 'offline_access', RECORDS_SCOPE, PREPARE_SCOPE], optionalClientScopes: [],
   protocolMappers: [audience('dxos-authoring-audience', service)],
 });

@@ -205,6 +205,20 @@ Các thay đổi này gửi thông điệp chủ đề `admin.event` với `even
 - Mỗi giờ backend ghi một điểm neo (id, hash, thời điểm) vào đối tượng `history/anchors.jsonl` của kho đối tượng, nằm ngoài Postgres và có trong bản sao lưu của kho; `dxos history anchor` ghi một điểm neo ngay.
 - Webhook sự kiện mang `hash` của từng dòng, nên bên nhận có thêm một điểm neo ngoài máy chủ.
 
+### Công thức hash
+
+Ứng dụng tự kiểm được chuỗi từ các trường của [luồng sự kiện](#lấy-lại-thông-điệp-đã-lỡ):
+
+```text
+hash = sha256_hex(prev_hash + json)
+json = [3, eventId, model, entity, recordId, action, actor, at, fromStatus, toStatus, prepared]
+```
+
+- `prev_hash` là `hash` của dòng ngay trước trong cả hệ thống, chuỗi rỗng với dòng đầu tiên.
+- `json` là văn bản UTF-8 với một dấu cách sau mỗi dấu phẩy; trường trống là `null`, chữ có dấu giữ nguyên.
+- `at` giữ nguyên như luồng sự kiện trả về: giờ UTC, đủ sáu chữ số phần lẻ.
+- Dòng phiên bản 2 bắt đầu bằng `2` và không có `prepared`; luồng không ghi phiên bản, nên thử 3 rồi 2.
+
 ### Kiểm tra
 
 `dxos history verify` (hay `GET /api/v1/history/verify`, ADMIN) tính lại cả chuỗi và so với các điểm neo.

@@ -209,7 +209,8 @@ def main():
     status, _, body = mcp(token, "tools/list")
     names = [item["name"] for item in body["result"]["tools"]]
     rt.check("T16-07 it offers the tools of an administrator, none of which applies or discards",
-             len(names) == 20 and "save_draft" in names and not [n for n in names if "apply" in n or "discard" in n], str(names))
+             len(names) == 25 and "save_draft" in names
+             and [n for n in names if "apply" in n or "discard" in n] == ["discard_preparation"], str(names))
     status, failed, spec = tool(token, "read_spec")
     rt.check("T16-07 the format and its guide are read", status == 200 and not failed and spec["schema"] and spec["guide"],
              str(spec)[:200])
@@ -253,7 +254,7 @@ def main():
     person = browser.login_tokens("dxos-agent", REDIRECT, "req1", "openid offline_access")["access_token"]
     status, _, body = mcp(person, "tools/list")
     offered = [item["name"] for item in body["result"]["tools"]] if status == 200 else []
-    rt.check("T16-08 a person without ADMIN has no authoring tool", len(offered) == 7 and "save_draft" not in offered,
+    rt.check("T16-08 a person without ADMIN has no authoring tool", len(offered) == 12 and "save_draft" not in offered,
              f"{status} {offered}")
     status, _, body = mcp(person, "tools/call", {"name": "list_drafts", "arguments": {}})
     rt.check("T16-08 and cannot call one by its name", "error" in body or body["result"].get("isError"), str(body)[:200])

@@ -3,7 +3,7 @@
 import { chmodSync, chownSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { isAbsolute, join } from 'node:path';
-import { AGENT_CLIENT, agentClient, recordsAudience, recordsClient, recordsMappers, recordsScope, serviceClient, webAudience } from './clients.js';
+import { AGENT_CLIENT, agentClient, prepareScope, recordsAudience, recordsClient, recordsMappers, recordsScope, serviceClient, webAudience } from './clients.js';
 
 // Prepares, as root and before the service starts, the secrets of its two clients in the identity service, the
 // descriptions of what is registered there and the mapper added to the web client. A secret that exists is kept.
@@ -50,6 +50,7 @@ const files: Record<string, unknown> = {
   'web-audience.json': webAudience(clientId),
   'records.json': recordsClient(recordsId, readFileSync(recordsSecret, 'utf8').trim()),
   'records-scope.json': recordsScope(),
+  'prepare-scope.json': prepareScope(),
   'records-audience.json': recordsAudience(recordsId),
   ...Object.fromEntries(recordsMappers().map(item => [`records-mapper-${item.name}.json`, item])),
 };

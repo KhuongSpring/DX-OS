@@ -7,8 +7,9 @@ import { ApiError } from './errors.js';
 import { identityVerifier } from './auth/identity.js';
 import { TokenExchange } from './auth/exchange.js';
 import { CoreClient } from './core/client.js';
-import { authoringGroup, mcpEndpoint, recordsGroup } from './mcp/server.js';
+import { authoringGroup, mcpEndpoint, preparationsGroup, recordsGroup } from './mcp/server.js';
 import { authoringTools } from './tools/authoring.js';
+import { preparationsTools } from './tools/preparations.js';
 import { recordsTools } from './tools/records.js';
 import { callLimit } from './chat/limit.js';
 import { llmConfig, type LlmProblem } from './chat/llm.js';
@@ -74,7 +75,7 @@ export async function createServer({ verify, exchange, core, records, callsPerMi
       async () => metadata);
 
   const mcp = mcpEndpoint([authoringGroup(authoringTools(guideFile, web), core),
-    recordsGroup(recordsTools, records.core)], publicUrl);
+    recordsGroup(recordsTools, records.core), preparationsGroup(preparationsTools, records.core)], publicUrl);
   const waitFor = callLimit(callsPerMinute);
   app.addHook('onClose', () => mcp.close());
   app.route({ method: ['GET', 'POST', 'DELETE'], url: '/mcp', schema: {

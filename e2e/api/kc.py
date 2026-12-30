@@ -48,18 +48,28 @@ def http(method, url, body=None, headers=None, raw=False):
         return status, payload
 
 
+def patiently(send, what):
+    """The answer of send, whose first part is the status. The scripts share one address, and the gateway limits the
+    requests and the sign-ins of an address per minute. A refused request has changed nothing, so it is sent again
+    until the minute is over."""
+    for turn in range(14):
+        answer = send()
+        if answer[0] != 429:
+            break
+        if turn == 0:
+            print(f"waiting: too many requests in this minute ({what})", flush=True)
+        time.sleep(5)
+    return answer
+
+
 def form(url, fields):
     body = urllib.parse.urlencode(fields).encode()
-    return http("POST", url, body, {"Content-Type": "application/x-www-form-urlencoded"})
+    return patiently(lambda: http("POST", url, body, {"Content-Type": "application/x-www-form-urlencoded"}),
+                     f"POST {urllib.parse.urlparse(url).path}")
 
 
-# The gateway limits logins per minute, so a burst of them waits for the next minute.
 def login(url, fields):
-    for _ in range(5):
-        status, body = form(url, fields)
-        if status != 429:
-            break
-        time.sleep(30)
+    status, body = form(url, fields)
     assert status == 200, (fields.get("username"), status, body)
     return body["access_token"]
 
@@ -159,12 +169,4 @@ def api(user_token, method, path, body=None, content_type=None, extra=None):
     headers.update(extra or {})
     if content_type:
         headers["Content-Type"] = content_type
-    # The scripts share one address, and the gateway limits the requests of an address per minute. A refused
-    # request has changed nothing, so it is sent again until the minute is over.
-    for _ in range(5):
-        answer = http(method, f"{BASE}/api/v1{path}", body, headers)
-        if answer[0] != 429:
-            break
-        print(f"waiting: too many requests in this minute ({method} {path})", flush=True)
-        time.sleep(15)
-    return answer
+    return patiently(lambda: http(method, f"{BASE}/api/v1{path}", body, headers), f"{method} {path}")
