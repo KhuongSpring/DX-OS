@@ -96,7 +96,7 @@
             "additionalProperties": false,
             "minProperties": 1,
             "properties": {
-              "agents": { "enum": ["read"] },
+              "agents": { "enum": ["read", "prepare"] },
               "tasks": {
                 "type": "object",
                 "minProperties": 1,

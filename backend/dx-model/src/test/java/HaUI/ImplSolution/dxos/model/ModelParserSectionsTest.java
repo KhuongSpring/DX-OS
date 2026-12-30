@@ -107,7 +107,7 @@ class ModelParserSectionsTest {
       assertEquals(AgentAccess.READ, open.agentAccess(open.entities().get(name)));
     }
     refused(part + agents, "ai.agents of part follows the record it belongs to");
-    refused("    ai: {agents: write}\n", "ai.agents is read");
+    refused("    ai: {agents: write}\n", "ai.agents is read or prepare");
     refused("    ai: {}\n", "ai must be a mapping");
   }
 

@@ -659,6 +659,30 @@
         },
         "type": "object"
       },
+      "ApiResponseListPreparation": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Preparation"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseListProjectView": {
         "properties": {
           "data": {
@@ -922,6 +946,27 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/Plan"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponsePreparation": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Preparation"
           },
           "errorCode": {
             "type": "string"
@@ -2581,6 +2626,44 @@
         },
         "type": "object"
       },
+      "NewPreparation": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "grounds": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "recordId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unsure": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "NewProject": {
         "properties": {
           "description": {
@@ -2935,6 +3018,75 @@
         },
         "type": "object"
       },
+      "Preparation": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entity": {
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "grounds": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingField"
+            },
+            "type": "array"
+          },
+          "model": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "outdated": {
+            "type": "boolean"
+          },
+          "recordId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recordVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unsure": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "webUrl": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Problem": {
         "properties": {
           "column": {
@@ -3130,6 +3282,28 @@
           },
           "name": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Proposal": {
+        "properties": {
+          "fields": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "grounds": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "unsure": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -3742,7 +3916,7 @@
       },
       "get": {
         "description": "Those of the caller, newest use first, or with all=true those of every user (ADMIN), with more=true when there are over 500 and some users may be missing. sharesBrowser is true when the browser that connected the agent is still signed in on the same session; current marks the browser of the caller.",
-        "operationId": "list_9",
+        "operationId": "list_10",
         "parameters": [
           {
             "in": "query",
@@ -3814,7 +3988,7 @@
     },
     "/api/v1/audit-logs": {
       "get": {
-        "description": "ADMIN only (403 otherwise). actor is a user id or username; action is an upper-case name such as ACCESS_DENIED, AUTH_FAILED, SERVER_ERROR (a 5xx), ADMIN_ACTION_FAILED (an administrator's change refused with 409 or 422), or one of the changes an administrator made to accounts (USER_CREATED, USER_LOCKED, USER_UNLOCKED, USER_PASSWORD_RESET, USER_ROLE_GRANTED, USER_ROLE_REVOKED, USER_UNIT_ADDED, USER_UNIT_REMOVED, with the username and the role or unit in metadata); AGENT_READ is a read an AI agent made for its owner, with the record type and the record or the number of rows, never their content; exceptAction leaves one action out, such as AGENT_READ; targetType (such as USER) and targetId (the id of the account for USER) list the records about one object, whoever made the change; outcome is SUCCESS, DENIED or FAILED (400 for another value); from is inclusive and to exclusive, both ISO-8601 instants. size is capped at 200.",
+        "description": "ADMIN only (403 otherwise). actor is a user id or username; action is an upper-case name such as ACCESS_DENIED, AUTH_FAILED, SERVER_ERROR (a 5xx), ADMIN_ACTION_FAILED (an administrator's change refused with 409 or 422), or one of the changes an administrator made to accounts (USER_CREATED, USER_LOCKED, USER_UNLOCKED, USER_PASSWORD_RESET, USER_ROLE_GRANTED, USER_ROLE_REVOKED, USER_UNIT_ADDED, USER_UNIT_REMOVED, with the username and the role or unit in metadata); AGENT_READ is a read an AI agent made for its owner, with the record type and the record or the number of rows, never their content, and AGENT_PREPARE a proposal it saved, changed or discarded for them; exceptAction leaves one action out, such as AGENT_READ; targetType (such as USER) and targetId (the id of the account for USER) list the records about one object, whoever made the change; outcome is SUCCESS, DENIED or FAILED (400 for another value); from is inclusive and to exclusive, both ISO-8601 instants. size is capped at 200.",
         "operationId": "search",
         "parameters": [
           {
@@ -3930,7 +4104,7 @@
     "/api/v1/clients": {
       "get": {
         "description": "Each with the model and role it holds. The secret is not kept, so it is not listed.",
-        "operationId": "list_5",
+        "operationId": "list_6",
         "responses": {
           "200": {
             "content": {
@@ -4128,7 +4302,7 @@
     "/api/v1/data/{model}/{entity}": {
       "get": {
         "description": "filter.<field>=<value> (also filter.<field>.<op> with op eq, ne, lt, lte, gt, gte, like or in; in takes at least one comma-separated value; like finds a part of a text, code, choice, unit or user field; a field with several values takes only the op contains, with one value), q=<words> (every word, ignoring case and diacritics, in a text, code or single-choice field; at most 8 words and 200 characters; stats, report and quality take it too), sort=<field>, order=asc|desc, page (from 0) and size (at most 200). A role sees only the rows its access reaches; 403 when no role of the caller reaches the entity.",
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "in": "path",
@@ -4176,7 +4350,7 @@
         ]
       },
       "post": {
-        "description": "The form carries `record`, the JSON body of a create, and the files: a part named after a file field of the entity, or entity.index.field for a line of `_lines`. Everything is written or nothing is.",
+        "description": "The form carries `record`, the JSON body of a create, and the files: a part named after a file field of the entity, or entity.index.field for a line of `_lines`. Everything is written or nothing is. Takes the Dxos-Preparation header of a create.",
         "operationId": "create_3",
         "parameters": [
           {
@@ -4201,6 +4375,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Dxos-Preparation",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
             }
           },
           {
@@ -4489,7 +4672,7 @@
         ]
       },
       "patch": {
-        "description": "The form carries `record`, the JSON body of a change, and the files, named as for a create with files.",
+        "description": "The form carries `record`, the JSON body of a change, and the files, named as for a create with files. Takes the Dxos-Preparation header of a create.",
         "operationId": "update_1",
         "parameters": [
           {
@@ -4512,6 +4695,15 @@
             "in": "path",
             "name": "id",
             "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Dxos-Preparation",
+            "required": false,
             "schema": {
               "format": "int64",
               "type": "integer"
@@ -4555,7 +4747,7 @@
         ]
       },
       "put": {
-        "description": "The form carries `record`, the JSON body of a change, and the files, named as for a create with files.",
+        "description": "The form carries `record`, the JSON body of a change, and the files, named as for a create with files. Takes the Dxos-Preparation header of a create.",
         "operationId": "update",
         "parameters": [
           {
@@ -4578,6 +4770,15 @@
             "in": "path",
             "name": "id",
             "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Dxos-Preparation",
+            "required": false,
             "schema": {
               "format": "int64",
               "type": "integer"
@@ -4672,7 +4873,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/actions/{action}": {
       "post": {
-        "description": "The metadata lists the actions of an entity, the state each one starts from and who may take it. The body may carry {\"note\": \"...\"}, required by the actions that say so. 403 when the caller may not take it, or when the record is assigned to someone else, with data.reason naming why (for example SELF_DECISION, OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has not reached the start its action waits for (NOT_STARTED). An action that names a check target is first sent to that service: 403 with data.reason CHECK_DENIED and the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE when it cannot be asked and the target does not allow the action then, the record left as it was. A terminal state stores decided_by and decided_at. The owner can take the action withdraw from any state that is not final. Optional version and modelVersion reject a changed record, its lines included, or a changed model with 409; a changed model has data.reason MODEL_VERSION_CHANGED. An Idempotency-Key repeat returns the first answer without executing the action again.",
+        "description": "The metadata lists the actions of an entity, the state each one starts from and who may take it. The body may carry {\"note\": \"...\"}, required by the actions that say so. 403 when the caller may not take it, or when the record is assigned to someone else, with data.reason naming why (for example SELF_DECISION, OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has not reached the start its action waits for (NOT_STARTED). An action that names a check target is first sent to that service: 403 with data.reason CHECK_DENIED and the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE when it cannot be asked and the target does not allow the action then, the record left as it was. A terminal state stores decided_by and decided_at. The owner can take the action withdraw from any state that is not final. Optional version and modelVersion reject a changed record, its lines included, or a changed model with 409; a changed model has data.reason MODEL_VERSION_CHANGED. An Idempotency-Key repeat returns the first answer without executing the action again. Takes the Dxos-Preparation header of a create.",
         "operationId": "act",
         "parameters": [
           {
@@ -4714,6 +4915,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Dxos-Preparation",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
             }
           }
         ],
@@ -4910,7 +5120,7 @@
     "/api/v1/data/{model}/{entity}/{id}/documents": {
       "get": {
         "description": "Each template with the name of its download and whether the record can be printed in its state now. Allowed to whoever can read the record.",
-        "operationId": "list_8",
+        "operationId": "list_9",
         "parameters": [
           {
             "in": "path",
@@ -5016,7 +5226,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/events": {
       "get": {
-        "description": "Who did what and when, with the states and the note of each action. The detail of an update is a JSON object with, for each changed field, the value it held and the value it holds now, as text cut at 200 characters, or null; an update written earlier has the names of the changed fields separated by commas. The detail of lines_changed is a JSON object with, for each line entity the caller reads, the lines added, changed and removed.",
+        "description": "Who did what and when, with the states and the note of each action. The detail of an update is a JSON object with, for each changed field, the value it held and the value it holds now, as text cut at 200 characters, or null; an update written earlier has the names of the changed fields separated by commas. The detail of lines_changed is a JSON object with, for each line entity the caller reads, the lines added, changed and removed. prepared is agent when the AI agent of the person prepared what the line says and they submitted it as it was, edited when they changed it first, and null otherwise.",
         "operationId": "events_1",
         "parameters": [
           {
@@ -5065,7 +5275,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/files": {
       "get": {
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "in": "path",
@@ -5630,7 +5840,7 @@
     },
     "/api/v1/meta/models/{model}/entities/{entity}": {
       "get": {
-        "description": "modelVersion identifies the applied model. In a retired model canWrite, canHandle and canAssign are false and handlerActions is empty. process.effects maps destination states to queued effects; asynchronous effects may still be pending after an action. handlerActions lists the process actions the roles of the caller may take, so a client shows only the buttons that can work. fields[].formerOptions are the choices or units the model no longer offers that closed records the caller reads still hold; no write takes one. process.actions[].when, when not null, is {field, op, value}: the action is taken only on a record whose field meets the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET. process.afterStart lists the actions of a booking taken only once its time has started, refused with 409 and data.reason NOT_STARTED before. process.escalations[].toLabels is what people read for the roles in to. fields[].defaultValue is what a new record holds when the field is not sent: a value of the field, a number as text like min and max, or today, now or me for the day, the moment or the person of the request. fields[].mandatory is true when a write may not leave the field empty; required is false for such a field with a default, which a new record may leave out. A record closed before the field became mandatory may still hold no value. agents says whether the AI agents of the people who read the entity read it too, none or read. 403 with data.reason NO_ROLE_FOR_ENTITY when no role of the caller reaches the entity; an ADMIN, though not their AI agent, reads the description of every entity.",
+        "description": "modelVersion identifies the applied model. In a retired model canWrite, canHandle and canAssign are false and handlerActions is empty. process.effects maps destination states to queued effects; asynchronous effects may still be pending after an action. handlerActions lists the process actions the roles of the caller may take, so a client shows only the buttons that can work. fields[].formerOptions are the choices or units the model no longer offers that closed records the caller reads still hold; no write takes one. process.actions[].when, when not null, is {field, op, value}: the action is taken only on a record whose field meets the comparison (op is one of ==, !=, <, <=, >, >=; a field without a value never does), otherwise it is refused with 409 and data.reason CONDITION_NOT_MET. process.afterStart lists the actions of a booking taken only once its time has started, refused with 409 and data.reason NOT_STARTED before. process.escalations[].toLabels is what people read for the roles in to. fields[].defaultValue is what a new record holds when the field is not sent: a value of the field, a number as text like min and max, or today, now or me for the day, the moment or the person of the request. fields[].mandatory is true when a write may not leave the field empty; required is false for such a field with a default, which a new record may leave out. A record closed before the field became mandatory may still hold no value. agents says what the AI agents of the people who read the entity may do with it: none, read, or prepare, which reads and saves what it proposes for the person to submit. 403 with data.reason NO_ROLE_FOR_ENTITY when no role of the caller reaches the entity; an ADMIN, though not their AI agent, reads the description of every entity.",
         "operationId": "entity",
         "parameters": [
           {
@@ -5703,7 +5913,7 @@
     "/api/v1/model-drafts": {
       "get": {
         "description": "status is open, applied or discarded, model is the name of a model and search is a draft number, with or without #, or a part of a model name; all are optional. size is 1 to 100. currentVersion is the version the model runs, 0 when it does not; stale is true for an open draft written on another version.",
-        "operationId": "list_2",
+        "operationId": "list_3",
         "parameters": [
           {
             "in": "query",
@@ -5801,7 +6011,7 @@
     "/api/v1/model-drafts/{id}": {
       "delete": {
         "description": "The draft is kept as discarded. 409 with data.reason DRAFT_CLOSED or DRAFT_BUSY.",
-        "operationId": "discard",
+        "operationId": "discard_1",
         "parameters": [
           {
             "in": "path",
@@ -5832,7 +6042,7 @@
       },
       "get": {
         "description": "404 when there is no such draft.",
-        "operationId": "get_1",
+        "operationId": "get_2",
         "parameters": [
           {
             "in": "path",
@@ -6150,7 +6360,7 @@
         ]
       },
       "get": {
-        "operationId": "get_3",
+        "operationId": "get_4",
         "parameters": [
           {
             "in": "path",
@@ -6224,7 +6434,7 @@
     "/api/v1/models": {
       "get": {
         "description": "applied_by is the user id of who applied the version, applied_by_name the name the token gave then; it is empty for versions saved without one. held is true while an apply of the model runs or stopped before it finished; the model is then closed to its users. A model whose first apply stopped is listed with version 0. project is the project the model belongs to, null while it is unclassified. leftOut is true when the stored version fails the checks of this release, so the model is not running; problems lists why, and its data and stored versions are kept. warnings lists what a running model was read without, for a check made stricter after the version was stored; applying a corrected file clears it. summary=true adds the summary of each model, what its version declares: its record types in the order of the file, each with its name, label and the family of its process (custom when the file declares the process itself, null without a process), and how many roles and units it has. The summary is null for a model that is left out or has no version yet.",
-        "operationId": "list_7",
+        "operationId": "list_8",
         "parameters": [
           {
             "in": "query",
@@ -7144,7 +7354,7 @@
     "/api/v1/outbox": {
       "get": {
         "description": "status is failed (tried and not delivered, the default), stopped (failed messages that used up their tries and wait for a retry), pending (not tried yet) or delivered. A failed message shows its last error, whether it stopped, and when it is tried next (null when it stopped). counts holds the size of each status. page starts at 0 and size is at most 100.",
-        "operationId": "list_6",
+        "operationId": "list_7",
         "parameters": [
           {
             "in": "query",
@@ -7272,6 +7482,190 @@
         "summary": "People by search text or by id, as id and display name only",
         "tags": [
           "People"
+        ]
+      }
+    },
+    "/api/v1/preparations": {
+      "get": {
+        "description": "model, entity and recordId narrow the list; all are optional. missing names the fields that still need a value, that of a line as _lines.<entity>.create.<index>.<field>. outdated is true once the record or the model changed after it was prepared. One for a record the caller no longer reaches, or of a record type that agents no longer prepare, is left out. webUrl is the page where the person looks at it and submits it, absent without the web app. One nobody changes is deleted after the number of days the system keeps it, 30 by default.",
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "model",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recordId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPreparation"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The preparations waiting for the caller, the newest first",
+        "tags": [
+          "Preparations"
+        ]
+      },
+      "post": {
+        "description": "kind is create (fields, and _lines as in the body of a create), change (recordId and fields) or action (recordId, action and note). grounds is required and says which fields or records the proposal rests on; unsure is what the agent could not settle; each is at most 2000 characters. Nothing of a record changes. The proposal is judged by the rules of the write it stands for, with the roles of the person: 400 lists the problem of each field, 403 and 409 carry the data.reason of the write. A required field with no value is not refused but listed in missing. What depends on the total of the lines or on a field copied from a record type agents do not read, a unique value and the service an action asks are judged when the person submits it. version, when given, must be the version of the record (409 ERR_CONCURRENT_MODIFICATION). 403 with data.reason NOT_PREPARED_BY_AGENTS when the model opens the record type for reading only, 409 with TOO_MANY_PREPARATIONS when 50 wait already.",
+        "operationId": "save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPreparation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePreparation"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save what the caller could submit; agents only",
+        "tags": [
+          "Preparations"
+        ]
+      }
+    },
+    "/api/v1/preparations/{id}": {
+      "delete": {
+        "description": "Its owner and their agent may. 409 with data.reason PREPARATION_USED once it was submitted.",
+        "operationId": "discard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Discard an open preparation",
+        "tags": [
+          "Preparations"
+        ]
+      },
+      "get": {
+        "description": "status is open or used. 404 when there is none, it belongs to someone else, or the caller no longer reaches what it is for.",
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePreparation"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One preparation of the caller",
+        "tags": [
+          "Preparations"
+        ]
+      },
+      "put": {
+        "description": "The body carries fields or note, grounds, unsure and version, judged as when it is saved; what it is for cannot change. 409 with data.reason PREPARATION_USED once it was submitted.",
+        "operationId": "change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Proposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePreparation"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Replace what an open preparation proposes; agents only",
+        "tags": [
+          "Preparations"
         ]
       }
     },
@@ -7668,7 +8062,7 @@
     "/api/v1/users/{id}": {
       "get": {
         "description": "A role change reaches a user's token at the next sign-in or refresh. 404 when the account does not exist. An administrator of a project sees only a member of their projects, with the roles of the models of those projects and no units; 403 otherwise.",
-        "operationId": "get_2",
+        "operationId": "get_3",
         "parameters": [
           {
             "in": "path",
@@ -7990,6 +8384,10 @@
     {
       "description": "Apply model files and read the apply history; ADMIN only",
       "name": "Models"
+    },
+    {
+      "description": "What the AI agent of a person proposes for them to submit; it changes no record, and only that person and their agent see it",
+      "name": "Preparations"
     },
     {
       "description": "Records of any entity of an applied model; the model decides the fields, the roles and the rows each role reaches",

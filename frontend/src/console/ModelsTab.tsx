@@ -292,8 +292,8 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
                 <>
                   <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
                     {summary.entities.map((entity) => (
-                      <Tooltip key={entity.name} title={[label(FAMILY_LABEL, entity.family ?? "none"), ...(entity.agents === "read" ? [t("Agent của người dùng đọc được")] : [])].join(" · ")}>
-                        <Chip size="small" variant="outlined" label={entity.label} icon={entity.agents === "read" ? <SmartToyOutlinedIcon /> : undefined} />
+                      <Tooltip key={entity.name} title={[label(FAMILY_LABEL, entity.family ?? "none"), ...(entity.agents === "none" ? [] : [entity.agents === "prepare" ? t("Agent của người dùng đọc và soạn sẵn được") : t("Agent của người dùng đọc được")])].join(" · ")}>
+                        <Chip size="small" variant="outlined" label={entity.label} icon={entity.agents === "none" ? undefined : <SmartToyOutlinedIcon />} />
                       </Tooltip>
                     ))}
                   </Box>

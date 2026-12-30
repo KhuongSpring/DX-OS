@@ -103,6 +103,23 @@ Tạo hồ sơ và hành động nhận header `Idempotency-Key`: 1 đến 128 k
 
 Dùng một khóa cho mỗi việc muốn làm đúng một lần, ví dụ mã đơn của ứng dụng, để gửi lại khi mạng lỗi mà không tạo hồ sơ thứ hai.
 
+## Bấm từ bản Agent soạn sẵn
+
+Tạo, sửa và hành động nhận header `Dxos-Preparation` là số của một [bản soạn sẵn](./API.md#bản-soạn-sẵn-của-agent) của người gọi.
+
+- Yêu cầu vẫn mang đủ nội dung như khi không có header, và được xét quyền, quy tắc như mọi lần ghi.
+- Mỗi bản dùng được một lần; yêu cầu bị từ chối thì bản vẫn chờ.
+- Dòng lịch sử có thêm `prepared`: `agent` khi nội dung đúng như Agent soạn, `edited` khi người bấm đã sửa hoặc kèm thêm tệp.
+  Người làm trong lịch sử vẫn là người bấm.
+
+| Trường hợp | Trả về |
+|---|---|
+| Bản đã dùng | `409`, `data.reason` là `PREPARATION_USED` |
+| Bản dành cho hồ sơ, việc hoặc bước khác | `409`, `data.reason` là `PREPARATION_FOR_ANOTHER` |
+| Bản của người khác hoặc không còn | `404` |
+
+Gửi lại cùng `Idempotency-Key` và cùng bản thì nhận câu trả lời lần đầu; cùng khóa với bản khác thì `409` `IDEMPOTENCY_KEY_REUSED`.
+
 ## Đọc tiếp
 
 - [Mã lỗi và giới hạn tốc độ](./ERRORS.md)

@@ -31,11 +31,15 @@ Token cấp cho client của dịch vụ soạn mô hình (`dxos-authoring`) ch�
 
 ## Token của Agent đọc hồ sơ
 
-Khi Agent của một người đọc hồ sơ, token đi vào Core thuộc client `dxos-agent-records` và chỉ gọi được các đường `GET` sau; mọi đường khác trả 403.
+Khi Agent của một người đọc hồ sơ, token đi vào Core thuộc client `dxos-agent-records` và chỉ gọi được các đường sau; mọi đường khác trả 403.
+
+Đọc, chỉ bằng `GET`:
 
 - `/api/v1/inbox`, `/inbox/mine`, `/people`.
 - `/api/v1/meta/models`, `/meta/models/{model}/entities/{entity}`.
 - `/api/v1/data/{model}/{entity}`, kèm `/stats`, `/report`, `/{id}`, `/{id}/actions`, `/{id}/approvals`, `/{id}/events`, `/{id}/files`.
+
+Soạn sẵn: năm đường của [bản soạn sẵn](#bản-soạn-sẵn-của-agent), không ghi vào hồ sơ nào.
 
 Các đường này trả lời theo vai và đơn vị của người đó, và chỉ với loại hồ sơ mà mô hình mở bằng [`ai.agents`](../02_build/MODEL.md#cho-agent-đọc-hồ-sơ).
 Token không mang vai `ADMIN`, kể cả khi người đó là quản trị viên.
@@ -152,6 +156,41 @@ Token không mang vai `ADMIN`, kể cả khi người đó là quản trị viê
 - Thu hồi một phiên `sharesBrowser` đăng xuất luôn trình duyệt đó; thu hồi mọi phiên thì không, và lần nối sau phải cấp quyền lại.
 - 404 khi người đó không có phiên Agent này.
 
+## Bản soạn sẵn của Agent
+
+Agent của một người soạn sẵn việc cho người đó bấm, ở loại hồ sơ mà mô hình mở bằng [`ai.agents: prepare`](../02_build/MODEL.md#cho-agent-đọc-hồ-sơ).
+
+| Đường dẫn | Việc | Quyền |
+|---|---|---|
+| `GET /api/v1/preparations` | Các bản đang chờ người gọi, mới nhất trước; lọc `model`, `entity`, `recordId` | Người đăng nhập, chỉ bản của mình |
+| `GET /api/v1/preparations/{id}` | Một bản | Chủ của bản |
+| `POST /api/v1/preparations` | Lưu một bản | Chỉ Agent |
+| `PUT /api/v1/preparations/{id}` | Thay nội dung một bản đang chờ | Chỉ Agent |
+| `DELETE /api/v1/preparations/{id}` | Bỏ một bản đang chờ | Chủ của bản, hoặc Agent của họ |
+
+**Lưu một bản**
+
+| `kind` | Kèm theo |
+|---|---|
+| `create` | `fields`, có thể kèm `_lines.<loại dòng>.create` |
+| `change` | `recordId`, `fields` |
+| `action` | `recordId`, `action`, `note` nếu bước đó cần |
+
+- Mọi bản cần `model`, `entity` và `grounds` (căn cứ); `unsure` (điều Agent chưa chắc) tùy chọn; mỗi mục tối đa 2000 ký tự.
+- Core xét bản như lần ghi thật, theo vai và đơn vị của người đó: 400 nêu lỗi từng trường, 403 và 409 kèm `data.reason`.
+- Trường bắt buộc còn trống không bị từ chối mà nằm trong `missing`.
+- Chỉ được xét khi người bấm: tổng của dòng con, giá trị duy nhất, dịch vụ ngoài mà một bước hỏi, và điều kiện đọc trường chép từ loại hồ sơ Agent không đọc được.
+- `version`, khi có, phải đúng phiên bản của hồ sơ; lệch thì 409 `ERR_CONCURRENT_MODIFICATION`.
+
+**Vòng đời**
+
+- `webUrl` là trang để người đó xem và bấm; không có khi chạy `dxos start --core`.
+- `outdated` đúng khi hồ sơ hoặc mô hình đã đổi sau lúc soạn.
+- Bản không hiện khi người đó không còn xem được hồ sơ, hoặc mô hình thôi mở `prepare`; đọc trực tiếp trả 404.
+- Người khác, kể cả `ADMIN`, nhận 404.
+- Mỗi người có tối đa 50 bản đang chờ; quá thì 409 `TOO_MANY_PREPARATIONS`.
+- Bản không ai đổi trong 30 ngày bị xóa; đổi số ngày bằng [`AGENT_PREPARATION_DAYS`](../04_operate/OPERATIONS.md#cho-nhân-viên-dùng-agent-đọc-hồ-sơ).
+
 ## Metadata và OpenAPI của mô hình
 
 | Đường dẫn | Việc | Quyền |
@@ -163,7 +202,7 @@ Token không mang vai `ADMIN`, kể cả khi người đó là quản trị viê
 **Metadata**
 
 - Kèm `modelVersion` và `aiTasks` của thực thể khi có khai báo.
-- Mỗi thực thể có `agents`: `read` khi Agent của người dùng đọc được loại hồ sơ này, `none` khi chưa mở.
+- Mỗi thực thể có `agents`: `read` khi Agent của người dùng đọc được loại hồ sơ này, `prepare` khi còn soạn sẵn được, `none` khi chưa mở.
 - Mô hình đang bị giữ hiện với `held`, `modelVersion=null` và không có thực thể.
 - Mỗi trường có thêm `multiple`, `min`, `max`, `pattern`, `requiredWhen` và `validWhen` (`{field, op, value}`, với `value` là `{field}` khi so với một trường khác; điều kiện nối bằng `and` hoặc `or` là `{op, conditions}`), `formula`, `rollup` và `copy` (văn bản khai báo) khi tệp mô hình khai báo; trường có `formula`, `rollup` hoặc `copy` chỉ đọc.
 - Mỗi trường có `defaultValue`: giá trị khai ở `default` theo kiểu của trường, hoặc `today`, `now`, `me`; `null` khi không khai.

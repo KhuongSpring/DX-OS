@@ -458,6 +458,7 @@ Agent của người không phải quản trị viên chỉ có công cụ đọ
 export NODE_EXTRA_CA_CERTS=/duong-dan/chung-chi-goc.crt
 ```
 
+- Bản Agent soạn sẵn mà không ai đổi trong 30 ngày thì bị xóa; đổi số ngày bằng `AGENT_PREPARATION_DAYS`.
 - Muốn ngừng ngay với mọi người: bỏ `ai.agents` rồi áp dụng lại mô hình, có hiệu lực từ lần đọc kế tiếp.
 - Tra Agent của ai đã đọc hồ sơ nào bằng các dòng `AGENT_READ` của nhật ký quản trị ([Giám sát và nhật ký](./MONITORING.md)).
 

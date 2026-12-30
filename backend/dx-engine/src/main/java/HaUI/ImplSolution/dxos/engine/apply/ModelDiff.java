@@ -153,10 +153,11 @@ public final class ModelDiff {
     return diff;
   }
 
-  // What agents may read moves for the lines of a record too. Opening an entity that has records
+  // What agents may do moves for the lines of a record too. Opening an entity that has records
   // takes effect at once for the agents of everyone who reads it, so it needs accept.
   private void compareAgents(Model running, Model target) {
     List<String> opened = new ArrayList<>();
+    List<String> prepared = new ArrayList<>();
     for (Entity entity : target.entities().values()) {
       Entity old = running == null ? null : running.entities().get(entity.name());
       AgentAccess was = old == null ? AgentAccess.NONE : running.agentAccess(old);
@@ -172,9 +173,18 @@ public final class ModelDiff {
               entity.name(),
               null,
               was.key() + " → " + now.key()));
-      if (gives) {
+      if (was == AgentAccess.NONE) {
         opened.add(entity.name());
       }
+      if (now == AgentAccess.PREPARE) {
+        prepared.add(entity.name());
+      }
+    }
+    if (!prepared.isEmpty()) {
+      questions.add(
+          "the agents of the people who read "
+              + String.join(", ", prepared)
+              + " can prepare new records, changes and steps; each waits until that person submits it");
     }
     if (opened.isEmpty()) {
       return;

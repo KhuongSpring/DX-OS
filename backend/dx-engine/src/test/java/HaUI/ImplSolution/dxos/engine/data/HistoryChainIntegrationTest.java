@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Map;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
@@ -150,6 +151,23 @@ class HistoryChainIntegrationTest {
 
     assertEquals(slipped, ((Number) broken.get("id")).longValue());
     assertEquals("not linked", broken.get("reason"));
+  }
+
+  @Test
+  void whoPreparedALineIsPartOfTheChainBesideLinesOfTheEarlierHashes() {
+    for (int version : List.of(1, 2)) {
+      long old = write("created");
+      jdbc.update("UPDATE engine.record_event SET hash_version = ? WHERE id = ?", version, old);
+      chain.link(old);
+    }
+    long prepared = write("approved");
+    jdbc.update("UPDATE engine.record_event SET prepared = 'edited' WHERE id = ?", prepared);
+    chain.link(prepared);
+    assertNull(chain.firstBreak());
+
+    jdbc.update("UPDATE engine.record_event SET prepared = NULL WHERE id = ?", prepared);
+
+    assertEquals(prepared, ((Number) chain.firstBreak().get("id")).longValue());
   }
 
   @Test

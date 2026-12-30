@@ -47,11 +47,11 @@ const WIDEN = {
 };
 const WIDENS = ["GRANT_ACCESS", "WIDEN_ACCESS"];
 
-// Records opened to agents are read by them at once, and leave for the AI service of each person.
+// Records opened to agents are reached by them at once, and leave for the AI service of each person.
 const AGENTS = {
   label: t("Cần xác nhận"),
   color: "warning" as const,
-  text: t("Agent của người dùng đọc được thêm hồ sơ ngay khi áp dụng."),
+  text: t("Agent của người dùng được đọc hoặc soạn sẵn thêm hồ sơ ngay khi áp dụng."),
 };
 
 // Tables that no longer match a file that did not change are put back in line with it.
@@ -67,7 +67,7 @@ export const confirmLabel = (level: string, moves: boolean, regrants: boolean, w
     ...(moves ? [t("chuyển dữ liệu")] : []),
     ...(regrants ? [t("trả lại quyền cho người đang giữ vai")] : []),
     ...(widens ? [t("mở rộng quyền của vai")] : []),
-    ...(agents ? [t("cho Agent của người dùng đọc hồ sơ")] : []),
+    ...(agents ? [t("mở thêm hồ sơ cho Agent của người dùng")] : []),
     ...(repairs ? [t("sửa cấu trúc bảng cho khớp mô hình")] : []),
   ];
   return t("Tôi xác nhận {parts}", { parts: parts.length ? parts.join(t(" và ")) : t("chuyển dữ liệu") });

@@ -109,10 +109,11 @@ Each record has the actor (the `sub`, name, roles and client of the token), `ip`
 | `USER_*` (create, lock, unlock, reset password, assign and remove a role, add and remove a unit) | An ADMIN changes an account on the Users page; `target_id` is the user id and `metadata` has the username and the model, role or unit; no password |
 | `AGENT_SESSION_REVOKED`, `AGENT_DISCONNECTED` | One agent session ended, or every agent of a user disconnected; `target_id` is the id of that user, `metadata` holds the session id and whether a browser was signed out, or the number of sessions |
 | `AGENT_READ` | The agent of a person read a record, the steps it offers, who agreed to one, the details of its files, a list, figures, a history or the inbox; the actor is that person, `target_id` is `model/entity`, with the id when one record was read, and empty for the inbox, `metadata` holds what was read and the number of rows; neither the content nor the search words are kept |
+| `AGENT_PREPARE` | The agent of a person saved, changed or discarded a preparation; the actor is that person, `target_type` is `PREPARATION`, `target_id` is its id, `metadata` holds what was done, the record type, the record id and the step; the content is not kept |
 
 > [!TIP]
 > An agent that reads a lot writes many `AGENT_READ` rows: add `exceptAction=AGENT_READ` to see the rest.
-> The monitor does not count these rows among the recent administrator actions.
+> The monitor does not count the `AGENT_READ` and `AGENT_PREPARE` rows among the recent administrator actions.
 
 > [!NOTE]
 > A change to an account made directly in the Keycloak Admin Console does not enter `audit_log`.

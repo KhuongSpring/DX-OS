@@ -8,6 +8,8 @@ import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
 import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.exception.ModelValidationException;
+import HaUI.ImplSolution.dxos.engine.preparations.PreparationService;
+import HaUI.ImplSolution.dxos.engine.preparations.PreparationService.Target;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.engine.write.RecordWriter;
 import HaUI.ImplSolution.dxos.model.Model;
@@ -58,6 +60,7 @@ public class DataController {
   private final DataQualityService quality;
   private final ReportService report;
   private final RecordWriter writer;
+  private final PreparationService preparations;
   private final ObjectMapper json;
 
   public DataController(
@@ -68,6 +71,7 @@ public class DataController {
       DataQualityService quality,
       ReportService report,
       RecordWriter writer,
+      PreparationService preparations,
       ObjectMapper json) {
     this.registry = registry;
     this.service = service;
@@ -76,6 +80,7 @@ public class DataController {
     this.quality = quality;
     this.report = report;
     this.writer = writer;
+    this.preparations = preparations;
     this.json = json;
   }
 
@@ -215,21 +220,32 @@ public class DataController {
               + " the request gets the first answer, marked by the header Idempotent-Replayed: true,"
               + " and creates nothing; the same key with another body is 409 with data.reason"
               + " IDEMPOTENCY_KEY_REUSED. A request that fails keeps no key, so it may be sent again."
-              + " A key is kept for a day.")
+              + " A key is kept for a day. With a Dxos-Preparation header, the id of a preparation"
+              + " of the caller, the write is the one their agent prepared: it is judged as any"
+              + " other, uses the preparation once and marks its history lines. 409 with"
+              + " data.reason PREPARATION_USED or PREPARATION_FOR_ANOTHER, 404 when it is not the"
+              + " caller's.")
   public ApiResponse<Map<String, Object>> create(
       @PathVariable String model,
       @PathVariable String entity,
       @RequestBody Map<String, Object> body,
       @RequestHeader(value = IdempotencyService.HEADER, required = false) String key,
+      @RequestHeader(value = PreparationService.HEADER, required = false) Long preparation,
       HttpServletResponse response) {
     Model m = registry.requireWritable(model);
     return answer(
         idempotency.once(
             key,
             "create",
-            model + "/" + entity,
+            target(model + "/" + entity, preparation),
             body,
-            () -> writer.create(m, entity(m, entity), body, Map.of())),
+            () ->
+                preparations.submit(
+                    preparation,
+                    new Target("create", model, entity, null, null),
+                    body,
+                    false,
+                    () -> writer.create(m, entity(m, entity), body, Map.of()))),
         response);
   }
 
@@ -239,13 +255,15 @@ public class DataController {
       description =
           "The form carries `record`, the JSON body of a create, and the files: a part named"
               + " after a file field of the entity, or entity.index.field for a line of"
-              + " `_lines`. Everything is written or nothing is.")
+              + " `_lines`. Everything is written or nothing is. Takes the Dxos-Preparation header"
+              + " of a create.")
   public ApiResponse<Map<String, Object>> createWithFiles(
       @PathVariable String model,
       @PathVariable String entity,
       @RequestParam String record,
       MultipartHttpServletRequest request,
       @RequestHeader(value = IdempotencyService.HEADER, required = false) String key,
+      @RequestHeader(value = PreparationService.HEADER, required = false) Long preparation,
       HttpServletResponse response) {
     Model m = registry.requireWritable(model);
     Map<String, Object> body = parse(record);
@@ -254,9 +272,15 @@ public class DataController {
         idempotency.once(
             key,
             "create",
-            model + "/" + entity,
+            target(model + "/" + entity, preparation),
             Map.of("record", body, "files", digests(files)),
-            () -> writer.create(m, entity(m, entity), body, files)),
+            () ->
+                preparations.submit(
+                    preparation,
+                    new Target("create", model, entity, null, null),
+                    body,
+                    !files.isEmpty(),
+                    () -> writer.create(m, entity(m, entity), body, files))),
         response);
   }
 
@@ -270,13 +294,15 @@ public class DataController {
               + " only to that version, and 409 ERR_CONCURRENT_MODIFICATION answers when the record"
               + " or one of its lines changed in between, including an unchanged value."
               + " Optional modelVersion rejects a changed model with 409 and data.reason"
-              + " MODEL_VERSION_CHANGED. Without conditions the change applies to the current record.")
+              + " MODEL_VERSION_CHANGED. Without conditions the change applies to the current record."
+              + " Takes the Dxos-Preparation header of a create.")
   public ApiResponse<Map<String, Object>> update(
       @PathVariable String model,
       @PathVariable String entity,
       @PathVariable long id,
-      @RequestBody Map<String, Object> body) {
-    return change(model, entity, id, body, Map.of());
+      @RequestBody Map<String, Object> body,
+      @RequestHeader(value = PreparationService.HEADER, required = false) Long preparation) {
+    return change(model, entity, id, body, Map.of(), preparation);
   }
 
   @RequestMapping(
@@ -287,14 +313,15 @@ public class DataController {
       summary = "Change a record and attach files",
       description =
           "The form carries `record`, the JSON body of a change, and the files, named as for a"
-              + " create with files.")
+              + " create with files. Takes the Dxos-Preparation header of a create.")
   public ApiResponse<Map<String, Object>> updateWithFiles(
       @PathVariable String model,
       @PathVariable String entity,
       @PathVariable long id,
       @RequestParam String record,
-      MultipartHttpServletRequest request) {
-    return change(model, entity, id, parse(record), request.getMultiFileMap());
+      MultipartHttpServletRequest request,
+      @RequestHeader(value = PreparationService.HEADER, required = false) Long preparation) {
+    return change(model, entity, id, parse(record), request.getMultiFileMap(), preparation);
   }
 
   private ApiResponse<Map<String, Object>> change(
@@ -302,13 +329,20 @@ public class DataController {
       String entity,
       long id,
       Map<String, Object> body,
-      Map<String, List<MultipartFile>> files) {
+      Map<String, List<MultipartFile>> files,
+      Long preparation) {
     Model m = registry.requireWritable(model);
     RecordPreconditions conditions = RecordPreconditions.from(body);
     registry.checkVersion(model, conditions.modelVersion());
     Map<String, Object> fields = new LinkedHashMap<>(body);
     fields.remove("modelVersion");
-    return ApiResponse.success(writer.update(m, entity(m, entity), id, fields, files));
+    return ApiResponse.success(
+        preparations.submit(
+            preparation,
+            new Target("change", model, entity, id, null),
+            fields,
+            !files.isEmpty(),
+            () -> writer.update(m, entity(m, entity), id, fields, files)));
   }
 
   @SuppressWarnings("unchecked")
@@ -378,7 +412,7 @@ public class DataController {
               + " its lines included, or a changed model with 409; a changed model has data.reason"
               + " MODEL_VERSION_CHANGED."
               + " An Idempotency-Key repeat returns the first answer without executing the action"
-              + " again.")
+              + " again. Takes the Dxos-Preparation header of a create.")
   public ApiResponse<Map<String, Object>> act(
       @PathVariable String model,
       @PathVariable String entity,
@@ -386,6 +420,7 @@ public class DataController {
       @PathVariable String action,
       @RequestBody(required = false) Map<String, String> body,
       @RequestHeader(value = IdempotencyService.HEADER, required = false) String key,
+      @RequestHeader(value = PreparationService.HEADER, required = false) Long preparation,
       HttpServletResponse response) {
     Model m = registry.requireWritable(model);
     String note = body == null ? null : body.get("note");
@@ -394,13 +429,24 @@ public class DataController {
         idempotency.once(
             key,
             "act",
-            model + "/" + entity + "/" + id + "/" + action,
+            target(model + "/" + entity + "/" + id + "/" + action, preparation),
             body,
             () -> {
               registry.checkVersion(model, conditions.modelVersion());
-              return service.act(m, entity(m, entity), id, action, note, conditions.version());
+              return preparations.submit(
+                  preparation,
+                  new Target("action", model, entity, id, action),
+                  body == null ? null : new LinkedHashMap<>(body),
+                  false,
+                  () -> service.act(m, entity(m, entity), id, action, note, conditions.version()));
             }),
         response);
+  }
+
+  // What the Idempotency-Key of a request stands for: the same content from another preparation is
+  // another request.
+  private static String target(String path, Long preparation) {
+    return preparation == null ? path : path + " from " + preparation;
   }
 
   // The answer of a request, marked when it is the one kept for its Idempotency-Key.
@@ -506,7 +552,9 @@ public class DataController {
               + " and the value it holds now, as text cut at 200 characters, or null; an update"
               + " written earlier has the names of the changed fields separated by commas. The detail of"
               + " lines_changed is a JSON object with, for each line entity the caller reads, the lines"
-              + " added, changed and removed.")
+              + " added, changed and removed. prepared is agent when the AI agent of the person"
+              + " prepared what the line says and they submitted it as it was, edited when they"
+              + " changed it first, and null otherwise.")
   public ApiResponse<List<Map<String, Object>>> events(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
     Model m = registry.require(model);

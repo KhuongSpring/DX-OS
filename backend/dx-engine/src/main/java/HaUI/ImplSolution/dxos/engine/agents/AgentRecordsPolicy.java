@@ -9,11 +9,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 // What the AI agent of a person may call for them: reading the records they reach and what those
-// records are. Nothing on the list writes, and a new endpoint stays closed until it is added here.
+// records are, and keeping what it prepares for the person to submit. Nothing on the list writes a
+// record, and a new endpoint stays closed until it is added here.
 @Component
 public final class AgentRecordsPolicy implements ClientAllowListPolicy {
 
   private static final String RECORDS = "/api/v1/data/{model}/{entity}";
+
+  private static final String PREPARATIONS = "/api/v1/preparations";
 
   private static final List<AllowedRequest> ALLOWED =
       List.of(
@@ -29,7 +32,12 @@ public final class AgentRecordsPolicy implements ClientAllowListPolicy {
           AllowedRequest.get(RECORDS + "/{id}/actions"),
           AllowedRequest.get(RECORDS + "/{id}/approvals"),
           AllowedRequest.get(RECORDS + "/{id}/events"),
-          AllowedRequest.get(RECORDS + "/{id}/files"));
+          AllowedRequest.get(RECORDS + "/{id}/files"),
+          AllowedRequest.get(PREPARATIONS),
+          AllowedRequest.get(PREPARATIONS + "/{id}"),
+          AllowedRequest.post(PREPARATIONS),
+          AllowedRequest.put(PREPARATIONS + "/{id}"),
+          new AllowedRequest("DELETE", PREPARATIONS + "/{id}"));
 
   private final String clientId;
 

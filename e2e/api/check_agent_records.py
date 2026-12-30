@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 # SPDX-License-Identifier: Apache-2.0
-"""Checks of the agent of a person that reads records: its token reaches only the read door of the core, it sees what
+"""Checks of the agent of a person that reads records: its token reaches only its own door of the core, it sees what
 the person sees and only the types a model opens, the tools of the MCP server work on any model, and one busy agent
 holds back nobody else.
 
@@ -123,12 +123,16 @@ def door(core):
     allowed = {"/inbox", "/inbox/mine", "/meta/models", "/meta/models/{model}/entities/{entity}", "/people",
                "/data/{model}/{entity}", *(f"/data/{{model}}/{{entity}}/{end}" for end in (
                    "stats", "report", "{id}", "{id}/actions", "{id}/approvals", "{id}/events", "{id}/files"))}
+    # What it prepares is kept apart from the records.
+    own = {(m, "/preparations") for m in ("GET", "POST")} | {
+        (m, "/preparations/{id}") for m in ("GET", "PUT", "DELETE")}
     spec = kc.http("GET", f"{kc.BASE}/v3/api-docs")[1]["paths"]
     calls = [(method.upper(), path.removeprefix("/api/v1")) for path, methods in spec.items()
              if path.startswith("/api/v1/") for method in methods if method in ("get", "post", "put", "patch", "delete")]
     rt.check("the document lists every allowed endpoint", allowed <= {p for m, p in calls if m == "GET"},
              str(allowed - {p for m, p in calls if m == "GET"}))
-    closed = [(m, p) for m, p in calls if not (m == "GET" and p in allowed)
+    rt.check("and every endpoint of its preparations", own <= set(calls), str(own - set(calls)))
+    closed = [(m, p) for m, p in calls if not (m == "GET" and p in allowed) and (m, p) not in own
               and p not in ("/system/status", "/system/info")]
 
     # An id far beyond any record: a call that got through would still change nothing.
@@ -136,7 +140,11 @@ def door(core):
         method, path = call
         real = re.sub(r"\{(\w+)\}", lambda m: {"model": "agent_refund", "entity": "refund"}.get(m[1], "999999999"), path)
         body = None if method == "GET" else {}
-        return kc.api(core, method, real, body)[0]
+        plain = kc.api(core, method, real, body)[0]
+        if plain != 403 or method == "GET":
+            return plain
+        headers = {"Authorization": f"Bearer {core}", "Dxos-Preparation": "1"}
+        return kc.http(method, f"{kc.BASE}/api/v1{real}", body, headers)[0]
     with ThreadPoolExecutor(4) as pool:
         answers = dict(zip(closed, pool.map(reach, closed)))
     open_ = {f"{m} {p}": status for (m, p), status in answers.items() if status != 403}
