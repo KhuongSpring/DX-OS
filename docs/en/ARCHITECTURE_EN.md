@@ -340,7 +340,7 @@ The reasons for choosing each tool are on the [components page](https://khuongsp
 
 - **Context:** staff want to ask their own agent about the records they handle, but the content of a record is written by others and may try to steer the agent.
 - **Options:** the agent as an account with a role of its own; the agent writing with the account of a person; the agent of each person only reading.
-- **Decision:** the agent uses the rights of its owner and only reads; the owner takes every decision.
+- **Decision:** the agent uses the rights of its owner and only reads records; the owner takes every decision.
   An entity is closed by default and opened with `ai.agents` in the model file, and the core is where the limit holds.
 - **Consequences:** every read has a person answerable for it in the log.
   What was read sits with the AI service the owner uses, outside the control of DX-OS.

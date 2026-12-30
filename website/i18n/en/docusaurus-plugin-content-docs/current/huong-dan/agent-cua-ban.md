@@ -4,7 +4,7 @@ An agent is an AI assistant that runs on your machine, such as Claude Code or Co
 Connect it to DX-OS and you can ask in words instead of opening records one by one: what is waiting, what a request is missing, why it was returned.
 
 > [!IMPORTANT]
-> The agent only reads.
+> The agent only reads records; it cannot write them.
 > You still approve, reject, edit and submit on the web yourself.
 
 ## Before you connect {#trước-khi-nối}
@@ -35,8 +35,8 @@ Connect it to DX-OS and you can ask in words instead of opening records one by o
 
 The agent can give the link to a record; open it, check, then decide yourself.
 
-- The agent sees exactly the records you can see.
-- Of an attachment, the agent sees only the file name.
+- Within the types that are open, the agent sees exactly the records you can see.
+- Of an attachment, the agent sees the name, size, file type, who uploaded it and when; never what is in the file.
 - The agent can misread or miss something, so check the record itself when it matters.
 - The system notes under your name what the agent reads: when, and which record or list; never the content.
 

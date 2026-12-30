@@ -340,7 +340,7 @@ Lý do chọn từng công cụ ở [trang thành phần](https://khuongspring.g
 
 - **Bối cảnh:** nhân viên muốn hỏi Agent của mình về hồ sơ đang xử lý, nhưng nội dung hồ sơ do người khác viết có thể chứa lời dụ Agent.
 - **Phương án:** Agent là một tài khoản riêng mang vai; Agent ghi thay người bằng tài khoản của họ; Agent của từng người chỉ đọc.
-- **Quyết định:** Agent dùng quyền của người chủ và chỉ đọc; người chủ tự bấm mọi quyết định.
+- **Quyết định:** Agent dùng quyền của người chủ và chỉ đọc hồ sơ; người chủ tự bấm mọi quyết định.
   Loại hồ sơ mặc định đóng, mở bằng `ai.agents` trong tệp mô hình, và lõi là nơi chặn.
 - **Hệ quả:** mọi lần đọc có người chịu trách nhiệm trong nhật ký.
   Nội dung đã đọc nằm ở dịch vụ AI mà người chủ dùng, ngoài tầm kiểm soát của DX-OS.

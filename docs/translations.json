@@ -1,7 +1,7 @@
 {
   "ARCHITECTURE.md": {
-    "vi": "0319fc6da5390c48",
-    "en": "77a4fbf3165c3cc0"
+    "vi": "887e8e93ec8ebf71",
+    "en": "7be97d7a5d62ab6b"
   },
   "CODE_OF_CONDUCT.md": {
     "vi": "c36f9f25711bc5a8",
@@ -33,7 +33,7 @@
   },
   "docs/01_start/GLOSSARY.md": {
     "vi": "a50888134c3dbd01",
-    "en": "54430a4915041c9b"
+    "en": "31040045cb2cfcbb"
   },
   "docs/01_start/QUICKSTART.md": {
     "vi": "2d9c8df877f110f5",
@@ -45,7 +45,7 @@
   },
   "docs/03_integrate/API.md": {
     "vi": "569710f1c06ef3a6",
-    "en": "db0a2cac13aee7de"
+    "en": "b54c9c76bcf46100"
   },
   "docs/03_integrate/AUTH.md": {
     "vi": "71cce2a6d4e18912",
@@ -88,8 +88,8 @@
     "en": "e95fd603b8a7da66"
   },
   "docs/04_operate/MONITORING.md": {
-    "vi": "2032c6e7578289f7",
-    "en": "f0fbf23e4d2eea91"
+    "vi": "bff24baa485f705d",
+    "en": "29ff61d2ecc1998e"
   },
   "docs/04_operate/SIZING.md": {
     "vi": "8494f3d8c015f690",
@@ -112,16 +112,16 @@
     "en": "93091474fe6108f7"
   },
   "website/docs/huong-dan/agent-cua-ban.md": {
-    "vi": "1fe9822097e2566a",
-    "en": "848a694cfa19c633"
+    "vi": "9b707698cad08259",
+    "en": "4d13a505c7db76d3"
   },
   "website/docs/huong-dan/nguoi-nop.md": {
     "vi": "624fb00238695fed",
     "en": "eb434ae5aaa5ae61"
   },
   "website/docs/huong-dan/nguoi-xu-ly.md": {
-    "vi": "075e229ac45b2651",
-    "en": "2e323102fb07045f"
+    "vi": "08c40f2b0daaa096",
+    "en": "be10d0b40c661989"
   },
   "website/docs/intro.mdx": {
     "vi": "0396d8d6b2be8eb4",

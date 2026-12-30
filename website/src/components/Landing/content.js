@@ -72,7 +72,7 @@ export const content = {
       lead: 'Kể nhu cầu bằng lời, hoặc nối trợ lý AI của chính mình. AI chỉ lưu được bản nháp; quyền áp dụng luôn thuộc về người.',
       points: [
         {h: 'Soạn mô hình bằng lời', p: 'AI hỏi lại chỗ thiếu, tự kiểm tệp và lưu thành bản nháp.'},
-        {h: 'Dùng Agent của bạn qua MCP', p: 'Nối trợ lý trên máy mình để hỏi về hồ sơ bạn xem được, ở loại đã mở cho Agent; nó chỉ đọc và ngắt được bất cứ lúc nào.'},
+        {h: 'Dùng Agent của bạn qua MCP', p: 'Nối trợ lý trên máy mình để hỏi về hồ sơ bạn xem được, ở loại đã mở cho Agent; nó chỉ đọc hồ sơ, và bạn ngắt được bất cứ lúc nào.'},
         {h: 'Xem lại rồi mới áp dụng', p: 'Tóm tắt bằng lời, sơ đồ quy trình, ma trận quyền và tác động lên dữ liệu; một lượt AI rà độc lập.'},
         {h: 'AI là tùy chọn', p: 'Không cấu hình dịch vụ AI thì nền tảng vẫn chạy đủ.'},
       ],
@@ -181,7 +181,7 @@ export const content = {
       lead: 'Tell it what you need in words, or connect your own AI assistant. AI can only save a draft; applying always belongs to a person.',
       points: [
         {h: 'Draft a model in words', p: 'The AI asks about what is missing, checks the file and saves it as a draft.'},
-        {h: 'Use your own Agent over MCP', p: 'Connect the assistant on your machine to ask about the records you can see, of the types opened to agents; it only reads, and you can cut it off at any time.'},
+        {h: 'Use your own Agent over MCP', p: 'Connect the assistant on your machine to ask about the records you can see, of the types opened to agents; it only reads records, and you can cut it off at any time.'},
         {h: 'Review first, then apply', p: 'A plain-language summary, the workflow diagram, the permission matrix and the effect on data; plus an independent AI review.'},
         {h: 'AI is optional', p: 'Without an AI service configured the platform still runs in full.'},
       ],

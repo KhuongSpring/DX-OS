@@ -15,7 +15,7 @@
 |---|---|---|---|
 | Quyết định D1 đến D9 ở [`01_PLAN.md`](./01_PLAN.md#quyết-định-kế-thừa-từ-phần-đọc) | Agent có người chủ, không ghi thẳng vào hồ sơ | Quan trọng | Phần chuẩn bị |
 | Quyết định E1 đến E7 ở [`01_PLAN.md`](./01_PLAN.md#quyết-định-thiết-kế-đã-chốt) | Cách lưu, bấm và ghi lịch sử | Quan trọng | Toàn bộ |
-| `ROADMAP.md`, mục "Agent làm việc qua quy trình" | Agent làm việc trên hồ sơ | Quan trọng | Phần còn lại |
+| `ROADMAP.md`, mục "Agent chuẩn bị việc cho người" | Agent làm việc trên hồ sơ | Quan trọng | Phần còn lại |
 
 ## 2. Lý do
 
@@ -107,7 +107,7 @@ Lịch sử hồ sơ ghi người bấm, và ghi rằng Agent của người đ�
 - [ ] `docs/04_operate/OPERATIONS.md` (thời hạn giữ), `authoring/README.md`, `deploy/.env.example`.
 - [ ] `website/docs/huong-dan/nguoi-xu-ly.md`, `nguoi-nop.md`.
 - [ ] `ARCHITECTURE.md`.
-- [ ] `ROADMAP.md`: bỏ mục "Agent làm việc qua quy trình" khỏi phần sắp làm.
+- [ ] `ROADMAP.md`: bỏ mục "Agent chuẩn bị việc cho người" khỏi phần sắp làm.
 - [ ] `docs/dynamic-core/mang-tri-thuc/AGENT_VA_TAI_LIEU.md`: chuyển liên kết tới thư mục phase sang tài liệu được giữ lại.
 - [ ] `docs/dynamic-core/BACKLOG.md`: gộp việc còn lại, rồi xóa thư mục phase.
 - [ ] Đồng bộ bản tiếng Anh và đóng dấu `docs/translations.json`.

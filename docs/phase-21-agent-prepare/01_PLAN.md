@@ -38,7 +38,8 @@ WP21-02 và WP21-03 làm song song được.
 
 - Theo mã của phần đọc:
   - `DataService.access` cố ý không trả quyền ghi cho cửa Agent, nên phép kiểm lúc lưu phải hỏi riêng quyền ghi của người chủ, và không mở quyền ghi ở hàm này.
-  - Bước đi được và trường còn thiếu lấy từ phép kiểm của `GET …/{id}/actions`, không viết lại.
+  - Với hồ sơ đã lưu, bước đi được và trường còn thiếu lấy từ phép kiểm của `GET …/{id}/actions`, không viết lại.
+  - Bản chuẩn bị tạo mới chưa có mã hồ sơ nên không gọi được đường đó: kiểm nội dung bằng phần kiểm tách từ `DataService.create`.
   - `AgentRecordsPolicy` chỉ có các đường `GET`; các đường của bản chuẩn bị được thêm từng dòng, và danh sách trong `check_agent_records.py` đổi theo.
   - `agents` ở mô tả loại hồ sơ có thêm giá trị `prepare`; trang "Agent của tôi" và trình soạn phải hiện được giá trị này.
 - `dx-model`: `ai.agents` nhận thêm `prepare`, bao gồm cả `read`; kế hoạch nêu việc mở rộng.

@@ -84,7 +84,7 @@ A suggestion can be wrong, so check the content of the record before you confirm
 
 ## Your own agent {#agent-của-bạn}
 
-Connect an AI agent on your machine under **My agent** to ask what is waiting and what a record is missing; the agent only reads.
+Connect an AI agent on your machine under **My agent** to ask what is waiting and what a record is missing; the agent only reads records.
 How to connect and disconnect it is in [Use your own agent](./agent-cua-ban.md).
 
 ## Other ways to look {#các-cách-xem-khác}

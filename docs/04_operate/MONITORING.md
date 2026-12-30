@@ -108,7 +108,7 @@ Mỗi bản ghi có người thực hiện (`sub`, tên, vai, client của token
 | `MODEL_*` (`MODEL_APPLIED`, `MODEL_ROLLED_BACK`, `MODEL_RESUMED`, `MODEL_ABANDONED`, `MODEL_RETIRED`, `MODEL_REOPENED`, `MODEL_REMOVED`) | Áp dụng, quay về, tiếp tục, hủy bỏ, ngừng dùng, mở lại hoặc gỡ mô hình thành công, kể cả lần bootstrap (người thực hiện `Bootstrap`); `target_type` là `MODEL`, `target_id` là tên mô hình, `metadata` có `version`, `status`, `runId`, `actorName`; lần `unchanged` hay bị từ chối không ghi |
 | `USER_*` (tạo, khóa, mở, đặt lại mật khẩu, gán và gỡ vai, thêm và bỏ đơn vị) | ADMIN đổi tài khoản ở trang Người dùng; `target_id` là mã người dùng, `metadata` có tên đăng nhập và mô hình, vai hoặc đơn vị; không có mật khẩu |
 | `AGENT_SESSION_REVOKED`, `AGENT_DISCONNECTED` | Thu hồi một phiên Agent, hoặc ngắt mọi Agent của một người; `target_id` là mã người dùng đó, `metadata` có mã phiên và việc trình duyệt có bị đăng xuất, hoặc số phiên |
-| `AGENT_READ` | Agent của một người đọc một hồ sơ, các bước làm được, những người đã đồng ý, tên tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc; người thực hiện là người đó, `target_id` là `mô hình/loại hồ sơ` kèm mã khi đọc một hồ sơ và trống với Hộp việc, `metadata` có việc đã đọc và số dòng; không ghi nội dung hay từ khóa tìm |
+| `AGENT_READ` | Agent của một người đọc một hồ sơ, các bước làm được, những người đã đồng ý, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc; người thực hiện là người đó, `target_id` là `mô hình/loại hồ sơ` kèm mã khi đọc một hồ sơ và trống với Hộp việc, `metadata` có việc đã đọc và số dòng; không ghi nội dung hay từ khóa tìm |
 
 > [!TIP]
 > Agent đọc nhiều thì `AGENT_READ` nhiều dòng: thêm `exceptAction=AGENT_READ` để xem phần còn lại.

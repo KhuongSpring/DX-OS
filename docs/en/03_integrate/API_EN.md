@@ -37,7 +37,7 @@ When the agent of a person reads records, the token that reaches the core belong
 - `/api/v1/meta/models`, `/meta/models/{model}/entities/{entity}`.
 - `/api/v1/data/{model}/{entity}`, with `/stats`, `/report`, `/{id}`, `/{id}/actions`, `/{id}/approvals`, `/{id}/events`, `/{id}/files`.
 
-These paths answer by the roles and units of that person, and only for the entities the model opens with [`ai.agents`](../02_build/MODEL_EN.md#cho-agent-đọc-hồ-sơ).
+These paths answer by the roles and units of that person, and only for the entities the model opens with [`ai.agents`](../02_build/MODEL_EN.md#letting-agents-read-records).
 The token never carries the `ADMIN` role, even when the person is an administrator.
 
 ## Models

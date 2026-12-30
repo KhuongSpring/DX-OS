@@ -7,7 +7,7 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
-Mỗi người nối được Agent AI của mình để đọc những hồ sơ họ xem được, ở loại hồ sơ mà mô hình mở; Agent chỉ đọc, người vẫn tự quyết định.
+Mỗi người nối được Agent AI của mình để đọc những hồ sơ họ xem được, ở loại hồ sơ mà mô hình mở; Agent chỉ đọc hồ sơ, người vẫn tự quyết định.
 Nâng cấp từ `2.4.2` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
 Hai hành vi đổi khi nâng cấp:
 
@@ -21,8 +21,9 @@ Hai hành vi đổi khi nâng cấp:
 - Trang **Agent của tôi** cho mọi người đăng nhập: lệnh nối, loại hồ sơ Agent đọc được, phiên đang mở và nút ngắt.
 - Bảy công cụ MCP đọc hồ sơ, dùng chung cho mọi mô hình: việc đang chờ, tìm hồ sơ, đọc một hồ sơ và chỗ còn thiếu, lịch sử, tổng hợp.
 - `GET /api/v1/data/{model}/{entity}/{id}/actions` trả từng bước của trạng thái hiện tại: người gọi (với Agent là người chủ của nó) làm được không, vì sao không, còn thiếu trường nào.
-- Nhật ký quản trị có dòng `AGENT_READ` khi Agent đọc hồ sơ, các bước của nó, tên tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc, không kèm nội dung; `GET /api/v1/audit-logs` nhận `exceptAction` để bỏ một loại hành động.
-- Lượt gọi của Agent đếm riêng theo người, nên không chặn web của chính người đó hay Agent của người cùng địa chỉ mạng.
+- Nhật ký quản trị có dòng `AGENT_READ` khi Agent đọc hồ sơ, các bước của nó, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc, không kèm nội dung; `GET /api/v1/audit-logs` nhận `exceptAction` để bỏ một loại hành động.
+- Lượt gọi của Agent đếm riêng theo người, nên một người gọi quá nhiều không chặn web của chính họ hay Agent của người khác.
+  Gateway còn một ngưỡng chung chống dồn dập cho mỗi địa chỉ mạng: 3000 lượt mỗi phút cho mọi Agent ở sau địa chỉ đó.
 
 ## [2.4.2] - 2026-12-28
 

@@ -84,7 +84,7 @@ Gợi ý có thể sai, nên đối chiếu nội dung hồ sơ trước khi xá
 
 ## Agent của bạn
 
-Nối Agent AI trên máy bạn ở mục **Agent của tôi** để hỏi việc đang chờ và hồ sơ còn thiếu gì; Agent chỉ đọc.
+Nối Agent AI trên máy bạn ở mục **Agent của tôi** để hỏi việc đang chờ và hồ sơ còn thiếu gì; Agent chỉ đọc hồ sơ.
 Cách nối và ngắt ở [Dùng Agent của bạn](./agent-cua-ban.md).
 
 ## Các cách xem khác

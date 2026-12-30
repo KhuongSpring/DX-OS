@@ -17,7 +17,7 @@
 | T21-02 | WP21-01 | Âm tính | Trường lạ, sai kiểu, tham chiếu không thấy được, trường vai khác điền, bước không đi được, thiếu căn cứ | Từ chối, chỉ đúng chỗ sai | Claude | |
 | T21-03 | WP21-01 | Phân quyền | Loại chỉ khai `read` hoặc không khai; người khác và `ADMIN` đọc bản của người chủ; người chủ mất vai hoặc chuyển đơn vị rồi đọc lại bản cũ | Từ chối; không lộ bản có tồn tại hay không | Claude | |
 | T21-04 | WP21-01 | Ranh giới | Trường bắt buộc còn trống; hồ sơ đổi; mô hình đổi phiên bản; mô hình bị gỡ | Lưu và báo thiếu; đánh dấu đã cũ; đã cũ; bản bị xóa | Claude | |
-| T21-05 | WP21-01 | Phân quyền | Chạy lại phần "the other endpoints refuse the agent" của `check_agent_records.py`: token của cửa Agent gọi mọi endpoint ghi của hồ sơ, có và không có header `Dxos-Preparation` | Đều 403 | Claude | |
+| T21-05 | WP21-01 | Phân quyền | Mở rộng hàm `door` của `check_agent_records.py`: với mỗi endpoint ghi của hồ sơ, token của cửa Agent gọi một lần không có và một lần có header `Dxos-Preparation` (hiện hàm chỉ gọi không có header) | Cả hai lần đều 403 | Claude | |
 | T21-06 | WP21-02 | Happy path | Bấm từ bản chuẩn bị cho cả ba việc, và tạo hồ sơ kèm tệp; sửa nội dung trước khi bấm ở một bản | Lịch sử ghi người bấm, kèm dấu đúng loại; bản chuyển sang đã dùng | Claude | |
 | T21-07 | WP21-02 | Phân quyền | Bấm bản của người khác; bản cho hồ sơ khác; bản cho bước khác | Từ chối, không ghi gì | Claude | |
 | T21-08 | WP21-02 | Đồng thời | Bấm cùng một bản hai lần cùng lúc; người khác sửa hồ sơ trước khi bấm; gửi lại cùng `Idempotency-Key`; cùng khóa với bản khác | Một lần thành công, lần kia bị từ chối; 409; nhận câu trả lời cũ; bị từ chối | Claude | |

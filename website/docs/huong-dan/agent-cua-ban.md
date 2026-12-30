@@ -4,7 +4,7 @@ Agent là trợ lý AI chạy trên máy của bạn, ví dụ Claude Code hay C
 Nối nó vào DX-OS thì bạn hỏi bằng lời thay vì mở từng hồ sơ: việc gì đang chờ, phiếu nào thiếu gì, vì sao phiếu này bị trả lại.
 
 > [!IMPORTANT]
-> Agent chỉ đọc.
+> Agent chỉ đọc hồ sơ, không ghi được.
 > Duyệt, từ chối, sửa và nộp vẫn do bạn bấm trên web.
 
 ## Trước khi nối
@@ -35,8 +35,8 @@ Nối nó vào DX-OS thì bạn hỏi bằng lời thay vì mở từng hồ sơ
 
 Agent đưa được đường dẫn tới hồ sơ; mở ra, đối chiếu rồi tự quyết định.
 
-- Agent thấy đúng những hồ sơ bạn xem được, không hơn.
-- Với tệp đính kèm, Agent chỉ thấy tên tệp.
+- Trong các loại hồ sơ đã mở, Agent thấy đúng những hồ sơ bạn xem được.
+- Với tệp đính kèm, Agent thấy tên, kích thước, loại tệp, người và lúc tải lên; không thấy nội dung tệp.
 - Agent có thể hiểu sai hoặc bỏ sót, nên việc quan trọng thì kiểm lại trên hồ sơ.
 - Hệ thống ghi lại dưới tên bạn việc Agent đọc: lúc nào, hồ sơ hay danh sách nào; không ghi nội dung.
 
