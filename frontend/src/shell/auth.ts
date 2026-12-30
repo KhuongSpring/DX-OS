@@ -86,6 +86,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 interface Wait {
   signedIn: Promise<OidcUser>;
   goOn: (user: OidcUser) => void;
+  // The person has opened the sign-in window.
+  tried: boolean;
 }
 const session = heldState<{ wait: Wait | null }>({ wait: null });
 export const useSessionOver = () => session.use().wait !== null;
@@ -95,14 +97,17 @@ function askToSignIn(): Promise<OidcUser> {
   if (wait) return wait.signedIn;
   let goOn: Wait["goOn"] = () => undefined;
   const signedIn = new Promise<OidcUser>((resolve) => (goOn = resolve));
-  session.set({ wait: { signedIn, goOn } });
+  session.set({ wait: { signedIn, goOn, tried: false } });
   return signedIn;
 }
 
+// The answers of Keycloak that ask for a sign-in. Any other one is a fault of the server, like no answer at all.
+const SIGN_IN_NEEDED = ["invalid_grant", "login_required", "interaction_required", "consent_required", "account_selection_required"];
+const needsSignIn = (error: unknown) => error instanceof ErrorResponse && SIGN_IN_NEEDED.includes(error.error ?? "");
+
 let renewing: Promise<OidcUser | null> | null = null;
 
-// Renews the session, and asks the person when it is over. A server that cannot be reached says nothing about the
-// session. usable: a token that still works, for when it cannot be renewed.
+// Renews the session, and asks the person when it is over. A server that fails says nothing about the session. usable: a token that still works, for when it cannot be renewed.
 async function renew(usable: OidcUser | null): Promise<OidcUser> {
   renewing ??= userManager.signinSilent().finally(() => {
     renewing = null;
@@ -112,7 +117,7 @@ async function renew(usable: OidcUser | null): Promise<OidcUser> {
     if (renewed) return renewed;
   } catch (error) {
     if (usable) return usable;
-    if (!(error instanceof ErrorResponse)) throw new Error(t("Không kết nối được máy chủ."));
+    if (!needsSignIn(error)) throw new Error(t("Không kết nối được máy chủ."));
   }
   return askToSignIn();
 }
@@ -145,6 +150,7 @@ export async function signInAgain(): Promise<boolean> {
   attempt?.abort();
   const mine = new AbortController();
   attempt = mine;
+  session.set({ wait: { ...wait, tried: true } });
   const before = cachedUser;
   try {
     const oidcUser = await userManager.signinPopup({ popupAbortOnClose: true, popupSignal: mine.signal, login_hint: before?.username });
@@ -175,7 +181,7 @@ export async function answerOpener(): Promise<void> {
 const RETURN_PATH_KEY = "dxos.returnPath";
 
 // Remembers the page that asked for a login, so the callback can return to it.
-export function signIn(): Promise<void> {
+export async function signIn(): Promise<void> {
   const path = window.location.pathname + window.location.search;
   if (path !== "/") window.sessionStorage.setItem(RETURN_PATH_KEY, path);
   return leaveWithoutAsking(() => userManager.signinRedirect());
@@ -204,14 +210,17 @@ export function clearSession() {
   void userManager.removeUser();
 }
 
-// Whether the session reached its time limit and nobody has signed in since, unlike one that was signed out.
+// Who is signed in at Keycloak in this browser: null for nobody, undefined when it gives no answer.
+const signedInHere = (): Promise<string | null | undefined> =>
+  userManager.querySessionStatus().then(
+    (status) => status?.sub ?? null,
+    (error: unknown) => (needsSignIn(error) ? null : undefined),
+  );
+
+// Whether the session reached its time limit, unlike one that was signed out.
 async function hasRunOut(): Promise<boolean> {
   const limit = refreshLimit(await userManager.getUser());
-  if (limit === null || limit - LIMIT_MARGIN_SECONDS > Date.now() / 1000) return false;
-  return userManager.querySessionStatus().then(
-    () => false,
-    () => true,
-  );
+  return limit !== null && limit - LIMIT_MARGIN_SECONDS <= Date.now() / 1000;
 }
 
 const LIMIT_MARGIN_SECONDS = 5;
@@ -228,12 +237,16 @@ function refreshLimit(oidcUser: OidcUser | null): number | null {
 // Gọi callback khi session monitoring phát hiện phiên Keycloak đã kết thúc ở nơi khác.
 export function onSessionEnded(callback: () => void): () => void {
   const handler = async () => {
-    // The person is signing in again already.
-    if (session.get().wait) return;
-    if (await hasRunOut()) {
+    // The sign-in window clears what is left of the old session in this browser, which looks like a sign-out.
+    if (session.get().wait?.tried) return;
+    const here = await signedInHere();
+    // The library reports an unanswered question as a sign-out too; the next request finds out.
+    if (here === undefined || here === cachedUser?.id) return;
+    if (here === null && (await hasRunOut())) {
       void askToSignIn();
       return;
     }
+    session.set({ wait: null });
     clearSession();
     callback();
   };

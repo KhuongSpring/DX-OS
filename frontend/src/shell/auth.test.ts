@@ -17,7 +17,13 @@ const oidc = vi.hoisted(() => ({
 const clearInboxReviews = vi.hoisted(() => vi.fn());
 
 vi.mock("oidc-client-ts", () => ({
-  ErrorResponse: class extends Error {},
+  ErrorResponse: class extends Error {
+    error: string;
+    constructor({ error }: { error: string }) {
+      super(error);
+      this.error = error;
+    }
+  },
   UserManager: class {
     getUser = oidc.getUser;
     signinRedirect = oidc.signinRedirect;
@@ -126,9 +132,9 @@ describe("the token", () => {
     expect(oidc.signinSilent).toHaveBeenCalledTimes(1);
   });
 
-  it("does not take a server that cannot be reached for the end of the session", async () => {
+  it.each([new TypeError("Failed to fetch"), new ErrorResponse({ error: "unknown_error" })])("does not take a server that fails for the end of the session: %s", async (fault) => {
     oidc.getUser.mockResolvedValue(oidcUser({ expired: true }));
-    oidc.signinSilent.mockRejectedValue(new TypeError("Failed to fetch"));
+    oidc.signinSilent.mockRejectedValue(fault);
     await expect(auth.getToken()).rejects.toThrow("Không kết nối được máy chủ.");
   });
 
@@ -217,11 +223,18 @@ describe("signing in and out", () => {
     expect(clearInboxReviews).toHaveBeenCalled();
   });
 
-  it("calls back when the person signs out elsewhere, and stops when asked", async () => {
+  // Listens as the application does and gives the handler of the library's event.
+  function listen() {
     const callback = vi.fn();
     const off = auth.onSessionEnded(callback);
-    const handler = oidc.addUserSignedOut.mock.calls[0][0] as () => Promise<void>;
+    return { callback, off, handler: oidc.addUserSignedOut.mock.calls[0][0] as () => Promise<void> };
+  }
+  const nobody = () => new ErrorResponse({ error: "login_required" });
+
+  it("calls back when the person signs out elsewhere, and stops when asked", async () => {
+    const { callback, off, handler } = listen();
     oidc.getUser.mockResolvedValue(lasting(900));
+    oidc.querySessionStatus.mockRejectedValue(nobody());
     await handler();
     expect(callback).toHaveBeenCalledTimes(1);
     expect(oidc.removeUser).toHaveBeenCalled();
@@ -229,15 +242,26 @@ describe("signing in and out", () => {
     expect(oidc.removeUserSignedOut).toHaveBeenCalledWith(handler);
   });
 
-  it("keeps the page when the session reached its limit, unless another person has signed in", async () => {
-    const callback = vi.fn();
-    auth.onSessionEnded(callback);
-    const handler = oidc.addUserSignedOut.mock.calls[0][0] as () => Promise<void>;
-    oidc.getUser.mockResolvedValue(lasting(-1));
-    oidc.querySessionStatus.mockResolvedValueOnce({ sub: "u-2" });
+  it("keeps the page when the server does not say who is signed in, or says the same person", async () => {
+    oidc.getUser.mockResolvedValue(oidcUser());
+    await auth.getCurrentUser();
+    const { callback, handler } = listen();
+    oidc.querySessionStatus.mockRejectedValueOnce(new Error("timeout"));
     await handler();
-    expect(callback).toHaveBeenCalledTimes(1);
-    oidc.querySessionStatus.mockRejectedValueOnce(new Error("login_required"));
+    oidc.querySessionStatus.mockResolvedValueOnce({ sub: "u-1" });
+    await handler();
+    expect(callback).not.toHaveBeenCalled();
+    expect(oidc.removeUser).not.toHaveBeenCalled();
+  });
+
+  it("keeps the page when the session reached its limit, unless another person has signed in", async () => {
+    const { callback, handler } = listen();
+    oidc.getUser.mockResolvedValue(lasting(-1));
+    oidc.querySessionStatus.mockRejectedValueOnce(nobody());
+    await handler();
+    expect(callback).not.toHaveBeenCalled();
+    // The question is still open here, and the page follows the sign-out all the same.
+    oidc.querySessionStatus.mockResolvedValueOnce({ sub: "u-2" });
     await handler();
     expect(callback).toHaveBeenCalledTimes(1);
   });

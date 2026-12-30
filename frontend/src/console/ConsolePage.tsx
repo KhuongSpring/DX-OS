@@ -162,11 +162,8 @@ function FullConsole() {
       },
       (e: unknown) => setError(readError(e)),
     );
-  }, [error]);
-
-  useEffect(() => {
     void getChatStatus().then(setChat);
-  }, []);
+  }, [error]);
 
   useEffect(() => {
     window.dispatchEvent(new Event(DRAFTS_CHANGED));

@@ -8,11 +8,13 @@ import { t } from "./t";
 // Shown over the page when the session is over. The page stays as it is and what waits for a sign-in goes on after it.
 export default function SignInAgain() {
   const over = useSessionOver();
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const again = async () => {
-    setFailed(false);
-    setFailed(!(await signInAgain()));
+    setProblem(null);
+    if (!(await signInAgain()))
+      setProblem(t("Chưa đăng nhập được. Nếu không thấy cửa sổ đăng nhập, hãy cho phép trang này mở cửa sổ bật lên rồi thử lại. Đăng nhập ngay ở trang này thì phần chưa lưu sẽ mất."));
   };
+  const here = () => signIn().catch(() => setProblem(t("Không hoàn tất được đăng nhập. Thử lại; nếu vẫn lỗi, hãy báo quản trị viên.")));
   return (
     <Dialog open={over} aria-labelledby="sign-in-again">
       <DialogTitle id="sign-in-again">{t("Phiên đăng nhập đã hết hạn")}</DialogTitle>
@@ -20,15 +22,11 @@ export default function SignInAgain() {
         <DialogContentText>
           {t("Đăng nhập lại để làm tiếp. Những gì đang nhập vẫn còn trên trang, và thao tác vừa bấm sẽ chạy tiếp ngay sau khi đăng nhập.")}
         </DialogContentText>
-        {failed && (
-          <Alert severity="warning">
-            {t("Chưa đăng nhập được. Nếu không thấy cửa sổ đăng nhập, hãy cho phép trang này mở cửa sổ bật lên rồi thử lại. Đăng nhập ngay ở trang này thì phần chưa lưu sẽ mất.")}
-          </Alert>
-        )}
+        {problem && <Alert severity="warning">{problem}</Alert>}
       </DialogContent>
       <DialogActions>
-        {failed && (
-          <Button color="warning" onClick={() => void signIn()}>
+        {problem && (
+          <Button color="warning" onClick={() => void here()}>
             {t("Đăng nhập ở trang này")}
           </Button>
         )}
