@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 const USER = process.env.E2E_USER ?? "ui_admin";
 const PASSWORD = process.env.E2E_PASSWORD ?? "Test1234!";
 
-test("opening a template asks first when the editor holds changes that are not applied", async ({ page }) => {
+test("the editor keeps changes that are not applied when the person leaves, and asks before replacing them", async ({ page }) => {
   await page.goto("/console");
   await page.locator("#username").fill(USER);
   await page.locator("#password").fill(PASSWORD);
@@ -39,6 +39,22 @@ test("opening a template asks first when the editor holds changes that are not a
   await expect(heading("Mẫu có sẵn")).toBeVisible();
   await page.getByRole("menuitem", { name: "Mô hình" }).click();
   await page.getByRole("button", { name: "Soạn tiếp" }).click();
+  await expect(unapplied).toBeVisible();
+
+  // Another page outside the console keeps it too.
+  await page.getByRole("menuitem", { name: "Hộp việc" }).click();
+  await expect(heading("Hộp việc")).toBeVisible();
+  await page.getByRole("menuitem", { name: "Mô hình" }).click();
+  await page.getByRole("button", { name: "Soạn tiếp" }).click();
+  await expect(unapplied).toBeVisible();
+
+  // A reload would lose it, so the browser asks.
+  const asked = page.waitForEvent("dialog");
+  const reload = page.reload({ timeout: 5_000 }).catch(() => undefined);
+  const question = await asked;
+  expect(question.type()).toBe("beforeunload");
+  await question.dismiss();
+  await reload;
   await expect(unapplied).toBeVisible();
 
   // Replace opens the template and drops the draft.
