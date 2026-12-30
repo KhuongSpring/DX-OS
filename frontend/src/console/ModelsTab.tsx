@@ -53,7 +53,7 @@ import {
 import { FAMILY_LABEL, RUN_STATUS, STEP_KIND, label } from "./labels";
 import PlanPanel from "./PlanPanel";
 import { ALL, ProjectFilter, ProjectSelect, inFilter } from "./ProjectFilter";
-import { useAddress, useAddressSearch } from "../shell/back";
+import { useAddress, useAddressSearch, useShown } from "../shell/back";
 import { modelTitles } from "../admin/types";
 import { t } from "../shell/t";
 
@@ -123,9 +123,11 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
     }
   };
 
+  const here = useShown();
   const open = async (model: AppliedModel) => {
     try {
       const version = await getVersion(model.model, model.version);
+      if (!here.current) return;
       onOpen(model.model, version.content, model.version);
     } catch (e) {
       setError(message(e));

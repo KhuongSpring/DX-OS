@@ -134,7 +134,7 @@ Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên 
 ```bash
 (
   set -e
-  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do
+  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent agent_records chat docs conformance cli browser; do
     python3 e2e/api/check_$c.py
   done
 )
@@ -162,7 +162,8 @@ python3 e2e/api/check_bootstrap.py
 | `check_users.py` | Quản trị người dùng: gán và gỡ vai và đơn vị, tạo, khóa, đặt lại mật khẩu, audit; quản trị viên dự án chỉ thấy và gán vai trong dự án của mình, 403 ngoài phạm vi, người ở hai dự án, mô hình chưa có dự án |
 | `check_authoring.py` | Token của dịch vụ soạn mô hình (đổi từ token của `ADMIN`): chỉ đọc và kiểm được tệp mô hình, mọi đường khác của Core 403 và vào audit, trợ lý cũng từ chối; token web và dòng lệnh không đổi |
 | `check_drafts.py` | Bản nháp mô hình: lưu, xem, xem lại (mục bị bỏ, kế hoạch, dữ kiện), áp dụng bằng API và bằng `dxos model draft`, lưu cảnh báo của lượt rà và báo đã cũ khi nháp hoặc bản đang chạy đổi; từ chối tệp lỗi theo dòng và cột, nháp cũ, lần sửa đã khác, nháp đã đóng và người không phải `ADMIN` |
-| `check_agent.py` | Agent nối qua MCP: tìm nơi đăng nhập từ lời từ chối, đăng nhập PKCE bằng client `dxos-agent` kèm màn hình đồng ý, giữ phiên offline, lưu bản nháp kèm đường dẫn màn xem lại, ở chế độ lõi kèm lệnh xem; token của Agent bị lõi và API tài khoản từ chối, token đổi không gọi được API tài khoản; client khác, trang khác nguồn, người không phải `ADMIN` và đăng nhập bằng mật khẩu bị từ chối; liệt kê và thu hồi phiên Agent của mình và của người khác, phiên chung trình duyệt, Agent bị thu hồi nhận 401 và không làm mới được token, ghi audit |
+| `check_agent.py` | Agent nối qua MCP: tìm nơi đăng nhập từ lời từ chối, đăng nhập PKCE bằng client `dxos-agent` kèm màn hình đồng ý, giữ phiên offline, lưu bản nháp kèm đường dẫn màn xem lại, ở chế độ lõi kèm lệnh xem; token của Agent bị lõi và API tài khoản từ chối, token đổi không gọi được API tài khoản; client khác, trang khác nguồn và đăng nhập bằng mật khẩu bị từ chối, người không phải `ADMIN` không có công cụ soạn; liệt kê và thu hồi phiên Agent của mình và của người khác, phiên chung trình duyệt, Agent bị thu hồi nhận 401 và không làm mới được token, ghi audit |
+| `check_agent_records.py` | Agent của một người đọc hồ sơ: mọi đường của lõi ngoài danh sách đọc trả 403, chỉ thấy loại hồ sơ đã mở và đúng những hồ sơ người chủ thấy theo vai và đơn vị, `ADMIN` không vai thì không đọc được; bảy công cụ chạy trên hai mô hình, gồm mô hình áp dụng sau khi đã nối; `AGENT_READ` vào nhật ký không kèm nội dung; giới hạn lượt theo người, và người dùng tự ngắt |
 | `check_chat.py` | Ô hội thoại của Console: token web mang audience của dịch vụ soạn và vẫn gọi được lõi; hội thoại và lượt rà bản nháp chỉ chạy khi đã cấu hình dịch vụ AI, khóa không lộ, người không phải `ADMIN` bị từ chối; không gọi mô hình nào |
 | `check_rules.py` | Đổi quy trình khi còn hồ sơ mở: hồ sơ cũ chạy nốt theo luật cũ, hồ sơ mới theo luật mới, bản ghi và metadata nêu phiên bản, bỏ quy trình bị từ chối |
 | `check_trial.py` | Chạy thử bản nháp và kịch bản kiểm: kịch bản đạt và hỏng đúng như viết, kịch bản của mọi mẫu có sẵn đạt, tệp dùng `extends` được kiểm, chạy, lưu và chạy thử như tệp đầy đủ, bản nháp đã đổi so với bản đã đọc không được chạy, bản tạm không để lại dấu vết và không ghi vào lịch sử thật, mỗi vai chỉ có quyền của vai, giới hạn ba bản mở, tài khoản khác không dùng được |
@@ -191,7 +192,7 @@ Mỗi kiểm in một dòng `PASS` hoặc `FAIL` kèm nhãn, cuối script in `N
 Bài Playwright của bảng điều khiển nằm ở `e2e/web/`; cách chạy, biến cấu hình và nơi có ảnh chụp ở [`e2e/README.md`](../../e2e/README.md).
 Bài `phone.spec.ts` chạy ở cỡ điện thoại 390 px và kiểm bảng điều khiển cùng hộp việc không rộng hơn màn hình.
 Bài `reporting.spec.ts` kiểm bảng theo trạng thái (cột, tổng số, mười thẻ mỗi cột, "Xem cả N hồ sơ", giữ chế độ bảng sau khi tải lại) và thẻ thời gian trung bình ở từng trạng thái của trang Thống kê.
-Bài `console-draft.spec.ts` kiểm bảng điều khiển hỏi trước khi bản đang soạn có thay đổi chưa áp dụng bị thay bằng một mẫu: Hủy giữ bản nháp, Thay thế mở mẫu.
+Bài `console-draft.spec.ts` kiểm bảng điều khiển hỏi trước khi bản đang soạn có thay đổi chưa áp dụng bị thay bằng một mẫu: Hủy giữ bản nháp, Thay thế mở mẫu; sang Hộp việc rồi quay lại thì bản đang soạn còn nguyên, tải lại trang thì trình duyệt hỏi trước.
 CI chạy bài này ở job `Test in a browser` của workflow `Platform`.
 
 ## 6. Kiểm tay trước khi phát hành
@@ -298,6 +299,8 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Thêm vai trò xử lý chưa có quyền xem hồ sơ thì cây và trang hiện cảnh báo màu cam; cho quyền thì hết.
     Tệp có lỗi kèm dòng và cột thì cây đánh dấu đỏ đúng mục, và bấm lỗi trong danh sách đầu form thì đi tới mục đó.
     Sửa một trường ở trình soạn rồi dùng một mẫu ở trang Mẫu có sẵn (hoặc mở một mô hình ở trang Mô hình): hộp thoại "Thay bản đang soạn?" hiện ra; Hủy giữ nguyên bản đang soạn, Thay thế mở mẫu, "Lưu bản nháp rồi mở" giữ bản đang soạn thành bản nháp; chưa sửa gì thì mở ngay, không hỏi.
+    Đang soạn dở mà sang Hộp việc rồi về Mô hình: bấm **Soạn tiếp** thì bản đang soạn còn nguyên; tải lại, đóng tab, đổi ngôn ngữ hoặc đăng xuất thì được hỏi trước.
+    Bấm "Lưu bản nháp" rồi sang Hộp việc ngay: vẫn ở Hộp việc, và về Mô hình thì không còn thông báo chưa áp dụng.
     "Lưu bản nháp" ở tệp mới tạo một bản nháp; mở bản nháp trong trình soạn thì nút là "Lưu vào bản nháp".
     Nút "Quay lại" về đúng trang vừa đứng, kể cả sau khi tải lại trang; tìm kiếm, sắp xếp và bộ lọc ở trang Mô hình và Bản nháp còn nguyên khi quay lại.
     Sửa một chữ thì cạnh tên tệp hiện "Có thay đổi chưa áp dụng"; áp dụng xong mở lại thì hiện "Chưa sửa gì".
@@ -588,7 +591,7 @@ grep -rIlw -i -E 'farm|lab|farmer|DXOS_APP|dx-host|app-farm|app-lab|dx-core-api'
 | Flyway báo "more than one migration with version 1" khi test | Chạy `./mvnw clean verify` |
 | Keycloak không có vai `keycloak_app` | Thư mục dữ liệu Postgres đã có từ trước; dựng lại bằng `./reset.sh` để `deploy/postgres/init` chạy |
 | `check_api.py` lỗi ở bước đầu | Cơ sở dữ liệu đã có mô hình; dựng lại stack rỗng |
-| Gateway trả 429 giữa chừng khi chạy nhiều script | Giới hạn tốc độ của gateway; chờ một phút hoặc chạy cách nhau |
+| Script in `waiting: too many requests in this minute` | Giới hạn tốc độ của gateway; script tự chờ hết phút rồi gọi lại |
 | Áp dụng mô hình trả 502 `ERR_ACCOUNT_SERVICE_DENIED` | Tài khoản dịch vụ `dxos-backend-admin` thiếu quyền hoặc scope `kc-admin-api`; xem [`sso/README.md`](../../sso/README.md) |
 | Kết quả không khớp mã vừa sửa | Image `dxos-backend:local` cũ hơn mã; chạy `docker compose build` rồi tạo lại service |
 | Cổng 9080 hoặc 5432 bị chương trình ngoài stack chiếm (`dxos doctor` báo `FAIL`) | Đổi `APISIX_HOST_PORT`, `POSTGRES_HOST_PORT` trong `deploy/.env` hoặc dừng chương trình đó; cổng do container của stack giữ thì không phải lỗi |

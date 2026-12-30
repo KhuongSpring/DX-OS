@@ -60,7 +60,7 @@ export const how = {
     layersTitle: {kicker: 'Ba tầng', title: 'Mỗi tầng một *việc*'},
     layers: [
       {name: 'Tầng 1: lõi', p: 'Không có giao diện, không có trang nào do đội viết; mọi thứ qua API. Dùng nguyên bản Keycloak (định danh), APISIX (cổng API), PostgreSQL và SeaweedFS (dữ liệu), Flowable (quy trình).'},
-      {name: 'Tầng 2: giao diện và công cụ', p: 'Giao diện đọc mô tả của lõi, cùng portal, màn hình giám sát, trợ lý nghiệp vụ, dịch vụ soạn mô hình bằng AI và lệnh dxos.'},
+      {name: 'Tầng 2: giao diện và công cụ', p: 'Giao diện đọc mô tả của lõi, cùng portal, màn hình giám sát, trợ lý nghiệp vụ, dịch vụ để AI soạn mô hình và Agent của mỗi người đọc hồ sơ, và lệnh dxos.'},
       {name: 'Tầng 3: nghiệp vụ', p: 'Chỉ là tệp mô hình, không có mã. Đổi nghiệp vụ là đổi tệp.'},
     ],
     stepsTitle: {kicker: 'Áp dụng một mô hình', title: 'Từ tệp đến *hệ thống chạy*'},
@@ -92,7 +92,7 @@ export const how = {
     layersTitle: {kicker: 'Three tiers', title: 'One *job* for each tier'},
     layers: [
       {name: 'Tier 1: the core', p: 'No interface and no page written by the team; everything goes through the API. It uses Keycloak (identity), APISIX (API gateway), PostgreSQL and SeaweedFS (data) and Flowable (workflow) as they are.'},
-      {name: 'Tier 2: interfaces and tools', p: 'The interface reads the description of the core, with the portal, the monitoring screen, the business assistant, the AI model-authoring service and the dxos command.'},
+      {name: 'Tier 2: interfaces and tools', p: 'The interface reads the description of the core, with the portal, the monitoring screen, the business assistant, the service through which AI drafts models and personal agents read records, and the dxos command.'},
       {name: 'Tier 3: the business', p: 'Just a model file, no code. Changing the business means changing the file.'},
     ],
     stepsTitle: {kicker: 'Applying a model', title: 'From a file to *a running system*'},

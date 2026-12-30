@@ -123,6 +123,8 @@ export interface EntityMeta {
   unitField: string | null;
   canRead: boolean;
   canWrite: boolean;
+  // What the AI agents of the people who read it may do, none or read.
+  agents?: string;
   // Whether the person writes only the records they own, so editableIn holds them.
   writesOwnOnly?: boolean;
   canHandle: boolean;

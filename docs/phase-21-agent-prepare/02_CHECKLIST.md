@@ -7,7 +7,7 @@ Mã dòng: `WP21-{xx}-{lớp}-{nn}`; dòng BE và DATA ghi module trong ngoặc 
 
 Kết quả đầu ra: lưu, sửa, liệt kê, bỏ được bản chuẩn bị; hồ sơ và lịch sử không đổi.
 
-- [ ] WP21-01-DOC-01 Đọc lại plan theo kết quả phase 20.
+- [x] WP21-01-DOC-01 Đọc lại plan theo mã của phần đọc.
 - [ ] WP21-01-DOC-02 `API.md` và Swagger của `/api/v1/preparations`; `MODEL.md` cho `prepare`.
 - [ ] WP21-01-BE-01 [dx-model] `ai.agents: prepare`, JSON Schema, kế hoạch nêu việc mở rộng.
 - [ ] WP21-01-DATA-01 [dx-engine] Bảng `record_preparation`.
@@ -56,7 +56,7 @@ Kết quả đầu ra: pull request của phase sẵn sàng merge vào `Khuong/m
 
 - [ ] WP21-05-DOC-01 Các tài liệu ở mục 9 của [`00_OVERVIEW.md`](./00_OVERVIEW.md).
 - [ ] WP21-05-TEST-01 Case T21-16, T21-17.
-- [ ] WP21-05-DOC-02 Gộp việc còn lại vào `BACKLOG.md`, xóa hai thư mục phase.
+- [ ] WP21-05-DOC-02 Gộp việc còn lại vào `BACKLOG.md`, xóa thư mục phase.
 
 ## Đóng phase
 

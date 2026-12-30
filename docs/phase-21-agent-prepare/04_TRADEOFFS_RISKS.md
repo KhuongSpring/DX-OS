@@ -29,11 +29,11 @@
 
 ## 4. Điều kiện dừng và rollback
 
-- Dừng và xem lại plan khi: phase 20 cho thấy nhân viên không dùng Agent để đọc việc, hoặc phép kiểm không tách được mà không đổi hành vi.
+- Dừng và xem lại plan khi: nhân viên không dùng Agent để đọc việc, hoặc phép kiểm không tách được mà không đổi hành vi.
 - Rollback: hạ công tắc về `read`; quay về bản trước cần khôi phục bản sao lưu.
 
 ## 5. Tác động ngoài phase
 
 - Lên lõi và các mô hình khác: mọi dòng lịch sử mới dùng hàm băm phiên bản 3, kể cả mô hình không bật Agent.
 - Lên ứng dụng ngoài: dùng được `Dxos-Preparation` nếu tự làm màn hình bấm.
-- Lên phase 20: Agent đã nối phải đồng ý lại một lần nữa, vì có thêm phạm vi soạn sẵn.
+- Lên người đang nối Agent: Agent đã nối phải đồng ý lại một lần nữa, vì có thêm phạm vi soạn sẵn.

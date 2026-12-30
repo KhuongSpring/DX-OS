@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useState } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, ToggleButton, ToggleButtonGroup } from "@mui/material";
-import { getLocale, hasUnsavedWork, setLocale, type Locale } from "./locale";
+import { getLocale, setLocale, type Locale } from "./locale";
 import { t } from "./t";
+import { hasUnsavedWork } from "./unsavedWork";
 
 const VIETNAMESE = "Tiếng Việt"; // i18n-keep: a language is named in itself
 
@@ -34,7 +35,7 @@ export default function LanguageSwitch() {
       <Dialog open={pending !== null} onClose={() => setPending(null)}>
         <DialogTitle>{t("Đổi ngôn ngữ?")}</DialogTitle>
         <DialogContent>
-          <DialogContentText>{t("Trang sẽ tải lại và bản đang soạn chưa áp dụng sẽ mất.")}</DialogContentText>
+          <DialogContentText>{t("Trang sẽ tải lại và phần đang soạn chưa lưu ở bảng điều khiển sẽ mất.")}</DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setPending(null)}>{t("Ở lại")}</Button>

@@ -29,6 +29,17 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 - `POST /api/v1/models/plan`, `/merge`, `/diagram`.
 - The draft APIs `/api/v1/model-drafts`, except applying and discarding, running the scenario of a draft included; still according to the roles of the user.
 
+## The token of an agent that reads records
+
+When the agent of a person reads records, the token that reaches the core belongs to the client `dxos-agent-records` and may call only the `GET` paths below; every other path answers 403.
+
+- `/api/v1/inbox`, `/inbox/mine`, `/people`.
+- `/api/v1/meta/models`, `/meta/models/{model}/entities/{entity}`.
+- `/api/v1/data/{model}/{entity}`, with `/stats`, `/report`, `/{id}`, `/{id}/actions`, `/{id}/approvals`, `/{id}/events`, `/{id}/files`.
+
+These paths answer by the roles and units of that person, and only for the entities the model opens with [`ai.agents`](../02_build/MODEL_EN.md#letting-agents-read-records).
+The token never carries the `ADMIN` role, even when the person is an administrator.
+
 ## Models
 
 | Path | What it does | Who |
@@ -95,7 +106,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `GET /api/v1/model-drafts/{id}/review` | What to look at before applying | ADMIN |
 | `PUT /api/v1/model-drafts/{id}/ai-review` | Keep the warnings an AI model gave on an open draft | ADMIN |
 | `POST /api/v1/model-drafts/{id}/apply` | Apply a draft as `/models/apply` does | ADMIN |
-| `GET /api/v1/agent-sessions` | The model authoring sessions of the agents of the caller | A signed-in person; `all=true` needs ADMIN |
+| `GET /api/v1/agent-sessions` | The sessions of the agents of the caller | A signed-in person; `all=true` needs ADMIN |
 | `DELETE /api/v1/agent-sessions/{id}`, `DELETE /api/v1/agent-sessions` | End one agent session, or every agent session of a user | A signed-in person; another user's needs ADMIN |
 
 **Listing and saving**
@@ -152,6 +163,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 **Metadata**
 
 - With `modelVersion` and the `aiTasks` of an entity when declared.
+- Each entity has `agents`: `read` when the agents of its readers can read it, `none` when it is not open.
 - A held model shows with `held`, `modelVersion=null` and no entities.
 - Each field also has `multiple`, `min`, `max`, `pattern`, `requiredWhen` and `validWhen` (`{field, op, value}`, with `value` as `{field}` when it compares with another field; a condition joined by `and` or `or` is `{op, conditions}`), `formula`, `rollup` and `copy` (the declared text) when the model file declares them; a field with `formula`, `rollup` or `copy` is read-only.
 - Each field has `defaultValue`: the value of its `default` in the type of the field, or `today`, `now` or `me`; `null` when none is declared.
@@ -187,6 +199,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `POST /api/v1/data/{model}/{entity}/{id}/actions/{action}` | An action of the workflow | By role |
 | `POST .../{id}/assign`, `GET .../{id}/handlers` | Assign work; the list of people it can be assigned to | By role |
 | `GET .../{id}/approvals` | The parties an action of the current state still waits for, and which have agreed (an agreement given before someone else changed the record no longer counts); `awaitsCaller` is `false` when the action would refuse an agreement of the caller, and `true` leaves the condition and the required fields of the action unchecked and is also the answer when Keycloak has to be asked and cannot be | By role |
+| `GET .../{id}/actions` | For each action of the current state, whether the caller (for an agent, its owner) could take it, why not, and which fields are still missing | By role |
 | `GET .../{id}/designation` | For each action of the current state with `by_field`, whether the caller fits the `by_field` condition (the role and other conditions of the action still apply) | By role |
 | `GET .../{id}/events` | The history stream of the record | By role |
 | `.../{id}/files` | Upload, list, get a download link with an expiry (`/{fileId}/link`) and remove attachments | By role |
@@ -208,6 +221,15 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
   A record that was overdue and then finished in time at a new deadline still counts as having been overdue.
 - For an entity with a `unit` field also `byUnit`.
 - The query is cut after 10 seconds.
+
+**What can be done and what is missing (`actions`)**
+
+- Each action has `name`, `label`, `to` (the state it leads to) and `by` (the party that takes it).
+- `allowed` is what the caller would meet on taking it now; `reason` and `message` say why it would be refused.
+- `missing` holds the fields the action needs that have no value yet.
+- `needsNote` is true when the action takes a note.
+- `checkedOutside` is true when an outside service is asked as the action is taken; it is not asked here, so it may still refuse.
+- Empty for an entity without a process and for a record in a final state.
 
 **Report (`report`)**
 
@@ -363,6 +385,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 **The log (`audit-logs`)**
 
 - Filter by `actor`, `action`, `targetType`, `targetId`, `outcome`, `from`, `to`.
+- `exceptAction` leaves one action out of the result, such as `AGENT_READ`.
 
 ## The assistant
 

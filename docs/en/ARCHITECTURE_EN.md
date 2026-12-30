@@ -36,7 +36,8 @@ Keycloak keeps the accounts, the passwords and the roles; the realm `dxos` is im
 | `dxos-backend-admin` | The service account of the backend that calls the Admin API: creating clients, roles, groups and managing users |
 | `dxos-assistant` | The business assistant links with the account of each person through PKCE; the assistant calls the Core with the session of that very person and has no service account of its own |
 | `dxos-authoring` | The authoring service exchanges the token of an administrator to call the authoring APIs of the core |
-| `dxos-agent` | The agent of an administrator signs in with PKCE; its token reaches only the authoring service |
+| `dxos-agent` | The agent of a user signs in with PKCE after the user agrees; its token reaches only the `authoring` service |
+| `dxos-agent-records` | The `authoring` service exchanges the token of the agent to read records for the user; it carries the model roles and units of that user, never `ADMIN` |
 | `dxos-m-<model>` | Only to hold the roles of a model; nobody signs in with it |
 | `dxos-app-<name>` | An outside application that calls the API with a machine token; its service account holds exactly one role of one model |
 
@@ -194,7 +195,7 @@ The status of a record changes only through the workflow.
 |---|---|
 | `engine` | The model versions, the apply history, the history rows of records, the tables of Flowable |
 | `m_<model>` | The business tables generated from the model |
-| `public` (table `audit_log`) | The access log and the administration operations |
+| `public` (table `audit_log`) | The log of accesses, administration operations and what agents read |
 | `monitor` | The data of the monitoring screen |
 | `keycloak` (a separate database) | Accounts, roles, sessions |
 
@@ -223,8 +224,10 @@ Flowable sets the `search_path` of the connection it uses to `engine` and does n
   The Core checks the permissions together with `modelVersion` and `version` in the write transaction.
 - The [`authoring/`](../../authoring/README.md) service authors model files with an AI, over MCP for the agent of a user or through the chat of the console: it exchanges the token of an administrator and calls the authoring APIs of the core, keeps no data and cannot apply.
 - The deployer configures the AI service of the chat and of the review of drafts; only the authoring service calls out to it, and the core calls no model but keeps the warnings with a hash of what was reviewed.
-- The agent of an administrator connects to this service over MCP at `/mcp` and signs in at Keycloak; the token of the agent reaches only the authoring service.
-  Keycloak holds the sessions of agents; an administrator lists and ends them through the API of the core, and the authoring service refuses an ended session at the next request.
+- The agent of a user connects to this service over MCP at `/mcp` and signs in at Keycloak; the token of the agent reaches only this service.
+  Everyone has the tools that read records, and only an administrator also has the authoring tools.
+  Each group of tools exchanges the token through a client of its own, and the core limits by client: the authoring group reads no record, and the record group reads only the entities a model opens with `ai.agents`.
+  Keycloak holds the sessions of agents; each user lists and ends their own and an administrator those of everyone, through the API of the core, and the service refuses an ended session at the next request.
   It sits on its own network, reaches the core, Keycloak and the gateway, and has a way out of the stack.
 - Operation details are in [`docs/04_operate/OPERATIONS.md`](../04_operate/OPERATIONS.md), logs and audit in [`docs/04_operate/MONITORING.md`](./04_operate/MONITORING_EN.md), webhooks and tamper-evident history in [`docs/03_integrate/INTEGRATIONS.md`](./03_integrate/INTEGRATIONS_EN.md).
 
@@ -332,3 +335,12 @@ The reasons for choosing each tool are on the [components page](https://khuongsp
   The AI service is chosen by whoever runs the install and is not part of the product.
   Whoever hands a terminal or an administrator password to an agent lets it go around this boundary.
   [The authoring service](https://github.com/KhuongSpring/DX-OS/blob/main/authoring/README.md) (Vietnamese)
+
+### QĐ-11: An agent always has an owner and only reads records
+
+- **Context:** staff want to ask their own agent about the records they handle, but the content of a record is written by others and may try to steer the agent.
+- **Options:** the agent as an account with a role of its own; the agent writing with the account of a person; the agent of each person only reading.
+- **Decision:** the agent uses the rights of its owner and only reads records; the owner takes every decision.
+  An entity is closed by default and opened with `ai.agents` in the model file, and the core is where the limit holds.
+- **Consequences:** every read has a person answerable for it in the log.
+  What was read sits with the AI service the owner uses, outside the control of DX-OS.

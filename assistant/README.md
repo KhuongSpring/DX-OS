@@ -21,7 +21,7 @@ Core kiểm quyền, quy tắc và phiên bản trước khi ghi, nên model kh�
 Trợ lý chạy cùng stack ở chế độ full (nhóm `app`), nhẹ vì suy luận bằng CPU trong tiến trình; chế độ core không có container hay route của trợ lý.
 
 1. Chạy `dxos start`; trợ lý lên cùng web, cổng và giám sát.
-2. Khai báo `ai.tasks` cho thực thể trong tệp mô hình (hoặc trang Trợ lý nghiệp vụ của trình soạn mô hình) rồi áp dụng; cú pháp ở [MODEL](../docs/02_build/MODEL.md#nhiệm-vụ-trợ-lý-nghiệp-vụ).
+2. Khai báo `ai.tasks` cho thực thể trong tệp mô hình (hoặc trang **Trợ lý và Agent** của trình soạn mô hình) rồi áp dụng; cú pháp ở [MODEL](../docs/02_build/MODEL.md#nhiệm-vụ-trợ-lý-nghiệp-vụ).
    Các mẫu `onestop`, `support_desk` và `clinic_appointment` có sẵn nhiệm vụ phân loại, dùng ngay khi trợ lý chạy.
 3. Người dùng mở **Trợ lý nghiệp vụ**, liên kết tài khoản DX-OS, rồi mở một hồ sơ đã lưu, chọn nhiệm vụ và tạo đề xuất.
    Sửa giá trị thì đề xuất được tạo lại để xem lại, sau đó xác nhận lưu bằng một thao tác riêng.

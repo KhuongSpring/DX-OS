@@ -16,7 +16,7 @@ Cơ sở dữ liệu `keycloak` và vai `keycloak_app` do [`deploy/postgres/init
 | Giao diện ngoài | Public client `dxos-browser-<tên>` do `dxos client browser add` tạo, Authorization Code + PKCE S256, redirect URI và web origin chính xác |
 | Màn hình giám sát | Client `dxos-monitor`, chỉ cho vai `ADMIN` |
 | Dòng lệnh `dxos` | Client bí mật `dxos-cli`, client credentials; tài khoản dịch vụ giữ vai `ADMIN`; `dxos plan`, `dxos apply` và `dxos gitops` lấy token bằng `DXOS_CLI_SECRET` trong `deploy/.env`, và lịch sử áp dụng ghi tài khoản dịch vụ này |
-| Dịch vụ soạn mô hình và Agent | Client `dxos-authoring` và `dxos-agent` do `authoring-sso` đăng ký lúc khởi động, kể cả với realm đã import ([`authoring/README.md`](../authoring/README.md)) |
+| Dịch vụ soạn mô hình và Agent | Client `dxos-authoring`, `dxos-agent-records`, `dxos-agent` và phạm vi đồng ý `dxos-agent-records` do `authoring-sso` đăng ký lúc khởi động, kể cả với realm đã import ([`authoring/README.md`](../authoring/README.md)) |
 
 ## Realm `dxos`
 

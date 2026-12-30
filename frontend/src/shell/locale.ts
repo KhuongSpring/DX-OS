@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // The language of the interface, Vietnamese or English. The choice is kept in the browser and read
 // before anything is drawn; changing it reloads the page so that every screen starts in the new language.
-// A screen that holds work not yet saved registers a check, so the switch can ask before reloading.
+import { leaveWithoutAsking } from "./unsavedWork";
+
 export type Locale = "vi" | "en";
 
 const STORAGE_KEY = "dxos.locale";
@@ -29,17 +30,5 @@ export function setLocale(locale: Locale) {
   } catch {
     // Without storage the page reloads in the same language.
   }
-  window.location.reload();
+  void leaveWithoutAsking(() => window.location.reload());
 }
-
-let unsavedCheck: (() => boolean) | null = null;
-
-// Registers the check of the screen that holds unsaved work; the returned function removes it.
-export function guardUnsavedWork(check: () => boolean): () => void {
-  unsavedCheck = check;
-  return () => {
-    if (unsavedCheck === check) unsavedCheck = null;
-  };
-}
-
-export const hasUnsavedWork = (): boolean => unsavedCheck?.() ?? false;

@@ -158,4 +158,12 @@ def api(user_token, method, path, body=None, content_type=None):
     headers = {"Authorization": f"Bearer {user_token}"} if user_token else {}
     if content_type:
         headers["Content-Type"] = content_type
-    return http(method, f"{BASE}/api/v1{path}", body, headers)
+    # The scripts share one address, and the gateway limits the requests of an address per minute. A refused
+    # request has changed nothing, so it is sent again until the minute is over.
+    for _ in range(5):
+        answer = http(method, f"{BASE}/api/v1{path}", body, headers)
+        if answer[0] != 429:
+            break
+        print(f"waiting: too many requests in this minute ({method} {path})", flush=True)
+        time.sleep(15)
+    return answer

@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { Title } from "react-admin";
 import { Alert, Button, Card, Stack, Typography } from "@mui/material";
+import { useShown } from "../shell/back";
 import PageHeader from "../shell/PageHeader";
 import { assistantRequest, type AssistantAccount, type Proposal } from "./api";
 import { t } from "../shell/t";
 
 export default function AssistantPage() {
+  const shown = useShown();
   const [me, setMe] = useState<AssistantAccount | null>(null);
   const [items, setItems] = useState<Proposal[]>([]); const [page, setPage] = useState(0);
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
@@ -46,7 +48,10 @@ export default function AssistantPage() {
       <Button disabled={busy} variant={me?.linked ? "outlined" : "contained"} sx={{ alignSelf: "flex-start" }} onClick={() => {
         setBusy(true); setError("");
         void assistantRequest<{ url: string }>("/me/core/link", "POST", {}).then(result => {
+          if (!shown.current) return;
           window.location.assign(result.url);
+          // The browser may ask about unsaved work, and the person may stay.
+          setBusy(false);
         }).catch(e => { setError(e instanceof Error ? e.message : t("Không thể liên kết tài khoản.")); setBusy(false); });
       }}>{me?.linked ? t("Liên kết lại DX-OS") : t("Liên kết DX-OS")}</Button>
       {me?.linked && <Button disabled={busy} color="error" variant="outlined" sx={{ alignSelf: "flex-start" }} onClick={() => {

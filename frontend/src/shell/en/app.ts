@@ -52,9 +52,12 @@ export const app: Record<string, string> = {
   "{ok} hồ sơ xong, {failed} hồ sơ không thực hiện được": "{ok} done, {failed} could not be done",
   // Language switch
   "Đổi ngôn ngữ?": "Change the language?",
-  "Trang sẽ tải lại và bản đang soạn chưa áp dụng sẽ mất.": "The page will reload and the draft that is not applied yet will be lost.",
+  "Trang sẽ tải lại và phần đang soạn chưa lưu ở bảng điều khiển sẽ mất.": "The page will reload, and what you are writing in the console and have not saved will be lost.",
   "Ở lại": "Stay",
   "Đổi và tải lại": "Change and reload",
+  "Đăng xuất?": "Sign out?",
+  "Đăng xuất": "Sign out",
+  "Phần đang soạn chưa lưu ở bảng điều khiển sẽ mất.": "What you are writing in the console and have not saved will be lost.",
   // Times and durations
   "vừa xong": "just now",
   "{n} phút trước": "{n} min ago",

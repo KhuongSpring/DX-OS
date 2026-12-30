@@ -57,6 +57,8 @@ Gõ một phần của mã vào ô **Tìm theo chữ** của danh sách thì ch�
 - Trang đang mở tự làm mới khi hồ sơ đổi, bạn không phải tải lại.
 - Nếu hồ sơ có hạn xử lý, hạn hiện ở trang chi tiết.
 
+Muốn hỏi bằng lời thì nối Agent AI của bạn ở mục **Agent của tôi**; xem [Dùng Agent của bạn](./agent-cua-ban.md).
+
 ## Khi hồ sơ bị trả lại
 
 Trạng thái **Cần bổ sung** nghĩa là người xử lý cần thêm thông tin; lý do của họ nằm ở lịch sử.

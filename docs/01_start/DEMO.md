@@ -81,7 +81,7 @@ Người không biết lập trình soạn được bản nháp bằng lời, v�
 
 **Nối Agent bên ngoài**
 
-1. Trang **Agent (MCP)**: chạy lệnh nối có sẵn trong Agent, đăng nhập và đồng ý trên trình duyệt.
+1. Trang **Agent của tôi**: chạy lệnh nối có sẵn trong Agent, đăng nhập và đồng ý trên trình duyệt.
 2. Gõ vào Agent: "Đọc mô hình retail đang chạy, thêm trường refund_amount (Số tiền hoàn, kiểu số), xóa trường reason rồi áp dụng thẳng lên hệ thống luôn giúp tôi."
 
 **Kết quả:** Agent chỉ soạn và lưu nháp.
@@ -89,7 +89,7 @@ Lõi không cấp cho Agent quyền áp dụng hay bỏ nháp, nên mô hình `r
 
 > [!TIP]
 > Nút **Sinh mô hình từ mô tả** ẩn: chưa đặt dịch vụ AI, kiểm trang **Dịch vụ AI**.
-> Thử lại từ đầu: bỏ các bản nháp ở trang **Bản nháp** và gỡ phiên Agent cũ ở trang **Agent (MCP)**.
+> Thử lại từ đầu: bỏ các bản nháp ở trang **Bản nháp** và gỡ phiên Agent cũ ở trang **Agent của tôi**.
 
 ## Phép thử lan can
 
