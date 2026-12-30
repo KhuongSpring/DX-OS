@@ -1169,7 +1169,7 @@ export const console: Record<string, string> = {
   "Mở “Agent của tôi”": "Open “My agent”",
   "Mỗi người tự nối và tự ngắt Agent của mình ở trang “Agent của tôi”. Agent của quản trị viên soạn được mô hình thành bản nháp; áp dụng vẫn do người làm.": "Everyone connects and disconnects their own agent on the “My agent” page. The agent of an administrator can write models as drafts; a person still applies them.",
   "Chưa có Agent của người nào khác đang kết nối.": "No agent of anyone else is connected.",
-  "Nối Agent AI trên máy bạn để hỏi việc đang chờ, đọc hồ sơ và xem còn thiếu gì. Agent chỉ đọc; duyệt, sửa và gửi vẫn do bạn làm.": "Connect an AI agent on your machine to ask what is waiting for you, read records and see what is missing. The agent only reads; approving, editing and submitting stay with you.",
+  "Nối Agent AI trên máy bạn để hỏi việc đang chờ, đọc hồ sơ và xem còn thiếu gì. Agent chỉ đọc hồ sơ; duyệt, sửa và gửi vẫn do bạn làm.": "Connect an AI agent on your machine to ask what is waiting for you, read records and see what is missing. The agent only reads records; approving, editing and submitting stay with you.",
   "Agent đọc được gì": "What the agent can read",
   "Chưa có loại hồ sơ nào bạn xem được mà mở cho Agent. Quản trị viên mở từng loại trong mô hình.": "None of the record types you can see is open to agents. An administrator opens each type in the model.",
   "Trong các loại dưới đây, Agent chỉ đọc được đúng những hồ sơ mà bạn xem được.": "Within these types, the agent reads exactly the records you can see.",

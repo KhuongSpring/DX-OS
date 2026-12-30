@@ -30,7 +30,7 @@ export default function MyAgentPage({ models }: { models: ModelMeta[] }) {
       <Title title={t("Agent của tôi")} />
       <PageHeader
         title={t("Agent của tôi")}
-        subtitle={t("Nối Agent AI trên máy bạn để hỏi việc đang chờ, đọc hồ sơ và xem còn thiếu gì. Agent chỉ đọc; duyệt, sửa và gửi vẫn do bạn làm.")}
+        subtitle={t("Nối Agent AI trên máy bạn để hỏi việc đang chờ, đọc hồ sơ và xem còn thiếu gì. Agent chỉ đọc hồ sơ; duyệt, sửa và gửi vẫn do bạn làm.")}
       />
       <Card component="section" aria-label={t("Agent đọc được gì")} sx={{ p: 2.5, display: "grid", gap: 1.5 }}>
         <Typography variant="h6">{t("Agent đọc được gì")}</Typography>

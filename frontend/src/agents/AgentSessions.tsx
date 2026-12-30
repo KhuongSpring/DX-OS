@@ -34,7 +34,9 @@ type Pending = { session: AgentSession } | { everyAgentOf: AgentSession };
 export default function AgentSessions({ others = false }: { others?: boolean }) {
   const [sessions, setSessions] = useState<AgentSession[] | null>(null);
   const [more, setMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Kept apart, so that a list read in the meantime does not hide that ending a session failed.
+  const [endError, setEndError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const me = getCachedUser()?.id;
@@ -46,11 +48,11 @@ export default function AgentSessions({ others = false }: { others?: boolean }) 
     listAgentSessions(others).then(
       (found) => {
         if (mine !== latest.current) return;
-        setError(null);
+        setLoadError(null);
         setSessions(found.items);
         setMore(found.more);
       },
-      (e: unknown) => mine === latest.current && setError(message(e)),
+      (e: unknown) => mine === latest.current && setLoadError(message(e)),
     );
   }, [others]);
 
@@ -64,7 +66,7 @@ export default function AgentSessions({ others = false }: { others?: boolean }) 
   const confirm = async () => {
     if (!pending) return;
     setBusy(true);
-    setError(null);
+    setEndError(null);
     try {
       if ("session" in pending) {
         await endAgentSession(pending.session);
@@ -79,7 +81,7 @@ export default function AgentSessions({ others = false }: { others?: boolean }) 
       }
       load();
     } catch (e) {
-      setError(message(e));
+      setEndError(message(e));
     } finally {
       setBusy(false);
       setPending(null);
@@ -146,9 +148,10 @@ export default function AgentSessions({ others = false }: { others?: boolean }) 
 
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
-      {error && <Alert severity="error">{error}</Alert>}
+      {endError && <Alert severity="error">{endError}</Alert>}
+      {loadError && <Alert severity="error">{loadError}</Alert>}
       {more && <Alert severity="info">{t("Chỉ hiện một phần các phiên.")}</Alert>}
-      {!sessions && !error && <Skeleton height={48} />}
+      {!sessions && !loadError && <Skeleton height={48} />}
       {sessions && !others && table(shown, t("Phiên Agent của bạn"))}
       {sessions && others && people.length === 0 && (
         <Typography variant="body2" color="text.secondary">

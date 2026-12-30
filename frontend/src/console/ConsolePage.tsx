@@ -285,7 +285,8 @@ function FullConsole() {
           writing={unapplied ? source : null}
           onTemplate={() => navigate(TEMPLATES)}
           onChat={() => navigate(CHAT)}
-          onAgent={() => navigate("/agent")}
+          // Outside the console, so a tab of its own: leaving would drop the file in the editor.
+          onAgent={() => window.open("/agent", "_blank", "noopener")}
           onBlank={() => edit(BLANK, t("Tệp mới"))}
           onResume={() => navigate(EDITOR)}
         />
