@@ -238,9 +238,15 @@ def main():
              [r["id"] for kind in read.get("lines", []) for r in kind["records"]] == [line]
              and [m["name"] for m in steps["approve"]["missing"]] == ["receipt"], str(read)[:600])
     history = ask("ag_clerk", "read_history", **at, id=near)
-    rt.check("read_history tells what happened", bool(history.get("events")), str(history)[:300])
-    summed = ask("ag_lead", "summarize_records", **at, group_by="store", figures="count,sum(amount)")
-    rt.check("summarize_records adds up by group", "failed" not in summed and len(summed) > 0, str(summed)[:300])
+    rt.check("read_history tells what happened",
+             "created" in [e.get("action") for e in history.get("events", [])], str(history)[:300])
+    summed = ask("ag_lead", "summarize_records", **at, filters={"id.gte": str(near)}, group_by="store",
+                 figures="count,sum(amount)")
+    figures = {row.get("key"): (row.get("count"), row.get("sum(amount)")) for row in summed.get("groups", [])}
+    totals = summed.get("totals", {})
+    rt.check("summarize_records adds up by group and in all",
+             figures == {"STORE_A": (1, 5), "STORE_B": (1, 7)}
+             and (totals.get("count"), totals.get("sum(amount)")) == (2, 12), str(summed)[:400])
     closed = ask("ag_clerk", "read_record", model="agent_refund", type="salary", id=salary)
     rt.check("a tool says that a closed type is closed", "not open to agents" in str(closed), str(closed)[:300])
     print("read_record", len(json.dumps(read)), "characters; list_work", len(json.dumps(work)))
