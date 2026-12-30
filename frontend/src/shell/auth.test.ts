@@ -33,6 +33,7 @@ const { session, location, replaceState } = vi.hoisted(() => {
   const replaceState = vi.fn();
   vi.stubGlobal("window", {
     location,
+    removeEventListener: () => undefined,
     sessionStorage: {
       getItem: (key: string) => session.get(key) ?? null,
       setItem: (key: string, value: string) => session.set(key, value),

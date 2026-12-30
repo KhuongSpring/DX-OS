@@ -3,6 +3,7 @@
 import { UserManager, WebStorageStateStore, type User as OidcUser } from "oidc-client-ts";
 import { clearInboxReviews } from "../assistant/inboxReview";
 import { getLocale } from "./locale";
+import { leaveWithoutAsking } from "./unsavedWork";
 
 // Empty in the packaged build: Keycloak is served by the gateway on the same origin as the app.
 const KEYCLOAK_URL =
@@ -89,7 +90,7 @@ const RETURN_PATH_KEY = "dxos.returnPath";
 export function signIn(): Promise<void> {
   const path = window.location.pathname + window.location.search;
   if (path !== "/") window.sessionStorage.setItem(RETURN_PATH_KEY, path);
-  return userManager.signinRedirect();
+  return leaveWithoutAsking(() => userManager.signinRedirect());
 }
 
 export function takeReturnPath(): string | null {
@@ -102,7 +103,7 @@ export function takeReturnPath(): string | null {
 export function signOut(): Promise<void> {
   cachedUser = null;
   clearInboxReviews();
-  return userManager.signoutRedirect();
+  return leaveWithoutAsking(() => userManager.signoutRedirect());
 }
 
 export function clearSession() {

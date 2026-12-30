@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
+import { Link as RouterLink } from "react-router-dom";
 import { Box, Button, Card, Typography } from "@mui/material";
 import AgentSessions from "../agents/AgentSessions";
 import { t } from "../shell/t";
@@ -13,8 +14,7 @@ export default function AgentsTab() {
         <Typography variant="body2">
           {t("Mỗi người tự nối và tự ngắt Agent của mình ở trang “Agent của tôi”. Agent của quản trị viên soạn được mô hình thành bản nháp; áp dụng vẫn do người làm.")}
         </Typography>
-        {/* A tab of its own: leaving the console would drop the file in the editor. */}
-        <Button href="/agent" target="_blank" rel="noopener" variant="outlined" size="small">
+        <Button component={RouterLink} to="/agent" variant="outlined" size="small">
           {t("Mở “Agent của tôi”")}
         </Button>
       </Card>
