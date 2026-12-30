@@ -143,6 +143,8 @@ services:
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # Keycloak client of the model authoring service: its tokens may call only the authoring APIs
       AUTHORING_CLIENT_ID: ${AUTHORING_CLIENT_ID:-dxos-authoring}
+      # Keycloak client through which the AI agent of a person reads records: its tokens may only read
+      AGENT_RECORDS_CLIENT_ID: ${AGENT_RECORDS_CLIENT_ID:-dxos-agent-records}
       # Password of the user "metrics" that scrapes /actuator/prometheus on the internal network only; empty closes it
       METRICS_PASSWORD: ${METRICS_PASSWORD:-}
       # Milliseconds between two counts of the numbers /actuator/prometheus serves
@@ -434,7 +436,7 @@ services:
       ASSISTANT_OIDC_ISSUER: ${GATEWAY_PUBLIC_URL:?}/realms/dxos
       ASSISTANT_OIDC_AUDIENCE: dxos-api
       ASSISTANT_CORE_AUDIENCE: dxos-api
-      ASSISTANT_REFUSED_CLIENT: ${AUTHORING_CLIENT_ID:-dxos-authoring}
+      ASSISTANT_REFUSED_CLIENTS: ${AUTHORING_CLIENT_ID:-dxos-authoring},${AGENT_RECORDS_CLIENT_ID:-dxos-agent-records}
       ASSISTANT_OIDC_JWKS_URL: http://keycloak:8080/realms/dxos/protocol/openid-connect/certs
       ASSISTANT_OIDC_TOKEN_URL: http://keycloak:8080/realms/dxos/protocol/openid-connect/token
       ASSISTANT_OIDC_CLIENT_ID: dxos-assistant
@@ -455,7 +457,7 @@ services:
   # ---------------------------------------------------------------------------
   # Authors model files with an AI on behalf of an administrator and keeps no data. It reaches Core, the identity
   # service and the gateway, not the data stores. It never holds the start of the platform.
-  # Prepares the secret of its client in the identity service.
+  # Prepares the secrets of its clients in the identity service.
   authoring-init:
     <<: *hardened
     logging: *default-logging
@@ -470,6 +472,7 @@ services:
     command: [dist/setup.js, prepare, /bootstrap]
     environment:
       AUTHORING_CLIENT_ID: ${AUTHORING_CLIENT_ID:-dxos-authoring}
+      AGENT_RECORDS_CLIENT_ID: ${AGENT_RECORDS_CLIENT_ID:-dxos-agent-records}
       AUTHORING_AGENT_CALLBACK_PORT: ${AUTHORING_AGENT_CALLBACK_PORT:-18792}
       AUTHORING_AGENT_IDLE_DAYS: ${AUTHORING_AGENT_IDLE_DAYS:-7}
       AUTHORING_AGENT_REDIRECT_URIS: ${AUTHORING_AGENT_REDIRECT_URIS:-}
@@ -519,6 +522,10 @@ services:
       AUTHORING_OIDC_TOKEN_URL: http://keycloak:8080/realms/dxos/protocol/openid-connect/token
       AUTHORING_CLIENT_ID: ${AUTHORING_CLIENT_ID:-dxos-authoring}
       AUTHORING_CLIENT_SECRET_FILE: /run/secrets/client.secret
+      AUTHORING_RECORDS_CLIENT_ID: ${AGENT_RECORDS_CLIENT_ID:-dxos-agent-records}
+      AUTHORING_RECORDS_SECRET_FILE: /run/secrets/records.secret
+      # Requests the agents of one person make to the MCP server in a minute
+      AUTHORING_AGENT_MINUTE_LIMIT: ${AUTHORING_AGENT_MINUTE_LIMIT:-120}
       AUTHORING_CONSOLE_CLIENT: dxos-web
       AUTHORING_AGENT_CLIENT: dxos-agent
       AUTHORING_AGENT_CALLBACK_PORT: ${AUTHORING_AGENT_CALLBACK_PORT:-18792}

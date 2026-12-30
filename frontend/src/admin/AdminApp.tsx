@@ -14,6 +14,7 @@ import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlin
 import EventSeatOutlinedIcon from "@mui/icons-material/EventSeatOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import HubIcon from "@mui/icons-material/Hub";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
 import {
@@ -56,6 +57,7 @@ const ConsolePage = lazy(() => import("../console/ConsolePage"));
 const CalendarPage = lazy(() => import("./CalendarPage"));
 const StatsPage = lazy(() => import("./StatsPage"));
 const AssistantPage = lazy(() => import("../assistant/AssistantPage"));
+const MyAgentPage = lazy(() => import("../agents/MyAgentPage"));
 
 // One icon per process family, so a menu reads at a glance.
 const FAMILY_ICONS = {
@@ -221,6 +223,7 @@ function AppMenu() {
       <Menu.DashboardItem primaryText={t("Hộp việc")} />
       {statsTargets(models).length > 0 && <Menu.Item to="/stats" primaryText={t("Thống kê")} leftIcon={<InsightsOutlinedIcon />} />}
       {assistantEnabled && <Menu.Item to="/assistant" primaryText={t("Trợ lý nghiệp vụ")} leftIcon={<SupportAgentOutlinedIcon />} />}
+      <Menu.Item to="/agent" primaryText={t("Agent của tôi")} leftIcon={<SmartToyOutlinedIcon />} />
       {reachable
         .filter((group) => group.entities.length > 0)
         .map(({ model, entities }, _, shown) => {
@@ -346,6 +349,7 @@ export default function AdminApp() {
       >
         <CustomRoutes>
           <Route path="/assistant" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><AssistantPage /></Suspense>} />
+          <Route path="/agent" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><MyAgentPage models={models} /></Suspense>} />
           <Route
             path="/console/*"
             element={

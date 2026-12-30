@@ -1,6 +1,6 @@
 # Kiểm tự động trên stack đang chạy
 
-- `api/`: các script Python `check_*.py` kiểm API, phục hồi, hồ sơ, đổi mô hình, quy trình, đặt chỗ, sự kiện, tài liệu in, người dùng, cổng, dòng lệnh, soạn mô hình (quyền của dịch vụ soạn, bản nháp, Agent, hội thoại) và kịch bản trình diễn, cùng `kc.py` giữ các hàm dùng chung; `eval_authoring.py` đo bộ đề mẫu soạn mô hình với một dịch vụ AI thật.
+- `api/`: các script Python `check_*.py` kiểm API, phục hồi, hồ sơ, đổi mô hình, quy trình, đặt chỗ, sự kiện, tài liệu in, người dùng, cổng, dòng lệnh, soạn mô hình (quyền của dịch vụ soạn, bản nháp, Agent, hội thoại), Agent đọc hồ sơ và kịch bản trình diễn, cùng `kc.py` giữ các hàm dùng chung; `eval_authoring.py` đo bộ đề mẫu soạn mô hình với một dịch vụ AI thật.
   `load_test.py` và `load_override.yml` đo tải; thứ tự chạy và cách dùng ở [`docs/04_operate/TESTING.md`](../docs/04_operate/TESTING.md).
 - `fixtures/invalid-models/`: tệp mô hình sai mẫu mà các script đó gửi lên để kiểm lỗi.
 - `web/`: dự án Playwright kiểm giao diện web (`tests/`, kèm `helpers/case.py` dựng dữ liệu), mô tả dưới đây.

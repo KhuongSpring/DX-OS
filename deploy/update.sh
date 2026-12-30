@@ -79,7 +79,7 @@ wait_authoring_sso() {
   local id state i
   id="$(docker compose ps -a -q authoring-sso 2>/dev/null)" || return 0
   [[ -n "$id" ]] || return 0
-  for i in $(seq 90); do
+  for i in $(seq 180); do
     state="$(docker inspect -f '{{.State.Status}}' "$id" 2>/dev/null)" || return 0
     [[ "$state" == running || "$state" == created || "$state" == restarting ]] || return 0
     sleep 1

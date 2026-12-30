@@ -28,7 +28,7 @@ It is assembled from open-source software under OSI-approved licenses, installed
 ## Highlights
 
 - **One file builds the whole system:** the tables, accounts, roles, workflow, screens and API documents are all generated from the model file.
-- **AI drafts, people decide:** AI can only save a draft; the right to apply it always stays with a person.
+- **AI helps, people decide:** AI can only save a draft, and reads records only of the types opened to it; applying and approving always stay with a person.
 - **Try before you apply:** run a draft as each role without touching real records.
 - **Change the business while it runs:** preview the impact, keep the old data, go back to the previous version.
 - **Workflow and permissions that cannot be bypassed:** nobody approves their own record, overdue work is flagged on its own, and the history carries a check that points to a deleted, inserted or core-edited line.

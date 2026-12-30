@@ -82,6 +82,11 @@ Click the **Needs review** mark to open the record and see the suggestion.
 The marks last about two minutes; records that could not be read are counted and can be reviewed again.
 A suggestion can be wrong, so check the content of the record before you confirm.
 
+## Your own agent {#agent-của-bạn}
+
+Connect an AI agent on your machine under **My agent** to ask what is waiting and what a record is missing; the agent only reads records.
+How to connect and disconnect it is in [Use your own agent](./agent-cua-ban.md).
+
 ## Other ways to look {#các-cách-xem-khác}
 
 - **By status:** the list shows as a board, one column per status; the board has no filters or search box.

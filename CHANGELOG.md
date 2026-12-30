@@ -7,6 +7,24 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+Mỗi người nối được Agent AI của mình để đọc những hồ sơ họ xem được, ở loại hồ sơ mà mô hình mở; Agent chỉ đọc hồ sơ, người vẫn tự quyết định.
+Nâng cấp từ `2.4.2` giữ nguyên dữ liệu, không có migration mới và không cần biến cấu hình mới.
+Hai hành vi đổi khi nâng cấp:
+
+- Agent đã nối để soạn mô hình bị báo `invalid_scope` và phải đăng nhập lại một lần (`claude mcp login dxos`), vì quyền xin đã rộng hơn.
+- Lệnh nối Agent chuyển từ **Tích hợp** → **Agent (MCP)** sang trang **Agent của tôi**; trang cũ giữ phần cắt phiên của người khác.
+
+### Tính năng
+
+- Khóa `ai.agents: read` trong tệp mô hình mở một loại hồ sơ, kèm các dòng con, cho Agent của những người xem được nó; mặc định mọi loại đều đóng.
+  Kế hoạch áp dụng nêu loại nào được mở và nội dung sẽ tới đâu, và cần xác nhận khi mở loại đang dùng.
+- Trang **Agent của tôi** cho mọi người đăng nhập: lệnh nối, loại hồ sơ Agent đọc được, phiên đang mở và nút ngắt.
+- Bảy công cụ MCP đọc hồ sơ, dùng chung cho mọi mô hình: việc đang chờ, tìm hồ sơ, đọc một hồ sơ và chỗ còn thiếu, lịch sử, tổng hợp.
+- `GET /api/v1/data/{model}/{entity}/{id}/actions` trả từng bước của trạng thái hiện tại: người gọi (với Agent là người chủ của nó) làm được không, vì sao không, còn thiếu trường nào.
+- Nhật ký quản trị có dòng `AGENT_READ` khi Agent đọc hồ sơ, các bước của nó, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc, không kèm nội dung; `GET /api/v1/audit-logs` nhận `exceptAction` để bỏ một loại hành động.
+- Lượt gọi của Agent đếm riêng theo người, nên một người gọi quá nhiều không chặn web của chính họ hay Agent của người khác.
+  Gateway còn một ngưỡng chung chống dồn dập cho mỗi địa chỉ mạng: 3000 lượt mỗi phút cho mọi Agent ở sau địa chỉ đó.
+
 ## [2.4.2] - 2026-12-28
 
 Quyết định gửi từ web chỉ được nhận khi người duyệt đã xem nội dung mới nhất của hồ sơ, kể cả khi chỉ dòng của hồ sơ đổi; tệp mô hình mở rộng từ mẫu (`extends`) dùng được ở sơ đồ, Điền form, bản nháp, chạy thử và kịch bản kiểm; bản chạy thử tạo được hồ sơ kèm dòng và trả mã từ chối như API thật; có thêm mẫu Đề nghị mua sắm, và bản tiếng Anh của hướng dẫn đóng góp, chính sách bảo mật và quy tắc ứng xử.

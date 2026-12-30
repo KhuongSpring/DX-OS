@@ -72,8 +72,11 @@ The IP in the events follows the same rule as `remote_addr` in the gateway log s
 |---|---|---|
 | Gateway, per IP | `/realms/<realm>/login-actions/*` and `/realms/<realm>/protocol/openid-connect/token` (one shared counter) | 120 |
 | Gateway, per IP | `/api/*` (requests with a valid token) | 600 |
+| Gateway, per IP | `/mcp` and where agents find the sign-in | 3000 |
 | Gateway, per IP | `/api/v1/system/status` (public) | See `deploy/apisix/common.yaml` |
 | Backend, per user | Every `/api/**` | 300 |
+| Backend, per user | The same, when called through an agent or the authoring service (a counter of its own, not taken from the calls of the web app) | 300 |
+| MCP service, per user | `/mcp` | 120 (`AUTHORING_AGENT_MINUTE_LIMIT`) |
 
 - The counter of the backend lives in memory, so it returns to 0 when the backend restarts.
 - `RATE_LIMIT_ENABLED=false` in `deploy/.env` switches off the backend part, for load tests.
@@ -91,7 +94,7 @@ This limit only stops a large volume of requests from one address; guessing the 
 
 ## The audit inside the backend
 
-The `audit_log` table (append-only; the database refuses edits and deletes) records refused accesses and administrative operations.
+The `audit_log` table (append-only; the database refuses edits and deletes) records refused accesses, administrative operations and what agents read of the records.
 The table does not record passwords, tokens or the content of requests.
 Each record has the actor (the `sub`, name, roles and client of the token), `ip`, `request_id`, the method and the path.
 `request_id` is the `X-Request-Id` value of the gateway, so it joins to the gateway log line (`request_id`) and to the backend log (inside `[...]` after the log level).
@@ -105,6 +108,11 @@ Each record has the actor (the `sub`, name, roles and client of the token), `ip`
 | `MODEL_*` (`MODEL_APPLIED`, `MODEL_ROLLED_BACK`, `MODEL_RESUMED`, `MODEL_ABANDONED`, `MODEL_RETIRED`, `MODEL_REOPENED`, `MODEL_REMOVED`) | A successful apply, rollback, resume, abandon, retire, reopen or removal of a model, including the bootstrap run (actor `Bootstrap`); `target_type` is `MODEL`, `target_id` is the model name, and `metadata` has `version`, `status`, `runId` and `actorName`; an `unchanged` run or a refused one is not recorded |
 | `USER_*` (create, lock, unlock, reset password, assign and remove a role, add and remove a unit) | An ADMIN changes an account on the Users page; `target_id` is the user id and `metadata` has the username and the model, role or unit; no password |
 | `AGENT_SESSION_REVOKED`, `AGENT_DISCONNECTED` | One agent session ended, or every agent of a user disconnected; `target_id` is the id of that user, `metadata` holds the session id and whether a browser was signed out, or the number of sessions |
+| `AGENT_READ` | The agent of a person read a record, the steps it offers, who agreed to one, the details of its files, a list, figures, a history or the inbox; the actor is that person, `target_id` is `model/entity`, with the id when one record was read, and empty for the inbox, `metadata` holds what was read and the number of rows; neither the content nor the search words are kept |
+
+> [!TIP]
+> An agent that reads a lot writes many `AGENT_READ` rows: add `exceptAction=AGENT_READ` to see the rest.
+> The monitor does not count these rows among the recent administrator actions.
 
 > [!NOTE]
 > A change to an account made directly in the Keycloak Admin Console does not enter `audit_log`.
@@ -121,7 +129,7 @@ What lives outside `audit_log`:
 Each client address has at most 20 records per minute of each kind `ACCESS_DENIED`, `AUTH_FAILED`, `SERVER_ERROR` or `ADMIN_ACTION_FAILED` (`audit.denied.max-per-minute` in `application.yaml`).
 The number of skipped records is in `metadata.suppressed` of the first record of the next minute.
 
-An ADMIN looks them up through the API (`GET /api/v1/audit-logs`), filtering by `actor` (user id or username), `action`, `outcome`, `from` and `to`:
+An ADMIN looks them up through the API (`GET /api/v1/audit-logs`), filtering by `actor` (user id or username), `action`, `exceptAction`, `outcome`, `from` and `to`:
 
 ```
 GET /api/v1/audit-logs?outcome=DENIED&from=2026-10-23T00:00:00Z&size=50

@@ -7,7 +7,7 @@ import type { Caller, identityVerifier } from '../auth/identity.js';
 import type { Core, CoreClient } from '../core/client.js';
 import { ApiError } from '../errors.js';
 import { reviewDraft, type Language, type Reviewed } from '../review/draft.js';
-import type { Tool } from '../tools/authoring.js';
+import type { Tool } from '../tools/tool.js';
 import { llmClient, type LlmConfig, type LlmProblem, type ToolSpec } from './llm.js';
 import { turnLimit } from './limit.js';
 import { author, type DraftRef, type History } from './loop.js';

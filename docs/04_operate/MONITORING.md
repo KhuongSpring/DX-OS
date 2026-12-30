@@ -72,8 +72,11 @@ IP trong sự kiện theo cùng quy tắc với `remote_addr` ở phần log c�
 |---|---|---|
 | Gateway, mỗi IP | `/realms/<realm>/login-actions/*` và `/realms/<realm>/protocol/openid-connect/token` (chung một bộ đếm) | 120 |
 | Gateway, mỗi IP | `/api/*` (request có token hợp lệ) | 600 |
+| Gateway, mỗi IP | `/mcp` và nơi Agent tìm chỗ đăng nhập | 3000 |
 | Gateway, mỗi IP | `/api/v1/system/status` (công khai) | Xem `deploy/apisix/common.yaml` |
 | Backend, mỗi người dùng | Mọi `/api/**` | 300 |
+| Backend, mỗi người dùng | Như trên, khi gọi qua Agent hoặc dịch vụ soạn mô hình (bộ đếm riêng, không trừ vào lượt của web) | 300 |
+| Dịch vụ MCP, mỗi người dùng | `/mcp` | 120 (`AUTHORING_AGENT_MINUTE_LIMIT`) |
 
 - Bộ đếm của backend nằm trong bộ nhớ nên về 0 khi backend khởi động lại.
 - `RATE_LIMIT_ENABLED=false` trong `deploy/.env` tắt phần của backend, dùng khi thử tải.
@@ -91,7 +94,7 @@ Giới hạn này chỉ chặn lượng request lớn từ một địa chỉ; �
 
 ## Audit trong backend
 
-Bảng `audit_log` (chỉ thêm, database từ chối sửa hoặc xóa) ghi lần truy cập bị từ chối và thao tác quản trị.
+Bảng `audit_log` (chỉ thêm, database từ chối sửa hoặc xóa) ghi lần truy cập bị từ chối, thao tác quản trị và lượt Agent đọc hồ sơ.
 Bảng không ghi mật khẩu, token hay nội dung request.
 Mỗi bản ghi có người thực hiện (`sub`, tên, vai, client của token), `ip`, `request_id`, method và đường dẫn.
 `request_id` là giá trị `X-Request-Id` của gateway, nên nối được với dòng log gateway (`request_id`) và log backend (trong `[...]` sau mức log).
@@ -105,6 +108,11 @@ Mỗi bản ghi có người thực hiện (`sub`, tên, vai, client của token
 | `MODEL_*` (`MODEL_APPLIED`, `MODEL_ROLLED_BACK`, `MODEL_RESUMED`, `MODEL_ABANDONED`, `MODEL_RETIRED`, `MODEL_REOPENED`, `MODEL_REMOVED`) | Áp dụng, quay về, tiếp tục, hủy bỏ, ngừng dùng, mở lại hoặc gỡ mô hình thành công, kể cả lần bootstrap (người thực hiện `Bootstrap`); `target_type` là `MODEL`, `target_id` là tên mô hình, `metadata` có `version`, `status`, `runId`, `actorName`; lần `unchanged` hay bị từ chối không ghi |
 | `USER_*` (tạo, khóa, mở, đặt lại mật khẩu, gán và gỡ vai, thêm và bỏ đơn vị) | ADMIN đổi tài khoản ở trang Người dùng; `target_id` là mã người dùng, `metadata` có tên đăng nhập và mô hình, vai hoặc đơn vị; không có mật khẩu |
 | `AGENT_SESSION_REVOKED`, `AGENT_DISCONNECTED` | Thu hồi một phiên Agent, hoặc ngắt mọi Agent của một người; `target_id` là mã người dùng đó, `metadata` có mã phiên và việc trình duyệt có bị đăng xuất, hoặc số phiên |
+| `AGENT_READ` | Agent của một người đọc một hồ sơ, các bước làm được, những người đã đồng ý, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc; người thực hiện là người đó, `target_id` là `mô hình/loại hồ sơ` kèm mã khi đọc một hồ sơ và trống với Hộp việc, `metadata` có việc đã đọc và số dòng; không ghi nội dung hay từ khóa tìm |
+
+> [!TIP]
+> Agent đọc nhiều thì `AGENT_READ` nhiều dòng: thêm `exceptAction=AGENT_READ` để xem phần còn lại.
+> Màn giám sát không tính các dòng này vào thao tác quản trị gần đây.
 
 > [!NOTE]
 > Thay đổi tài khoản làm thẳng ở Keycloak Admin Console không vào `audit_log`.
@@ -121,7 +129,7 @@ Những thứ nằm ngoài `audit_log`:
 Mỗi địa chỉ client có tối đa 20 bản ghi mỗi loại `ACCESS_DENIED`, `AUTH_FAILED`, `SERVER_ERROR` hoặc `ADMIN_ACTION_FAILED` mỗi phút (`audit.denied.max-per-minute` trong `application.yaml`).
 Số bản ghi bị bỏ qua nằm trong `metadata.suppressed` của bản ghi đầu phút kế tiếp.
 
-ADMIN tra cứu qua API (`GET /api/v1/audit-logs`), lọc theo `actor` (user id hoặc username), `action`, `outcome`, `from`, `to`:
+ADMIN tra cứu qua API (`GET /api/v1/audit-logs`), lọc theo `actor` (user id hoặc username), `action`, `exceptAction`, `outcome`, `from`, `to`:
 
 ```
 GET /api/v1/audit-logs?outcome=DENIED&from=2026-10-23T00:00:00Z&size=50

@@ -57,6 +57,8 @@ Type part of the code in the **Search by words** box of the list and only the re
 - An open page refreshes itself when the record changes, so you do not need to reload.
 - If the record has a handling deadline, the deadline shows on the detail page.
 
+To ask in words, connect your own AI agent under **My agent**; see [Use your own agent](./agent-cua-ban.md).
+
 ## When a record is returned {#khi-hồ-sơ-bị-trả-lại}
 
 The status **Needs more information** means the handler needs more information; their reason is in the history.

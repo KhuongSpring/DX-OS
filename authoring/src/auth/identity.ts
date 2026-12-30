@@ -3,18 +3,19 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { ApiError } from '../errors.js';
 
-// source names where a draft saved for this caller comes from; expiresAt is when the token stops working, in seconds.
-export type Caller = { subject: string; client: string; source: 'console' | 'agent'; token: string; expiresAt: number };
+// admin tells whether the account holds the ADMIN role; source names where a draft saved for this caller comes from; expiresAt is when the token stops working, in seconds.
+export type Caller = { subject: string; client: string; source: 'console' | 'agent'; admin: boolean; token: string; expiresAt: number };
 
 export type IdentityConfig = {
   issuer: string; audience: string; jwksUrl: URL; consoleClient: string; agentClient: string;
 };
 
-// Accepts a token that is meant for this service, was issued to the web app or to the agent client, and belongs to an
-// administrator. The core checks the role again on every call.
+// Accepts a token that is meant for this service and was issued to the web app or to the agent client. Only an agent may
+// belong to someone who is not an administrator, and only where the caller asks for it with anyAgent. The core checks
+// the roles again on every call.
 export function identityVerifier(config: IdentityConfig) {
   const jwks = createRemoteJWKSet(config.jwksUrl, { timeoutDuration: 5000 });
-  return async (authorization: string | undefined): Promise<Caller> => {
+  return async (authorization: string | undefined, anyAgent = false): Promise<Caller> => {
     if (!authorization?.startsWith('Bearer ') || authorization.length > 16384)
       throw new ApiError(401, 'ERR_UNAUTHORIZED', 'Authentication required');
     const token = authorization.slice(7);
@@ -32,8 +33,10 @@ export function identityVerifier(config: IdentityConfig) {
     }
     if (client !== config.consoleClient && client !== config.agentClient)
       throw new ApiError(403, 'ERR_FORBIDDEN', 'This client may not use model authoring');
-    if (!Array.isArray(roles) || !roles.includes('ADMIN'))
+    const admin = Array.isArray(roles) && roles.includes('ADMIN');
+    const source = client === config.consoleClient ? 'console' : 'agent';
+    if (!admin && !(anyAgent && source === 'agent'))
       throw new ApiError(403, 'ERR_FORBIDDEN', 'Model authoring needs the ADMIN role');
-    return { subject, client, source: client === config.consoleClient ? 'console' : 'agent', token, expiresAt };
+    return { subject, client, source, admin, token, expiresAt };
   };
 }
