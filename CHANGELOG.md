@@ -34,6 +34,7 @@ Hai hành vi đổi khi nâng cấp:
   Đăng nhập bằng tài khoản khác thì trang tải lại và bỏ thao tác đó.
 - Mất mạng một lúc, hoặc chính người đó đăng nhập lại ở thẻ khác, không còn làm trang tự tải lại và mất phần đang nhập.
 - Bảng điều khiển mở đúng lúc mất kết nối có nút **Thử lại**, nên không phải tải lại trang và mất bản đang soạn.
+- Keycloak chưa sẵn sàng lúc mở web thì trang báo lỗi kèm nút **Thử lại**, thay cho trang trắng.
 
 ## [2.4.2] - 2026-12-28
 

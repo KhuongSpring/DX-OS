@@ -89,7 +89,8 @@ Phiên kết thúc khi quá `ssoSessionIdleTimeout` không gia hạn (mặc đ�
 
 - Trang đang mở giữ nguyên và hiện hộp thoại mời đăng nhập lại ở cửa sổ riêng; yêu cầu đang chờ được gửi sau khi đăng nhập.
 - Đăng nhập lại bằng tài khoản khác thì trang tải lại và bỏ yêu cầu đang chờ.
-- Không gọi được Keycloak thì trang báo mất kết nối, không coi là hết phiên.
+- Không gọi được Keycloak, hoặc Keycloak trả lỗi máy chủ, thì trang báo mất kết nối, không coi là hết phiên.
+- Đăng xuất ở tab khác trong lúc trang đang mời đăng nhập lại thì trang cũng về trang đăng nhập, trừ khi cửa sổ đăng nhập lại đã được mở.
 
 Keycloak trả lời cửa sổ đăng nhập và khung ẩn hỏi trạng thái phiên ở `/session/return` của web, nên client `dxos-web` phải cho phép địa chỉ này trong `redirectUris` (mặc định `/*`).
 
