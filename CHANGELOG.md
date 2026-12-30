@@ -25,6 +25,11 @@ Hai hành vi đổi khi nâng cấp:
 - Lượt gọi của Agent đếm riêng theo người, nên một người gọi quá nhiều không chặn web của chính họ hay Agent của người khác.
   Gateway còn một ngưỡng chung chống dồn dập cho mỗi địa chỉ mạng: 3000 lượt mỗi phút cho mọi Agent ở sau địa chỉ đó.
 
+### Sửa lỗi
+
+- Tệp mô hình đang soạn và cuộc hội thoại sinh mô hình còn nguyên khi người soạn sang trang khác rồi quay lại; tải lại, đóng tab hoặc đăng xuất khi còn phần chưa lưu thì được hỏi trước.
+- Lưu bản nháp hoặc áp dụng xong khi người soạn đã sang trang khác thì họ vẫn ở trang đó; phần viết thêm trong lúc chờ được giữ là chưa lưu.
+
 ## [2.4.2] - 2026-12-28
 
 Quyết định gửi từ web chỉ được nhận khi người duyệt đã xem nội dung mới nhất của hồ sơ, kể cả khi chỉ dòng của hồ sơ đổi; tệp mô hình mở rộng từ mẫu (`extends`) dùng được ở sơ đồ, Điền form, bản nháp, chạy thử và kịch bản kiểm; bản chạy thử tạo được hồ sơ kèm dòng và trả mã từ chối như API thật; có thêm mẫu Đề nghị mua sắm, và bản tiếng Anh của hướng dẫn đóng góp, chính sách bảo mật và quy tắc ứng xử.

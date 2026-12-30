@@ -43,6 +43,7 @@ Open `/console` with an `ADMIN` account.
 
 > [!TIP]
 > Opening another template or model while the draft has changes that are not applied makes the control panel ask first; choose Cancel to keep the draft.
+> After visiting another page, go back to **Model** and choose **Keep writing** to carry on; reloading, closing the tab or signing out loses what is not saved, so the system asks first.
 
 Adding a new business means adding a model file; how to write it is in [Writing a model file](/developers/docs/viet-mo-hinh).
 

@@ -500,7 +500,7 @@ Mô hình nhỏ đủ chạy trên CPU thường gọi được công cụ nhưn
 
 Đổi biến thì chạy lại `docker compose up -d`.
 Lời người soạn, tệp mô hình, mẫu và bản nháp mà AI đọc được gửi tới địa chỉ đã cấu hình; ô hội thoại và màn xem lại ghi rõ địa chỉ đó, và hồ sơ cùng tài khoản không được gửi đi.
-Dịch vụ soạn không lưu hội thoại: rời trang là mất, bản nháp thì còn.
+Dịch vụ soạn không lưu hội thoại: sang trang khác của web rồi quay lại thì còn, tải lại trang, đóng tab hoặc đăng xuất thì mất, bản nháp thì vẫn còn.
 Mỗi người chạy một lượt một lúc, và một lượt phải xong trong thời hạn phiên đăng nhập (khoảng 5 phút).
 Một lượt soạn thường gọi mô hình vài lần đến hơn mười lần, nên hạn mức theo phút và theo ngày của dịch vụ cần đủ cho mức đó; gói miễn phí thường rất thấp.
 Dịch vụ ngoài có điều khoản riêng về việc giữ và dùng nội dung gửi tới; đọc điều khoản trước khi đưa mô hình thật vào.
