@@ -823,8 +823,7 @@ public class DataService {
   }
 
   // What a change writes and what the record held there, once it passes every rule judged before
-  // the
-  // write; empty when nothing differs. missing is as in judgedNew.
+  // it is written; empty when nothing differs. missing is as in judgedNew.
   private Changed judgedChange(
       Model model,
       Entity entity,
@@ -834,7 +833,7 @@ public class DataService {
       Long baseVersion,
       Map<String, String> files,
       Set<String> missing) {
-    Map<String, Object> values = coerce(model, entity, body, false, Map.of(), null);
+    Map<String, Object> values = coerce(model, entity, body, false, Map.of(), missing);
     if (values.isEmpty()) {
       throw new ModelValidationException("body", "no field to update");
     }
@@ -1690,13 +1689,6 @@ public class DataService {
     Map<String, Object> held = id == null ? null : get(model, entity, id);
     return entity.fields().values().stream()
         .filter(field -> sent.containsKey(field.name()) || offered.containsKey(field.name()))
-        // The moment a form was opened is no edit of the moment the system would have filled in.
-        .filter(
-            field ->
-                offered.containsKey(field.name())
-                    || held != null
-                    || field.type() != FieldType.DATETIME
-                    || !field.dynamicDefault())
         .anyMatch(
             field ->
                 !Objects.equals(comparable(field, sent, held), comparable(field, offered, held)));
@@ -2404,10 +2396,16 @@ public class DataService {
     if (!agents.prepares(model, entity) || !access.read() || !access.write()) {
       return false;
     }
-    Map<String, Object> values = new LinkedHashMap<>(withMyUnit(entity, body));
-    if (values.get(entity.ownerVia()) != null) {
-      values.computeIfPresent(entity.ownerVia(), (name, id) -> Long.valueOf(id.toString()));
-    }
+    // An empty value is none, as when it is written.
+    Map<String, Object> values = new LinkedHashMap<>();
+    withMyUnit(entity, body)
+        .forEach(
+            (name, value) -> {
+              Field field = entity.fields().get(name);
+              if (field != null && value != null && !isEmpty(field, value)) {
+                values.put(name, name.equals(entity.ownerVia()) ? convert(field, value) : value);
+              }
+            });
     try {
       requireMyUnits(entity, access, values);
       requireReachableParent(model, entity, access, values);
@@ -3058,11 +3056,12 @@ public class DataService {
       }
       Object value = item.getValue();
       if (value == null || isEmpty(field, value)) {
-        if (!field.required()) {
-          values.put(name, null);
-        } else if (missing == null) {
+        if (field.required() && missing == null) {
           errors.put(name, "is required");
-        } else {
+          continue;
+        }
+        values.put(name, null);
+        if (field.required()) {
           missing.add(name);
         }
         continue;

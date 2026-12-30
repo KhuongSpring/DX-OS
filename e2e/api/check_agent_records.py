@@ -144,8 +144,7 @@ def door(core):
         plain = kc.api(core, method, real, body)[0]
         if plain != 403 or method == "GET":
             return plain
-        headers = {"Authorization": f"Bearer {core}", "Dxos-Preparation": "1"}
-        return kc.http(method, f"{kc.BASE}/api/v1{real}", body, headers)[0]
+        return kc.api(core, method, real, body, extra={"Dxos-Preparation": "1"})[0]
     with ThreadPoolExecutor(4) as pool:
         answers = dict(zip(closed, pool.map(reach, closed)))
     open_ = {f"{m} {p}": status for (m, p), status in answers.items() if status != 403}

@@ -349,6 +349,7 @@ const VI: Rule[] = [
   pattern("Action (.+) not found", "Không tìm thấy hành động $1"),
   pattern("File (.+) not found", "Không tìm thấy tệp $1"),
   pattern("Message (.+) not found", "Không tìm thấy thông điệp $1"),
+  pattern("Preparation (\\d+) not found", "Không tìm thấy bản Agent soạn sẵn số $1"),
   pattern("(.+) (\\d+) not found", "Không tìm thấy $1 $2"),
 
   // Records, rows and who may do what.
