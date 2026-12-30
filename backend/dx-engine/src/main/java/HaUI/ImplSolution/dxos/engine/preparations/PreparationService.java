@@ -129,24 +129,25 @@ public class PreparationService {
           "At most " + MAX_OPEN + " preparations wait for a person; discard some first",
           "TOO_MANY_PREPARATIONS");
     }
-    Long id =
-        jdbc.queryForObject(
-            "INSERT INTO engine.record_preparation (owner, model, entity, record_id, kind, action, "
-                + "content, grounds, unsure, missing, record_version, model_version) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?::jsonb, ?, ?) RETURNING id",
-            Long.class,
-            user.currentUserId(),
-            target.model(),
-            target.entity(),
-            target.recordId(),
-            target.kind(),
-            target.action(),
-            judging.content(),
-            proposal.grounds().strip(),
-            blankToNull(proposal.unsure()),
-            judging.missing(),
-            judging.recordVersion(),
-            judging.modelVersion());
+    long id =
+        Objects.requireNonNull(
+            jdbc.queryForObject(
+                "INSERT INTO engine.record_preparation (owner, model, entity, record_id, kind, action, "
+                    + "content, grounds, unsure, missing, record_version, model_version) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?::jsonb, ?, ?) RETURNING id",
+                Long.class,
+                user.currentUserId(),
+                target.model(),
+                target.entity(),
+                target.recordId(),
+                target.kind(),
+                target.action(),
+                judging.content(),
+                proposal.grounds().strip(),
+                blankToNull(proposal.unsure()),
+                judging.missing(),
+                judging.recordVersion(),
+                judging.modelVersion()));
     agents.prepared("saved", id, target.text());
     return get(id);
   }

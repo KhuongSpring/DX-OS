@@ -4350,7 +4350,7 @@
         ]
       },
       "post": {
-        "description": "The form carries `record`, the JSON body of a create, and the files: a part named after a file field of the entity, or entity.index.field for a line of `_lines`. Everything is written or nothing is. Takes the Dxos-Preparation header of a create.",
+        "description": "The form carries `record`, the JSON body of a create, and the files: a part named after a file field of the entity, or entity.index.field for a line of `_lines`. Everything is written or nothing is. Takes a Dxos-Preparation header as a create does, for a preparation of kind create.",
         "operationId": "create_3",
         "parameters": [
           {
@@ -4672,7 +4672,7 @@
         ]
       },
       "patch": {
-        "description": "The form carries `record`, the JSON body of a change, and the files, named as for a create with files. Takes the Dxos-Preparation header of a create.",
+        "description": "The form carries `record`, the JSON body of a change, and the files, named as for a create with files. Takes a Dxos-Preparation header as a create does, for a preparation of kind change.",
         "operationId": "update_1",
         "parameters": [
           {
@@ -4747,7 +4747,7 @@
         ]
       },
       "put": {
-        "description": "The form carries `record`, the JSON body of a change, and the files, named as for a create with files. Takes the Dxos-Preparation header of a create.",
+        "description": "The form carries `record`, the JSON body of a change, and the files, named as for a create with files. Takes a Dxos-Preparation header as a create does, for a preparation of kind change.",
         "operationId": "update",
         "parameters": [
           {
@@ -4873,7 +4873,7 @@
     },
     "/api/v1/data/{model}/{entity}/{id}/actions/{action}": {
       "post": {
-        "description": "The metadata lists the actions of an entity, the state each one starts from and who may take it. The body may carry {\"note\": \"...\"}, required by the actions that say so. 403 when the caller may not take it, or when the record is assigned to someone else, with data.reason naming why (for example SELF_DECISION, OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has not reached the start its action waits for (NOT_STARTED). An action that names a check target is first sent to that service: 403 with data.reason CHECK_DENIED and the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE when it cannot be asked and the target does not allow the action then, the record left as it was. A terminal state stores decided_by and decided_at. The owner can take the action withdraw from any state that is not final. Optional version and modelVersion reject a changed record, its lines included, or a changed model with 409; a changed model has data.reason MODEL_VERSION_CHANGED. An Idempotency-Key repeat returns the first answer without executing the action again. Takes the Dxos-Preparation header of a create.",
+        "description": "The metadata lists the actions of an entity, the state each one starts from and who may take it. The body may carry {\"note\": \"...\"}, required by the actions that say so. 403 when the caller may not take it, or when the record is assigned to someone else, with data.reason naming why (for example SELF_DECISION, OWNER_ONLY, HANDLER_ONLY, ASSIGNED_TO_OTHER); 409 when the record is in another state, with data.reason WRONG_STATE, RECORD_CLOSED or RECORD_LOCKED, or when a booking has not reached the start its action waits for (NOT_STARTED). An action that names a check target is first sent to that service: 403 with data.reason CHECK_DENIED and the data.code and message of the service when it refuses, 503 ERR_CHECK_UNAVAILABLE when it cannot be asked and the target does not allow the action then, the record left as it was. A terminal state stores decided_by and decided_at. The owner can take the action withdraw from any state that is not final. Optional version and modelVersion reject a changed record, its lines included, or a changed model with 409; a changed model has data.reason MODEL_VERSION_CHANGED. An Idempotency-Key repeat returns the first answer without executing the action again. Takes a Dxos-Preparation header as a create does, for a preparation of kind action.",
         "operationId": "act",
         "parameters": [
           {

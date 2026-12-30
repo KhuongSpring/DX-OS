@@ -221,7 +221,7 @@ public class DataController {
               + " and creates nothing; the same key with another body is 409 with data.reason"
               + " IDEMPOTENCY_KEY_REUSED. A request that fails keeps no key, so it may be sent again."
               + " A key is kept for a day. With a Dxos-Preparation header, the id of a preparation"
-              + " of the caller, the write is the one their agent prepared: it is judged as any"
+              + " of kind create of the caller, the write is the one their agent prepared: it is judged as any"
               + " other, uses the preparation once and marks its history lines. 409 with"
               + " data.reason PREPARATION_USED or PREPARATION_FOR_ANOTHER, 404 when it is not the"
               + " caller's.")
@@ -255,8 +255,8 @@ public class DataController {
       description =
           "The form carries `record`, the JSON body of a create, and the files: a part named"
               + " after a file field of the entity, or entity.index.field for a line of"
-              + " `_lines`. Everything is written or nothing is. Takes the Dxos-Preparation header"
-              + " of a create.")
+              + " `_lines`. Everything is written or nothing is. Takes a Dxos-Preparation header as a create does,"
+              + " for a preparation of kind create.")
   public ApiResponse<Map<String, Object>> createWithFiles(
       @PathVariable String model,
       @PathVariable String entity,
@@ -295,7 +295,8 @@ public class DataController {
               + " or one of its lines changed in between, including an unchanged value."
               + " Optional modelVersion rejects a changed model with 409 and data.reason"
               + " MODEL_VERSION_CHANGED. Without conditions the change applies to the current record."
-              + " Takes the Dxos-Preparation header of a create.")
+              + " Takes a Dxos-Preparation header as a create does,"
+              + " for a preparation of kind change.")
   public ApiResponse<Map<String, Object>> update(
       @PathVariable String model,
       @PathVariable String entity,
@@ -313,7 +314,8 @@ public class DataController {
       summary = "Change a record and attach files",
       description =
           "The form carries `record`, the JSON body of a change, and the files, named as for a"
-              + " create with files. Takes the Dxos-Preparation header of a create.")
+              + " create with files. Takes a Dxos-Preparation header as a create does,"
+              + " for a preparation of kind change.")
   public ApiResponse<Map<String, Object>> updateWithFiles(
       @PathVariable String model,
       @PathVariable String entity,
@@ -412,7 +414,8 @@ public class DataController {
               + " its lines included, or a changed model with 409; a changed model has data.reason"
               + " MODEL_VERSION_CHANGED."
               + " An Idempotency-Key repeat returns the first answer without executing the action"
-              + " again. Takes the Dxos-Preparation header of a create.")
+              + " again. Takes a Dxos-Preparation header as a create does,"
+              + " for a preparation of kind action.")
   public ApiResponse<Map<String, Object>> act(
       @PathVariable String model,
       @PathVariable String entity,

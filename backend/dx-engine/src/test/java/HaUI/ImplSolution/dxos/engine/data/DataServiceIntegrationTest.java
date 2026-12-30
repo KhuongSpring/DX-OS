@@ -219,6 +219,7 @@ class DataServiceIntegrationTest {
             bill: {type: reference, to: bill, required: true}
             note: {type: text}
             reply_to: {type: reference, to: bill_note}
+            noted: {type: datetime, default: now}
           access: {STAFF: all}
       """;
 
@@ -624,6 +625,10 @@ class DataServiceIntegrationTest {
         Map.of("fields", "change nothing in the record"),
         errors(() -> prepare("claim", claim, body("title", "A"))));
     prepare("claim", claim, body("title", "B"));
+    // A required value sent empty is one the person still fills in.
+    assertEquals(List.of("title"), missing(prepare("claim", claim, body("title", ""))));
+    assertEquals(
+        List.of("claim"), missing(prepare("claim_line", null, body("claim", "", "title", "Lamp"))));
 
     assertEquals("A", data.get(model, model.entities().get("claim"), claim).get("title"));
     assertEquals(
@@ -678,6 +683,22 @@ class DataServiceIntegrationTest {
                     id == null
                         ? writer.create(model, of, fields, Map.of())
                         : writer.update(model, of, id, fields, Map.of())));
+  }
+
+  @Test
+  void aMomentTheSystemFillsInIsAnEditOnlyWhenThePersonGivesOne() {
+    long bill =
+        ((Number) data.create(model, model.entities().get("bill"), body()).get("id")).longValue();
+    USER.client = "agent-door";
+    long left = prepare("bill_note", null, body("bill", bill, "note", "A")).id();
+    long given = prepare("bill_note", null, body("bill", bill, "note", "A")).id();
+    signIn("u-staff", "STAFF");
+
+    press(left, "bill_note", null, body("bill", bill, "note", "A"));
+    press(
+        given, "bill_note", null, body("bill", bill, "note", "A", "noted", "2030-01-01T08:00:00Z"));
+
+    assertEquals(List.of("agent", "edited"), marks("bill_note"));
   }
 
   private static List<Object> marks(String entity) {
