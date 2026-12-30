@@ -33,9 +33,8 @@ import { onLiveChange } from "../shell/liveChanges";
 import { StatusChip, TONES } from "./StatusChip";
 import { conditionMet, conditionText, missingFields } from "./condition";
 import { useNames } from "./people";
-import { preparationSettled } from "./preparations";
 import { useServerClock } from "./serverClock";
-import { MAX_UPLOAD_BYTES, assignRecord, fileLink, listApprovals, listDesignation, listEvents, listFiles, listHandlers, removeFile, takeAction, uploadFile } from "./api";
+import { MAX_UPLOAD_BYTES, assignRecord, fileLink, listApprovals, listDesignation, listEvents, listFiles, listHandlers, preparationSettled, removeFile, takeAction, uploadFile } from "./api";
 import type { EscalationLevel } from "../console/api";
 import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, opensAt, type Person, type Preparation, type ProcessAction, processOf, type RecordEvent } from "./types";
 import { t, ta } from "../shell/t";
@@ -192,7 +191,9 @@ export function useSteps(model: string, entity: EntityMeta, approvals: Loaded<Wa
   // The action whose note is being written, and the version of the record it was opened on: a change that comes
   // behind the dialog has not been seen, so the decision must be refused rather than taken for the new version.
   // preparation is what the agent of the person prepared for it.
-  const [writing, setWriting] = useState<{ action: ProcessAction; version: unknown; preparation?: { id: number; note: string } } | null>(null);
+  const [writing, setWriting] = useState<{ action: ProcessAction; version: unknown; preparation?: { id?: number; note: string } } | null>(null);
+  // Held here, since a step can be opened from outside the buttons and what is sent clears the notes.
+  const [busy, setBusy] = useState(false);
   // The notes by action, kept until an action is taken: the record may have to be read again before that. What an agent
   // wrote is kept under the name of its preparation, so it is never sent as a note the person wrote.
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -220,7 +221,7 @@ export function useSteps(model: string, entity: EntityMeta, approvals: Loaded<Wa
     setNotes((held) => ({ ...held, [note]: held[note] ?? preparation.note ?? "" }));
     setWriting({ action, version: record?.version, preparation: { id: preparation.id, note } });
   };
-  return { allowed, designationFailed, retryDesignation, writing, setWriting, notes, setNotes, open };
+  return { allowed, designationFailed, retryDesignation, writing, setWriting, notes, setNotes, busy, setBusy, open };
 }
 
 export function ActionButtons({ model, entity, approvals, steps, canFill }: Props & {
@@ -231,8 +232,7 @@ export function ActionButtons({ model, entity, approvals, steps, canFill }: Prop
   const record = useRecordContext();
   const notify = useNotify();
   const refresh = useRefresh();
-  const [busy, setBusy] = useState(false);
-  const { allowed, designationFailed, retryDesignation, writing, setWriting, notes, setNotes } = steps;
+  const { allowed, designationFailed, retryDesignation, writing, setWriting, notes, setNotes, busy, setBusy } = steps;
   const { failed: approvalsFailed, retry: retryApprovals } = approvals;
   if (!record || !processOf(entity, record)) return null;
 
@@ -256,9 +256,13 @@ export function ActionButtons({ model, entity, approvals, steps, canFill }: Prop
       refresh();
     } catch (error) {
       notify(message(error), { type: "error" });
+      if (preparation !== undefined) preparationSettled();
       if (changed(error)) {
         closeNote();
         refresh();
+      } else if (error instanceof ApiError && error.status === 404) {
+        // The preparation is gone; its note stays, to be sent as one the person wrote.
+        setWriting((held) => held && { ...held, preparation: held.preparation && { note: held.preparation.note } });
       }
     } finally {
       setBusy(false);

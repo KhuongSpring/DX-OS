@@ -206,6 +206,20 @@ These changes send a message of the kind `admin.event` with `eventId`, `kind`, `
 - Every hour the backend writes an anchor (id, hash, time) into the object `history/anchors.jsonl` of the object store, outside Postgres and included in the backup of the store; `dxos history anchor` writes an anchor at once.
 - The event webhook carries the `hash` of each row, so the receiver has an extra anchor outside the server.
 
+### Hash formula
+
+An application can check the chain itself from the fields of the [event feed](#pull-the-messages-you-missed):
+
+```text
+hash = sha256_hex(prev_hash + json)
+json = [3, eventId, model, entity, recordId, action, actor, at, fromStatus, toStatus, prepared]
+```
+
+- `prev_hash` is the `hash` of the row right before it in the whole system, an empty string for the first row.
+- `json` is UTF-8 text with one space after each comma; an empty field is `null`, and accented letters stay as they are.
+- `at` is as the event feed returns it: UTC, with all six fraction digits.
+- A version 2 row starts with `2` and has no `prepared`; the feed does not say the version, so try 3, then 2.
+
 ### Verify
 
 `dxos history verify` (or `GET /api/v1/history/verify`, ADMIN) recomputes the whole chain and compares it with the anchors.

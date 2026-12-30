@@ -68,14 +68,14 @@ import KanbanBoard from "./KanbanBoard";
 import PrintButton from "./PrintButton";
 import { EditReadFailed, ReadFailed, useRecordRead } from "./RecordRead";
 import RecordAssistant from "../assistant/RecordAssistant";
-import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES } from "./api";
+import { MAX_TEXT_LENGTH, MAX_UPLOAD_BYTES, preparationSettled } from "./api";
 import { ChildPanels, childEntities, LineFileInput, LineFileMissing, LineInputs, lineEntities, lineSource, LineValues, prepareWrite, useLines, useRecordsAbove, useTotals } from "./lines";
 import { conditionFields, conditionMet, conditionText, missingFields, surelyMet } from "./condition";
 import { leftToServer, newValues, startingValues } from "./defaults";
 import { addedUp, copied, howCalculated, withCalculated } from "./formula";
 import { useModelColumns } from "./listColumns";
 import { PersonField, PersonInput, PersonName } from "./people";
-import { filledByAgent, PreparationCard, PreparationMissing, preparationSettled, preparedLines, useAskedPreparation, usePreparations, type Asked } from "./preparations";
+import { filledByAgent, PreparationCard, PreparationMissing, PreparationsFailed, preparedLines, useAskedPreparation, usePreparations, type Asked } from "./preparations";
 import { StatusChip } from "./StatusChip";
 import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type Preparation, type ProcessCondition, type Waiting } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
@@ -575,13 +575,6 @@ function RecordPreparations({ meta, entity, catalog, steps, editable }: { meta: 
   const asked = params.get("preparation");
   const seen = useRef<string | null>(null);
   if (!record || !enabled) return asked ? <PreparationMissing asked={{ state: "gone" }} /> : null;
-  if (failed && !items) {
-    return (
-      <Alert severity="warning" sx={{ mb: 2 }} action={<MuiButton color="inherit" size="small" onClick={retry}>{t("Thử lại")}</MuiButton>}>
-        {t("Không tải được việc Agent soạn sẵn.")}
-      </Alert>
-    );
-  }
   // One that was here and is not any more was settled on this page, which the person already knows.
   const here = asked !== null && items?.some((item) => String(item.id) === asked);
   if (here) seen.current = asked;
@@ -589,6 +582,7 @@ function RecordPreparations({ meta, entity, catalog, steps, editable }: { meta: 
   const ordered = [...(items ?? [])].sort((a, b) => Number(String(b.id) === asked) - Number(String(a.id) === asked));
   return (
     <>
+      {failed && <PreparationsFailed retry={retry} />}
       {asked !== null && items && !here && seen.current !== asked && <PreparationMissing asked={{ state: "gone" }} />}
       {ordered.map((item) => {
         const step = item.kind === "action" ? steps.allowed.find((action) => action.name === item.action) : undefined;
@@ -602,7 +596,7 @@ function RecordPreparations({ meta, entity, catalog, steps, editable }: { meta: 
             next={item.kind === "action" ? t("Bước này chưa được thực hiện; nó chờ chính bạn bấm.") : t("Hồ sơ chưa đổi gì; nội dung này chờ chính bạn lưu.")}
             open={
               item.kind === "action" ? (
-                <MuiButton variant="contained" disabled={blocked} onClick={() => step && steps.open(step, item)}>{t("Xem và thực hiện")}</MuiButton>
+                <MuiButton variant="contained" disabled={blocked || steps.busy} onClick={() => step && steps.open(step, item)}>{t("Xem và thực hiện")}</MuiButton>
               ) : (
                 <MuiButton variant="contained" disabled={blocked} component={Link} to={`/${resourceName(meta.name, entity.name)}/${record.id}?preparation=${item.id}`}>{t("Mở form đã điền")}</MuiButton>
               )
@@ -744,11 +738,13 @@ function CreateToolbar() {
 }
 
 const preparationOf = (asked: Asked): Preparation | undefined => (asked.state === "ready" ? asked.preparation : undefined);
+// The number a save names. One already used stays named, so a second save is refused rather than writing twice.
+const submittedFrom = (asked: Asked) => (asked.state === "ready" && asked.ended !== "gone" ? asked.preparation.id : undefined);
 
 // What the agent prepared, above the form it filled.
 function FormPreparation({ asked, entity, next, onDiscarded }: { asked: Asked; entity: EntityMeta; next: string; onDiscarded: () => void }) {
   const preparation = preparationOf(asked);
-  if (!preparation) return <PreparationMissing asked={asked} />;
+  if (!preparation || (asked.state === "ready" && asked.ended)) return <PreparationMissing asked={asked} />;
   return <PreparationCard preparation={preparation} entity={entity} missing={preparation.missing.map((field) => field.label)} next={next} onDiscarded={onDiscarded} />;
 }
 
@@ -1093,7 +1089,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
           key={preparation}
           transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, newValues(entity.fields, data))}
           mutationOptions={{
-            meta: { preparation },
+            meta: { preparation: submittedFrom(asked) },
             onSuccess: (record: { id: unknown }) => {
               if (preparation !== undefined) preparationSettled();
               notify("ra.notification.created", { type: "info", messageArgs: { smart_count: 1 } });
@@ -1130,7 +1126,7 @@ export function screens(model: ModelMeta, entity: EntityMeta, title: string) {
           error={<EditReadFailed />}
           transform={(data: Record<string, unknown>) => prepareWrite(entity, lines, data, loaded.current)}
           mutationOptions={{
-            meta: { preparation },
+            meta: { preparation: submittedFrom(asked) },
             onSuccess: (record: { id: unknown }) => {
               if (preparation !== undefined) preparationSettled();
               notify("ra.notification.updated", { type: "info", messageArgs: { smart_count: 1 } });

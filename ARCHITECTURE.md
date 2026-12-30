@@ -225,7 +225,7 @@ Flowable đặt `search_path` của kết nối nó dùng về `engine` và khô
 - Dịch vụ [`authoring/`](./authoring/README.md) soạn tệp mô hình bằng AI, qua MCP cho Agent của người dùng hoặc qua ô hội thoại của Console: đổi token của quản trị viên rồi gọi các API soạn của lõi, không giữ dữ liệu và không áp dụng được.
 - Dịch vụ AI của ô hội thoại và của lượt rà bản nháp do người triển khai cấu hình; chỉ dịch vụ soạn gọi ra đó, lõi không gọi mô hình nào mà chỉ lưu cảnh báo kèm hash của nội dung đã rà.
 - Agent của người dùng nối vào dịch vụ này qua MCP ở `/mcp` và đăng nhập tại Keycloak; token của Agent chỉ gọi được dịch vụ này.
-  Ai cũng có công cụ đọc hồ sơ và soạn sẵn việc, chỉ quản trị viên có thêm công cụ soạn mô hình.
+  Ai cũng có công cụ đọc hồ sơ, thêm công cụ soạn sẵn việc khi đã đồng ý quyền đó lúc đăng nhập; chỉ quản trị viên có thêm công cụ soạn mô hình.
   Mỗi nhóm công cụ đổi token qua một client riêng, và lõi chặn theo client: nhóm soạn không đọc được hồ sơ, nhóm hồ sơ không ghi hồ sơ, và chỉ đọc, soạn sẵn ở những loại mà mô hình mở bằng `ai.agents`.
   Phiên của Agent do Keycloak giữ; mỗi người xem và thu hồi phiên của mình, quản trị viên của mọi người, qua API của lõi, và dịch vụ từ chối phiên đã thu hồi ngay ở yêu cầu kế tiếp.
   Nó ở network riêng, tới được lõi, Keycloak và cổng vào, và có đường ra ngoài stack.

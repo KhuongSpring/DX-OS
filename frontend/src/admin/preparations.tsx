@@ -12,15 +12,11 @@ import { timeAgo } from "../shell/format";
 import { useShown } from "../shell/back";
 import { onLiveChange } from "../shell/liveChanges";
 import { t, ta } from "../shell/t";
-import { discardPreparation, getPreparation, listPreparations, type PreparationTarget } from "./api";
+import { discardPreparation, getPreparation, listPreparations, PREPARATION_SETTLED, preparationSettled, type PreparationTarget } from "./api";
 import { lineSource } from "./lines";
 import { resourceName, type EntityMeta, type ModelMeta, type Preparation } from "./types";
 
 type Row = Record<string, unknown>;
-
-// Sent once a preparation was submitted or discarded, so the lists of them are read again.
-const SETTLED = "dxos:preparation-settled";
-export const preparationSettled = () => window.dispatchEvent(new Event(SETTLED));
 
 const problem = (error: unknown) => (error instanceof Error ? error.message : t("Không xử lý được"));
 
@@ -50,19 +46,20 @@ export function usePreparations(enabled: boolean, target?: PreparationTarget) {
     read();
     const off = onLiveChange(read);
     window.addEventListener("focus", read);
-    window.addEventListener(SETTLED, read);
+    window.addEventListener(PREPARATION_SETTLED, read);
     return () => {
       asked.current++;
       off();
       window.removeEventListener("focus", read);
-      window.removeEventListener(SETTLED, read);
+      window.removeEventListener(PREPARATION_SETTLED, read);
     };
   }, [read]);
   return { items: enabled && found?.of === of ? found.items : null, failed: enabled && failed, retry: read };
 }
 
 // The preparation the address of a form names, when it is one for that form: a link can be old, or typed for another record.
-export type Asked = { state: "none" | "loading" | "gone" } | { state: "failed"; message: string } | { state: "ready"; preparation: Preparation };
+// ended says that it stopped waiting while the form was open; what the person typed stays on the form.
+export type Asked = { state: "none" | "loading" | "gone" } | { state: "failed"; message: string } | { state: "ready"; preparation: Preparation; ended?: "used" | "gone" };
 
 export function useAskedPreparation(kind: Preparation["kind"], model: string, entity: string, recordId?: string): Asked {
   const [params] = useSearchParams();
@@ -83,8 +80,18 @@ export function useAskedPreparation(kind: Preparation["kind"], model: string, en
         setAsked({ id, result: gone ? { state: "gone" } : { state: "failed", message: problem(error) } });
       },
     );
+    const again = () => {
+      const end = (ended: "used" | "gone") =>
+        current && setAsked((held) => (held?.id === id && held.result.state === "ready" ? { id, result: { ...held.result, ended } } : held));
+      getPreparation(id).then(
+        (found) => found.status !== "open" && end("used"),
+        (error) => error instanceof ApiError && error.status === 404 && end("gone"),
+      );
+    };
+    window.addEventListener(PREPARATION_SETTLED, again);
     return () => {
       current = false;
+      window.removeEventListener(PREPARATION_SETTLED, again);
     };
   }, [id, kind, model, entity, recordId]);
   if (id === null) return { state: "none" };
@@ -157,7 +164,10 @@ export function PreparationCard({ preparation, entity, missing, next, children, 
   const discard = async () => {
     setBusy(true);
     try {
-      await discardPreparation(preparation.id);
+      // One that is not there any more is discarded already: the answer of an earlier try can have been lost.
+      await discardPreparation(preparation.id).catch((error) => {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      });
       notify(t("Đã bỏ việc Agent soạn sẵn"), { type: "info" });
       preparationSettled();
       // Only a person still on this page is moved on.
@@ -208,10 +218,25 @@ export function PreparationCard({ preparation, entity, missing, next, children, 
 // Said where a link leads to a preparation that cannot be opened any more.
 export function PreparationMissing({ asked }: { asked: Asked }) {
   if (asked.state === "failed") return <Alert severity="error" sx={{ mb: 2 }}>{asked.message}</Alert>;
+  if (asked.state === "ready" && asked.ended === "used") {
+    return <Alert severity="warning" sx={{ mb: 2 }}>{t("Việc Agent soạn sẵn này đã được gửi. Hãy xem hồ sơ đã lưu trước khi gửi thêm.")}</Alert>;
+  }
+  if (asked.state === "ready" && asked.ended === "gone") {
+    return <Alert severity="info" sx={{ mb: 2 }}>{t("Việc Agent soạn sẵn này không còn chờ. Nội dung trên form vẫn còn; bấm Lưu thì gửi như bạn tự nhập.")}</Alert>;
+  }
   if (asked.state !== "gone") return null;
   return (
     <Alert severity="info" sx={{ mb: 2 }}>
       {t("Việc Agent soạn sẵn ở đường dẫn này không còn chờ: nó đã được gửi, đã bỏ hoặc đã quá hạn giữ.")}
+    </Alert>
+  );
+}
+
+// Said also above a list read before, which may be out of date.
+export function PreparationsFailed({ retry }: { retry: () => void }) {
+  return (
+    <Alert severity="warning" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={retry}>{t("Thử lại")}</Button>}>
+      {t("Không tải được việc Agent soạn sẵn.")}
     </Alert>
   );
 }
@@ -221,16 +246,12 @@ const FEW = 5;
 // Everything the agent prepared that waits for the person, on the page of their work.
 export function PreparationList({ models, items, failed, retry }: { models: ModelMeta[]; items: Preparation[] | null; failed: boolean; retry: () => void }) {
   const [all, setAll] = useState(false);
-  if (failed && !items) {
-    return (
-      <Alert severity="warning" sx={{ mb: 2.5 }} action={<Button color="inherit" size="small" onClick={retry}>{t("Thử lại")}</Button>}>
-        {t("Không tải được việc Agent soạn sẵn.")}
-      </Alert>
-    );
-  }
-  if (!items || items.length === 0) return null;
+  const unread = failed && <PreparationsFailed retry={retry} />;
+  if (!items || items.length === 0) return unread || null;
   const entityOf = (item: Preparation) => models.find((model) => model.name === item.model)?.entities.find((entity) => entity.name === item.entity);
   return (
+    <>
+    {unread}
     <Card component="section" aria-label={t("Agent của bạn soạn sẵn")} sx={{ mb: 2.5, borderLeft: 4, borderLeftColor: "info.main" }}>
       <Box sx={{ p: 2, pb: 1 }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
@@ -262,6 +283,7 @@ export function PreparationList({ models, items, failed, retry }: { models: Mode
         </Button>
       )}
     </Card>
+    </>
   );
 }
 

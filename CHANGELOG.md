@@ -12,7 +12,7 @@ Nâng cấp từ `2.4.2` giữ nguyên dữ liệu; migration `V21` và `V22` ch
 Ba hành vi đổi khi nâng cấp:
 
 - Agent đã nối để soạn mô hình bị báo `invalid_scope` và phải đăng nhập lại một lần (`claude mcp login dxos`), vì quyền xin đã rộng hơn.
-- Dòng lịch sử mới băm theo phiên bản 3, có thêm dấu Agent soạn sẵn; ứng dụng tự kiểm chuỗi thì thêm [công thức này](./docs/03_integrate/INTEGRATIONS.md).
+- Dòng lịch sử mới băm theo phiên bản 3, có thêm dấu Agent soạn sẵn; ứng dụng tự kiểm chuỗi thì thêm [công thức này](./docs/03_integrate/INTEGRATIONS.md#công-thức-hash).
 - Lệnh nối Agent chuyển từ **Tích hợp** → **Agent (MCP)** sang trang **Agent của tôi**; trang cũ giữ phần cắt phiên của người khác.
 
 ### Tính năng
@@ -42,6 +42,7 @@ Ba hành vi đổi khi nâng cấp:
 - Mất mạng một lúc, hoặc chính người đó đăng nhập lại ở thẻ khác, không còn làm trang tự tải lại và mất phần đang nhập.
 - Bảng điều khiển mở đúng lúc mất kết nối có nút **Thử lại**, nên không phải tải lại trang và mất bản đang soạn.
 - Keycloak chưa sẵn sàng lúc mở web thì trang báo lỗi kèm nút **Thử lại**, thay cho trang trắng.
+- Lưu hồ sơ bị từ chối thì form hiện câu giải thích, không còn hiện mã lỗi dưới trường khi mô hình có trường tên `reason`.
 
 ## [2.4.2] - 2026-12-28
 

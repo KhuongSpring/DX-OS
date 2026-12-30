@@ -26,8 +26,8 @@ Name the records and fields an answer rests on, and say what you could not see o
 A type that is not listed is closed to you: say so instead of guessing. Answer in the language of the person.`;
 
 const preparationsGuide = `Where list_record_types says prepare, you can also prepare a new record, a change or a step for the person.
-A preparation is a proposal kept apart from the records: nothing is sent, changed or decided until the person opens its
-webUrl, looks at it and submits it. Say so each time, and give them the webUrl. Never say that you submitted, changed or approved.
+A preparation is a proposal kept apart from the records: nothing is sent, changed or decided until the person looks at it
+and submits it. Say so each time, and give them its webUrl when there is one. Never say that you submitted, changed or approved.
 Read the record and the fields of its type first, and prepare only what the person asked for, one preparation for each step.
 grounds names the fields or records the proposal rests on, with their values; "valid" or "complete" is no ground.
 Put what you could not settle in unsure instead of guessing, and leave a field out when you do not know its value.

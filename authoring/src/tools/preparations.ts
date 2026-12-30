@@ -22,8 +22,11 @@ const version: Property = { type: 'integer', minimum: 0,
 type Row = Record<string, unknown>;
 type Kept = Row & { id: number; kind: string; model: string; entity: string; recordId: number | null; action: string | null };
 
-const NOT_SENT = 'Nothing is sent yet. The person opens webUrl, looks at it and submits it.';
-const present = (kept: Kept): Row => ({ ...Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== null)), reminder: NOT_SENT });
+// A core without the web app gives no webUrl.
+const NOT_SENT = 'Nothing is sent yet. ';
+const reminder = (kept: Kept) => NOT_SENT + (kept.webUrl
+  ? 'The person opens webUrl, looks at it and submits it.' : 'The person looks at it and submits it in the application they work in.');
+const present = (kept: Kept): Row => ({ ...Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== null)), reminder: reminder(kept) });
 
 async function save(core: Core, args: Row, target: Row, proposal: Row): Promise<Row> {
   const body = { ...proposal, grounds: args.grounds, unsure: args.unsure, version: args.version };

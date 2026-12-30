@@ -94,12 +94,9 @@ def apply(admin, content):
 
 def press(token, preparation, method, path, body=None, key=None):
     """The write of a person that names the preparation it comes from."""
-    headers = {"Authorization": f"Bearer {token}", "Dxos-Preparation": str(preparation)}
-    if key:
-        headers["Idempotency-Key"] = key
-    if isinstance(body, bytes):
-        headers["Content-Type"] = "multipart/form-data; boundary=dxos"
-    status, answer = kc.http(method, f"{kc.BASE}/api/v1/data/agent_claim/claim{path}", body, headers)
+    status, answer = kc.api(token, method, f"/data/agent_claim/claim{path}", body,
+                            "multipart/form-data; boundary=dxos" if isinstance(body, bytes) else None,
+                            {"Dxos-Preparation": str(preparation), **({"Idempotency-Key": key} if key else {})})
     return status, (answer or {}).get("data") or {}
 
 
@@ -195,9 +192,11 @@ def through_the_tools(connected, clerk, buyer):
         got = [ask("prepare_record", **at, fields=new, **lines), ask("prepare_change", **at, id=held, fields=change),
                ask("prepare_action", **at, id=held, step=step, note="Not enough proof.")]
         page = f"{kc.BASE}/{model}-{kind}"
+        pages = [f"{page}/create?preparation={got[0].get('id')}"] + [f"{page}/{held}/show?preparation={p.get('id')}" for p in got[1:]]
+        if kc.ENV.get("DXOS_MODE") == "core":  # no web app to open
+            pages = [None] * len(got)
         rt.check(f"the tools prepare a record, a change and a step on {model}, each with the page to submit it",
-                 [p.get("webUrl") for p in got] == [f"{page}/create?preparation={got[0].get('id')}"] + [
-                     f"{page}/{held}/show?preparation={p.get('id')}" for p in got[1:]], str(got)[:600])
+                 all(p.get("id") for p in got) and [p.get("webUrl") for p in got] == pages, str(got)[:600])
         made += got
     fixed = ask("prepare_change", model="agent_claim", type="claim", id=claim, fields={"receipt": "R-2"}, **WHY,
                 replaces=made[1]["id"])

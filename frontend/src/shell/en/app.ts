@@ -347,6 +347,8 @@ export const app: Record<string, string> = {
   "Căn cứ": "Based on",
   "Agent chưa chắc": "Your agent is not sure about",
   "Việc Agent soạn sẵn ở đường dẫn này không còn chờ: nó đã được gửi, đã bỏ hoặc đã quá hạn giữ.": "What this link leads to no longer waits: it was submitted, discarded or kept past its time.",
+  "Việc Agent soạn sẵn này đã được gửi. Hãy xem hồ sơ đã lưu trước khi gửi thêm.": "What your agent prepared here was already submitted. Look at the saved record before you submit again.",
+  "Việc Agent soạn sẵn này không còn chờ. Nội dung trên form vẫn còn; bấm Lưu thì gửi như bạn tự nhập.": "What your agent prepared here no longer waits. The form keeps its content; Save submits it as if you had typed it.",
   "Không tải được việc Agent soạn sẵn.": "Could not load what your agent prepared.",
   "Còn thiếu thông tin": "Incomplete",
   "Xem tất cả {n} việc": "Show all {n}",

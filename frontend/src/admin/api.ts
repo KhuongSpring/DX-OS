@@ -80,6 +80,9 @@ export interface PreparationTarget {
   entity: string;
   recordId: number;
 }
+// Sent once a preparation was submitted or discarded, or turned out to be, so what shows it is read again.
+export const PREPARATION_SETTLED = "dxos:preparation-settled";
+export const preparationSettled = () => window.dispatchEvent(new Event(PREPARATION_SETTLED));
 export const listPreparations = (target?: PreparationTarget) => request<Preparation[]>(`/preparations${queryString({ ...target })}`);
 export const getPreparation = (id: string) => request<Preparation>(`/preparations/${encodeURIComponent(id)}`);
 export const discardPreparation = (id: number) => request<null>(`/preparations/${id}`, { method: "DELETE" });

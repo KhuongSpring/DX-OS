@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { HttpError, type DataProvider } from "react-admin";
 import { ApiError, json, queryString, request } from "../shell/api";
-import { fromPreparation } from "./api";
+import { fromPreparation, preparationSettled } from "./api";
 import { isCalculated, splitResource, type EntityMeta, type Page } from "./types";
 
 type Row = Record<string, unknown>;
@@ -76,6 +76,15 @@ function versionOf(previous: Row | undefined) {
   return typeof previous?.version === "number" ? { version: previous.version } : {};
 }
 
+// The problem of each field in what the API answers. A refusal carries its code as reason, which is no problem of a
+// field that has this name.
+function problemsOf(data: unknown): object | undefined {
+  if (!data || typeof data !== "object") return undefined;
+  const { reason, ...others } = data as Row;
+  if (typeof reason !== "string" || !/^[A-Z][A-Z_]+$/.test(reason)) return data;
+  return Object.keys(others).length > 0 ? others : undefined;
+}
+
 // The API answers a rule that failed with the problem of each field; react-admin shows them on the form.
 // When none of the problems belongs to a field of the form, the form has no place to show them, so the
 // message of the server is raised as it is instead of the general "the form is not valid".
@@ -84,7 +93,7 @@ async function call<T>(action: () => Promise<T>, fields?: Set<string>): Promise<
     return await action();
   } catch (error) {
     if (error instanceof ApiError) {
-      const errors = error.data && typeof error.data === "object" ? error.data : undefined;
+      const errors = problemsOf(error.data);
       // A problem of a line is named _lines_entity.row.field, and the form knows its row.
       const known = (name: string) => fields?.has(name.startsWith("_lines_") ? name.split(".").slice(0, 2).join(".") : name);
       const shown = errors && fields ? Object.keys(errors).some(known) : errors !== undefined;
@@ -132,6 +141,11 @@ function writeInit(method: string, payload: Row, write: WriteRequest | undefined
   form.append("record", JSON.stringify(full));
   for (const [part, file] of write.files) form.append(part, file);
   return { method, body: form };
+}
+
+// A save refused because what the agent prepared no longer waits: the form reads it again.
+function ended(error: unknown, preparation: number | undefined) {
+  if (preparation !== undefined && error instanceof ApiError && (error.status === 404 || error.status === 409)) preparationSettled();
 }
 
 // The API names a problem of a line _lines.entity.create.0.field; the form holds it at
@@ -186,6 +200,7 @@ export function createDataProvider(metaOf: (resource: string) => EntityMeta | un
         data: (await call(
           () =>
             request<Row>(path(resource), fromPreparation(writeInit("POST", body(metaOf(resource), values), write), meta?.preparation)).catch((error) => {
+              ended(error, meta?.preparation);
               throw onRows(error, write);
             }),
           namesOf(metaOf(resource), write),
@@ -199,6 +214,7 @@ export function createDataProvider(metaOf: (resource: string) => EntityMeta | un
         data: (await call(
           () =>
             request<Row>(`${path(resource)}/${id}`, fromPreparation(writeInit("PATCH", payload, write), meta?.preparation)).catch((error) => {
+              ended(error, meta?.preparation);
               throw onRows(error, write);
             }),
           namesOf(metaOf(resource), write),
