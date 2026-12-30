@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { API_BASE, ApiError } from "../shell/api";
 import type { EntityMeta, ModelMeta } from "../admin/types";
-import { getToken } from "../shell/auth";
+import { withToken } from "../shell/auth";
 import { errorMessageFor, registerErrorMessages, statusMessageFor } from "../shell/errorMessages";
 import { t } from "../shell/t";
 
@@ -92,12 +92,11 @@ function useAssistantStatus(declared: boolean) {
 }
 
 export async function assistantRequest<T>(path: string, method = "GET", payload?: unknown, signal?: AbortSignal): Promise<T> {
-  const token = await getToken();
-  const response = await fetch(`${API_BASE}/assistant-api/v1${path}`, {
+  const response = await withToken(token => fetch(`${API_BASE}/assistant-api/v1${path}`, {
     method, signal: AbortSignal.any([AbortSignal.timeout(60000), ...(signal ? [signal] : [])]),
-    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(payload === undefined ? {} : { "Content-Type": "application/json" }) },
+    headers: { Authorization: `Bearer ${token}`, ...(payload === undefined ? {} : { "Content-Type": "application/json" }) },
     ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
-  });
+  }));
   const body = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
   if (!response.ok || !body?.success) throw new ApiError(errorMessageFor(body?.errorCode,
     body?.message ?? statusMessageFor(response.status)), response.status, body?.data);

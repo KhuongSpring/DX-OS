@@ -54,6 +54,15 @@ entities:
 openFile(BLANK, { source: t("Tệp mới"), draft: null, base: null, scenario: null });
 guardUnsavedWork(() => fileHeld() || conversationHeld());
 
+const readError = (e: unknown) => (e instanceof Error ? e.message : t("Không đọc được dữ liệu của bảng điều khiển"));
+
+// Trying again here spares a reload, which would lose what is not saved.
+const ReadFailed = ({ error, onRetry }: { error: string; onRetry: () => void }) => (
+  <Alert severity="error" action={<Button color="inherit" size="small" onClick={onRetry}>{t("Thử lại")}</Button>}>
+    {error}
+  </Alert>
+);
+
 // The whole control panel for the platform administrator; an administrator of projects gets only
 // the people of those projects.
 export default function ConsolePage() {
@@ -61,10 +70,10 @@ export default function ConsolePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getProjectScope().then(setScope, (e: unknown) => setError(e instanceof Error ? e.message : t("Không đọc được dữ liệu của bảng điều khiển")));
-  }, []);
+    if (error === null) getProjectScope().then(setScope, (e: unknown) => setError(readError(e)));
+  }, [error]);
 
-  if (error) return <Alert severity="error">{error}</Alert>;
+  if (error !== null) return <ReadFailed error={error} onRetry={() => setError(null)} />;
   if (!scope) return <Skeleton height={48} />;
   if (scope.global) return <FullConsole />;
   const administered = scope.projects.filter((project) => project.level === "ADMIN");
@@ -143,6 +152,7 @@ function FullConsole() {
   }, [chatDraft]);
 
   useEffect(() => {
+    if (error !== null) return;
     Promise.all([getSchema(), listTemplates()]).then(
       ([loadedSchema, loadedTemplates]) => {
         const described = describeSchema(loadedSchema);
@@ -150,13 +160,10 @@ function FullConsole() {
         setSchema(described);
         setTemplates(loadedTemplates);
       },
-      (e: unknown) => setError(e instanceof Error ? e.message : t("Không đọc được dữ liệu của bảng điều khiển")),
+      (e: unknown) => setError(readError(e)),
     );
-  }, []);
-
-  useEffect(() => {
     void getChatStatus().then(setChat);
-  }, []);
+  }, [error]);
 
   useEffect(() => {
     window.dispatchEvent(new Event(DRAFTS_CHANGED));
@@ -225,7 +232,7 @@ function FullConsole() {
     setRefresh((value) => value + 1);
   };
 
-  if (error) return <Alert severity="error">{error}</Alert>;
+  if (error !== null) return <ReadFailed error={error} onRetry={() => setError(null)} />;
   // An address of the console without a section, such as the review link an agent is given.
   if (!SECTIONS.includes(section)) return <Navigate to={reviewed === null ? MODELS : `/console/drafts?draft=${reviewed}`} replace />;
 

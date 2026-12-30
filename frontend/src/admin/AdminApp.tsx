@@ -17,7 +17,8 @@ import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
 import {
-  Admin,
+  AdminContext,
+  AdminUI,
   AppBar,
   CustomRoutes,
   Layout,
@@ -26,6 +27,7 @@ import {
   usePermissions,
   useSidebarState,
   useStore,
+  localStorageStore,
   type LayoutProps,
 } from "react-admin";
 import { DRAFTS_CHANGED, listDrafts } from "../console/api";
@@ -34,6 +36,7 @@ import { i18nProvider } from "../shell/i18n";
 import HelpButton from "../shell/HelpButton";
 import LanguageSwitch from "../shell/LanguageSwitch";
 import UserItems from "./UserItems";
+import SignInAgain from "../shell/SignInAgain";
 import { darkTheme, lightTheme } from "../shell/theme";
 import { listModels, MODELS_CHANGED } from "./api";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
@@ -263,6 +266,8 @@ const AppLayout = ({ children }: LayoutProps) => (
   </Layout>
 );
 
+const store = localStorageStore();
+
 // Reads the metadata of the applied models and builds one resource per entity the user can reach.
 export default function AdminApp() {
   const [models, setModels] = useState<ModelMeta[] | null>(null);
@@ -314,59 +319,58 @@ export default function AdminApp() {
   );
 
   if (error) return <p className="section-subtitle">{error}</p>;
-  if (!models) return <div className="login-screen" />;
+  if (!models)
+    return (
+      <div className="login-screen">
+        <SignInAgain />
+      </div>
+    );
 
   return (
     <MenuModels.Provider value={{ models, assistantEnabled }}>
-      <Admin
-        dataProvider={dataProvider}
-        authProvider={authProvider}
-        dashboard={dashboard}
-        layout={AppLayout}
-        theme={lightTheme}
-        darkTheme={darkTheme}
-        i18nProvider={i18nProvider}
-        requireAuth
-        disableTelemetry
-      >
-        <CustomRoutes>
-          <Route path="/assistant" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><AssistantPage /></Suspense>} />
-          <Route path="/agent" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><MyAgentPage models={models} /></Suspense>} />
-          <Route
-            path="/console/*"
-            element={
-              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-                <ConsolePage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/calendar/:resource"
-            element={
-              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-                <CalendarPage byResource={byResource} />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/stats"
-            element={
-              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-                <StatsPage models={models} />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/stats/:resource"
-            element={
-              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-                <StatsPage models={models} />
-              </Suspense>
-            }
-          />
-        </CustomRoutes>
-        {resources}
-      </Admin>
+      <AdminContext dataProvider={dataProvider} authProvider={authProvider} i18nProvider={i18nProvider} theme={lightTheme} darkTheme={darkTheme} store={store}>
+        {/* Beside the pages, so it also shows while react-admin waits for the session before any page. */}
+        <SignInAgain />
+        <AdminUI dashboard={dashboard} layout={AppLayout} title="React Admin" requireAuth disableTelemetry>
+          <CustomRoutes>
+            <Route path="/assistant" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><AssistantPage /></Suspense>} />
+            <Route path="/agent" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><MyAgentPage models={models} /></Suspense>} />
+            <Route
+              path="/console/*"
+              element={
+                <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                  <ConsolePage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/calendar/:resource"
+              element={
+                <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                  <CalendarPage byResource={byResource} />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/stats"
+              element={
+                <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                  <StatsPage models={models} />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/stats/:resource"
+              element={
+                <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                  <StatsPage models={models} />
+                </Suspense>
+              }
+            />
+          </CustomRoutes>
+          {resources}
+        </AdminUI>
+      </AdminContext>
     </MenuModels.Provider>
   );
 }

@@ -193,7 +193,7 @@ describe("the live change stream", () => {
   });
 
   it("waits for a token before it opens a stream", async () => {
-    getToken.mockResolvedValue(null);
+    getToken.mockRejectedValue(new Error("offline"));
     const off = onLiveChange(vi.fn());
     await vi.advanceTimersByTimeAsync(0);
     expect(fetchMock).not.toHaveBeenCalled();

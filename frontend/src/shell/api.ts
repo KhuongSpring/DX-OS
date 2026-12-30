@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { clearSession, getToken } from "./auth";
+import { withToken } from "./auth";
 import { translateData } from "./backendMessages";
 import { errorMessageFor, statusMessageFor } from "./errorMessages";
 import type { ApiResponse } from "./types";
@@ -27,11 +27,11 @@ let clockSkew = 0;
 export const serverNow = () => Date.now() + clockSkew;
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = await getToken();
-  const headers = new Headers(init?.headers);
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-
-  const response = await fetch(`${API_V1}${path}`, { ...init, headers });
+  const response = await withToken((token) => {
+    const headers = new Headers(init?.headers);
+    headers.set("Authorization", `Bearer ${token}`);
+    return fetch(`${API_V1}${path}`, { ...init, headers });
+  });
   const answeredAt = Date.parse(response.headers.get("date") ?? "");
   if (!Number.isNaN(answeredAt)) clockSkew = answeredAt - Date.now();
   const contentType = response.headers.get("content-type") ?? "";
@@ -39,9 +39,6 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ? await response.json()
     : null;
 
-  if (response.status === 401) {
-    clearSession();
-  }
   if (!response.ok || !body?.success) {
     const reason = (body?.data as { reason?: unknown } | null | undefined)?.reason;
     const message = errorMessageFor(
@@ -56,11 +53,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 // A file the API answers with, read with the same token; its name is the one the server gave.
 export async function requestFile(path: string): Promise<{ blob: Blob; name: string }> {
-  const token = await getToken();
-  const headers = new Headers();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(`${API_V1}${path}`, { headers });
-  if (response.status === 401) clearSession();
+  const response = await withToken((token) => fetch(`${API_V1}${path}`, { headers: { Authorization: `Bearer ${token}` } }));
   if (!response.ok) {
     const contentType = response.headers.get("content-type") ?? "";
     const body: ApiResponse<unknown> | null = contentType.includes("application/json") ? await response.json() : null;
