@@ -10,7 +10,14 @@ type Entity = DataCatalog["entities"][number];
 // The names a person reads for the codes of the model file.
 export interface Names {
   entity: (code: string) => string;
-  field: (code: string) => string;
+  field: (code: string, entity?: string) => string;
+}
+
+// A field, or a document, of this record type by its label; one of another record type says which.
+function element(name: string, names: Names, label?: string | null): string {
+  const [first = "", second] = name.split(".");
+  if (second === undefined) return label ?? names.field(first);
+  return t("{name} của {entity}", { name: label ?? names.field(second, first), entity: names.entity(first) });
 }
 
 // One line of plain words for where a value comes from or what reads it.
@@ -44,8 +51,38 @@ function edgeText({ kind, name, detail }: LineageEdge, names: Names): string {
       return t("Hành động {name} đòi phải có giá trị", { name });
     case "when":
       return t("Điều kiện của hành động {name} ({detail})", { name, detail: detail ?? "" });
+    case "rollup":
+      return t("Được cộng hoặc đếm vào trường {name} ({detail})", { name: element(name, names), detail: detail ?? "" });
+    case "copy":
+      return t("Dùng để chép giá trị vào trường {name} ({detail})", { name: element(name, names), detail: detail ?? "" });
     case "owner":
       return t("Xác định chủ sở hữu qua {name}", { name: names.entity(name) });
+    case "unique":
+      return t("Thuộc khóa không trùng: {name}", { name: name.split(", ").map((field) => names.field(field)).join(", ") });
+    case "booking":
+      return t("Quy trình dùng để giữ chỗ");
+    case "deadline":
+      return t("Chọn hạn xử lý của hồ sơ");
+    case "due_at":
+      return t("Là hạn xử lý ở trạng thái {name}", { name: t(detail ?? name) });
+    case "after":
+      return t("Dùng khi hồ sơ sang trạng thái {name}", { name: t(detail ?? name) });
+    case "by_field":
+      return t("Người ghi trong trường thực hiện hành động {name}", { name });
+    case "approvals":
+      return t("Người ghi trong trường là một bên đồng ý ở hành động {name}", { name });
+    case "ai_task":
+      return t("Trợ lý dùng ở gợi ý {name}", { name: detail ?? name });
+    case "list_column":
+      return t("Là một cột của danh sách");
+    case "list_sort":
+      return t("Dùng để sắp xếp danh sách");
+    case "form_group":
+      return t("Nằm trong nhóm {name} của biểu mẫu", { name });
+    case "hint":
+      return t("Có gợi ý khi nhập trên biểu mẫu");
+    case "document":
+      return t("In trong mẫu {name}", { name: element(name, names, detail) });
     case "unit_scope":
       return t("Vai {name} chỉ xem hồ sơ cùng đơn vị", { name });
     default:

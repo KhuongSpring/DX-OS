@@ -405,16 +405,27 @@ export default function UsersTab({ limited = false }: { limited?: boolean }) {
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
 
-  const load = useCallback(() => {
+  // An action asks for the list again by counting up, so the load always uses what is picked now; the
+  // answer of an earlier load is dropped.
+  const [reload, setReload] = useState(0);
+  const load = useCallback(() => setReload((count) => count + 1), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: counting reload up loads the list again
+  useEffect(() => {
+    let current = true;
     listUsers(query, page, SIZE).then(
       (loaded) => {
+        if (!current) return;
         setData(loaded);
         setError(null);
       },
-      (e: unknown) => setError(message(e)),
+      (e: unknown) => {
+        if (current) setError(message(e));
+      },
     );
-  }, [query, page]);
-  useEffect(load, [load]);
+    return () => {
+      current = false;
+    };
+  }, [query, page, reload]);
   useEffect(() => {
     getUserOptions().then(setOptions, (e: unknown) => setError(message(e)));
   }, []);

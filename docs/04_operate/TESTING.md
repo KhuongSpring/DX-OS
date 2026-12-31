@@ -347,6 +347,8 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Đầu trang có cảnh báo cho loại hồ sơ có vấn đề chất lượng, nút "Xem chất lượng" mở đúng mục; không có vấn đề thì báo chưa thấy vấn đề.
     Mỗi đích dữ liệu có một câu giải thích; "Lưu trữ dài hạn" chỉ hiện khi mô hình có quy trình.
     Bảng trường có cột "Giá trị đến từ" và "Dùng vào việc gì", hiện đúng `default`, `reference`, `required_when`, `require`, `when`.
+    Với mẫu Đề nghị mua sắm, trường **Thành tiền** của dòng hàng ghi được cộng vào trường **Tổng dự kiến** của phiếu.
+    Với mẫu Sổ tài sản, trường **Mã tài sản** ghi là một cột của danh sách, nằm trong nhóm Nhận dạng của biểu mẫu và có gợi ý khi nhập; với mẫu Một cửa sinh viên, trường **Lý do** ghi in trong mẫu Kết quả xử lý hồ sơ.
     Mục chất lượng: số đo kèm thời điểm; độ điền, thiếu theo điều kiện và vi phạm ràng buộc khác 0 được tô nổi bật; độ mới theo ô "Không cập nhật quá (ngày)" (30, 90, 180, 365; mặc định 90).
     Bỏ một dòng khỏi điều kiện bằng SQL (`update <bảng> set <trường> = null`) thì "thiếu theo điều kiện" tăng 1; đặt `updated_at` lùi 120 ngày thì số bản ghi chưa đổi tăng 1 với `staleDays=90` và về lại với `staleDays=200`.
     `data-catalog` và `data-lineage` bằng vai không phải ADMIN trả 403; `quality` bằng ADMIN có `sampleSize` bằng số dòng của bảng, bằng vai chỉ thấy dòng của mình thì bằng số dòng của họ, `staleDays=0` thì 400.

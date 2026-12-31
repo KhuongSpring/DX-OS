@@ -31,9 +31,12 @@ Ba hành vi đổi khi nâng cấp:
 - Lượt gọi của Agent đếm riêng theo người, nên một người gọi quá nhiều không chặn web của chính họ hay Agent của người khác.
   Gateway còn một ngưỡng chung chống dồn dập cho mỗi địa chỉ mạng: 3000 lượt mỗi phút cho mọi Agent ở sau địa chỉ đó.
 - Thêm mẫu Xin nghỉ phép để người lao động nộp đơn và trưởng đơn vị duyệt, trả lại để bổ sung hoặc từ chối.
+- Phả hệ trường nêu mọi chỗ trong mô hình gọi tên trường: thêm tổng hợp và chép giá trị, khóa không trùng, đặt chỗ, hạn xử lý, hành động hoàn tất, trợ lý, danh sách, form và mẫu in, kể cả chỗ nằm ở loại hồ sơ khác.
 
 ### Sửa lỗi
 
+- Đổi mô hình, loại hồ sơ, dự án, bộ lọc hay ô tìm liên tiếp ở Danh mục dữ liệu, Thống kê, Người dùng, Thành viên dự án và Hàng đợi sự kiện không còn hiện dữ liệu của lựa chọn trước.
+- Mô hình có nhãn trùng tên thuộc tính của JavaScript, như `constructor`, không còn làm trang trắng ở giao diện tiếng Anh.
 - Tệp mô hình đang soạn và cuộc hội thoại sinh mô hình còn nguyên khi người soạn sang trang khác rồi quay lại; tải lại, đóng tab hoặc đăng xuất khi còn phần chưa lưu thì được hỏi trước.
 - Lưu bản nháp, áp dụng mô hình hoặc lưu hồ sơ xong khi người dùng đã sang trang khác thì họ vẫn ở trang đó; phần viết thêm vào tệp mô hình trong lúc chờ được giữ là chưa lưu.
 - Kế hoạch xem trước không còn hiện cho nội dung đã sửa trong lúc chờ kế hoạch, nên không áp dụng nhầm phần chưa xem.

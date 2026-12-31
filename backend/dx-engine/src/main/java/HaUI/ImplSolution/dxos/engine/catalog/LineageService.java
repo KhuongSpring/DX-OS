@@ -6,6 +6,7 @@ import HaUI.ImplSolution.dxos.model.FieldType;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
 import HaUI.ImplSolution.dxos.model.Model.Field;
+import HaUI.ImplSolution.dxos.model.ModelLinks;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
 import HaUI.ImplSolution.dxos.model.Scope;
 import java.util.ArrayList;
@@ -46,6 +47,7 @@ public class LineageService {
 
   static Lineage lineage(Model model, int version) {
     List<FieldLineage> fields = new ArrayList<>();
+    List<ModelLinks.Link> links = ModelLinks.of(model);
     for (Entity entity : model.entities().values()) {
       for (Field field : entity.fields().values()) {
         fields.add(
@@ -55,7 +57,7 @@ public class LineageService {
                 field.label(),
                 field.type().key(),
                 origins(model, entity, field),
-                uses(entity, field),
+                uses(model, links, entity, field),
                 destinations(model, entity, field)));
       }
     }
@@ -106,24 +108,16 @@ public class LineageService {
     return out;
   }
 
-  // The rules of the entity that read the field.
-  private static List<Edge> uses(Entity entity, Field field) {
+  // Every place of the model that names the field, and the unit scope it decides.
+  private static List<Edge> uses(
+      Model model, List<ModelLinks.Link> links, Entity entity, Field field) {
     List<Edge> out = new ArrayList<>();
-    for (Field other : entity.fields().values()) {
-      var condition = other.requiredWhen();
-      if (condition != null && condition.fields().contains(field.name())) {
-        out.add(new Edge("required_when", other.name(), describe(condition)));
+    for (ModelLinks.Link link : links) {
+      if (link.kind() == ModelLinks.Kind.FIELD
+          && entity.name().equals(link.entity())
+          && field.name().equals(link.name())) {
+        out.add(use(model, entity, field, link));
       }
-      var valid = other.validWhen();
-      if (valid != null && valid.fields().contains(field.name())) {
-        out.add(new Edge("valid_when", other.name(), describe(valid)));
-      }
-      if (other.formula() != null && other.formula().fields().contains(field.name())) {
-        out.add(new Edge("formula", other.name(), other.formula().text()));
-      }
-    }
-    if (field.name().equals(entity.ownerVia())) {
-      out.add(new Edge("owner", field.to(), null));
     }
     if (field.type() == FieldType.UNIT) {
       List<String> roles = rolesWith(entity, Scope.UNIT);
@@ -131,23 +125,68 @@ public class LineageService {
         out.add(new Edge("unit_scope", String.join(", ", roles), null));
       }
     }
-    if (entity.process() != null) {
-      for (ProcessFamily.Action action : entity.process().definition().actions()) {
-        if (action.require() != null && action.require().contains(field.name())) {
-          out.add(new Edge("require", action.name(), null));
-        }
-        if (action.when() != null && action.when().fields().contains(field.name())) {
-          out.add(new Edge("when", action.name(), describe(action.when())));
-        }
-        if (field.name().equals(action.byField())) {
-          out.add(new Edge("by_field", action.name(), null));
-        }
-        if (action.approvals().contains(ProcessFamily.Action.FIELD_PARTY + field.name())) {
-          out.add(new Edge("approvals", action.name(), null));
-        }
-      }
+    return out.stream().distinct().toList();
+  }
+
+  // The name is the element that names the field, with its record type when that is another one.
+  private static Edge use(Model model, Entity entity, Field field, ModelLinks.Link link) {
+    String kind = useKind(link.key().substring("entities.".length()));
+    Entity from = model.entities().get(link.fromEntity());
+    String element = link.from() == null ? from.name() : link.from();
+    String name = from.name().equals(entity.name()) ? element : from.name() + "." + element;
+    return switch (kind) {
+      case "owner" -> new Edge(kind, field.to(), null);
+      case "due_at", "after" -> new Edge(kind, name, stateLabel(from, element));
+      case "ai_task" -> new Edge(kind, name, from.aiTasks().get(element).label());
+      case "document" -> new Edge(kind, name, documentLabel(from, element));
+      default -> new Edge(kind, name, link.detail());
+    };
+  }
+
+  private static String useKind(String key) {
+    if (key.startsWith("documents.")) {
+      return "document";
     }
-    return out;
+    return switch (key) {
+      case "fields.required_when" -> "required_when";
+      case "fields.valid_when" -> "valid_when";
+      case "fields.formula" -> "formula";
+      case "fields.rollup" -> "rollup";
+      case "fields.copy" -> "copy";
+      case "owner_via" -> "owner";
+      case "unique" -> "unique";
+      case "ai.tasks.input_fields", "ai.tasks.output_field" -> "ai_task";
+      case "process.booking.resource", "process.booking.starts", "process.booking.ends" ->
+          "booking";
+      case "process.deadline.by" -> "deadline";
+      case "process.due_at" -> "due_at";
+      case "process.after.user", "process.after.group_from" -> "after";
+      case "process.actions.require" -> "require";
+      case "process.actions.when" -> "when";
+      case "process.actions.by_field" -> "by_field";
+      case "process.actions.approvals" -> "approvals";
+      case "ui.list.columns" -> "list_column";
+      case "ui.list.sort" -> "list_sort";
+      case "ui.form.groups.fields" -> "form_group";
+      case "ui.hints" -> "hint";
+      default -> key;
+    };
+  }
+
+  private static String stateLabel(Entity entity, String state) {
+    return entity.process().definition().states().stream()
+        .filter(each -> each.name().equals(state))
+        .map(ProcessFamily.State::label)
+        .findFirst()
+        .orElse(state);
+  }
+
+  private static String documentLabel(Entity entity, String name) {
+    return entity.documents().stream()
+        .filter(each -> each.name().equals(name))
+        .map(Model.Document::label)
+        .findFirst()
+        .orElse(name);
   }
 
   // The history line of a change, which the event feed and the webhook carry, and the archive.
@@ -172,15 +211,5 @@ public class LineageService {
         .filter(entry -> entry.getValue() == scope)
         .map(Map.Entry::getKey)
         .toList();
-  }
-
-  private static String describe(ProcessFamily.Condition condition) {
-    return condition instanceof ProcessFamily.Comparison comparison
-        ? comparison.op()
-            + " "
-            + (comparison.value() instanceof ProcessFamily.FieldRef ref
-                ? ref.field()
-                : comparison.value())
-        : condition.text();
   }
 }

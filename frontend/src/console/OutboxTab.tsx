@@ -48,17 +48,27 @@ export default function OutboxTab() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
-  const load = useCallback(() => {
+  // An action asks for the list again by counting up, so the load always uses what is picked now; the
+  // answer of an earlier load is dropped.
+  const [reload, setReload] = useState(0);
+  const load = useCallback(() => setReload((count) => count + 1), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: counting reload up loads the list again
+  useEffect(() => {
+    let current = true;
     listOutbox(status, page, SIZE).then(
       (loaded) => {
+        if (!current) return;
         setData(loaded);
         setError(null);
       },
-      (e: unknown) => setError(message(e)),
+      (e: unknown) => {
+        if (current) setError(message(e));
+      },
     );
-  }, [status, page]);
-
-  useEffect(load, [load]);
+    return () => {
+      current = false;
+    };
+  }, [status, page, reload]);
 
   const retry = async (id: number) => {
     try {

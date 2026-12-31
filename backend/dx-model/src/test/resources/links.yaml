@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
+# SPDX-License-Identifier: Apache-2.0
+# Uses every key of the model file that names a field, role, state, record type, calendar or action.
+format: 1
+name: links
+roles:
+  - {name: WORKER}
+  - {name: BOSS, staff: true}
+  - {name: CLERK, staff: true}
+calendars:
+  office: {days: [mon, tue], hours: ["08:00-17:00"]}
+entities:
+  room:
+    fields:
+      seats: {type: number}
+    access: {WORKER: read, BOSS: all, CLERK: read}
+  slot:
+    fields:
+      room: {type: reference, to: room, required: true}
+      starts_at: {type: datetime, required: true}
+      ends_at: {type: datetime, required: true}
+    access: {WORKER: own, BOSS: all}
+    process:
+      family: reservation
+      handler: BOSS
+      booking: {resource: room, starts: starts_at, ends: ends_at, capacity: 1}
+  request:
+    fields:
+      number: {type: code, format: "R-{year}-{seq:4}"}
+      title: {type: text, required: true}
+      team: {type: choice, options: [red, blue], required: true}
+      helper: {type: user}
+      crew: {type: choice, options: [north, south]}
+      room: {type: reference, to: room}
+      seats: {type: number, copy: room.seats}
+      total: {type: number, rollup: sum(line.price)}
+      double: {type: number, formula: "total * 2"}
+      note: {type: text, required_when: "total > 10"}
+      begin_on: {type: date}
+      end_on: {type: date, valid_when: "end_on >= begin_on"}
+      paid_on: {type: date, filled_by: CLERK}
+      needed_at: {type: datetime}
+      summary: {type: text}
+    unique: [[title, team]]
+    access: {WORKER: own, BOSS: read, CLERK: all}
+    ai:
+      tasks:
+        sort_out:
+          classifier: links
+          input_fields: [title]
+          output_field: team
+    ui:
+      list: {columns: [title, created_at], sort: -total}
+      form:
+        groups:
+          - {label: Main, fields: [title, team]}
+      hints: {summary: A few words}
+    documents:
+      print:
+        file: print-{{number}}
+        when: [paid]
+        title: "{{title}}"
+        body:
+          - heading: "{{team}}"
+          - text: "{{total|words}}"
+          - fields: [summary, created_at]
+          - lines: {entity: line, fields: [item, price], total: [price]}
+          - signatures: ["{{helper}}"]
+    process:
+      family: approval
+      handler: BOSS
+      initial: submitted
+      editable_in: [returned]
+      deadline: {by: team, values: {red: 1d}, otherwise: 2d}
+      calendar: office
+      due_at: {submitted: needed_at}
+      escalate:
+        - {after: 1d, to: CLERK}
+      auto_close: {after: 7d, action: resubmit}
+      after:
+        paid:
+          - {do: add_to_group, user: helper, group_from: crew}
+      actions:
+        approve: {when: "total > 0", require: [summary], approvals: [BOSS, "field:helper"]}
+        pay: {from: approved, to: paid, role: CLERK, by_field: helper}
+      states:
+        approved: {terminal: false}
+        paid: {terminal: true}
+  line:
+    fields:
+      request: {type: reference, to: request, required: true}
+      item: {type: text, required: true}
+      price: {type: number, required: true}
+    access: {WORKER: own, BOSS: read, CLERK: read}
+    owner_via: request

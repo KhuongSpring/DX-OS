@@ -16,8 +16,7 @@ Kế toán hạ mức hoàn tiền phải duyệt từ 5 triệu xuống 3 tri�
 
 ## Lõi đang thiếu gì
 
-- **Không có nguồn duy nhất cho "ai dựa vào cái gì":** có 24 kiểu chỗ nhắc tên một trường; phả hệ của lõi thấy 8, cảnh báo xóa trên web thấy 20 ([bảng cuối trang](#24-kiểu-chỗ-nhắc-tên-một-trường)).
-- **Thêm khóa mới thì phải nhớ sửa từng danh sách**, nên các khóa thêm sau hay bị sót.
+- **Web còn một danh sách riêng:** cảnh báo xóa thấy 20 trên 24 kiểu chỗ nhắc tên một trường ([bảng cuối trang](#24-kiểu-chỗ-nhắc-tên-một-trường)), trong khi lõi thấy đủ.
 - **Thay đổi hợp lệ nhưng đổi nghĩa thì đi qua im lặng:** nhắc một tên không còn tồn tại thì tệp bị từ chối, còn đổi công thức thì kế hoạch không nêu chỗ nào đang đọc nó.
 
 Có sẵn để dựa vào: web, `dxos`, GitOps và Agent đều sửa mô hình qua cùng một kế hoạch, và kế hoạch đã phân loại thay đổi thành 58 loại.
@@ -76,15 +75,11 @@ Mới thử trên mười mẫu có sẵn và một mô hình hoàn tiền tự 
 
 Làm theo thứ tự; mỗi việc gộp riêng được.
 
-### Việc 1. Một danh sách đường nối cho mô hình
+### Việc 1. Một danh sách đường nối cho mô hình (đã làm)
 
-- **Vấn đề:** phả hệ của lõi chỉ thấy 8 trên 24 kiểu chỗ nhắc tên một trường, và khóa mới dễ bị quên.
-- **Làm:**
-  - Một hàm trong `dx-model` trả về mọi đường nối của một mô hình: tới trường, vai, trạng thái, loại hồ sơ và lịch.
-  - Bài kiểm đủ, đối chiếu với lược đồ của tệp mô hình.
-  - Phả hệ trường đọc từ hàm này.
-- **Xong khi:** phả hệ thấy đủ 24 kiểu, và thêm một khóa chưa xếp loại thì bản dựng hỏng.
-- **Đáng làm kể cả khi dừng ở đây**, vì vá được phần đang sót.
+- `ModelLinks` trong `dx-model` trả về mọi đường nối của một mô hình: tới trường, vai, trạng thái, loại hồ sơ, lịch và hành động.
+- Lược đồ tệp mô hình đánh dấu từng khóa nhắc tên gì (`x-refers`, `x-refers-keys`); khóa thiếu dấu, hoặc có dấu mà không ra đường nối, thì bản dựng hỏng.
+- Phả hệ trường đọc từ danh sách này, nên thấy đủ 24 kiểu.
 
 ### Việc 2. Phần "Ảnh hưởng" trong kế hoạch
 
@@ -137,31 +132,32 @@ Cột cuối là hướng đang nghiêng về, chưa phải quyết định.
 | Trường | `required_when` | Có | Có |
 | | `valid_when` | Có | Có |
 | | `formula` | Có | Có |
-| | `rollup` | Không | Không |
-| | `copy`, trường tham chiếu | Không | Có |
-| | `copy`, trường được chép | Không | Không |
+| | `rollup` | Có | Không |
+| | `copy`, trường tham chiếu | Có | Có |
+| | `copy`, trường được chép | Có | Không |
 | Loại hồ sơ | `owner_via` | Có | Có |
-| | `unique` nhiều trường | Không | Có |
-| Quy trình | `booking` | Không | Có |
-| | `deadline.by` | Không | Không |
-| | `due_at` | Không | Không |
-| | `after` | Không | Có |
+| | `unique` nhiều trường | Có | Có |
+| Quy trình | `booking` | Có | Có |
+| | `deadline.by` | Có | Không |
+| | `due_at` | Có | Không |
+| | `after` | Có | Có |
 | Hành động | `require` | Có | Có |
 | | `when` | Có | Có |
 | | `by_field` | Có | Có |
 | | `approvals` | Có | Có |
-| Trợ lý | `ai.tasks` | Không | Có |
-| Giao diện | `ui.list.columns` | Không | Có |
-| | `ui.list.sort` | Không | Có |
-| | `ui.form.groups` | Không | Có |
-| | `ui.hints` | Không | Có |
-| Mẫu in | `{{trường}}` trong chữ | Không | Có |
-| | `fields` | Không | Có |
-| | `lines` | Không | Có |
+| Trợ lý | `ai.tasks` | Có | Có |
+| Giao diện | `ui.list.columns` | Có | Có |
+| | `ui.list.sort` | Có | Có |
+| | `ui.form.groups` | Có | Có |
+| | `ui.hints` | Có | Có |
+| Mẫu in | `{{trường}}` trong chữ | Có | Có |
+| | `fields` | Có | Có |
+| | `lines` | Có | Có |
 
-Danh sách đường nối còn phải gồm các chỗ nhắc tên:
+Danh sách đường nối còn gồm các chỗ nhắc tên:
 
 - **Vai:** `access`, `handler`, `role`, `approvals`, `filled_by`, `escalate`.
 - **Trạng thái:** `from`, `to`, `editable_in`, `due_at`, `after`, `when` của mẫu in.
 - **Loại hồ sơ:** `to` của trường tham chiếu, `rollup`, `lines`.
 - **Lịch:** `calendar`.
+- **Hành động:** `auto_close.action`.

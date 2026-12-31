@@ -137,14 +137,21 @@ export default function StatsPage({ models }: { models: ModelMeta[] }) {
 
   useEffect(() => {
     if (!entity?.hasProcess) return;
+    // A slower answer for the record type picked before is dropped.
+    let current = true;
     setStats(null);
+    setError(null);
     getStats(modelName, entityName).then(
       (loaded) => {
-        setStats(loaded);
-        setError(null);
+        if (current) setStats(loaded);
       },
-      (e: unknown) => setError(e instanceof Error ? e.message : t("Không đọc được số liệu")),
+      (e: unknown) => {
+        if (current) setError(e instanceof Error ? e.message : t("Không đọc được số liệu"));
+      },
     );
+    return () => {
+      current = false;
+    };
   }, [modelName, entityName, entity?.hasProcess]);
 
   const names = targets.map((target) => resourceName(target.model, target.entity.name));

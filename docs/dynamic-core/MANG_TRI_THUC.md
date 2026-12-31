@@ -4,7 +4,7 @@
 Cách triển khai nằm ở thư mục [`mang-tri-thuc/`](./mang-tri-thuc/).
 
 > [!NOTE]
-> **Phần 2 đã chạy; phần 1 và 3 đang tạm gác.**
+> **Phần 2 đã chạy; phần 1 đang làm; phần 3 tạm gác.**
 > Mở lại khi Agent đã xử lý hồ sơ thật và làm sai vì thiếu tài liệu.
 
 ## 1. Mục tiêu
@@ -17,7 +17,7 @@ Quy trình là bộ khung, tri thức móc vào từng bước của quy trình.
 
 | Phần | Trả lời câu hỏi | Giúp ai | Trạng thái |
 |---|---|---|---|
-| 1. [Báo trước khi sửa quy trình](./mang-tri-thuc/BAO_TRUOC_KHI_SUA.md) | Sửa chỗ này thì kéo theo chỗ nào? | Người sửa quy trình | Tạm gác |
+| 1. [Báo trước khi sửa quy trình](./mang-tri-thuc/BAO_TRUOC_KHI_SUA.md) | Sửa chỗ này thì kéo theo chỗ nào? | Người sửa quy trình | Đang làm: xong việc 1 |
 | 2. [Agent xử lý hồ sơ](./mang-tri-thuc/AGENT_VA_TAI_LIEU.md#agent-xử-lý-hồ-sơ) | Agent làm hồ sơ này bằng cách nào? | Agent và người giao việc | **Đã chạy** |
 | 3. [Gắn tài liệu vào từng bước](./mang-tri-thuc/AGENT_VA_TAI_LIEU.md#gắn-tài-liệu-vào-từng-bước) | Làm bước này cần đọc gì, hỏi ai? | Nhân viên và Agent | Tạm gác |
 
@@ -31,7 +31,7 @@ Mạng tri thức thật sự bắt đầu từ phần 3.
 - Chỉ nhắc, không chặn; người sửa vẫn là người quyết định.
 - Chỗ nào không biết chắc thì nói là không biết.
 
-Khi mở lại phần 1 thì bắt đầu từ các câu A1 đến A5 trong [tệp của phần 1](./mang-tri-thuc/BAO_TRUOC_KHI_SUA.md#còn-phải-bàn).
+Việc 2 bắt đầu từ các câu A1 đến A5 trong [tệp của phần 1](./mang-tri-thuc/BAO_TRUOC_KHI_SUA.md#còn-phải-bàn).
 
 ## 3. Tri thức nào được vào mạng
 
