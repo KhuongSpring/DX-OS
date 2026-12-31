@@ -54,7 +54,7 @@
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
-			<version>3.2.1</version>
+			<version>3.3.0</version>
 		</dependency>
 		<!-- S3 client of the object store; the URL connection client replaces the default HTTP clients. -->
 		<dependency>
