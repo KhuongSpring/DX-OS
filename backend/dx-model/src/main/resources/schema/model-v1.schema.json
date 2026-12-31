@@ -399,6 +399,7 @@
                 "x-refers": "state"
               },
               "deadline": {
+                "x-refers": "none",
                 "anyOf": [
                   { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
                   {
@@ -455,6 +456,7 @@
                 }
               },
               "auto_close": {
+                "x-refers": "none",
                 "anyOf": [
                   { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
                   {

@@ -265,6 +265,10 @@ export interface Page<T> {
 // A record opens at /<resourceName>/<id>/show; docs/03_integrate/EXTENSIONS.md names this address and the backend builds it for webUrl.
 export const resourceName = (model: string, entity: string) => `${model}-${entity}`;
 
+// Reads a table by a name a model writes: a plain object answers "constructor" with what every object has.
+export const own = <T>(table: Record<string, T> | null | undefined, name: string): T | undefined =>
+  table ? Object.getOwnPropertyDescriptor(table, name)?.value : undefined;
+
 export function splitResource(resource: string): { model: string; entity: string } {
   const at = resource.indexOf("-");
   return { model: resource.slice(0, at), entity: resource.slice(at + 1) };

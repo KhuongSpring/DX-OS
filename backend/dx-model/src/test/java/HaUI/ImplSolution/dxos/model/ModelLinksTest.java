@@ -38,35 +38,60 @@ class ModelLinksTest {
     assertEquals(marked, linked);
   }
 
+  @Test
+  void aKeyThatAlsoTakesAnObjectStillSaysWhatItNames() {
+    walk(
+        new Yaml()
+            .load(
+                "{properties: {after: {anyOf: [{type: string},"
+                    + " {type: object, properties: {by: {type: string, x-refers: field}}}]}}}"),
+        "",
+        false);
+    assertEquals(List.of("after x-refers"), unmarked);
+  }
+
   private static String read(String path) throws IOException {
     return Files.readString(Path.of(path), StandardCharsets.UTF_8);
   }
 
   // Collects "path kind" for every mark, and the keys and maps of the schema that carry none.
+  // Answers
+  // whether the schema takes a value here that no key inside it would carry a mark for.
   private boolean walk(Map<String, Object> schema, String path, boolean isKey) {
-    boolean named = false;
+    // The walk reads no keys behind these, so a schema that starts to use one has to teach it.
+    assertTrue(
+        !schema.containsKey("$ref") && !schema.containsKey("patternProperties"),
+        "keys this walk does not reach, at " + path);
+    boolean value = false;
+    boolean inside = false;
     if (schema.get("properties") instanceof Map<?, ?> properties) {
+      inside = true;
       for (var property : properties.entrySet()) {
         String inner = path.isEmpty() ? "" + property.getKey() : path + "." + property.getKey();
         walk(object(property.getValue()), inner, true);
-        named = true;
       }
     }
-    for (String keyword : List.of("additionalProperties", "items", "anyOf", "oneOf")) {
-      Object value = schema.get(keyword);
-      for (Object each : value instanceof List<?> list ? list : java.util.Arrays.asList(value)) {
+    for (String keyword : List.of("additionalProperties", "items", "anyOf", "oneOf", "allOf")) {
+      Object held = schema.get(keyword);
+      for (Object each : held instanceof List<?> list ? list : java.util.Arrays.asList(held)) {
         if (each instanceof Map<?, ?>) {
-          named |= walk(object(each), path, false);
+          inside = true;
+          value |= walk(object(each), path, false);
         }
       }
     }
-    if (isKey && !named) {
+    Object type = schema.get("type");
+    for (Object each : type instanceof List<?> list ? list : java.util.Arrays.asList(type)) {
+      value |= List.of("string", "number", "integer", "boolean").contains("" + each);
+    }
+    value |= !inside;
+    if (isKey && value) {
       mark(schema, "x-refers", path);
     }
     if (schema.get("additionalProperties") instanceof Map<?, ?>) {
       mark(schema, "x-refers-keys", path);
     }
-    return named;
+    return value;
   }
 
   private void mark(Map<String, Object> schema, String keyword, String path) {

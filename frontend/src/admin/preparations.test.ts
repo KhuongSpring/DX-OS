@@ -24,3 +24,8 @@ describe("the lines an agent prepared", () => {
     expect(sent.lines).toEqual({ line: { create: [{ item: "Sofa" }], update: [{ id: 2, version: 5, item: "Table" }], delete: [4] } });
   });
 });
+
+it("adds the lines of an entity named like a property of every object to a new form", () => {
+  const rows = preparedLines({ _lines: { constructor: { create: [{ name: "added" }] } } }, {}, () => ({}));
+  expect(rows._lines_constructor).toEqual([{ name: "added" }]);
+});

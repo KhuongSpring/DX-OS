@@ -55,7 +55,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : t(
 const UNSPOKEN = ["CHANGE_UI", "CHANGE_DOCUMENTS", "CHANGE_AI_TASKS"];
 
 function unspoken(plan: Plan | null): Record<string, string[]> {
-  const notes: Record<string, string[]> = {};
+  const notes: Record<string, string[]> = Object.create(null);
   for (const change of plan?.changes ?? []) {
     if (UNSPOKEN.includes(change.kind)) notes[change.entity] = [...(notes[change.entity] ?? []), label(CHANGE_KIND, change.kind)];
   }

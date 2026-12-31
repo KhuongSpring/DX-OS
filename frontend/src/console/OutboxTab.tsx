@@ -44,7 +44,7 @@ const when = (value: string | null) => (value ? new Date(value).toLocaleString(i
 export default function OutboxTab() {
   const [status, setStatus] = useState<OutboxStatus>("failed");
   const [page, setPage] = useState(0);
-  const [data, setData] = useState<OutboxPage | null>(null);
+  const [data, setData] = useState<(OutboxPage & { of: OutboxStatus }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -58,7 +58,7 @@ export default function OutboxTab() {
     listOutbox(status, page, SIZE).then(
       (loaded) => {
         if (!current) return;
-        setData(loaded);
+        setData({ ...loaded, of: status });
         setError(null);
       },
       (e: unknown) => {
@@ -80,6 +80,9 @@ export default function OutboxTab() {
     }
   };
 
+  // Rows of another filter are not shown under this one, while it loads or when it cannot be read.
+  const list = data?.of === status ? data.page : null;
+
   return (
     <Box>
       {error && <Alert severity="error">{error}</Alert>}
@@ -100,10 +103,10 @@ export default function OutboxTab() {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         {t("Các thông điệp gửi đi sau khi một thay đổi đã lưu, như thêm người dùng vào nhóm. Thông điệp lỗi được thử lại dần; lỗi quá số lần cho phép thì dừng hẳn. Bấm 'Thử lại ngay' khi đã sửa nguyên nhân.")}
       </Typography>
-      {data && data.page.items.length === 0 && (
+      {list && list.items.length === 0 && (
         <Card sx={{ py: 6, textAlign: "center", color: "text.secondary" }}>{t("Không có thông điệp nào.")}</Card>
       )}
-      {data && data.page.items.length > 0 && (
+      {list && list.items.length > 0 && (
         <Card>
         <Table>
           <TableHead>
@@ -118,7 +121,7 @@ export default function OutboxTab() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {data.page.items.map((item) => (
+            {list.items.map((item) => (
               <TableRow key={item.id}>
                 <TableCell>{item.id}</TableCell>
                 <TableCell>{TOPIC_LABEL[item.topic] ?? item.topic}</TableCell>
@@ -149,10 +152,10 @@ export default function OutboxTab() {
         </Table>
         </Card>
       )}
-      {data && data.page.totalPages > 1 && (
+      {list && list.totalPages > 1 && (
         <Pagination
           sx={{ mt: 2 }}
-          count={data.page.totalPages}
+          count={list.totalPages}
           page={page + 1}
           onChange={(_, next) => setPage(next - 1)}
         />

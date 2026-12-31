@@ -5,7 +5,8 @@ import { allStates, type EntityMeta } from "./types";
 import { t } from "../shell/t";
 
 // How a state of any process family reads at a glance: the tone follows the meaning of the state.
-export const TONES: Record<string, ChipProps["color"]> = {
+// Read by the state names of a model, so nothing is inherited: a state may be named "constructor".
+export const TONES: Record<string, ChipProps["color"]> = Object.assign(Object.create(null), {
   submitted: "primary",
   requested: "primary",
   in_progress: "info",
@@ -19,7 +20,7 @@ export const TONES: Record<string, ChipProps["color"]> = {
   closed: "success",
   rejected: "error",
   withdrawn: "default",
-};
+} satisfies Record<string, ChipProps["color"]>);
 
 export function StatusChip({ entity, status, overdue }: { entity: EntityMeta; status: string; overdue?: boolean }) {
   const state = allStates(entity).find((candidate) => candidate.name === status);
