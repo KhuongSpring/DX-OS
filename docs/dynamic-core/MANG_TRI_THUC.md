@@ -4,8 +4,7 @@
 Cách triển khai nằm ở thư mục [`mang-tri-thuc/`](./mang-tri-thuc/).
 
 > [!NOTE]
-> **Đang tạm gác.**
-> Ưu tiên là để Agent xử lý được hồ sơ trước (phần 2), vì đó là phần có giá trị rõ nhất và không phụ thuộc phần 1.
+> **Phần 2 đã chạy; phần 1 và 3 đang tạm gác.**
 > Mở lại khi Agent đã xử lý hồ sơ thật và làm sai vì thiếu tài liệu.
 
 ## 1. Mục tiêu
@@ -19,7 +18,7 @@ Quy trình là bộ khung, tri thức móc vào từng bước của quy trình.
 | Phần | Trả lời câu hỏi | Giúp ai | Trạng thái |
 |---|---|---|---|
 | 1. [Báo trước khi sửa quy trình](./mang-tri-thuc/BAO_TRUOC_KHI_SUA.md) | Sửa chỗ này thì kéo theo chỗ nào? | Người sửa quy trình | Tạm gác |
-| 2. [Agent xử lý hồ sơ](./mang-tri-thuc/AGENT_VA_TAI_LIEU.md#agent-xử-lý-hồ-sơ) | Agent làm hồ sơ này bằng cách nào? | Agent và người giao việc | **Làm trước**, có plan |
+| 2. [Agent xử lý hồ sơ](./mang-tri-thuc/AGENT_VA_TAI_LIEU.md#agent-xử-lý-hồ-sơ) | Agent làm hồ sơ này bằng cách nào? | Agent và người giao việc | **Đã chạy** |
 | 3. [Gắn tài liệu vào từng bước](./mang-tri-thuc/AGENT_VA_TAI_LIEU.md#gắn-tài-liệu-vào-từng-bước) | Làm bước này cần đọc gì, hỏi ai? | Nhân viên và Agent | Tạm gác |
 
 Phần 1 là nền, chưa phải mạng tri thức: phải biết các chỗ trong một quy trình dính với nhau thế nào, rồi mới gắn thêm tài liệu được.
