@@ -33,7 +33,7 @@ services:
   postgres:
     logging: *default-logging
     # The bookworm variant keeps the C library of existing data directories; the default tag uses a newer one and reports a collation mismatch on them.
-    image: postgres:16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+    image: postgres:16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
     restart: unless-stopped
     environment:
       <<: *postgres-env
@@ -55,7 +55,7 @@ services:
   # only through the S3 API with the keys below.
   seaweedfs:
     logging: *default-logging
-    image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
     # -v=-1 logs warnings and errors only, leaving out the lock ring's info lines every 30 seconds;
     # -v=0 shows info logs.
     command: ["-logtostderr=true", "-v=-1", "server", "-ip=seaweedfs", "-dir=/data", "-s3",
@@ -305,7 +305,7 @@ services:
     profiles:
       - app
     logging: *default-logging
-    image: postgres:16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+    image: postgres:16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
     depends_on:
       postgres:
         condition: service_healthy
