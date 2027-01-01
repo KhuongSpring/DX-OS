@@ -3,15 +3,15 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
   "version": 1,
-  "serialNumber": "urn:uuid:a7baff3a-cf2a-4110-9db0-1b136367448e",
+  "serialNumber": "urn:uuid:60116fd6-364c-4517-98be-c51e7d768a56",
   "metadata": {
-    "timestamp": "2026-12-28T08:37:29.952Z",
+    "timestamp": "2027-01-01T09:04:11.399Z",
     "tools": {
       "components": [
         {
           "type": "application",
           "name": "npm",
-          "version": "11.16.0"
+          "version": "11.21.3"
         },
         {
           "type": "application",
@@ -3590,8 +3590,8 @@
         {
           "type": "library",
           "name": "ws",
-          "version": "8.23.1",
-          "bom-ref": "dx-os-docs@2.4.2|webpack-dev-server@5.2.7|ws@8.23.1",
+          "version": "8.23.4",
+          "bom-ref": "dx-os-docs@2.4.2|webpack-dev-server@5.2.7|ws@8.23.4",
           "author": "Einar Otto Stangvik",
           "description": "Simple to use, blazing fast and thoroughly tested websocket client and server for Node.js",
           "licenses": [
@@ -3602,7 +3602,7 @@
               }
             }
           ],
-          "purl": "pkg:npm/ws@8.23.1",
+          "purl": "pkg:npm/ws@8.23.4",
           "externalReferences": [
             {
               "url": "git+https://github.com/websockets/ws.git",
@@ -3620,12 +3620,12 @@
               "comment": "as detected from PackageJson property \"bugs.url\""
             },
             {
-              "url": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
+              "url": "https://registry.npmjs.org/ws/-/ws-8.23.4.tgz",
               "type": "distribution",
               "hashes": [
                 {
                   "alg": "SHA-512",
-                  "content": "d6bcd60d237434e8b7b69c201ec404c63591a0a506b630a427681945a691b738582dba0ccad388f698fd3d4ef20a0637edabaa75de0ec8ba1f6436e47ae6663c"
+                  "content": "7c2bc15bde74b023d0771b7d867c4cbc135f12ea155feca85f8ec07c557596b3641f65156b9d5e93d338e0c6cd62a27cc8be9a901dc935dcd26068de0efdc333"
                 }
               ],
               "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -9333,8 +9333,8 @@
     {
       "type": "library",
       "name": "js-yaml",
-      "version": "4.3.2",
-      "bom-ref": "dx-os-docs@2.4.2|js-yaml@4.3.2",
+      "version": "4.3.3",
+      "bom-ref": "dx-os-docs@2.4.2|js-yaml@4.3.3",
       "author": "Vladimir Zapparov",
       "description": "YAML 1.2 parser and serializer",
       "licenses": [
@@ -9345,7 +9345,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/js-yaml@4.3.2",
+      "purl": "pkg:npm/js-yaml@4.3.3",
       "externalReferences": [
         {
           "url": "git+https://github.com/nodeca/js-yaml.git",
@@ -9363,12 +9363,12 @@
           "comment": "as detected from PackageJson property \"bugs.url\""
         },
         {
-          "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz",
+          "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "48534ebd227e0e07fff409fdd38631f828129483c2908a5aa38aa8e7596979edb94c845e8dd1f7ae1478119306a0dc77fd33f73bec335ae893165e2ca9b96dcc"
+              "content": "05af2a0ac357c6f7e7189c84c5bab0b2d9f9205c2af170b61e4cd69896acb6d0f2d01fb00cf859e827f0712a5251c8230a189cf1504f406d32ba6161a1f4f4ad"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -14419,8 +14419,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "7.5.14",
-      "bom-ref": "dx-os-docs@2.4.2|ws@7.5.14",
+      "version": "7.5.16",
+      "bom-ref": "dx-os-docs@2.4.2|ws@7.5.16",
       "author": "Einar Otto Stangvik",
       "description": "Simple to use, blazing fast and thoroughly tested websocket client and server for Node.js",
       "licenses": [
@@ -14431,7 +14431,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/ws@7.5.14",
+      "purl": "pkg:npm/ws@7.5.16",
       "externalReferences": [
         {
           "url": "git+https://github.com/websockets/ws.git",
@@ -14449,12 +14449,12 @@
           "comment": "as detected from PackageJson property \"bugs.url\""
         },
         {
-          "url": "https://registry.npmjs.org/ws/-/ws-7.5.14.tgz",
+          "url": "https://registry.npmjs.org/ws/-/ws-7.5.16.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "bbd3a2da743c4999d35007fab292cb285e53caaa06dcd6dbadde1a8ba4a3a383f6e1bc9c0dec2142ab4d3088386c5a67a47fd30f8aa4e08b805614f41c822aba"
+              "content": "f026d74ed41262b020f139ee48543a64344dfe135de61833148681e4cfaa8a7b5490c41d0c9674b5f28550fec9e19329bf840a852a21cebf8326fc4e271ef93d"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -71199,7 +71199,7 @@
         "dx-os-docs@2.4.2|@docusaurus/utils@3.10.2",
         "dx-os-docs@2.4.2|fs-extra@11.4.1",
         "dx-os-docs@2.4.2|joi@17.13.9",
-        "dx-os-docs@2.4.2|js-yaml@4.3.2",
+        "dx-os-docs@2.4.2|js-yaml@4.3.3",
         "dx-os-docs@2.4.2|lodash@4.18.1",
         "dx-os-docs@2.4.2|tslib@2.8.1"
       ]
@@ -71218,7 +71218,7 @@
         "dx-os-docs@2.4.2|github-slugger@1.5.0",
         "dx-os-docs@2.4.2|globby@11.1.0",
         "dx-os-docs@2.4.2|jiti@1.21.7",
-        "dx-os-docs@2.4.2|js-yaml@4.3.2",
+        "dx-os-docs@2.4.2|js-yaml@4.3.3",
         "dx-os-docs@2.4.2|lodash@4.18.1",
         "dx-os-docs@2.4.2|micromatch@4.0.8",
         "dx-os-docs@2.4.2|p-queue@6.6.2",
@@ -71526,7 +71526,7 @@
         "dx-os-docs@2.4.2|opener@1.5.2",
         "dx-os-docs@2.4.2|picocolors@1.1.1",
         "dx-os-docs@2.4.2|sirv@2.0.4",
-        "dx-os-docs@2.4.2|ws@7.5.14"
+        "dx-os-docs@2.4.2|ws@7.5.16"
       ]
     },
     {
@@ -71563,7 +71563,7 @@
         "dx-os-docs@2.4.2|spdy@4.0.2",
         "dx-os-docs@2.4.2|webpack-dev-middleware@7.4.6",
         "dx-os-docs@2.4.2|webpack@5.112.2",
-        "dx-os-docs@2.4.2|webpack-dev-server@5.2.7|ws@8.23.1"
+        "dx-os-docs@2.4.2|webpack-dev-server@5.2.7|ws@8.23.4"
       ]
     },
     {
@@ -71576,7 +71576,7 @@
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.2|webpack-dev-server@5.2.7|ws@8.23.1"
+      "ref": "dx-os-docs@2.4.2|webpack-dev-server@5.2.7|ws@8.23.4"
     },
     {
       "ref": "dx-os-docs@2.4.2|webpack-dev-server@5.2.7|define-lazy-prop@3.0.0"
@@ -71729,7 +71729,7 @@
         "dx-os-docs@2.4.2|@types/react-router-config@5.0.11",
         "dx-os-docs@2.4.2|combine-promises@1.2.0",
         "dx-os-docs@2.4.2|fs-extra@11.4.1",
-        "dx-os-docs@2.4.2|js-yaml@4.3.2",
+        "dx-os-docs@2.4.2|js-yaml@4.3.3",
         "dx-os-docs@2.4.2|lodash@4.18.1",
         "dx-os-docs@2.4.2|react-dom@19.3.1",
         "dx-os-docs@2.4.2|react@19.3.1",
@@ -72679,7 +72679,7 @@
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.2|js-yaml@4.3.2",
+      "ref": "dx-os-docs@2.4.2|js-yaml@4.3.3",
       "dependsOn": [
         "dx-os-docs@2.4.2|argparse@2.0.1"
       ]
@@ -72687,7 +72687,7 @@
     {
       "ref": "dx-os-docs@2.4.2|@11ty/gray-matter@1.0.0",
       "dependsOn": [
-        "dx-os-docs@2.4.2|js-yaml@4.3.2",
+        "dx-os-docs@2.4.2|js-yaml@4.3.3",
         "dx-os-docs@2.4.2|kind-of@6.0.3",
         "dx-os-docs@2.4.2|section-matter@1.0.0",
         "dx-os-docs@2.4.2|strip-bom-string@1.0.0"
@@ -73135,7 +73135,7 @@
       ]
     },
     {
-      "ref": "dx-os-docs@2.4.2|ws@7.5.14"
+      "ref": "dx-os-docs@2.4.2|ws@7.5.16"
     },
     {
       "ref": "dx-os-docs@2.4.2|@types/bonjour@3.5.13",
@@ -74742,7 +74742,7 @@
       "ref": "dx-os-docs@2.4.2|cosmiconfig@8.3.6",
       "dependsOn": [
         "dx-os-docs@2.4.2|import-fresh@3.3.1",
-        "dx-os-docs@2.4.2|js-yaml@4.3.2",
+        "dx-os-docs@2.4.2|js-yaml@4.3.3",
         "dx-os-docs@2.4.2|parse-json@5.2.0",
         "dx-os-docs@2.4.2|path-type@4.0.0"
       ]
