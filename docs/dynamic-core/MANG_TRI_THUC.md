@@ -31,7 +31,7 @@ Mạng tri thức thật sự bắt đầu từ phần 3.
 - Chỉ nhắc, không chặn; người sửa vẫn là người quyết định.
 - Chỗ nào không biết chắc thì nói là không biết.
 
-Việc 2 bắt đầu từ các câu A1 đến A5 trong [tệp của phần 1](./mang-tri-thuc/BAO_TRUOC_KHI_SUA.md#còn-phải-bàn).
+Việc 2 theo [bảng luật lan đã duyệt](./mang-tri-thuc/BANG_LUAT_LAN.md); còn câu A4 và A5 trong [tệp của phần 1](./mang-tri-thuc/BAO_TRUOC_KHI_SUA.md#còn-phải-bàn).
 
 ## 3. Tri thức nào được vào mạng
 
