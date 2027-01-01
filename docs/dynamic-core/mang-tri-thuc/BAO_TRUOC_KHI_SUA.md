@@ -19,7 +19,7 @@ Kế toán hạ mức hoàn tiền phải duyệt từ 5 triệu xuống 3 tri�
 - **Web còn một danh sách riêng:** cảnh báo xóa thấy 20 trên 24 kiểu chỗ nhắc tên một trường ([bảng cuối trang](#24-kiểu-chỗ-nhắc-tên-một-trường)), trong khi lõi thấy đủ.
 - **Thay đổi hợp lệ nhưng đổi nghĩa thì đi qua im lặng:** nhắc một tên không còn tồn tại thì tệp bị từ chối, còn đổi công thức thì kế hoạch không nêu chỗ nào đang đọc nó.
 
-Có sẵn để dựa vào: web, `dxos`, GitOps và Agent đều sửa mô hình qua cùng một kế hoạch, và kế hoạch đã phân loại thay đổi thành 58 loại.
+Có sẵn để dựa vào: web, `dxos`, GitOps và Agent đều sửa mô hình qua cùng một kế hoạch, và kế hoạch đã phân loại thay đổi thành 68 loại.
 
 ## Kiến trúc: một danh sách, một bảng luật, một chỗ trả lời
 
@@ -86,7 +86,7 @@ Làm theo thứ tự; mỗi việc gộp riêng được.
 - **Vấn đề:** thay đổi hợp lệ nhưng đổi nghĩa đi qua mà không ai được báo.
 - **Làm:**
   - So hai bản mô hình để biết hành động nào, thuộc tính nào đã đổi, vì `CHANGE_FLOW` gộp mọi thay đổi của đường đi vào một dòng.
-  - Xếp 58 loại thay đổi của `ModelDiff` vào bảng luật lan; bốn loại `REPAIR_*` chỉ dựng lại phần hạ tầng bị thiếu nên không lan.
+  - Xếp 68 loại thay đổi của `ModelDiff` vào bảng luật lan; bốn loại `REPAIR_*` chỉ dựng lại phần hạ tầng bị thiếu nên không lan.
   - Kế hoạch trả thêm danh sách chỗ bị ảnh hưởng: mức, chỗ nào, vì đường nối nào.
   - Kèm phần "chưa nhìn thấy": ứng dụng ngoài và đích webhook của mô hình mà lõi đã biết tên, nhưng chưa biết họ dựa vào gì.
   - Đặt tên khác với `impacts` đang có trong kế hoạch; mục đó chỉ đếm hồ sơ sẽ bị một hành động từ chối.
@@ -117,7 +117,7 @@ Cột cuối là hướng đang nghiêng về, chưa phải quyết định.
 
 | # | Câu hỏi | Nghiêng về |
 |---|---|---|
-| A1 | Ai duyệt bảng xếp 58 loại thay đổi vào luật lan? | Soạn bảng ở đầu việc 2, duyệt xong mới viết mã |
+| A1 | Ai duyệt bảng xếp 68 loại thay đổi vào luật lan? | Soạn bảng ở đầu việc 2, duyệt xong mới viết mã |
 | A2 | Cảnh báo xóa trên web chạy ngay trong trình duyệt, trên tệp chưa lưu; dùng danh sách của lõi thì phải hỏi máy chủ | Hỏi lúc bấm xóa; máy chủ lỗi thì vẫn cho xóa, vì lõi còn chặn lúc áp dụng |
 | A3 | Hai hành động rẽ nhánh theo cùng một trường, đổi ngưỡng một bên mà quên bên kia thì hở hoặc chồng nhau | Nêu các hành động khác cùng trạng thái và cùng đọc trường đó, mức "phải xem lại" |
 | A4 | Có đếm số hồ sơ bị ảnh hưởng không? | Chỉ đếm hồ sơ đang mở, và chỉ với thay đổi áp dụng ngay |
