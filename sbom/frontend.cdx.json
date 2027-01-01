@@ -3,15 +3,15 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
   "version": 1,
-  "serialNumber": "urn:uuid:e2ae841a-78e0-4e37-aa95-a53d22043efb",
+  "serialNumber": "urn:uuid:9ce439d5-bdef-46d6-afbe-08e858c5a2e1",
   "metadata": {
-    "timestamp": "2026-12-28T08:37:28.376Z",
+    "timestamp": "2027-01-01T09:34:02.307Z",
     "tools": {
       "components": [
         {
           "type": "application",
           "name": "npm",
-          "version": "11.16.0"
+          "version": "11.21.3"
         },
         {
           "type": "application",
@@ -126,8 +126,8 @@
       "type": "library",
       "name": "dagre",
       "group": "@dagrejs",
-      "version": "3.1.4",
-      "bom-ref": "dx-os-frontend@2.4.2|@dagrejs/dagre@3.1.4",
+      "version": "3.1.5",
+      "bom-ref": "dx-os-frontend@2.4.2|@dagrejs/dagre@3.1.5",
       "author": "Chris Pettitt",
       "description": "Graph layout for JavaScript",
       "licenses": [
@@ -138,7 +138,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40dagrejs/dagre@3.1.4",
+      "purl": "pkg:npm/%40dagrejs/dagre@3.1.5",
       "externalReferences": [
         {
           "url": "git+https://github.com/dagrejs/dagre.git",
@@ -156,12 +156,12 @@
           "comment": "as detected from PackageJson property \"bugs.url\""
         },
         {
-          "url": "https://registry.npmjs.org/@dagrejs/dagre/-/dagre-3.1.4.tgz",
+          "url": "https://registry.npmjs.org/@dagrejs/dagre/-/dagre-3.1.5.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "b56ddfb2f5f14ad786a411e04ff86a3f10714e26cfc38d3d987f7b4ba2f35def9d75a936fd1b4fb589183e8e607efcc1b678f1ad99e887c7edeb6cc0dcb0c065"
+              "content": "28f6c9f02dff8677af5b68ad2b607dfb15ddf252fa67acd8a9088c590d6cca148f4a98cffff24e0063f3fa32b6689a5f75ce8914017c8005c8644a2169c549af"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1275,8 +1275,8 @@
       "type": "library",
       "name": "graphlib",
       "group": "@dagrejs",
-      "version": "4.0.8",
-      "bom-ref": "dx-os-frontend@2.4.2|@dagrejs/graphlib@4.0.8",
+      "version": "4.1.0",
+      "bom-ref": "dx-os-frontend@2.4.2|@dagrejs/graphlib@4.1.0",
       "author": "Chris Pettitt",
       "description": "A directed and undirected multi-graph library",
       "licenses": [
@@ -1287,7 +1287,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40dagrejs/graphlib@4.0.8",
+      "purl": "pkg:npm/%40dagrejs/graphlib@4.1.0",
       "externalReferences": [
         {
           "url": "git+https://github.com/dagrejs/graphlib.git",
@@ -1305,12 +1305,12 @@
           "comment": "as detected from PackageJson property \"bugs.url\""
         },
         {
-          "url": "https://registry.npmjs.org/@dagrejs/graphlib/-/graphlib-4.0.8.tgz",
+          "url": "https://registry.npmjs.org/@dagrejs/graphlib/-/graphlib-4.1.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "0771bce5d1fc51e6d6fabda578a2a6629f98c332678c2a93d5ea83ab4e01b406d16b950b80242e55fb2a110b30face1dbc2d35404c3d3c4d905f583b2960c04d"
+              "content": "ee8154e1fba6ac03a5d916f61a3f488f160fca164da81779ba9055cbfb988d0ddd45a3c171c8e682f11e6964c070505e9a1173524bfa12f3d4842898ae9648a6"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -10087,7 +10087,7 @@
     {
       "ref": "dx-os-frontend@2.4.2",
       "dependsOn": [
-        "dx-os-frontend@2.4.2|@dagrejs/dagre@3.1.4",
+        "dx-os-frontend@2.4.2|@dagrejs/dagre@3.1.5",
         "dx-os-frontend@2.4.2|@emotion/react@11.14.0",
         "dx-os-frontend@2.4.2|@emotion/styled@11.14.1",
         "dx-os-frontend@2.4.2|@fullcalendar/core@6.1.22",
@@ -10112,9 +10112,9 @@
       ]
     },
     {
-      "ref": "dx-os-frontend@2.4.2|@dagrejs/dagre@3.1.4",
+      "ref": "dx-os-frontend@2.4.2|@dagrejs/dagre@3.1.5",
       "dependsOn": [
-        "dx-os-frontend@2.4.2|@dagrejs/graphlib@4.0.8"
+        "dx-os-frontend@2.4.2|@dagrejs/graphlib@4.1.0"
       ]
     },
     {
@@ -10318,7 +10318,7 @@
       "ref": "dx-os-frontend@2.4.2|yaml@2.9.1"
     },
     {
-      "ref": "dx-os-frontend@2.4.2|@dagrejs/graphlib@4.0.8"
+      "ref": "dx-os-frontend@2.4.2|@dagrejs/graphlib@4.1.0"
     },
     {
       "ref": "dx-os-frontend@2.4.2|@babel/runtime@7.29.10"

@@ -11,7 +11,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 
 | Nhóm | Số gói |
 |---|---|
-| npm: frontend | 290 |
+| npm: frontend | 286 |
 | npm: website | 1252 |
 | npm: assistant | 79 |
 | npm: authoring | 96 |
@@ -44,22 +44,19 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@babel/traverse` | 7.29.12 | MIT | prod |  |
 | `@babel/types` | 7.29.11 | MIT | prod |  |
 | `@bcoe/v8-coverage` | 1.0.2 | MIT | dev |  |
-| `@biomejs/biome` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-android-arm64` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-android-x64` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-darwin-arm64` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-darwin-x64` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-linux-arm64` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-linux-arm64-musl` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-linux-x64` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-linux-x64-musl` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-win32-arm64` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@biomejs/cli-win32-x64` | 2.6.9 | MIT OR Apache-2.0 | dev |  |
-| `@dagrejs/dagre` | 3.1.4 | MIT | prod |  |
-| `@dagrejs/graphlib` | 4.0.8 | MIT | prod |  |
-| `@emnapi/core` | 2.0.0-beta.2 | MIT | dev |  |
-| `@emnapi/runtime` | 2.0.0-beta.2 | MIT | dev |  |
-| `@emnapi/wasi-threads` | 2.2.0 | MIT | dev |  |
+| `@biomejs/biome` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-android-arm64` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-android-x64` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-darwin-arm64` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-darwin-x64` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-linux-arm64` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-linux-arm64-musl` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-linux-x64` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-linux-x64-musl` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-win32-arm64` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@biomejs/cli-win32-x64` | 2.6.11 | MIT OR Apache-2.0 | dev |  |
+| `@dagrejs/dagre` | 3.1.5 | MIT | prod |  |
+| `@dagrejs/graphlib` | 4.1.0 | MIT | prod |  |
 | `@emotion/babel-plugin` | 11.13.5 | MIT | prod |  |
 | `@emotion/cache` | 11.14.0 | MIT | prod |  |
 | `@emotion/hash` | 0.9.2 | MIT | prod |  |
@@ -92,30 +89,28 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@mui/system` | 6.5.0 | MIT | prod |  |
 | `@mui/types` | 7.2.24 | MIT | prod |  |
 | `@mui/utils` | 6.4.9 | MIT | prod |  |
-| `@napi-rs/wasm-runtime` | 1.2.6 | MIT | dev |  |
-| `@oxc-project/types` | 0.156.0 | MIT | dev |  |
+| `@oxc-project/types` | 0.161.0 | MIT | dev |  |
 | `@popperjs/core` | 2.11.8 | MIT | prod |  |
-| `@rolldown/binding-android-arm-eabi` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-android-arm64` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-darwin-arm64` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-darwin-x64` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-freebsd-x64` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-linux-arm-gnueabihf` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-linux-arm64-gnu` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-linux-arm64-musl` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-linux-ppc64-gnu` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-linux-s390x-gnu` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-linux-x64-gnu` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-linux-x64-musl` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-openharmony-arm64` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-wasm32-wasi` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-win32-arm64-msvc` | 1.2.19 | MIT | dev |  |
-| `@rolldown/binding-win32-x64-msvc` | 1.2.19 | MIT | dev |  |
-| `@rolldown/pluginutils` | 1.0.1 | MIT | dev |  |
+| `@rolldown/binding-android-arm-eabi` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-android-arm64` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-darwin-arm64` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-darwin-x64` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-freebsd-x64` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-linux-arm-gnueabihf` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-linux-arm64-gnu` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-linux-arm64-musl` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-linux-ppc64-gnu` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-linux-s390x-gnu` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-linux-x64-gnu` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-linux-x64-musl` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-openharmony-arm64` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-wasm32-wasi` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-win32-arm64-msvc` | 1.4.0 | MIT | dev |  |
+| `@rolldown/binding-win32-x64-msvc` | 1.4.0 | MIT | dev |  |
+| `@rolldown/pluginutils` | 1.1.2 | MIT | dev |  |
 | `@tanstack/query-core` | 5.105.1 | MIT | prod |  |
 | `@tanstack/react-query` | 5.105.1 | MIT | prod |  |
 | `@tisoap/react-flow-smart-edge` | 5.0.1 | MIT | prod |  |
-| `@tybys/wasm-util` | 0.10.5 | MIT | dev |  |
 | `@types/chai` | 5.2.3 | MIT | dev |  |
 | `@types/d3-color` | 3.1.3 | MIT | prod |  |
 | `@types/d3-drag` | 3.0.7 | MIT | prod |  |
@@ -151,7 +146,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `@typescript/typescript-sunos-x64` | 7.0.2 | Apache-2.0 | dev |  |
 | `@typescript/typescript-win32-arm64` | 7.0.2 | Apache-2.0 | dev |  |
 | `@typescript/typescript-win32-x64` | 7.0.2 | Apache-2.0 | dev |  |
-| `@vitejs/plugin-react` | 6.3.0 | MIT | dev |  |
+| `@vitejs/plugin-react` | 6.3.1 | MIT | dev |  |
 | `@vitest/coverage-v8` | 5.1.2 | MIT | dev |  |
 | `@vitest/istanbul-lib-coverage` | 2.1.1 | MIT | dev |  |
 | `@vitest/istanbul-lib-report` | 2.1.1 | MIT | dev |  |
@@ -255,6 +250,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `monaco-yaml` | 5.5.1 | MIT | prod |  |
 | `ms` | 2.1.3 | MIT | prod |  |
 | `nanoid` | 3.3.20 | MIT | dev |  |
+| `napi-windows-process-start-time` | 0.1.0 | MIT | dev |  |
 | `node-polyglot` | 2.6.0 | BSD-2-Clause | prod |  |
 | `object-assign` | 4.1.1 | MIT | prod |  |
 | `object-keys` | 1.1.1 | MIT | prod |  |
@@ -268,7 +264,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `path-type` | 4.0.0 | MIT | prod |  |
 | `picocolors` | 1.1.1 | ISC | prod |  |
 | `picomatch` | 4.0.7 | MIT | dev |  |
-| `postcss` | 8.5.32 | MIT | dev |  |
+| `postcss` | 8.5.35 | MIT | dev |  |
 | `preact` | 10.12.1 | MIT | prod |  |
 | `prettier` | 3.9.10 | MIT | prod |  |
 | `prop-types` | 15.8.1 | MIT | prod |  |
@@ -292,12 +288,12 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `remove-accents` | 0.4.4 | MIT | prod |  |
 | `resolve` | 1.22.13 | MIT | prod |  |
 | `resolve-from` | 4.0.0 | MIT | prod |  |
-| `rolldown` | 1.2.19 | MIT | dev |  |
+| `rolldown` | 1.4.0 | MIT | dev |  |
 | `scheduler` | 0.23.2 | MIT | prod |  |
 | `set-cookie-parser` | 2.7.3 | MIT | prod |  |
 | `set-function-length` | 1.2.2 | MIT | prod |  |
 | `source-map` | 0.5.7 | BSD-3-Clause | prod |  |
-| `source-map-js` | 1.2.2 | BSD-3-Clause | dev |  |
+| `source-map-js` | 1.3.0 | BSD-3-Clause | dev |  |
 | `split-on-first` | 1.1.0 | MIT | prod |  |
 | `std-env` | 4.3.0 | MIT | dev |  |
 | `strict-uri-encode` | 2.0.0 | MIT | prod |  |
@@ -310,7 +306,7 @@ Vai trò và trang chủ của thành phần cấp cao ở [`DEPENDENCIES.txt`](
 | `tslib` | 2.9.1 | 0BSD | prod |  |
 | `typescript` | 7.0.2 | Apache-2.0 | dev |  |
 | `use-sync-external-store` | 1.7.0 | MIT | prod |  |
-| `vite` | 8.3.8 | MIT | dev |  |
+| `vite` | 8.4.2 | MIT | dev |  |
 | `vitest` | 5.1.2 | MIT | dev |  |
 | `vscode-jsonrpc` | 10.0.0 | MIT | prod |  |
 | `vscode-languageserver-protocol` | 3.18.5 | MIT | prod |  |

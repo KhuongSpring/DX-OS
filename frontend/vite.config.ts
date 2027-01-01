@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
@@ -25,8 +26,29 @@ const withoutLanguageServices = {
   },
 };
 
+// Monaco carries its own copy of DOMPurify, which an override in package.json does not reach. The build takes the
+// installed package, so the version that ships is the one in the lockfile, and it fails when the import is not found.
+function withInstalledDompurify(): Plugin {
+  let replaced = false;
+  return {
+    name: "monaco-with-installed-dompurify",
+    enforce: "pre",
+    apply: "build",
+    resolveId(source, importer) {
+      if (source === "./dompurify/dompurify.js" && importer?.endsWith("/vs/base/browser/domSanitize.js")) {
+        replaced = true;
+        return this.resolve("dompurify", importer, { skipSelf: true });
+      }
+      return null;
+    },
+    buildEnd(error) {
+      if (!error && !replaced) this.error("Monaco's DOMPurify import was not found, so its own copy would ship.");
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [withoutLanguageServices, react()],
+  plugins: [withoutLanguageServices, withInstalledDompurify(), react()],
   resolve: {
     alias: [{ find: /^monaco-editor\/esm\/vs\//, replacement: monaco }],
   },
