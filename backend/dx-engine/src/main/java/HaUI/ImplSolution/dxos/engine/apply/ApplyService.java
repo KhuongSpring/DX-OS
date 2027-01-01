@@ -98,6 +98,8 @@ public class ApplyService {
       List<Violation> closedRows,
       Map<String, Long> openRecords,
       List<Impact> impacts,
+      List<ModelEffects.Affected> affected,
+      List<ModelEffects.Unseen> unseen,
       List<String> statements,
       Map<String, String> labels) {}
 
@@ -316,6 +318,7 @@ public class ApplyService {
     if (isUnchanged(model, hash, running)) {
       repairs = drift(model).changes();
       if (repairs.isEmpty()) {
+        ModelEffects.Report effects = effects(null, model, null);
         return new Plan(
             model.name(),
             from,
@@ -329,6 +332,8 @@ public class ApplyService {
             List.of(),
             Map.of(),
             List.of(),
+            effects.affected(),
+            effects.unseen(),
             List.of(),
             labels(model));
       }
@@ -366,6 +371,7 @@ public class ApplyService {
         !rejections.isEmpty() || !broken.open().isEmpty()
             ? "rejected"
             : running == null ? "create" : repairs.isEmpty() ? "change" : "repair";
+    ModelEffects.Report effects = effects(running == null ? null : running.model(), model, diff);
     return new Plan(
         model.name(),
         from,
@@ -379,6 +385,8 @@ public class ApplyService {
         broken.closed(),
         openRecords,
         impacts,
+        effects.affected(),
+        effects.unseen(),
         statements,
         labels(model));
   }
@@ -398,6 +406,34 @@ public class ApplyService {
     Map<String, String> labels = new LinkedHashMap<>();
     model.entities().values().forEach(entity -> labels.put(entity.name(), entity.label()));
     return labels;
+  }
+
+  // Who and what the change reaches beyond the rows it stops. It is advice and stops nothing.
+  // before is null when no running version is compared; every plan names what the core cannot see.
+  private ModelEffects.Report effects(Model before, Model model, ModelDiff diff) {
+    try {
+      Set<String> shared = new HashSet<>();
+      registry.all().stream()
+          .filter(other -> !other.name().equals(model.name()))
+          .forEach(other -> other.units().forEach(unit -> shared.add(unit.name())));
+      return new ModelEffects.Report(
+          ModelEffects.of(before, model, diff),
+          ModelEffects.unseen(
+              before == null ? model : before, model, listedApps(model.name()), shared));
+    } catch (RuntimeException e) {
+      log.warn("The effects of model {} could not be worked out", model.name(), e);
+      return ModelEffects.Report.FAILED;
+    }
+  }
+
+  // Null when Keycloak cannot list them: the rest of the effects does not depend on it.
+  private List<String> listedApps(String model) {
+    try {
+      return appClientsOf(model).stream().map(ApplyService::appName).toList();
+    } catch (RuntimeException e) {
+      log.warn("The applications of model {} could not be listed", model, e);
+      return null;
+    }
   }
 
   // A role that comes back to a model gives its access back to whoever still holds it in the

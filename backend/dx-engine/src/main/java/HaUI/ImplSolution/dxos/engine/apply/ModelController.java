@@ -81,9 +81,13 @@ public class ModelController {
               + " another model, affect open process records, or have attachments or executions are"
               + " refused. impacts names each action that now requires fields and counts the records in"
               + " its source states that lack one of them; the action refuses those records until the"
-              + " field is filled in, and the plan stays SAFE. A file that did not change but whose tables, client, roles or unit groups"
-              + " no longer match it has action repair, with the changes REPAIR_SCHEMA, REPAIR_CLIENT,"
-              + " REPAIR_ROLE and REPAIR_UNIT. No record or table changes.")
+              + " field is filled in, and the plan stays SAFE. affected names what else the changes"
+              + " reach: REVIEW when a decision or a right is different, NOTICE when somebody only"
+              + " sees it differently. unseen names what the model file cannot describe, such as"
+              + " outside applications. Both are advice and stop nothing. A file that did not change"
+              + " but whose tables, client, roles or unit groups no longer match it has action repair,"
+              + " with the changes REPAIR_SCHEMA, REPAIR_CLIENT, REPAIR_ROLE and REPAIR_UNIT. No"
+              + " record or table changes.")
   public ApiResponse<ApplyService.Plan> plan(@RequestBody String content) {
     return ApiResponse.success(service.plan(content));
   }

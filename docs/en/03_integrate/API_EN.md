@@ -68,6 +68,13 @@ The token never carries the `ADMIN` role, even when the person is an administrat
 - A refused plan has no `statements`.
 - It has `impacts`: for each new action that requires an added field with `require`, the number of records in the source status that still lack that field.
 - `CHANGE_ACTIONS` names the action that changed.
+- `affected` names what the change reaches, by the [rule table](../../dynamic-core/mang-tri-thuc/BANG_LUAT_LAN.md) (Vietnamese); `level` is `REVIEW` (it still runs but a decision or a right is different), `NOTICE` (good to know) or `UNRATED` (a kind of change without a rule yet).
+  `target` is the kind of place (`field`, `action`, `role`, `unit`, `screen`, `document`, `assistant`, `deadline`, `booking`, `completion`, `process`, `submitter`, `lines`, `unique`, `owner`, `change`), with `entity` and `name`; `change`, `source` and `via` say why.
+- `unseen` names what the core cannot see: `webhook`, a `check` service, an outside application `app`, a shared unit `unit` and work done outside DX-OS `outside`.
+  `apps` means the list of outside applications could not be read; `affected` is still complete.
+  `failed` means the effects could not be worked out; the plan can still be used.
+- `affected` and `unseen` are advice: they change no level, question or condition to apply, and for a new model and for a plan whose `action` is `unchanged`, `affected` is empty while `unseen` is still given.
+  Records that must be corrected are not repeated here: they are in `violations` and `impacts`.
 
 **The list of models (`GET /api/v1/models`)**
 

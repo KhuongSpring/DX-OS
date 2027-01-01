@@ -289,6 +289,8 @@ class ApplyIntegrationTest {
   void aPlanOfANewModelChangesNothing() {
     ApplyService.Plan plan = service.plan(FIRST);
 
+    assertEquals(List.of(), plan.affected());
+    assertEquals(List.of(new ModelEffects.Unseen("outside", null)), plan.unseen());
     assertEquals("create", plan.action());
     assertEquals(0, plan.fromVersion());
     assertEquals(1, plan.version());
@@ -414,7 +416,9 @@ class ApplyIntegrationTest {
   void theSameFileAgainIsUnchanged() {
     applyFirst();
 
-    assertEquals("unchanged", service.plan(FIRST).action());
+    ApplyService.Plan plan = service.plan(FIRST);
+    assertEquals("unchanged", plan.action());
+    assertEquals(List.of(new ModelEffects.Unseen("outside", null)), plan.unseen());
     assertEquals("unchanged", service.apply(FIRST, ADMIN, null, null).status());
     assertEquals(1, versions());
   }
@@ -457,6 +461,17 @@ class ApplyIntegrationTest {
     assertEquals("LOSS", plan.level().name());
     assertThrows(InvalidStateException.class, () -> service.apply(NOTE_DROPPED, ADMIN, 1, null));
     assertEquals(1, versions());
+  }
+
+  @Test
+  void aPlanKeepsItsEffectsWhenApplicationsCannotBeListed() {
+    applyFirst();
+    when(keycloak.appClients()).thenThrow(new IllegalStateException("down"));
+
+    ApplyService.Plan plan = service.plan(LONGER_DEADLINE);
+
+    assertTrue(plan.affected().stream().anyMatch(a -> "CLERK".equals(a.name())));
+    assertTrue(plan.unseen().stream().anyMatch(u -> "apps".equals(u.kind())));
   }
 
   @Test

@@ -107,6 +107,37 @@
         },
         "type": "object"
       },
+      "Affected": {
+        "properties": {
+          "change": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "REVIEW",
+              "NOTICE",
+              "UNRATED"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AgentSession": {
         "properties": {
           "connectedAt": {
@@ -2913,6 +2944,12 @@
           "action": {
             "type": "string"
           },
+          "affected": {
+            "items": {
+              "$ref": "#/components/schemas/Affected"
+            },
+            "type": "array"
+          },
           "changes": {
             "items": {
               "$ref": "#/components/schemas/Change"
@@ -2974,6 +3011,12 @@
           "statements": {
             "items": {
               "type": "string"
+            },
+            "type": "array"
+          },
+          "unseen": {
+            "items": {
+              "$ref": "#/components/schemas/Unseen"
             },
             "type": "array"
           },
@@ -3717,6 +3760,17 @@
       "UnitInfo": {
         "properties": {
           "label": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Unseen": {
+        "properties": {
+          "kind": {
             "type": "string"
           },
           "name": {
@@ -6633,7 +6687,7 @@
     },
     "/api/v1/models/plan": {
       "post": {
-        "description": "The body is the model file. 400 lists every problem with its line and column. The answer compares it with the running version: the changes by level (SAFE, MIGRATION, LOSS), what is refused, existing rows that break a new rule, closed records that do not meet it and keep their values (closedRows, which stops nothing), open records of the touched processes and the statements to run. Changes that collide with another model, affect open process records, or have attachments or executions are refused. impacts names each action that now requires fields and counts the records in its source states that lack one of them; the action refuses those records until the field is filled in, and the plan stays SAFE. A file that did not change but whose tables, client, roles or unit groups no longer match it has action repair, with the changes REPAIR_SCHEMA, REPAIR_CLIENT, REPAIR_ROLE and REPAIR_UNIT. No record or table changes.",
+        "description": "The body is the model file. 400 lists every problem with its line and column. The answer compares it with the running version: the changes by level (SAFE, MIGRATION, LOSS), what is refused, existing rows that break a new rule, closed records that do not meet it and keep their values (closedRows, which stops nothing), open records of the touched processes and the statements to run. Changes that collide with another model, affect open process records, or have attachments or executions are refused. impacts names each action that now requires fields and counts the records in its source states that lack one of them; the action refuses those records until the field is filled in, and the plan stays SAFE. affected names what else the changes reach: REVIEW when a decision or a right is different, NOTICE when somebody only sees it differently. unseen names what the model file cannot describe, such as outside applications. Both are advice and stop nothing. A file that did not change but whose tables, client, roles or unit groups no longer match it has action repair, with the changes REPAIR_SCHEMA, REPAIR_CLIENT, REPAIR_ROLE and REPAIR_UNIT. No record or table changes.",
         "operationId": "plan",
         "requestBody": {
           "content": {

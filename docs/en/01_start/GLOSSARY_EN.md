@@ -70,7 +70,7 @@ Where a term appears in the Vietnamese documents or interface, the Vietnamese wo
 
 | Term | Meaning | See also |
 |---|---|---|
-| Plan (`plan`, kế hoạch) | The preview of a change: what will change (for a workflow action, which action and which property), the risk level, the rows that violate, the closed records that keep their values (`closedRows`) and the number of waiting records that a new `require` would block (`impacts`); nothing is changed yet | [Architecture](../ARCHITECTURE_EN.md#4-applying-a-model) |
+| Plan (`plan`, kế hoạch) | The preview of a change: what will change (for a workflow action, which action and which property), the risk level, the rows that violate, the closed records that keep their values (`closedRows`) and the number of waiting records that a new `require` would block (`impacts`), what the change reaches (`affected`) and what the core cannot see (`unseen`); nothing is changed yet | [Architecture](../ARCHITECTURE_EN.md#4-applying-a-model) |
 | Apply (`apply`, áp dụng) | Bring the system to exactly the model file, step by step, recording each step | [Architecture](../ARCHITECTURE_EN.md#4-applying-a-model) |
 | `SAFE`, `MIGRATION`, `LOSS` | The three risk levels of a plan: can be applied at once; needs the data to be migrated (a violating record that is not closed stops it); loses data and so needs a separate confirmation | [Architecture](../ARCHITECTURE_EN.md#4-applying-a-model) |
 | Retired | The model stays readable but takes no writes, no handling and no new version, and background jobs skip it; reopening brings it back | [Model](../02_build/MODEL_EN.md#retiring-and-removing-a-model) |

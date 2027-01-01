@@ -78,7 +78,8 @@ export function authoringTools(guideFile: string, web = true): Tool[] {
     },
     {
       name: 'check_model', readOnly: true, input: input({ content }, ['content']),
-      description: 'Checks a model file and shows what applying it would change, by level of risk, and what would be refused. '
+      description: 'Checks a model file and shows what applying it would change, by level of risk, what would be refused, '
+        + 'and who and what the changes reach. '
         + 'A file with problems answers valid false with each problem by line and column. Nothing is changed.',
       run: async (core, args) => {
         try {

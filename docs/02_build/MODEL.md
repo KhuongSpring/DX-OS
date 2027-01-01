@@ -1002,6 +1002,8 @@ API tạo và sửa nhận dòng ở `_lines`:
 | Thêm khóa không trùng ghép nhiều trường | Kế hoạch ở mức `MIGRATION`; bị từ chối khi đã có dòng trùng, kèm số dòng |
 | Đổi tên một trường có `min`, `max` hay `pattern` | Giữ nguyên dữ liệu và đổi tên cả các ràng buộc của nó |
 
+Kế hoạch còn nêu hành động, vai, màn hình và mẫu in mà thay đổi kéo tới, để đọc trước khi áp dụng ([Đổi mô hình bằng dòng lệnh](../04_operate/OPERATIONS.md#đổi-mô-hình-bằng-dòng-lệnh)).
+
 Xem trước, áp dụng, quay về và các lệnh liên quan ở [`OPERATIONS.md`](../04_operate/OPERATIONS.md#cài-đặt-và-lệnh-dxos) và [`API.md`](../03_integrate/API.md).
 
 ## Ngừng dùng và gỡ mô hình
