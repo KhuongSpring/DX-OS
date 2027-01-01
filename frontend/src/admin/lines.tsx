@@ -12,7 +12,7 @@ import { MAX_UPLOAD_BYTES } from "./api";
 import { body, edited, type WriteRequest } from "./dataProvider";
 import { newValues, startingValues } from "./defaults";
 import { copied, withCalculated } from "./formula";
-import { isClosed, isEditLocked, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
+import { isClosed, isEditLocked, own, resourceName, type EntityMeta, type FieldMeta, type ModelMeta } from "./types";
 import { t } from "../shell/t";
 
 type Row = Record<string, unknown>;
@@ -160,7 +160,7 @@ export function lineTotals(fields: FieldMeta[], lines: EntityMeta[], values: Row
     if (!child || (saved && !typed) || (column && copied(child.fields).has(column))) continue;
     const add = (rows: Row[]) => rows.reduce((total, row) => total + (column ? Number(withCalculated(row ?? {}, child.fields)[column]) || 0 : 1), 0);
     const held = saved ? Number(record?.[field.name]) || 0 : 0;
-    now[field.name] = Math.round((held + add(typed ?? []) - add(before[child.name] ?? [])) * 1e6) / 1e6;
+    now[field.name] = Math.round((held + add(typed ?? []) - add(own(before, child.name) ?? [])) * 1e6) / 1e6;
   }
   return now;
 }
@@ -191,7 +191,7 @@ export function prepareWrite(entity: EntityMeta, lines: EntityMeta[], data: Row,
     // A list that was not read is left alone.
     const typed = data[lineSource(child.name)] as Row[] | undefined;
     if (!typed) return;
-    const old = new Map((before[child.name] ?? []).map((row) => [row.id, row]));
+    const old = new Map((own(before, child.name) ?? []).map((row) => [row.id, row]));
     const change = { create: [] as Row[], update: [] as Row[], delete: [] as unknown[] };
     const at = { create: [] as number[], update: [] as number[] };
     typed.forEach((row, index) => {

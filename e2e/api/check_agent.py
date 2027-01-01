@@ -22,6 +22,7 @@ import kc
 PORT = kc.ENV.get("AUTHORING_AGENT_CALLBACK_PORT") or "18792"
 REDIRECT = f"http://localhost:{PORT}/callback"
 SERVICE = kc.ENV.get("AUTHORING_CLIENT_ID") or "dxos-authoring"
+RECORDS = kc.ENV.get("AGENT_RECORDS_CLIENT_ID") or "dxos-agent-records"
 TOKEN = f"{kc.BASE}/realms/dxos/protocol/openid-connect/token"
 MODEL = """format: 1
 name: {name}
@@ -193,8 +194,8 @@ def main():
     rt.check("T16-07 the person confirms the connection", signed["consent_asked"])
     token = signed["access_token"]
     audience = claims(token)["aud"]
-    rt.check("T16-08 the token of the agent is meant for model authoring only", audience in (SERVICE, [SERVICE]),
-             str(audience))
+    rt.check("T16-08 the token of the agent is meant for the agent service and its client of records only",
+             set(audience) == {SERVICE, RECORDS}, str(audience))
     status, renewed = kc.form(TOKEN, {"grant_type": "refresh_token", "client_id": "dxos-agent",
                                       "refresh_token": signed["refresh_token"]})
     rt.check("T16-07 the agent holds an offline session it can renew",
@@ -207,8 +208,9 @@ def main():
              status == 200 and body["result"]["serverInfo"]["name"] == "dxos-authoring", f"{status} {body}"[:300])
     status, _, body = mcp(token, "tools/list")
     names = [item["name"] for item in body["result"]["tools"]]
-    rt.check("T16-07 it offers the authoring tools, none of which applies or discards",
-             len(names) == 13 and not [n for n in names if "apply" in n or "discard" in n], str(names))
+    rt.check("T16-07 it offers the tools of an administrator, none of which applies or discards",
+             len(names) == 25 and "save_draft" in names
+             and [n for n in names if "apply" in n or "discard" in n] == ["discard_preparation"], str(names))
     status, failed, spec = tool(token, "read_spec")
     rt.check("T16-07 the format and its guide are read", status == 200 and not failed and spec["schema"] and spec["guide"],
              str(spec)[:200])
@@ -251,7 +253,11 @@ def main():
     rt.check("T16-08 a page of another origin is refused", status == 403, str(status))
     person = browser.login_tokens("dxos-agent", REDIRECT, "req1", "openid offline_access")["access_token"]
     status, _, body = mcp(person, "tools/list")
-    rt.check("T16-08 a person without ADMIN is refused", status == 403, f"{status} {body}")
+    offered = [item["name"] for item in body["result"]["tools"]] if status == 200 else []
+    rt.check("T16-08 a person without ADMIN has no authoring tool", len(offered) == 12 and "save_draft" not in offered,
+             f"{status} {offered}")
+    status, _, body = mcp(person, "tools/call", {"name": "list_drafts", "arguments": {}})
+    rt.check("T16-08 and cannot call one by its name", "error" in body or body["result"].get("isError"), str(body)[:200])
     status, answer = kc.form(TOKEN, {"grant_type": "password", "client_id": "dxos-agent",
                                      "username": "admin1", "password": "Test1234!"})
     rt.check("T16-08 the agent client takes no password", status in (400, 401), f"{status} {answer}"[:200])

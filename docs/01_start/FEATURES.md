@@ -79,7 +79,8 @@ Quản trị viên mô tả bằng lời; người bấm áp dụng luôn là qu
 | Cài và vận hành đơn giản | Một lệnh cài, một lệnh chạy; sao lưu kiểm được, tự khởi động lại dịch vụ, quét mã độc cho tệp đính kèm, số đo vận hành đọc bằng công cụ giám sát có sẵn của bạn |
 | Đăng nhập một lần | Qua Keycloak, có thể bắt quản trị viên nhập thêm mã một lần |
 | [Trợ lý nghiệp vụ](../../assistant/README.md) | Mô hình AI do đội tự huấn luyện, chạy cùng bản cài; đọc nội dung hồ sơ để gợi ý cách điền kèm câu chữ làm căn cứ và chỉ ra hồ sơ nên xem lại; người dùng xác nhận trước khi lưu |
+| Agent của tôi | Mỗi người nối trợ lý AI trên máy mình để hỏi việc đang chờ và hồ sơ còn thiếu gì; trợ lý đọc những hồ sơ người đó xem được, ở loại hồ sơ mà quản trị viên đã mở, và khi được phép thì soạn sẵn hồ sơ mới, việc sửa hoặc một bước kèm căn cứ; người đó xem, sửa rồi tự bấm |
 
-## Mười một mẫu có sẵn
+## Mười hai mẫu có sẵn
 
-Chọn được ngay ở bảng điều khiển: một cửa sinh viên, hỗ trợ kỹ thuật, sự cố thiết bị, đặt phòng, cấp quyền dịch vụ CNTT, mượn thiết bị, ghi chú, sổ tài sản, đặt lịch khám, đổi trả hàng và đề nghị mua sắm nhiều dòng.
+Chọn được ngay ở bảng điều khiển: một cửa sinh viên, hỗ trợ kỹ thuật, sự cố thiết bị, đặt phòng, cấp quyền dịch vụ CNTT, mượn thiết bị, ghi chú, sổ tài sản, đặt lịch khám, đổi trả hàng, đề nghị mua sắm nhiều dòng và xin nghỉ phép.

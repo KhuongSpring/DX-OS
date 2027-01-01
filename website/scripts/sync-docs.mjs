@@ -141,7 +141,10 @@ function target(source, href) {
   if (repoPath === null) return href;
   const anchor = href.split('#')[1];
   // A link to a heading of an English document goes to the id that the heading was given, the Vietnamese one.
-  const mapped = repoPath.startsWith('docs/en/') ? anchors.get(vietnameseOf(repoPath))?.get(anchor) : undefined;
+  const headings = repoPath.startsWith('docs/en/') ? anchors.get(vietnameseOf(repoPath)) : undefined;
+  const mapped = headings?.get(anchor);
+  if (headings !== undefined && anchor !== undefined && mapped === undefined)
+    problems.push(`${source}: the link ${href} names no heading of ${repoPath}`);
   const hash = anchor === undefined ? '' : `#${mapped ?? anchor}`;
   const doc = publishedAt(repoPath);
   // A page is reached by its route, which holds in both languages: a Vietnamese page that the English site does not

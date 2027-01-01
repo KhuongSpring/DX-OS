@@ -79,7 +79,8 @@ The administrator describes the model in words; the one who applies it is always
 | Simple install and operation | One command to install, one to run; checkable backups, services restart themselves, attachments are scanned for malware, and operating metrics are readable by the monitoring tool you already have |
 | Single sign-on | Through Keycloak; administrators can be required to enter a one-time code |
 | [Business assistant](../../../assistant/README.md) (Vietnamese) | An AI model the team trained itself, running with the install; it reads the content of a record to suggest how to fill it in, with the words it relied on, and points out records to review; the user confirms before saving |
+| My agent | Each person connects the AI assistant on their machine to ask what is waiting and what a record is missing; it reads the records that person can see, of the types an administrator opened, and where allowed prepares a new record, a change or a step with its grounds; the person reviews, edits and submits it |
 
-## Eleven ready templates
+## Twelve ready templates
 
-You can pick them at once in the control panel: student one-stop service, technical support, equipment incident, room booking, IT service access, equipment loan, notes, an asset register, clinic appointments, retail returns and purchase requests with multiple item lines.
+You can pick them at once in the control panel: student one-stop service, technical support, equipment incident, room booking, IT service access, equipment loan, notes, an asset register, clinic appointments, retail returns, purchase requests with multiple item lines and leave requests.

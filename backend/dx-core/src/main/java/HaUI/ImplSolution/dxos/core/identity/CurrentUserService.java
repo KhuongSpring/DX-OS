@@ -48,6 +48,11 @@ public class CurrentUserService implements UserContext {
   }
 
   @Override
+  public String clientId() {
+    return getCurrentJwt().getClaimAsString("azp");
+  }
+
+  @Override
   public Set<String> roles() {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     if (authentication == null) {

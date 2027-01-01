@@ -1,10 +1,11 @@
 # Trí tuệ nhân tạo trong DX-OS
 
-DX-OS dùng AI ở hai việc, cả hai đều tùy chọn:
+DX-OS dùng AI ở ba việc, cả ba đều tùy chọn:
 
 | Việc | Ai dùng | Làm gì |
 |---|---|---|
 | **Trợ lý trên hồ sơ** | Cán bộ | Gợi ý loại hồ sơ từ nội dung tiếng Việt và chỉ ra cụm từ làm căn cứ; cán bộ xác nhận hoặc tự xử lý |
+| **Agent của mỗi người** | Người đăng nhập | Đọc hồ sơ mà người đó xem được, ở loại hồ sơ đã mở, để trả lời việc gì đang chờ và còn thiếu gì; ở loại được phép thì soạn sẵn việc để người đó bấm; không ghi được hồ sơ ([cách mở](./MODEL.md#cho-agent-đọc-hồ-sơ)) |
 | **Soạn mô hình** | Quản trị viên | Soạn tệp mô hình thành bản nháp qua ô hội thoại của bảng điều khiển hoặc qua Agent; người xem lại rồi tự áp dụng ([Dịch vụ soạn mô hình](../../authoring/README.md)) |
 
 Trang này nói về trợ lý trên hồ sơ.

@@ -160,7 +160,8 @@ class MonitorIntegrationTest {
     jdbc.update(
         "INSERT INTO audit_log (occurred_at, action, outcome, ip, path, actor_name, request_id) "
             + "VALUES (now(), 'ACCESS_DENIED', 'DENIED', '203.0.113.1', '/api/a', 'an', 'r-429'), "
-            + "(now(), 'USER_CREATED', 'SUCCESS', '203.0.113.8', '/api/u', 'root', 'r-1')");
+            + "(now(), 'USER_CREATED', 'SUCCESS', '203.0.113.8', '/api/u', 'root', 'r-1'), "
+            + "(now(), 'AGENT_READ', 'SUCCESS', '203.0.113.8', '/api/d', 'an', 'r-2')");
     jdbc.update("INSERT INTO vw_auth_events VALUES ('LOGIN_ERROR', '203.0.113.1', now())");
     ServiceHealthStore health = new ServiceHealthStore(jdbc);
     health.record("backend", "DOWN", "timeout", Instant.now().minus(1, ChronoUnit.MINUTES));

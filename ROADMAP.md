@@ -16,8 +16,6 @@ Mọi việc dưới đây giữ hướng đó: thêm nghiệp vụ là thêm t�
 
 ## Sau đó
 
-- **Agent làm việc qua quy trình:** Agent dùng tài khoản máy mang một vai và đi qua đúng API mà đặc tả sinh từ tệp mô hình đã tả; việc cần làm là bộ nối đưa API đó thành công cụ cho Agent, ví dụ qua MCP, như Agent soạn mô hình đang dùng.
-  Agent chỉ làm việc khi được gọi; tác tử tự nghe sự kiện thuộc mục "Đã cân nhắc và không làm".
 - **Quy trình:** thêm họ mẫu (Kiểm tra định kỳ, Đánh giá và chọn lọc) khi có đủ ba miền chạy được bằng tham số.
 
 ## Định hướng xa hơn

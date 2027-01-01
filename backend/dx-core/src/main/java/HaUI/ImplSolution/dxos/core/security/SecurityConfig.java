@@ -9,6 +9,7 @@ import HaUI.ImplSolution.dxos.core.api.security.RateLimitContributor;
 import HaUI.ImplSolution.dxos.core.api.security.RateLimitRule;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -147,7 +148,11 @@ public class SecurityConfig {
             .toList();
     if (rateLimitEnabled && !rateLimits.isEmpty()) {
       http.addFilterAfter(
-          new UserRateLimitFilter(rateLimits, userRateLimiter, objectMapper),
+          new UserRateLimitFilter(
+              rateLimits,
+              allowLists.stream().map(ClientAllowListPolicy::clientId).collect(Collectors.toSet()),
+              userRateLimiter,
+              objectMapper),
           BearerTokenAuthenticationFilter.class);
     }
     return http.build();

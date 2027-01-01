@@ -63,6 +63,23 @@ public class EventLog {
     return changed;
   }
 
+  // What the lines of the person say of the agent that prepared the work: as the agent left it, or
+  // changed by the person first.
+  public static final String AS_PREPARED = "agent";
+  public static final String EDITED = "edited";
+
+  private final ThreadLocal<String> preparing = new ThreadLocal<>();
+
+  // Every line written for the person by the work carries the mark.
+  public <T> T prepared(String mark, Supplier<T> work) {
+    preparing.set(mark);
+    try {
+      return work.get();
+    } finally {
+      preparing.remove();
+    }
+  }
+
   // The history of a record also says what happened to its lines: added, changed, removed.
   public static final String LINES_CHANGED = "lines_changed";
 
@@ -190,13 +207,14 @@ public class EventLog {
         fromStatus,
         toStatus,
         note,
-        detail);
+        detail,
+        preparing.get());
   }
 
   // A line about a step the system took by itself, when nobody is signed in.
   public void recordBySystem(
       Model model, Entity entity, long id, String action, String status, String detail) {
-    insert("system", "System", model, entity, id, action, status, status, null, detail);
+    insert("system", "System", model, entity, id, action, status, status, null, detail, null);
   }
 
   private void insert(
@@ -209,7 +227,8 @@ public class EventLog {
       String fromStatus,
       String toStatus,
       String note,
-      String detail) {
+      String detail,
+      String prepared) {
     if (model.isTrial()) {
       jdbc.update(
           "INSERT INTO engine.trial_event (model, entity, record_id, action, actor, actor_name, "
@@ -230,8 +249,8 @@ public class EventLog {
     Map<String, Object> row =
         jdbc.queryForMap(
             "INSERT INTO engine.record_event (model, entity, record_id, action, actor, actor_name, "
-                + "from_status, to_status, note, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-                + "RETURNING id, at",
+                + "from_status, to_status, note, detail, prepared) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, at",
             model.name(),
             entity.name(),
             id,
@@ -241,7 +260,8 @@ public class EventLog {
             fromStatus,
             toStatus,
             note,
-            detail);
+            detail,
+            prepared);
     long eventId = ((Number) row.get("id")).longValue();
     String hash = chain.link(eventId);
     publisher.publish(
@@ -255,7 +275,9 @@ public class EventLog {
         actor,
         actorName,
         instant(row.get("at")),
-        hash);
+        hash,
+        null,
+        prepared);
   }
 
   private static java.time.Instant instant(Object at) {
@@ -266,9 +288,10 @@ public class EventLog {
 
   public List<Map<String, Object>> of(Model model, Entity entity, long id) {
     return jdbc.queryForList(
-        "SELECT id, action, actor, actor_name, at, from_status, to_status, note, detail "
-            + "FROM engine."
-            + (model.isTrial() ? "trial_event" : "record_event")
+        "SELECT id, action, actor, actor_name, at, from_status, to_status, note, detail, "
+            + (model.isTrial()
+                ? "NULL AS prepared FROM engine.trial_event"
+                : "prepared FROM engine.record_event")
             + " WHERE model = ? AND entity = ? AND record_id = ? "
             + "ORDER BY id",
         model.name(),

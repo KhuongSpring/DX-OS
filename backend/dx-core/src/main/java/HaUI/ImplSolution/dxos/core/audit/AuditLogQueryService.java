@@ -29,6 +29,7 @@ public class AuditLogQueryService {
   public PageResponse<AuditLogResponse> search(
       String actor,
       String action,
+      String exceptAction,
       String targetType,
       String targetId,
       AuditOutcome outcome,
@@ -48,6 +49,10 @@ public class AuditLogQueryService {
           }
           if (action != null && !action.isBlank()) {
             predicates.add(builder.equal(root.get("action"), action.strip().toUpperCase()));
+          }
+          if (exceptAction != null && !exceptAction.isBlank()) {
+            predicates.add(
+                builder.notEqual(root.get("action"), exceptAction.strip().toUpperCase()));
           }
           if (targetType != null && !targetType.isBlank()) {
             predicates.add(builder.equal(root.get("targetType"), targetType.strip().toUpperCase()));

@@ -36,7 +36,8 @@ Keycloak keeps the accounts, the passwords and the roles; the realm `dxos` is im
 | `dxos-backend-admin` | The service account of the backend that calls the Admin API: creating clients, roles, groups and managing users |
 | `dxos-assistant` | The business assistant links with the account of each person through PKCE; the assistant calls the Core with the session of that very person and has no service account of its own |
 | `dxos-authoring` | The authoring service exchanges the token of an administrator to call the authoring APIs of the core |
-| `dxos-agent` | The agent of an administrator signs in with PKCE; its token reaches only the authoring service |
+| `dxos-agent` | The agent of a user signs in with PKCE after the user agrees; its token reaches only the `authoring` service |
+| `dxos-agent-records` | The `authoring` service exchanges the token of the agent to read records for the user; it carries the model roles and units of that user, never `ADMIN` |
 | `dxos-m-<model>` | Only to hold the roles of a model; nobody signs in with it |
 | `dxos-app-<name>` | An outside application that calls the API with a machine token; its service account holds exactly one role of one model |
 
@@ -177,7 +178,7 @@ The status of a record changes only through the workflow.
 
 ## 10. Integrity and recovery
 
-- **Tamper-evident history:** the `engine.record_event` rows are chained into a hash chain in which a new row hashes only the action, the object, the status, the time and the id of the actor, while the name, the note and the detail are outside the chain; every hour the backend writes an anchor into the object store, outside Postgres.
+- **Tamper-evident history:** the `engine.record_event` rows are chained into a hash chain in which a new row hashes only the action, the object, the status, the time, the id of the actor and the mark of what an agent prepared, while the name, the note and the detail are outside the chain; every hour the backend writes an anchor into the object store, outside Postgres.
   `dxos history verify` or `GET /api/v1/history/verify` (ADMIN) recomputes the chain and compares it with the anchors.
   The chain detects and does not prevent an edit; a webhook receiver that keeps the `hash` of the messages it received has one more anchor outside the server (`examples/history-witness`).
 - **Data lake:** `dxos archive` exports records that reached a final status, and their history, to Parquet with a `manifest.json` recording the row counts and the sha256, into a folder or (`--store`) into a separate bucket of SeaweedFS.
@@ -194,7 +195,7 @@ The status of a record changes only through the workflow.
 |---|---|
 | `engine` | The model versions, the apply history, the history rows of records, the tables of Flowable |
 | `m_<model>` | The business tables generated from the model |
-| `public` (table `audit_log`) | The access log and the administration operations |
+| `public` (table `audit_log`) | The log of accesses, administration operations and what agents read |
 | `monitor` | The data of the monitoring screen |
 | `keycloak` (a separate database) | Accounts, roles, sessions |
 
@@ -206,7 +207,7 @@ Flowable sets the `search_path` of the connection it uses to `engine` and does n
   - `GET /api/v1/data/{model}/{entity}/stats`: overview figures.
   - `.../report`: group by a field and compute count, sum, average, minimum and maximum over a numeric field; the field names and the computations are checked against the model so no part of the request becomes SQL.
   - `.../quality` (ADMIN, accepts only counts): how completely fields are filled, missing by condition, a re-check of constraints, freshness.
-- **Lineage:** `GET /api/v1/models/{model}/data-lineage` is built from the model file and gives, for each field: where the value comes in, the rules that read it and where it goes out.
+- **Lineage:** `GET /api/v1/models/{model}/data-lineage` is built from the model file and gives, for each field: where the value comes in, every place of the model that uses it and where it goes out.
   The core keeps the entered value as it is, so the lineage has no transformation step.
 
 ## 12. Deployment
@@ -223,8 +224,10 @@ Flowable sets the `search_path` of the connection it uses to `engine` and does n
   The Core checks the permissions together with `modelVersion` and `version` in the write transaction.
 - The [`authoring/`](../../authoring/README.md) service authors model files with an AI, over MCP for the agent of a user or through the chat of the console: it exchanges the token of an administrator and calls the authoring APIs of the core, keeps no data and cannot apply.
 - The deployer configures the AI service of the chat and of the review of drafts; only the authoring service calls out to it, and the core calls no model but keeps the warnings with a hash of what was reviewed.
-- The agent of an administrator connects to this service over MCP at `/mcp` and signs in at Keycloak; the token of the agent reaches only the authoring service.
-  Keycloak holds the sessions of agents; an administrator lists and ends them through the API of the core, and the authoring service refuses an ended session at the next request.
+- The agent of a user connects to this service over MCP at `/mcp` and signs in at Keycloak; the token of the agent reaches only this service.
+  Everyone has the tools that read records, and those that prepare work once they agreed to it at sign-in; only an administrator also has the authoring tools.
+  Each group of tools exchanges the token through a client of its own, and the core limits by client: the authoring group reads no record, and the record group writes no record, and reads and prepares only for the entities a model opens with `ai.agents`.
+  Keycloak holds the sessions of agents; each user lists and ends their own and an administrator those of everyone, through the API of the core, and the service refuses an ended session at the next request.
   It sits on its own network, reaches the core, Keycloak and the gateway, and has a way out of the stack.
 - Operation details are in [`docs/04_operate/OPERATIONS.md`](../04_operate/OPERATIONS.md), logs and audit in [`docs/04_operate/MONITORING.md`](./04_operate/MONITORING_EN.md), webhooks and tamper-evident history in [`docs/03_integrate/INTEGRATIONS.md`](./03_integrate/INTEGRATIONS_EN.md).
 
@@ -332,3 +335,12 @@ The reasons for choosing each tool are on the [components page](https://khuongsp
   The AI service is chosen by whoever runs the install and is not part of the product.
   Whoever hands a terminal or an administrator password to an agent lets it go around this boundary.
   [The authoring service](https://github.com/KhuongSpring/DX-OS/blob/main/authoring/README.md) (Vietnamese)
+
+### QĐ-11: An agent always has an owner and never writes records
+
+- **Context:** staff want to ask their own agent about the records they handle and have it prepare work, but the content of a record is written by others and may try to steer the agent.
+- **Options:** the agent as an account with a role of its own; the agent writing with the account of a person; the agent of each person reading and preparing, the person submitting.
+- **Decision:** the agent uses the rights of its owner to read and prepare; what it prepares is kept apart, and reaches a record only when the owner submits it.
+  An entity is closed by default and opened with `ai.agents` in the model file, and the core is where the limit holds.
+- **Consequences:** every read and preparation has a person answerable for it in the log; the history of a record names the person who submitted, with a mark that an agent prepared it.
+  What was read sits with the AI service the owner uses, outside the control of DX-OS.

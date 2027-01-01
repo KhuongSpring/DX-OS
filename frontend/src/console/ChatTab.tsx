@@ -1,95 +1,24 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, Card, LinearProgress, Paper, TextField, Typography } from "@mui/material";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import { t } from "../shell/t";
-import { ChatError, sendChat, STEPS, type ChatDraft, type ChatMessage } from "./chatApi";
+import { STEPS } from "./chatApi";
+import { conversation, restartConversation, runTurn, sendMessage, stopTurn } from "./conversation";
 
 const MESSAGE_LENGTH = 8000;
-const REPLY_LENGTH = 20000;
 
 // Authoring by conversation: the person describes what they need, the AI asks for what is missing and saves a draft,
-// and the draft is reviewed and applied on its own screen. The conversation lives only in this page.
-export default function ChatTab({
-  onReview,
-  onSaved,
-  onHolds,
-}: {
-  onReview: (id: number) => void;
-  onSaved: () => void;
-  onHolds: (holds: boolean) => void;
-}) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState<ChatDraft | null>(null);
-  const [input, setInput] = useState("");
-  const [step, setStep] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const turn = useRef<AbortController | null>(null);
-  const [running, setRunning] = useState(false);
-
-  useEffect(() => () => turn.current?.abort(), []);
-  useEffect(() => onHolds(messages.length > 0), [messages, onHolds]);
-
-  const run = async (history: ChatMessage[]) => {
-    const controller = new AbortController();
-    turn.current = controller;
-    setRunning(true);
-    setStep(null);
-    setError(null);
-    const keep = (saved: ChatDraft | null) => {
-      if (!saved) return;
-      setDraft(saved);
-      onSaved();
-    };
-    try {
-      const result = await sendChat(history, draft?.id, setStep, controller.signal);
-      if (controller.signal.aborted) return;
-      const reply = result.reply || t("Đã lưu bản nháp #{id}", { id: result.draft?.id ?? "" });
-      setMessages([...history, { role: "assistant", content: reply.slice(0, REPLY_LENGTH) }]);
-      keep(result.draft);
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      if (e instanceof ChatError) keep(e.draft);
-      setError(e instanceof ChatError ? e.message : t("Không soạn được, hãy thử lại sau."));
-    } finally {
-      if (turn.current === controller) setRunning(false);
-    }
-  };
-
-  const send = () => {
-    const text = input.trim();
-    if (!text || running) return;
-    // A message after a failed turn joins the one that got no answer, so the conversation keeps taking turns.
-    const last = messages[messages.length - 1];
-    const history: ChatMessage[] =
-      last?.role === "user"
-        ? [...messages.slice(0, -1), { role: "user", content: `${last.content}\n${text}` }]
-        : [...messages, { role: "user", content: text }];
-    setMessages(history);
-    setInput("");
-    void run(history);
-  };
-
-  const stop = () => {
-    turn.current?.abort();
-    setRunning(false);
-  };
-
-  const restart = () => {
-    stop();
-    setMessages([]);
-    setDraft(null);
-    setError(null);
-  };
-
+// and the draft is reviewed and applied on its own screen.
+export default function ChatTab({ onReview }: { onReview: (id: number) => void }) {
+  const { messages, draft, input, step, error, running } = conversation.use();
   const unanswered = !running && messages[messages.length - 1]?.role === "user";
 
   return (
     <Card sx={{ p: 2 }}>
       <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap", mb: 1.5 }}>
         <Box sx={{ flexGrow: 1 }} />
-        <Button size="small" onClick={restart} disabled={messages.length === 0}>
+        <Button size="small" onClick={restartConversation} disabled={messages.length === 0}>
           {t("Cuộc hội thoại mới")}
         </Button>
       </Box>
@@ -136,7 +65,7 @@ export default function ChatTab({
           sx={{ mb: 2 }}
           action={
             unanswered && (
-              <Button color="inherit" size="small" onClick={() => void run(messages)}>
+              <Button color="inherit" size="small" onClick={() => void runTurn()}>
                 {t("Gửi lại")}
               </Button>
             )
@@ -167,20 +96,20 @@ export default function ChatTab({
           label={t("Yêu cầu")}
           placeholder={t("Ví dụ: nhân viên gửi đề nghị mua sắm, trưởng bộ phận duyệt, kế toán xác nhận đã chi.")}
           value={input}
-          onChange={(event) => setInput(event.target.value)}
+          onChange={(event) => conversation.set({ input: event.target.value })}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
-            send();
+            sendMessage();
           }}
           slotProps={{ htmlInput: { maxLength: MESSAGE_LENGTH } }}
         />
         {running ? (
-          <Button variant="outlined" color="warning" onClick={stop}>
+          <Button variant="outlined" color="warning" onClick={stopTurn}>
             {t("Dừng")}
           </Button>
         ) : (
-          <Button variant="contained" onClick={send} disabled={!input.trim()} startIcon={<SendOutlinedIcon />}>
+          <Button variant="contained" onClick={sendMessage} disabled={!input.trim()} startIcon={<SendOutlinedIcon />}>
             {t("Gửi")}
           </Button>
         )}

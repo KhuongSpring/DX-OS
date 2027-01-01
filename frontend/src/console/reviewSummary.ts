@@ -195,7 +195,14 @@ function stepSentences(side: Side, entity: EntityFacts): Sentence[] {
     entity.ownerVia && !process
       ? [{ key: "afterClose", text: entity.addsAfterClose ? t("Hồ sơ cha đã đóng thì vẫn thêm được, nhưng không sửa hay xóa.") : t("Hồ sơ cha đã đóng thì không thêm, sửa hay xóa được.") }]
       : [];
-  return [...(process ? processSteps(process, entity) : []), ...owner, ...closed];
+  const agents =
+    entity.agents === "none"
+      ? []
+      : [
+          { key: "agents", text: t("Agent của người xem được hồ sơ cũng đọc được; nội dung tới dịch vụ AI mà mỗi người dùng.") },
+          ...(entity.agents === "prepare" ? [{ key: "agentsPrepare", text: t("Agent soạn sẵn hồ sơ mới, việc sửa hoặc một bước; nội dung soạn chỉ vào hồ sơ khi chính người đó xem và bấm.") }] : []),
+        ];
+  return [...(process ? processSteps(process, entity) : []), ...owner, ...closed, ...agents];
 }
 
 const unitSentences = (facts: ModelFacts): Sentence[] => facts.units.map((unit) => ({ key: unit.name, text: `${unit.label} (${unit.name})` }));

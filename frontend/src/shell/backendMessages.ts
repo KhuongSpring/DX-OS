@@ -16,7 +16,9 @@ const NAME = "\\[a-z\\]\\[a-z0-9_\\]\\*";
 // Most specific first: the general "... is required" comes last.
 const VI: Rule[] = [
   fixed("task name must match [a-z][a-z0-9_]* and be at most 40 characters", "Tên nhiệm vụ phải khớp [a-z][a-z0-9_]* và dài tối đa 40 ký tự"),
-  fixed("ai must be a mapping with tasks", "ai phải là một mapping chứa tasks"),
+  fixed("ai must be a mapping with tasks or agents", "ai phải là một mapping chứa tasks hoặc agents"),
+  fixed("ai.agents is read or prepare", "ai.agents chỉ nhận giá trị read hoặc prepare"),
+  pattern("ai.agents of (.+) follows the record it belongs to; declare it on (.+)", "ai.agents của $1 đi theo hồ sơ cha; hãy khai ở $2"),
   fixed("ai.tasks must contain between 1 and 8 tasks", "ai.tasks cần từ 1 đến 8 nhiệm vụ"),
   fixed("a task must be a mapping", "Mỗi nhiệm vụ phải là một mapping"),
   fixed("classifier is required", "Nhiệm vụ cần khai classifier"),
@@ -292,6 +294,9 @@ const VI: Rule[] = [
   pattern("(\\d+) rules are broken by existing rows, first (.+) with (\\d+) rows; see the plan", "$1 quy tắc bị dữ liệu hiện có vi phạm, đầu tiên là $2 với $3 dòng; hãy xem kế hoạch"),
   pattern("role (.+) is declared again and (\\d+) users still hold it; applying gives them its access back", "Vai $1 được khai báo lại và còn $2 người đang giữ; áp dụng sẽ trả lại quyền của vai cho họ"),
   pattern("role (.+) gets wider access to (.+) \\((.+)\\); applying gives it at once to everyone who holds the role", "Vai $1 được mở rộng quyền trên $2 ($3); áp dụng sẽ cấp ngay cho mọi người đang giữ vai"),
+  pattern("the agents of the people who read (.+) can read them too; what they read goes to the AI service each person uses", "Agent của những người xem được $1 cũng đọc được; nội dung Agent đọc sẽ tới dịch vụ AI mà mỗi người dùng"),
+  pattern("the agents of the people who read (.+) can prepare new records, changes and steps; each waits until that person submits it", "Agent của những người xem được $1 soạn sẵn được hồ sơ mới, việc sửa và các bước; mỗi việc chờ chính người đó bấm"),
+  pattern("(.+) points to (.+), which agents do not read; they see only its id", "$1 trỏ tới $2, loại này chưa mở cho Agent nên Agent chỉ thấy mã số"),
   pattern("Model (.+) is being applied right now","Mô hình $1 đang được áp dụng"),
   pattern("Model (.+) is busy; try again", "Mô hình $1 đang có yêu cầu chưa xong; hãy thử lại sau ít giây"),
   pattern("Model (.+) has no earlier version", "Mô hình $1 chưa có phiên bản trước"),
@@ -344,6 +349,7 @@ const VI: Rule[] = [
   pattern("Action (.+) not found", "Không tìm thấy hành động $1"),
   pattern("File (.+) not found", "Không tìm thấy tệp $1"),
   pattern("Message (.+) not found", "Không tìm thấy thông điệp $1"),
+  pattern("Preparation (\\d+) not found", "Không tìm thấy bản Agent soạn sẵn số $1"),
   pattern("(.+) (\\d+) not found", "Không tìm thấy $1 $2"),
 
   // Records, rows and who may do what.
@@ -419,6 +425,7 @@ const VI: Rule[] = [
   // Outgoing messages and the accounts service.
   pattern("No handler for (.+)", "Chưa có bộ xử lý cho chủ đề $1"),
   pattern("Unknown operation (.+)", "Thao tác $1 không có"),
+  fixed("The accounts could not be asked whether you can take this action", "Chưa hỏi được dịch vụ đăng nhập xem bạn có làm được thao tác này không"),
   fixed("Keycloak is unreachable", "Không kết nối được dịch vụ đăng nhập"),
   pattern("Keycloak has no group (.+)", "Dịch vụ đăng nhập chưa có nhóm $1"),
   fixed("Keycloak returned no access token", "Dịch vụ đăng nhập không trả mã truy cập"),

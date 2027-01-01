@@ -222,5 +222,6 @@ Then run the `Release Images` workflow by hand on the tag to build the images an
 Write a model file after the templates in [`backend/dx-engine/src/main/resources/templates/`](./backend/dx-engine/src/main/resources/templates); to show it in the template library, put the file there and declare it in `index.json`.
 Apply it with `POST /api/v1/models/apply`, `dxos apply <file>` or `dxos start <file>...`; the core code needs no change.
 After that, `python3 e2e/api/check_conformance.py <model name>` checks that the model keeps the guardrails of the core.
+An entity is closed to the agents of users by default; open it with `ai.agents` when its content may go to an AI service, and leave it closed in the ready templates.
 Field types, constraints, `required_when` and the `ui:` block are described in [`docs/en/02_build/MODEL_EN.md`](./docs/en/02_build/MODEL_EN.md); the OpenAPI document of a model at `GET /api/v1/meta/models/{model}/openapi` is for generating a client, and an outside service registers with `dxos client add`.
 If the business needs a capability that the model file cannot declare yet, open an issue that describes it: a new capability is added only when at least three domains need it and it can be declared without new syntax.

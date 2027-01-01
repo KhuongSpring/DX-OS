@@ -31,8 +31,8 @@ def sample_user(model):
 
 def entities_of(token, model):
     status, body = kc.api(token, "GET", "/meta/models")
-    if status != 200:
-        return []
+    # A list that cannot be read is a failure, not a model without records to check.
+    assert status == 200, (model, status, body)
     for entry in body["data"]:
         if entry.get("name") == model:
             return entry.get("entities", [])

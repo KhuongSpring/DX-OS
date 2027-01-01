@@ -9,7 +9,7 @@ export type Body = { yaml: string } | { json: unknown };
 // The core as one caller sees it: every call goes with a token exchanged for that call.
 export type Core = {
   caller: Caller;
-  call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: Body): Promise<T>;
+  call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: Body): Promise<T>;
 };
 
 const LIMIT = 4 * 1048576;
@@ -32,7 +32,7 @@ export class CoreClient {
   constructor(private readonly baseUrl: URL, private readonly exchange: TokenExchange) {}
 
   as(caller: Caller): Core {
-    return { caller, call: <T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: Body) =>
+    return { caller, call: <T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: Body) =>
       this.call<T>(caller, method, path, body) };
   }
 
@@ -48,7 +48,7 @@ export class CoreClient {
         ...(content === undefined ? {} : { body: content }) });
     } catch {
       throw new ApiError(503, 'ERR_CORE_UNAVAILABLE', method === 'GET' ? 'The core is unavailable'
-        : 'The core did not answer; read the drafts before trying again');
+        : 'The core did not answer; read what is saved before trying again');
     }
     let answer: { success?: boolean; data?: unknown; errorCode?: unknown; message?: unknown };
     try { answer = JSON.parse(await readAnswer(response)) as typeof answer; }

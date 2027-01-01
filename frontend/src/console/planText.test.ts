@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 // The screens read the browser address through the sign-in module when they load.
-vi.mock("../shell/auth", () => ({ getToken: async () => null, clearSession: () => undefined }));
+vi.mock("../shell/auth", () => ({}));
 
 import type { Plan } from "./api";
 import { confirmLabel, flowDetail, openRecordNotes } from "./PlanPanel";

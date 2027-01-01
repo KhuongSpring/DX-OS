@@ -89,7 +89,7 @@ function Flows({ title, flows }: { title: string; flows: Flow[] }) {
 function namesOf(catalog: DataCatalog, entity?: DataCatalog["entities"][number]): Names {
   return {
     entity: (code) => catalog.entities.find((item) => item.name === code)?.label || code,
-    field: (code) => entity?.fields.find((item) => item.name === code)?.label || code,
+    field: (code, of) => (of ? catalog.entities.find((item) => item.name === of) : entity)?.fields.find((item) => item.name === code)?.label || code,
   };
 }
 
@@ -115,17 +115,25 @@ export default function DataCatalogTab() {
 
   useEffect(() => {
     if (!model) return;
+    // A slower answer for the model picked before is dropped.
+    let current = true;
+    setError(null);
     setCatalog(null);
     setLineage(null);
     setQuality(null);
     Promise.all([getDataCatalog(model), getDataLineage(model)]).then(
       ([value, fields]) => {
-        setError(null);
+        if (!current) return;
         setCatalog(value);
         setLineage(fields);
       },
-      (e: unknown) => setError(message(e)),
+      (e: unknown) => {
+        if (current) setError(message(e));
+      },
     );
+    return () => {
+      current = false;
+    };
   }, [model]);
 
   const openQuality = (entity: string) => {

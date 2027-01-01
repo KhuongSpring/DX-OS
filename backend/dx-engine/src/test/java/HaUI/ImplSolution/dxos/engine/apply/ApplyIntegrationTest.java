@@ -352,9 +352,9 @@ class ApplyIntegrationTest {
     assertEquals(
         new ModelSummary(
             List.of(
-                new ModelSummary.RecordType("letter", "Công văn", "custom"),
-                new ModelSummary.RecordType("folder", "folder", null),
-                new ModelSummary.RecordType("loan", "Phiếu mượn", "approval")),
+                new ModelSummary.RecordType("letter", "Công văn", "custom", "none"),
+                new ModelSummary.RecordType("folder", "folder", null, "none"),
+                new ModelSummary.RecordType("loan", "Phiếu mượn", "approval", "none")),
             2,
             1),
         service.models(true).get(0).get("summary"));
@@ -384,7 +384,8 @@ class ApplyIntegrationTest {
     assertEquals(2, listed.get("version"));
     assertEquals("Kho mới", listed.get("label"));
     assertEquals(
-        new ModelSummary(List.of(new ModelSummary.RecordType("letter", "letter", null)), 1, 0),
+        new ModelSummary(
+            List.of(new ModelSummary.RecordType("letter", "letter", null, "none")), 1, 0),
         listed.get("summary"));
   }
 

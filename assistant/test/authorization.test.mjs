@@ -58,7 +58,7 @@ test('a token of the refused client is turned away whatever its roles', async t 
   const jwk = { ...await exportJWK(publicKey), kid: 'synthetic-key', alg: 'RS256' };
   const endpoint = await listen(t, (_req, res) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ keys: [jwk] })); });
   const issuer = 'https://identity.invalid/realms/demo';
-  const verify = identityVerifier(issuer, 'assistant', new URL(endpoint), 'helper');
+  const verify = identityVerifier(issuer, 'assistant', new URL(endpoint), ['helper', 'reader']);
   const token = azp => new SignJWT({ azp, realm_access: { roles: ['ADMIN'] } }).setProtectedHeader({ alg: 'RS256', kid: jwk.kid })
     .setSubject('A').setIssuer(issuer).setAudience('assistant').setIssuedAt().setExpirationTime('2m').sign(privateKey);
   await assert.rejects(verify(`Bearer ${await token('helper')}`), { status: 403 });

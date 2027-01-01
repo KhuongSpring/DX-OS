@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 // The real request layer reads the browser address through the sign-in module; only the call itself is replaced.
-vi.mock("../shell/auth", () => ({ getToken: async () => null, clearSession: () => undefined }));
+vi.mock("../shell/auth", () => ({ withToken: (send: (token: string) => unknown) => send("token-1") }));
 vi.mock("../shell/api", async () => ({ ...(await vi.importActual<object>("../shell/api")), request }));
 
 import { ApiError } from "../shell/api";
@@ -165,6 +165,16 @@ describe("a refused call", () => {
     const error = (await refused(provider.create("support-ticket", { data: { title: "A" } }))) as HttpError;
     expect(error.message).toBe("Rule failed");
     expect(error.body).toBeNull();
+  });
+
+  it("shows no code of a refusal under a field named reason", async () => {
+    const provider = createDataProvider(() => ({ fields: [field("reason", "text")] }) as EntityMeta);
+    const answer = async (status: number, data: unknown) => {
+      request.mockRejectedValue(new ApiError("Refused", status, data));
+      return ((await refused(provider.create("support-ticket", { data: { reason: "A" } }))) as HttpError).body;
+    };
+    expect(await answer(409, { reason: "PREPARATION_USED" })).toBeNull();
+    expect(await answer(400, { reason: "is required" })).toEqual({ errors: { reason: "is required" } });
   });
 
   it("lets any other error through", async () => {

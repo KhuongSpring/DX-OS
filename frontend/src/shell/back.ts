@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 // The page shown at each step of the browser history of this app, as far as it was seen since the load.
@@ -25,18 +25,33 @@ export function useBack(fallback: string) {
   return useCallback(() => (step() > 0 ? navigate(-1) : navigate(fallback)), [navigate, fallback]);
 }
 
-// Leaves a page whose work is done for target, without keeping that page in the history.
+// Whether the screen still shows, for the code after a request: a person who has left is not taken elsewhere.
+export function useShown() {
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+  return shown;
+}
+
+// Leaves a page whose work is done for target, without keeping that page in the history. A page the person
+// has already left leads nowhere.
 export function useLeave() {
   const navigate = useNavigate();
+  const shown = useShown();
   return useCallback(
     (target: string) => {
+      if (!shown.current) return;
       const last = step() > 0 ? seen[step() - 1] : undefined;
       // A target without a query also matches that page with the search and filters it was left with.
       const same = last !== undefined && (target.includes("?") ? last === target : last.split("?")[0] === target);
       if (same) navigate(-1);
       else navigate(target, { replace: true });
     },
-    [navigate],
+    [navigate, shown],
   );
 }
 

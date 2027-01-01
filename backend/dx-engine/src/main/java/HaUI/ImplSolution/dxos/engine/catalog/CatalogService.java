@@ -34,7 +34,20 @@ public class CatalogService {
   }
 
   public Map<String, Object> schema() {
-    return json.readValue(read(SCHEMA), new TypeReference<Map<String, Object>>() {});
+    Map<String, Object> schema =
+        json.readValue(read(SCHEMA), new TypeReference<Map<String, Object>>() {});
+    withoutMarks(schema);
+    return schema;
+  }
+
+  // What a key names is marked for the build (ModelLinks); it is no part of the file format.
+  private static void withoutMarks(Object node) {
+    if (node instanceof Map<?, ?> map) {
+      map.keySet().removeIf(key -> String.valueOf(key).startsWith("x-refers"));
+      map.values().forEach(CatalogService::withoutMarks);
+    } else if (node instanceof List<?> list) {
+      list.forEach(CatalogService::withoutMarks);
+    }
   }
 
   public List<Map<String, Object>> families() {

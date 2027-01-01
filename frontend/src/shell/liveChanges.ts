@@ -66,19 +66,17 @@ async function run(signal: AbortSignal, back: boolean) {
   while (!signal.aborted) {
     try {
       const token = await getToken();
-      if (token) {
-        const response = await fetch(`${API_V1}/inbox/stream`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
-          signal,
-        });
-        if (response.ok && response.body) {
-          const grown = delay;
-          delay = RETRY_MS;
-          if (missed) notify();
-          const opened = Date.now();
-          await read(response.body);
-          if (Date.now() - opened < TURN_MS) delay = grown;
-        }
+      const response = await fetch(`${API_V1}/inbox/stream`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
+        signal,
+      });
+      if (response.ok && response.body) {
+        const grown = delay;
+        delay = RETRY_MS;
+        if (missed) notify();
+        const opened = Date.now();
+        await read(response.body);
+        if (Date.now() - opened < TURN_MS) delay = grown;
       }
     } catch {
       // A dropped connection is retried below.

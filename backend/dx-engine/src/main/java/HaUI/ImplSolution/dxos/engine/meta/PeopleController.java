@@ -8,9 +8,11 @@ import HaUI.ImplSolution.dxos.core.exception.KeycloakAdminException;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Account;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.exception.ModelValidationException;
 import HaUI.ImplSolution.dxos.engine.projects.UserScope;
 import HaUI.ImplSolution.dxos.engine.registry.ModelClient;
+import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Duration;
@@ -38,11 +40,20 @@ public class PeopleController {
   private final KeycloakAdminClient keycloak;
   private final UserContext user;
   private final UserScope scope;
+  private final ModelRegistry registry;
+  private final AgentCaller agents;
 
-  public PeopleController(KeycloakAdminClient keycloak, UserContext user, UserScope scope) {
+  public PeopleController(
+      KeycloakAdminClient keycloak,
+      UserContext user,
+      UserScope scope,
+      ModelRegistry registry,
+      AgentCaller agents) {
     this.keycloak = keycloak;
     this.user = user;
     this.scope = scope;
+    this.registry = registry;
+    this.agents = agents;
   }
 
   @GetMapping
@@ -56,7 +67,8 @@ public class PeopleController {
               + " ids is a comma-separated list of at most 50 account ids and returns the accounts"
               + " that exist, for any signed-in user; no lookup starts after 5 seconds, and the"
               + " request answers 502 when ids are still left. Nothing but id and display name"
-              + " is returned.")
+              + " is returned. The AI agent of a person uses ids like its owner, and q only with a"
+              + " model that opens a record type to agents.")
   public ApiResponse<List<Person>> people(
       @RequestParam(required = false) String q,
       @RequestParam(required = false) String ids,
@@ -73,7 +85,11 @@ public class PeopleController {
       }
       return ApiResponse.success(accounts(wanted, IDS_BUDGET));
     }
-    if (model == null || model.isBlank()) {
+    boolean named = model != null && !model.isBlank();
+    if (agents.isAgent() && !(named && agents.reachesAny(registry.require(model)))) {
+      throw new AccessDeniedException("Agents find people only in a model open to them");
+    }
+    if (!named) {
       scope.current().requireAny();
     } else if (!scope.current().global() && user.clientRoles(ModelClient.of(model)).isEmpty()) {
       throw new AccessDeniedException("No role in model " + model);
@@ -82,7 +98,7 @@ public class PeopleController {
     if (text.length() < MIN_SEARCH) {
       return ApiResponse.success(List.of());
     }
-    if (model == null || model.isBlank()) {
+    if (!named) {
       return ApiResponse.success(
           keycloak.searchAccounts(text, 0, MAX_FOUND).items().stream()
               .map(PeopleController::person)

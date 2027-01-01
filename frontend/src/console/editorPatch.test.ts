@@ -4,7 +4,7 @@ import { parseDocument } from "yaml";
 import { describe, expect, it, vi } from "vitest";
 
 // The screens read the browser address through the sign-in module when they load.
-vi.mock("../shell/auth", () => ({ getToken: async () => null, clearSession: () => undefined }));
+vi.mock("../shell/auth", () => ({}));
 // The text editor needs a browser; only the functions around it are tested here.
 vi.mock("./YamlEditor", () => ({ default: () => null }));
 

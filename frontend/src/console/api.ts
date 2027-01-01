@@ -56,7 +56,8 @@ export interface Applied {
 
 // The family is custom when the file declares the process itself, null without a process.
 export interface ModelSummary {
-  entities: { name: string; label: string; family: string | null }[];
+  // agents is what AI agents may do with the records, none, read or prepare.
+  entities: { name: string; label: string; family: string | null; agents: string }[];
   roles: number;
   units: number;
 }
@@ -583,6 +584,8 @@ export interface EntityFacts {
   // The working calendar of the deadline, null for round the clock.
   calendar: string | null;
   workingDays: boolean;
+  // What the agents of the people who reach it may do, none, read or prepare.
+  agents: string;
 }
 
 export interface ModelFacts {
@@ -657,7 +660,7 @@ export const discardDraft = (id: number) => request<Draft>(`/model-drafts/${id}`
 export const applyDraft = (id: number, revision: number, accept?: string) =>
   request<Applied>(`/model-drafts/${id}/apply${query({ revision, accept })}`, { method: "POST" });
 
-// A session an agent keeps to author models for a person. sharesBrowser: ending it also signs out the
+// A session an agent keeps to work for a person. sharesBrowser: ending it also signs out the
 // browser that connected the agent; current: that browser is this one.
 export interface AgentSession {
   id: string;
@@ -669,7 +672,7 @@ export interface AgentSession {
   current: boolean;
 }
 
-// What an agent needs to connect, as model authoring tells it; null while it cannot take agents.
+// What an agent needs to connect, as the agent service tells it; null while it cannot take agents.
 export interface AgentConnection {
   url: string;
   clientId: string;
@@ -687,7 +690,8 @@ export async function getAgentConnection(): Promise<AgentConnection | null> {
   }
 }
 
-export const listAgentSessions = () => request<{ items: AgentSession[]; more: boolean }>("/agent-sessions?all=true");
+// Those of the caller, or with all, for an administrator, those of everyone.
+export const listAgentSessions = (all: boolean) => request<{ items: AgentSession[]; more: boolean }>(`/agent-sessions?all=${all}`);
 
 export const endAgentSession = (session: AgentSession) =>
   request<void>(`/agent-sessions/${encodeURIComponent(session.id)}?user=${encodeURIComponent(session.userId)}`, { method: "DELETE" });

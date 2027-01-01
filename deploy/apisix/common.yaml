@@ -147,8 +147,9 @@ routes:
         send: 60
         read: 60
     plugins:
+      # The service counts per person; an office shares one address, so this only holds back a flood.
       limit-count:
-        count: 240
+        count: 3000
         time_window: 60
         key_type: var
         key: remote_addr

@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateKeyPair, exportJWK, SignJWT } from 'jose';
+import { decodeJwt, generateKeyPair, exportJWK, SignJWT } from 'jose';
 import { identityVerifier } from '../dist/auth/identity.js';
 import { TokenExchange } from '../dist/auth/exchange.js';
 import { CoreClient } from '../dist/core/client.js';
@@ -29,11 +29,11 @@ export async function listen(t, handler) {
   return new URL(`http://127.0.0.1:${server.address().port}`);
 }
 
-export async function stack(t, { exchanged = {}, refuse, core, chat } = {}) {
+export async function stack(t, { exchanged = {}, refuse, core, chat, callsPerMinute = 100 } = {}) {
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const jwk = { ...await exportJWK(publicKey), kid: 'key', alg: 'RS256' };
-  const sign = ({ subject = 'person', audience = 'dxos-authoring', client = 'dxos-agent', roles = ['ADMIN'],
-    from = issuer, expiry = '2m' } = {}) => new SignJWT({ azp: client, realm_access: { roles } })
+  const sign = ({ subject = 'person', audience = ['dxos-authoring', 'dxos-agent-records'], client = 'dxos-agent', roles = ['ADMIN'],
+    from = issuer, expiry = '2m', scope = 'openid dxos-agent-records dxos-agent-prepare' } = {}) => new SignJWT({ azp: client, scope, realm_access: { roles } })
     .setProtectedHeader({ alg: 'RS256', kid: 'key' }).setSubject(subject).setIssuer(from).setAudience(audience)
     .setIssuedAt().setExpirationTime(expiry).sign(privateKey);
   const exchanges = [], calls = [];
@@ -41,7 +41,8 @@ export async function stack(t, { exchanged = {}, refuse, core, chat } = {}) {
     if (request.method === 'GET') return [200, { keys: [jwk] }];
     exchanges.push({ host: request.headers.host, form: Object.fromEntries(new URLSearchParams(body)) });
     if (refuse) return refuse;
-    return [200, sign({ audience: 'dxos-api', client: 'dxos-authoring', ...exchanged })
+    return [200, sign({ audience: 'dxos-api', client: exchanges.at(-1).form.client_id,
+      subject: decodeJwt(exchanges.at(-1).form.subject_token).sub, ...exchanged })
       .then(access_token => ({ access_token }))];
   });
   const coreUrl = await listen(t, (request, body) => {
@@ -58,11 +59,15 @@ export async function stack(t, { exchanged = {}, refuse, core, chat } = {}) {
   const exchange = new TokenExchange({ issuer, jwksUrl, clientId: 'dxos-authoring', coreAudience: 'dxos-api',
     tokenUrl: new URL('/token', identity), secretFile });
   const client = new CoreClient(coreUrl, exchange);
-  const app = await createServer({ verify, exchange, core: client, issuer, guideFile: guide, chat,
+  const recordsExchange = new TokenExchange({ issuer, jwksUrl, clientId: 'dxos-agent-records', coreAudience: 'dxos-api',
+    tokenUrl: new URL('/token', identity), secretFile });
+  const records = { exchange: recordsExchange, core: new CoreClient(coreUrl, recordsExchange) };
+  const app = await createServer({ verify, exchange, core: client, records, callsPerMinute, issuer, guideFile: guide, chat,
     publicUrl: new URL('https://dxos.invalid'), agent: { clientId: 'dxos-agent', callbackPort: 18792 } });
   t.after(() => app.close());
   const as = async options => client.as(await verify(`Bearer ${await sign(options)}`));
   const me = async options => app.inject({ url: '/authoring-api/v1/me',
     headers: { authorization: `Bearer ${await sign(options)}` } });
-  return { app, sign, verify, exchanges, calls, secretFile, as, me };
+  const agent = async options => records.core.as(await verify(`Bearer ${await sign(options)}`, true));
+  return { app, sign, verify, exchanges, calls, secretFile, as, agent, me };
 }

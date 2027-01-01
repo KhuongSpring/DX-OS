@@ -3,10 +3,10 @@
 import { chmodSync, chownSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { isAbsolute, join } from 'node:path';
-import { agentClient, serviceClient, webAudience } from './clients.js';
+import { AGENT_CLIENT, agentClient, prepareScope, recordsAudience, recordsClient, recordsMappers, recordsScope, serviceClient, webAudience } from './clients.js';
 
-// Prepares, as root and before the service starts, the secret of its client in the identity service, the descriptions
-// of the two clients that are registered there and the mapper added to the web client. A secret that exists is kept.
+// Prepares, as root and before the service starts, the secrets of its two clients in the identity service, the
+// descriptions of what is registered there and the mapper added to the web client. A secret that exists is kept.
 const [command, directory] = process.argv.slice(2);
 if (command !== 'prepare' || !directory || !isAbsolute(directory) || directory === '/') {
   console.error('usage: node dist/setup.js prepare <absolute directory>');
@@ -26,6 +26,9 @@ const redirects = (name: string) => (process.env[name] ?? '').split(/[\s,]+/).fi
   return value;
 });
 const clientId = process.env.AUTHORING_CLIENT_ID || 'dxos-authoring';
+const recordsId = process.env.AGENT_RECORDS_CLIENT_ID || 'dxos-agent-records';
+if (new Set([clientId, recordsId, AGENT_CLIENT]).size < 3)
+  throw new Error(`AUTHORING_CLIENT_ID and AGENT_RECORDS_CLIENT_ID must differ from each other and from ${AGENT_CLIENT}`);
 const callbackPort = number('AUTHORING_AGENT_CALLBACK_PORT', 18792, 65535);
 const idleDays = number('AUTHORING_AGENT_IDLE_DAYS', 7, 365);
 const agentRedirects = redirects('AUTHORING_AGENT_REDIRECT_URIS');
@@ -34,18 +37,28 @@ const owner = 1000;
 const secrets = join(directory, 'private');
 const sso = join(directory, 'sso');
 for (const path of [secrets, sso]) mkdirSync(path, { recursive: true });
-const secret = join(secrets, 'client.secret');
-if (!existsSync(secret)) writeFileSync(secret, randomBytes(32).toString('base64url') + '\n', { flag: 'wx', mode: 0o600 });
-const files = {
+const secretOf = (name: string) => {
+  const path = join(secrets, name);
+  if (!existsSync(path)) writeFileSync(path, randomBytes(32).toString('base64url') + '\n', { flag: 'wx', mode: 0o600 });
+  return path;
+};
+const secret = secretOf('client.secret');
+const recordsSecret = secretOf('records.secret');
+const files: Record<string, unknown> = {
   'service.json': serviceClient(clientId, readFileSync(secret, 'utf8').trim()),
   'agent.json': agentClient(clientId, callbackPort, idleDays, agentRedirects),
   'web-audience.json': webAudience(clientId),
+  'records.json': recordsClient(recordsId, readFileSync(recordsSecret, 'utf8').trim()),
+  'records-scope.json': recordsScope(),
+  'prepare-scope.json': prepareScope(),
+  'records-audience.json': recordsAudience(recordsId),
+  ...Object.fromEntries(recordsMappers().map(item => [`records-mapper-${item.name}.json`, item])),
 };
 for (const [name, content] of Object.entries(files))
   writeFileSync(join(sso, name), JSON.stringify(content), { mode: 0o600 });
 for (const path of [secrets, sso]) { chownSync(path, owner, owner); chmodSync(path, 0o700); }
-for (const path of [secret, ...Object.keys(files).map(name => join(sso, name))]) {
+for (const path of [secret, recordsSecret, ...Object.keys(files).map(name => join(sso, name))]) {
   chownSync(path, owner, owner);
   chmodSync(path, 0o600);
 }
-console.log('The client secret and the client descriptions of model authoring are in place.');
+console.log('The client secrets and the client descriptions of model authoring are in place.');

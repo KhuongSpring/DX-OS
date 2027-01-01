@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The chat of model authoring and the review of a draft by its language model. Its refusals do not end the session of the console: the rest of it works without them.
 import { API_BASE } from "../shell/api";
-import { getToken, getTokenLasting } from "../shell/auth";
+import { withToken } from "../shell/auth";
 import { t } from "../shell/t";
 import { getLocale } from "../shell/locale";
 import type { AiReview } from "./api";
@@ -85,7 +85,7 @@ export class ChatError extends Error {
 }
 
 export async function readChatStatus(): Promise<ChatStatus> {
-  const response = await fetch(CHAT, { headers: { Authorization: `Bearer ${await getToken()}` }, signal: AbortSignal.timeout(5000) });
+  const response = await withToken((token) => fetch(CHAT, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) }));
   const answer = response.ok ? ((await response.json()) as { data?: ChatStatus }).data : undefined;
   if (!answer) throw new ChatError(undefined);
   return answer;
@@ -102,12 +102,14 @@ export async function getChatStatus(): Promise<ChatStatus> {
 
 // Sends a request the language model answers as lines, and hands over every event until done.
 async function streamed<E extends { type: string }>(url: string, body: unknown, signal: AbortSignal, onEvent: (event: E) => void) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${await getTokenLasting(TOKEN_SECONDS)}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
-  });
+  const send = (token: string) =>
+    fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+  const response = await withToken(send, TOKEN_SECONDS);
   if (!response.ok || !response.body) {
     const answer = (await response.json().catch(() => null)) as { errorCode?: string } | null;
     throw new ChatError(response.status === 429 && !answer?.errorCode ? "ERR_TOO_MANY_REQUESTS" : answer?.errorCode);

@@ -31,6 +31,7 @@ Mỗi từ được giải thích trong một hoặc hai dòng, kèm tài liệu
 | Chạy thử | Dựng bản nháp thành bản tạm để gọi các thao tác của nó với một vai, hoặc một người của vai, trước khi áp dụng; bản tạm tự xóa | [`MODEL.md`](../02_build/MODEL.md#chạy-thử-và-kịch-bản-kiểm) |
 | Kịch bản kiểm | Tệp Arazzo mô tả các bước gọi API của mô hình và điều kiện đạt của từng bước | [`MODEL.md`](../02_build/MODEL.md#kịch-bản-kiểm) |
 | Agent soạn mô hình | Trợ lý AI trên máy của quản trị viên, nối qua chuẩn MCP để soạn và lưu bản nháp | [`OPERATIONS.md`](../04_operate/OPERATIONS.md#kết-nối-agent-soạn-mô-hình) |
+| Agent của tôi | Trợ lý AI trên máy của một người, nối qua chuẩn MCP để đọc những hồ sơ người đó xem được và soạn sẵn việc cho người đó bấm, ở các loại hồ sơ mà mô hình mở | [`MODEL.md`](../02_build/MODEL.md#cho-agent-đọc-hồ-sơ) |
 | Định dạng (`format`) | Số phiên bản của cú pháp tệp mô hình; lõi tự nâng tệp cũ trong bộ nhớ, và `dxos model upgrade` ghi ra tệp mới | [`MODEL.md`](../02_build/MODEL.md#nâng-định-dạng) |
 | Loại hồ sơ (thực thể, khóa `entities`) | Một thứ nghiệp vụ cần lưu, như đề xuất mua sắm hay thiết bị; mỗi loại hồ sơ thành một bảng dữ liệu | [`MODEL.md`](../02_build/MODEL.md#trường-và-đơn-vị) |
 | Trường | Một cột của loại hồ sơ, có kiểu (`text`, `number`, `date`, `choice`, `reference`, `file`...) và các ràng buộc | [`MODEL.md`](../02_build/MODEL.md#trường-và-đơn-vị) |
@@ -91,7 +92,7 @@ Mỗi từ được giải thích trong một hoặc hai dòng, kèm tài liệu
 | `Idempotency-Key` | Header cho yêu cầu tạo hồ sơ hay hành động: gửi lại cùng khóa và cùng nội dung chỉ làm một lần | [`EXTENSIONS.md`](../03_integrate/EXTENSIONS.md#3-gọi-dữ-liệu-và-quy-trình) |
 | Hồ dữ liệu | Kho Parquet trong SeaweedFS chứa hồ sơ đã đóng và lịch sử của chúng, kèm manifest và hash; đọc bằng DuckDB | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#10-toàn-vẹn-và-phục-hồi) |
 | Danh mục dữ liệu | Trang cho biết dữ liệu của mỗi mô hình nằm ở đâu, ai được xem, đi vào và đi ra đâu, và chất lượng ra sao | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#11-dữ-liệu) |
-| Phả hệ | Với mỗi trường: nơi giá trị đi vào, các quy tắc đọc nó và nơi nó đi ra | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#11-dữ-liệu) |
+| Phả hệ | Với mỗi trường: nơi giá trị đi vào, những chỗ trong mô hình dùng nó và nơi nó đi ra | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#11-dữ-liệu) |
 | `report_ro` | Vai PostgreSQL chỉ đọc cho công cụ báo cáo; thấy mọi dòng, không áp quyền theo dòng | [`REPORTING.md`](../03_integrate/REPORTING.md) |
 | OpenAPI theo mô hình | Tài liệu API sinh ngay lúc gọi từ mô hình đang chạy, nên luôn khớp tệp mô hình | [`API.md`](../03_integrate/API.md) |
 

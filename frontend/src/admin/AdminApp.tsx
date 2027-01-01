@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Suspense, createContext, lazy, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Route, useLocation } from "react-router-dom";
-import { Box, ButtonBase, Chip, Collapse, ListItemIcon, ListItemText, ListSubheader, MenuItem, Typography, useMediaQuery } from "@mui/material";
+import { Box, ButtonBase, Chip, Collapse, ListSubheader, Typography, useMediaQuery } from "@mui/material";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import ApiOutlinedIcon from "@mui/icons-material/ApiOutlined";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
@@ -10,32 +10,33 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
 import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
-import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import EventSeatOutlinedIcon from "@mui/icons-material/EventSeatOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import HubIcon from "@mui/icons-material/Hub";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
 import {
-  Admin,
+  AdminContext,
+  AdminUI,
   AppBar,
   CustomRoutes,
   Layout,
-  Logout,
   Menu,
   Resource,
-  UserMenu,
   usePermissions,
   useSidebarState,
   useStore,
+  localStorageStore,
   type LayoutProps,
 } from "react-admin";
 import { DRAFTS_CHANGED, listDrafts } from "../console/api";
-import { ACCOUNT_URL } from "../shell/auth";
 import { Trail } from "../shell/back";
 import { i18nProvider } from "../shell/i18n";
 import HelpButton from "../shell/HelpButton";
 import LanguageSwitch from "../shell/LanguageSwitch";
+import UserItems from "./UserItems";
+import SignInAgain from "../shell/SignInAgain";
 import { darkTheme, lightTheme } from "../shell/theme";
 import { listModels, MODELS_CHANGED } from "./api";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
@@ -56,6 +57,7 @@ const ConsolePage = lazy(() => import("../console/ConsolePage"));
 const CalendarPage = lazy(() => import("./CalendarPage"));
 const StatsPage = lazy(() => import("./StatsPage"));
 const AssistantPage = lazy(() => import("../assistant/AssistantPage"));
+const MyAgentPage = lazy(() => import("../agents/MyAgentPage"));
 
 // One icon per process family, so a menu reads at a glance.
 const FAMILY_ICONS = {
@@ -79,24 +81,9 @@ function Brand() {
   );
 }
 
-// Password, OTP and sessions are Keycloak's own page, which opens in a new tab.
-const AccountItem = () => (
-  <MenuItem component="a" href={ACCOUNT_URL} target="_blank" rel="noopener noreferrer">
-    <ListItemIcon>
-      <ManageAccountsOutlinedIcon fontSize="small" />
-    </ListItemIcon>
-    <ListItemText>{t("Tài khoản của tôi")}</ListItemText>
-  </MenuItem>
-);
-
 const AppTopBar = () => (
   <AppBar
-    userMenu={
-      <UserMenu>
-        <AccountItem />
-        <Logout />
-      </UserMenu>
-    }
+    userMenu={<UserItems />}
     color="inherit"
     elevation={0}
     sx={{ backgroundColor: "background.paper", color: "text.primary", borderBottom: 1, borderColor: "divider" }}
@@ -221,6 +208,7 @@ function AppMenu() {
       <Menu.DashboardItem primaryText={t("Hộp việc")} />
       {statsTargets(models).length > 0 && <Menu.Item to="/stats" primaryText={t("Thống kê")} leftIcon={<InsightsOutlinedIcon />} />}
       {assistantEnabled && <Menu.Item to="/assistant" primaryText={t("Trợ lý nghiệp vụ")} leftIcon={<SupportAgentOutlinedIcon />} />}
+      <Menu.Item to="/agent" primaryText={t("Agent của tôi")} leftIcon={<SmartToyOutlinedIcon />} />
       {reachable
         .filter((group) => group.entities.length > 0)
         .map(({ model, entities }, _, shown) => {
@@ -278,6 +266,8 @@ const AppLayout = ({ children }: LayoutProps) => (
   </Layout>
 );
 
+const store = localStorageStore();
+
 // Reads the metadata of the applied models and builds one resource per entity the user can reach.
 export default function AdminApp() {
   const [models, setModels] = useState<ModelMeta[] | null>(null);
@@ -329,58 +319,58 @@ export default function AdminApp() {
   );
 
   if (error) return <p className="section-subtitle">{error}</p>;
-  if (!models) return <div className="login-screen" />;
+  if (!models)
+    return (
+      <div className="login-screen">
+        <SignInAgain />
+      </div>
+    );
 
   return (
     <MenuModels.Provider value={{ models, assistantEnabled }}>
-      <Admin
-        dataProvider={dataProvider}
-        authProvider={authProvider}
-        dashboard={dashboard}
-        layout={AppLayout}
-        theme={lightTheme}
-        darkTheme={darkTheme}
-        i18nProvider={i18nProvider}
-        requireAuth
-        disableTelemetry
-      >
-        <CustomRoutes>
-          <Route path="/assistant" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><AssistantPage /></Suspense>} />
-          <Route
-            path="/console/*"
-            element={
-              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-                <ConsolePage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/calendar/:resource"
-            element={
-              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-                <CalendarPage byResource={byResource} />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/stats"
-            element={
-              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-                <StatsPage models={models} />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/stats/:resource"
-            element={
-              <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
-                <StatsPage models={models} />
-              </Suspense>
-            }
-          />
-        </CustomRoutes>
-        {resources}
-      </Admin>
+      <AdminContext dataProvider={dataProvider} authProvider={authProvider} i18nProvider={i18nProvider} theme={lightTheme} darkTheme={darkTheme} store={store}>
+        {/* Beside the pages, so it also shows while react-admin waits for the session before any page. */}
+        <SignInAgain />
+        <AdminUI dashboard={dashboard} layout={AppLayout} title="React Admin" requireAuth disableTelemetry>
+          <CustomRoutes>
+            <Route path="/assistant" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><AssistantPage /></Suspense>} />
+            <Route path="/agent" element={<Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}><MyAgentPage models={models} /></Suspense>} />
+            <Route
+              path="/console/*"
+              element={
+                <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                  <ConsolePage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/calendar/:resource"
+              element={
+                <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                  <CalendarPage byResource={byResource} />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/stats"
+              element={
+                <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                  <StatsPage models={models} />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/stats/:resource"
+              element={
+                <Suspense fallback={<p className="section-subtitle">{t("Đang tải...")}</p>}>
+                  <StatsPage models={models} />
+                </Suspense>
+              }
+            />
+          </CustomRoutes>
+          {resources}
+        </AdminUI>
+      </AdminContext>
     </MenuModels.Provider>
   );
 }

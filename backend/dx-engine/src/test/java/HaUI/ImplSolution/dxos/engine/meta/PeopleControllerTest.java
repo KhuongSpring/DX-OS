@@ -15,9 +15,11 @@ import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Account;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Accounts;
 import HaUI.ImplSolution.dxos.core.identity.KeycloakAdminClient.Person;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.projects.ProjectLinks;
 import HaUI.ImplSolution.dxos.engine.projects.ProjectMembers;
 import HaUI.ImplSolution.dxos.engine.projects.UserScope;
+import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -43,7 +45,11 @@ class PeopleControllerTest {
     when(members.administered("me")).thenReturn(Set.of());
     controller =
         new PeopleController(
-            keycloak, user, new UserScope(user, members, mock(ProjectLinks.class)));
+            keycloak,
+            user,
+            new UserScope(user, members, mock(ProjectLinks.class)),
+            mock(ModelRegistry.class),
+            mock(AgentCaller.class));
   }
 
   private static Account account(String id, String name) {

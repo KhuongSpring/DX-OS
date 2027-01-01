@@ -33,12 +33,23 @@ export default function DataQualityPanel({ model, entity, fieldName }: { model: 
   const [staleDays, setStaleDays] = useState(90);
 
   useEffect(() => {
+    // A slower answer for the number of days picked before is dropped.
+    let current = true;
     setError(null);
     setDenied(false);
-    getDataQuality(model, entity, staleDays).then(setQuality, (e: unknown) => {
-      if (e instanceof ApiError && e.status === 403) setDenied(true);
-      else setError(e instanceof Error ? e.message : t("Không xử lý được"));
-    });
+    getDataQuality(model, entity, staleDays).then(
+      (value) => {
+        if (current) setQuality(value);
+      },
+      (e: unknown) => {
+        if (!current) return;
+        if (e instanceof ApiError && e.status === 403) setDenied(true);
+        else setError(e instanceof Error ? e.message : t("Không xử lý được"));
+      },
+    );
+    return () => {
+      current = false;
+    };
   }, [model, entity, staleDays]);
 
   if (denied) return <Alert severity="info">{t("Vai của bạn không xem được chất lượng dữ liệu của loại hồ sơ này")}</Alert>;

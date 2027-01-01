@@ -2,24 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from 'node:fs';
 import { ApiError } from '../errors.js';
-import type { Core } from '../core/client.js';
+import { input, type Property, type Tool } from './tool.js';
 
 // The tools an AI authors models with. The MCP server and the chat of the console offer this one list.
-type Property = {
-  type: 'string' | 'integer'; description: string; enum?: string[]; pattern?: string; maxLength?: number;
-  minimum?: number;
-};
-export type InputSchema = {
-  type: 'object'; properties: Record<string, Property>; required: string[]; additionalProperties: false;
-};
-export type Tool = {
-  name: string; description: string; input: InputSchema; readOnly: boolean;
-  run(core: Core, args: Record<string, unknown>): Promise<unknown>;
-};
-
-const input = (properties: Record<string, Property> = {}, required: string[] = []): InputSchema =>
-  ({ type: 'object', properties, required, additionalProperties: false });
-
 const model: Property = { type: 'string', description: 'Name of an applied model', pattern: '^[a-z][a-z0-9_]{0,39}$' };
 const content: Property = { type: 'string', description: 'The whole model file in YAML', maxLength: 262144 };
 const id: Property = { type: 'integer', description: 'Number of the draft', minimum: 1 };
@@ -147,31 +132,4 @@ export function authoringTools(guideFile: string, web = true): Tool[] {
       run: (core, args) => core.call('POST', `/model-drafts/${args.id}/scenario/run`),
     },
   ];
-}
-
-// Refuses arguments that the input schema of a tool does not allow, before anything reaches the core.
-export function checkArguments(schema: InputSchema, args: unknown): Record<string, unknown> {
-  const refuse = (problem: string): never => { throw new ApiError(400, 'ERR_ARGUMENTS', problem); };
-  if (typeof args !== 'object' || args === null || Array.isArray(args)) return refuse('Arguments must be an object');
-  const given = args as Record<string, unknown>;
-  for (const name of schema.required) if (given[name] === undefined) refuse(`${name} is required`);
-  for (const [name, value] of Object.entries(given)) {
-    const rule = Object.hasOwn(schema.properties, name) ? schema.properties[name]! : refuse(`${name} is not an argument`);
-    if (rule.type === 'integer') {
-      if (!Number.isSafeInteger(value) || (value as number) < (rule.minimum ?? 0)) refuse(`${name} must be a whole number from ${rule.minimum ?? 0}`);
-    } else {
-      if (typeof value !== 'string') refuse(`${name} must be text`);
-      const text = value as string;
-      if (rule.maxLength !== undefined && text.length > rule.maxLength) refuse(`${name} is too long`);
-      if (rule.pattern && !new RegExp(rule.pattern).test(text)) refuse(`${name} is not a valid name`);
-      if (rule.enum && !rule.enum.includes(text)) refuse(`${name} must be one of ${rule.enum.join(', ')}`);
-    }
-  }
-  return given;
-}
-
-export async function runTool(tools: Tool[], name: string, core: Core, args: unknown): Promise<unknown> {
-  const tool = tools.find(item => item.name === name);
-  if (!tool) throw new ApiError(404, 'ERR_UNKNOWN_TOOL', 'There is no such tool');
-  return tool.run(core, checkArguments(tool.input, args));
 }

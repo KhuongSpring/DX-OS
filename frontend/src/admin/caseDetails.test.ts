@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 // The screens read the browser address through the sign-in module when they load.
-vi.mock("../shell/auth", () => ({ getToken: async () => null, clearSession: () => undefined }));
+vi.mock("../shell/auth", () => ({}));
 
 import type { EscalationLevel } from "../console/api";
 import { escalatedDetail, linesDetail, skippedReason, updatedDetail, userIdsOf } from "./caseParts";

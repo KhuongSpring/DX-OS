@@ -32,7 +32,7 @@
 	</modules>
 	<properties>
 		<java.version>21</java.version>
-		<awssdk.version>2.60.3</awssdk.version>
+		<awssdk.version>2.61.2</awssdk.version>
 		<pdfbox.version>3.0.8</pdfbox.version>
 		<wiremock.version>3.13.3</wiremock.version>
 		<spotless.version>2.46.1</spotless.version>

@@ -23,7 +23,8 @@ import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 
 // The icon names a model file may give an entity, drawn with the icon of the same meaning. The list is
 // the one the model reader accepts; a name that is not here shows the icon the entity would have had.
-const ICONS: Record<string, JSX.Element> = {
+// Read by the icon name a model writes, so nothing is inherited.
+const ICONS: Record<string, JSX.Element> = Object.assign(Object.create(null), {
   description: <DescriptionOutlinedIcon />,
   folder: <FolderOutlinedIcon />,
   inbox: <InboxOutlinedIcon />,
@@ -44,7 +45,7 @@ const ICONS: Record<string, JSX.Element> = {
   calendar: <CalendarMonthOutlinedIcon />,
   chat: <ChatBubbleOutlineIcon />,
   local_shipping: <LocalShippingOutlinedIcon />,
-};
+} satisfies Record<string, JSX.Element>);
 
 export function uiIcon(name: string | null | undefined): JSX.Element | undefined {
   if (!name) return undefined;

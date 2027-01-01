@@ -123,6 +123,8 @@ export interface EntityMeta {
   unitField: string | null;
   canRead: boolean;
   canWrite: boolean;
+  // What the AI agents of the people who read it may do, none, read or prepare.
+  agents?: string;
   // Whether the person writes only the records they own, so editableIn holds them.
   writesOwnOnly?: boolean;
   canHandle: boolean;
@@ -196,6 +198,28 @@ export interface RecordEvent {
   to_status: string | null;
   note: string | null;
   detail: string | null;
+  // Whether an agent prepared it: agent as it was submitted, edited when the person changed it first.
+  prepared?: "agent" | "edited" | null;
+}
+
+// What the AI agent of the signed-in person proposes for them to submit. fields holds the values of a new record or of a
+// change, with its lines under _lines; action and note are those of a step.
+export interface Preparation {
+  id: number;
+  kind: "create" | "change" | "action";
+  model: string;
+  entity: string;
+  recordId?: number | null;
+  action?: string | null;
+  fields?: Record<string, unknown> | null;
+  note?: string | null;
+  grounds: string;
+  unsure?: string | null;
+  missing: { name: string; label: string }[];
+  status: "open" | "used";
+  outdated: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface PrintableDocument {
@@ -240,6 +264,10 @@ export interface Page<T> {
 // react-admin resource names join the model and the entity with a hyphen, which names never contain.
 // A record opens at /<resourceName>/<id>/show; docs/03_integrate/EXTENSIONS.md names this address and the backend builds it for webUrl.
 export const resourceName = (model: string, entity: string) => `${model}-${entity}`;
+
+// Reads a table by a name a model writes: a plain object answers "constructor" with what every object has.
+export const own = <T>(table: Record<string, T> | null | undefined, name: string): T | undefined =>
+  table ? Object.getOwnPropertyDescriptor(table, name)?.value : undefined;
 
 export function splitResource(resource: string): { model: string; entity: string } {
   const at = resource.indexOf("-");

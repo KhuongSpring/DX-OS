@@ -103,6 +103,23 @@ Creating a record and actions take the header `Idempotency-Key`: 1 to 128 charac
 
 Use one key for each thing that must happen exactly once, for example the order number of your application, so that you can send again after a network failure without creating a second record.
 
+## Submitting what an agent prepared
+
+Creating, changing and actions take the header `Dxos-Preparation`, the id of a [preparation](./API_EN.md#preparations-of-an-agent) of the caller.
+
+- The request still carries its whole content, and is judged by the same permissions and rules as any write.
+- A preparation is used once; when the request is refused it keeps waiting.
+- The history row gains `prepared`: `agent` when the content is what the agent prepared, `edited` when the person changed it or added a file.
+  The person who submitted it stays the actor.
+
+| Case | Answer |
+|---|---|
+| Already used | `409` with `data.reason` of `PREPARATION_USED` |
+| Made for another record, kind of work or step | `409` with `data.reason` of `PREPARATION_FOR_ANOTHER` |
+| Someone else's, or gone | `404` |
+
+Sending again with the same `Idempotency-Key` and the same preparation returns the first answer; the same key with another preparation gives `409` `IDEMPOTENCY_KEY_REUSED`.
+
 ## Read next
 
 - [Error codes and rate limits](./ERRORS_EN.md)

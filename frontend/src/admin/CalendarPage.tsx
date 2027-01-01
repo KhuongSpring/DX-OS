@@ -17,7 +17,7 @@ import { onLiveChange } from "../shell/liveChanges";
 import { modelsChanged } from "./api";
 import { displayField, searchOf } from "./resources";
 import { TONES } from "./StatusChip";
-import { allStates, isClosed, isEditLocked, openStates, resourceName, splitResource, type EntityMeta, type Page, type ProcessInfo } from "./types";
+import { allStates, isClosed, isEditLocked, openStates, own, resourceName, splitResource, type EntityMeta, type Page, type ProcessInfo } from "./types";
 import { getLocale } from "../shell/locale";
 import { t } from "../shell/t";
 
@@ -101,7 +101,7 @@ function BookingCalendar({
   const states = allStates(entity);
   // A booking in a final state no longer holds its resource, so the calendar opens without them.
   const open = openStates(entity);
-  const shown = states.map((state) => state.name).filter((state) => turned[state] ?? open.includes(state));
+  const shown = states.map((state) => state.name).filter((state) => own(turned, state) ?? open.includes(state));
   const rules = useMemo(() => JSON.stringify([entity.process, entity.processVersions]), [entity]);
   const title = displayField(entity);
   const what = entity.label.charAt(0).toLowerCase() + entity.label.slice(1);
@@ -155,7 +155,7 @@ function BookingCalendar({
     const names = await namesOf(rows);
     if (current === loads.current) setCut(rows.length < total ? { shown: rows.length, total } : null);
     // One state can be open in the rules of a booking and final in those of another.
-    const kept = rows.filter((row) => turned[String(row.status)] || !isClosed(entity, row));
+    const kept = rows.filter((row) => own(turned, String(row.status)) || !isClosed(entity, row));
     return kept.map((row) => {
       const status = String(row.status);
       const thing = row[booking.resource];

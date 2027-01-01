@@ -8,6 +8,7 @@ Tên các mục trong menu và các trường của biểu mẫu do nghiệp v�
 Đăng nhập một lần bằng tài khoản do người triển khai cấp; lần đầu hệ thống bắt đổi mật khẩu tạm.
 Nút VI và EN ở góc trên đổi ngôn ngữ giao diện.
 Bạn chỉ thấy hồ sơ của chính mình.
+Để máy nghỉ lâu rồi quay lại mà thấy "Phiên đăng nhập đã hết hạn" thì bấm **Đăng nhập lại**: phần đang điền vẫn còn, và việc vừa bấm chạy tiếp sau khi đăng nhập.
 
 ## Tạo hồ sơ
 
@@ -56,6 +57,8 @@ Gõ một phần của mã vào ô **Tìm theo chữ** của danh sách thì ch�
   Lịch sử không sửa được.
 - Trang đang mở tự làm mới khi hồ sơ đổi, bạn không phải tải lại.
 - Nếu hồ sơ có hạn xử lý, hạn hiện ở trang chi tiết.
+
+Muốn hỏi bằng lời thì nối Agent AI của bạn ở mục **Agent của tôi**; xem [Dùng Agent của bạn](./agent-cua-ban.md).
 
 ## Khi hồ sơ bị trả lại
 

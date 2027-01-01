@@ -24,6 +24,7 @@ import {
 import AssignmentTurnedInOutlinedIcon from "@mui/icons-material/AssignmentTurnedInOutlined";
 import HourglassTopIcon from "@mui/icons-material/HourglassTop";
 import ReportProblemOutlinedIcon from "@mui/icons-material/ReportProblemOutlined";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import TaskAltIcon from "@mui/icons-material/TaskAlt";
 import { Link, Title, usePermissions } from "react-admin";
 import { useAddress } from "../shell/back";
@@ -34,6 +35,7 @@ import { reviewRecords, useAssistantModel, type ClassifierReview, type RecordTar
 import { getInboxReviews, inboxReviewSignal, saveInboxReview, selectInboxReview, subscribeInboxReviews } from "../assistant/inboxReview";
 import { countAppliedModels, listInbox, listMine } from "./api";
 import { PersonName } from "./people";
+import { PreparationList, preparesFor, usePreparations } from "./preparations";
 import { StatusChip } from "./StatusChip";
 import { modelTitles, resourceName, type InboxItem, type ModelMeta, type Page } from "./types";
 import { t } from "../shell/t";
@@ -108,6 +110,11 @@ export default function InboxPage({ models }: { models: ModelMeta[] }) {
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const batches = useSyncExternalStore(subscribeInboxReviews, getInboxReviews);
+  const prepared = usePreparations(preparesFor(models));
+  const preparedFor = new Set(prepared.items?.map((item) => `${item.model}/${item.entity}/${item.recordId}`));
+  const agentMark = (item: InboxItem) => preparedFor.has(targetKey(item)) && (
+    <Chip size="small" color="info" variant="outlined" icon={<SmartToyOutlinedIcon />} label={t("Agent đã soạn sẵn")} />
+  );
   const [reviewing, setReviewing] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const reviewRequest = useRef<AbortController | null>(null);
@@ -252,6 +259,7 @@ export default function InboxPage({ models }: { models: ModelMeta[] }) {
           {t("Tài khoản này chưa có vai nào của các mô hình đang chạy nên chưa thấy màn hình nghiệp vụ. Gán vai cho tài khoản ở trang Người dùng.")}
         </Alert>
       )}
+      <PreparationList models={models} {...prepared} />
       {sentByMe > 0 && (
         <Tabs value={tab} onChange={(_, next: "waiting" | "mine") => change({ tab: next })} sx={{ mb: 2, borderBottom: 1, borderColor: "divider" }}>
           <Tab value="waiting" label={t("Đang chờ tôi ({n})", { n: data?.result.totalElements ?? 0 })} />
@@ -315,6 +323,7 @@ export default function InboxPage({ models }: { models: ModelMeta[] }) {
                   </Link>
                   <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75 }}>
                     {entity ? <StatusChip entity={entity} status={item.status} overdue={item.overdue} /> : item.status}
+                    {agentMark(item)}
                   </Box>
                   {showsCreator && (
                     <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
@@ -368,6 +377,7 @@ export default function InboxPage({ models }: { models: ModelMeta[] }) {
                           {t("Người tạo")}: <PersonName id={item.createdBy} />
                         </Typography>
                       )}
+                      {agentMark(item)}
                       {flags && <ReviewFlags item={item} flags={flags} />}
                     </TableCell>
                     <TableCell>

@@ -89,6 +89,28 @@ class ModelParserSectionsTest {
     refused(printed + "          - text: \"{{id|words}}\"\n" + part, "writes a number as words");
   }
 
+  // --- agents -------------------------------------------------------------------------------
+
+  @Test
+  void agentsReadOnlyWhatTheFileOpensAndLinesFollowTheirRecord() {
+    String agents = "    ai: {agents: read}\n";
+    String part =
+        "  part:\n    owner_via: item\n    fields:\n"
+            + "      item: {type: reference, to: item, required: true}\n"
+            + "    access: {A: all}\n";
+    String step = part.replace("part:", "step:").replace("item", "part");
+
+    Model closed = ok(part + step);
+    Model open = ok(agents + part + step);
+    for (String name : List.of("item", "part", "step")) {
+      assertEquals(AgentAccess.NONE, closed.agentAccess(closed.entities().get(name)));
+      assertEquals(AgentAccess.READ, open.agentAccess(open.entities().get(name)));
+    }
+    refused(part + agents, "ai.agents of part follows the record it belongs to");
+    refused("    ai: {agents: write}\n", "ai.agents is read or prepare");
+    refused("    ai: {}\n", "ai must be a mapping");
+  }
+
   // --- the assistant ------------------------------------------------------------------------
 
   @Test

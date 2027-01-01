@@ -40,6 +40,9 @@ function Notice({
   );
 }
 
+const signInFailure = (error: unknown) =>
+  `${t("Không hoàn tất được đăng nhập. Thử lại; nếu vẫn lỗi, hãy báo quản trị viên.")} (${error instanceof Error ? error.message : String(error)})`;
+
 export default function App() {
   const navigate = useNavigate();
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -70,8 +73,7 @@ export default function App() {
       } catch (error) {
         console.error(error);
         clearCallbackParams();
-        const detail = error instanceof Error ? error.message : String(error);
-        setAuthError(`${t("Không hoàn tất được đăng nhập. Thử lại; nếu vẫn lỗi, hãy báo quản trị viên.")} (${detail})`);
+        setAuthError(signInFailure(error));
       } finally {
         setAuthReady(true);
       }
@@ -80,7 +82,7 @@ export default function App() {
 
   useEffect(() => {
     // Not signed in and no failure to show: go straight to Keycloak.
-    if (authReady && !user && !authError) void signIn();
+    if (authReady && !user && !authError) void signIn().catch((error: unknown) => setAuthError(signInFailure(error)));
   }, [authReady, user, authError]);
 
   useEffect(() => {

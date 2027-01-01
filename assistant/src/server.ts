@@ -122,7 +122,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const jwks = new URL(required('ASSISTANT_OIDC_JWKS_URL'));
   const issuer = required('ASSISTANT_OIDC_ISSUER');
   const verify = identityVerifier(issuer, required('ASSISTANT_OIDC_AUDIENCE'), jwks,
-    process.env.ASSISTANT_REFUSED_CLIENT || 'dxos-authoring');
+    (process.env.ASSISTANT_REFUSED_CLIENTS || 'dxos-authoring,dxos-agent-records').split(','));
   const publicUrl = new URL(required('ASSISTANT_PUBLIC_URL'));
   const session = new CoreSession(store, { authorizationUrl: `${issuer}/protocol/openid-connect/auth`,
     tokenUrl: required('ASSISTANT_OIDC_TOKEN_URL'),

@@ -19,7 +19,7 @@ const sidebars = {
       type: 'category',
       label: 'Hướng dẫn theo vai',
       collapsed: false,
-      items: ['huong-dan/nguoi-nop', 'huong-dan/nguoi-xu-ly'],
+      items: ['huong-dan/nguoi-nop', 'huong-dan/nguoi-xu-ly', 'huong-dan/agent-cua-ban'],
     },
     {
       type: 'category',

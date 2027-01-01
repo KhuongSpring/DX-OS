@@ -398,23 +398,34 @@ export default function UsersTab({ limited = false }: { limited?: boolean }) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
-  const [data, setData] = useState<UserPage | null>(null);
+  const [data, setData] = useState<(UserPage & { of: string }) | null>(null);
   const [options, setOptions] = useState<UserOptions | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
 
-  const load = useCallback(() => {
+  // An action asks for the list again by counting up, so the load always uses what is picked now; the
+  // answer of an earlier load is dropped.
+  const [reload, setReload] = useState(0);
+  const load = useCallback(() => setReload((count) => count + 1), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: counting reload up loads the list again
+  useEffect(() => {
+    let current = true;
     listUsers(query, page, SIZE).then(
       (loaded) => {
-        setData(loaded);
+        if (!current) return;
+        setData({ ...loaded, of: query });
         setError(null);
       },
-      (e: unknown) => setError(message(e)),
+      (e: unknown) => {
+        if (current) setError(message(e));
+      },
     );
-  }, [query, page]);
-  useEffect(load, [load]);
+    return () => {
+      current = false;
+    };
+  }, [query, page, reload]);
   useEffect(() => {
     getUserOptions().then(setOptions, (e: unknown) => setError(message(e)));
   }, []);
@@ -423,6 +434,9 @@ export default function UsersTab({ limited = false }: { limited?: boolean }) {
     setPage(0);
     setQuery(search.trim());
   };
+
+  // People found for other words are not shown under these, while they load or when they cannot be read.
+  const list = data?.of === query ? data : null;
 
   return (
     <Box>
@@ -457,7 +471,7 @@ export default function UsersTab({ limited = false }: { limited?: boolean }) {
             </TableRow>
           </TableHead>
           <TableBody>
-            {(data?.items ?? []).map((u) => (
+            {(list?.items ?? []).map((u) => (
               <TableRow key={u.id} hover sx={{ cursor: "pointer" }} onClick={() => setOpen(u.id)}>
                 <TableCell>{u.username}</TableCell>
                 <TableCell>{u.name}</TableCell>
@@ -467,7 +481,7 @@ export default function UsersTab({ limited = false }: { limited?: boolean }) {
                 </TableCell>
               </TableRow>
             ))}
-            {data && data.items.length === 0 && (
+            {list && list.items.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4}>
                   <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
@@ -479,9 +493,9 @@ export default function UsersTab({ limited = false }: { limited?: boolean }) {
           </TableBody>
         </Table>
       </Card>
-      {data && data.totalPages > 1 && (
+      {list && list.totalPages > 1 && (
         <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
-          <Pagination count={data.totalPages} page={page + 1} onChange={(_, next) => setPage(next - 1)} />
+          <Pagination count={list.totalPages} page={page + 1} onChange={(_, next) => setPage(next - 1)} />
         </Box>
       )}
       {open && options && <UserDialog id={open} options={options} limited={limited} onClose={() => setOpen(null)} onChanged={load} />}

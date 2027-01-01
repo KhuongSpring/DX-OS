@@ -36,7 +36,8 @@ Keycloak giữ tài khoản, mật khẩu và vai; realm `dxos` được nhập 
 | `dxos-backend-admin` | Tài khoản dịch vụ của backend gọi Admin API: tạo client, vai, nhóm và quản trị người dùng |
 | `dxos-assistant` | Trợ lý nghiệp vụ liên kết với tài khoản của từng người bằng PKCE; trợ lý gọi Core bằng phiên của chính người đó, không có tài khoản dịch vụ riêng |
 | `dxos-authoring` | Dịch vụ soạn mô hình đổi token của quản trị viên để gọi các API soạn của lõi |
-| `dxos-agent` | Agent của quản trị viên đăng nhập bằng PKCE; token chỉ gọi được dịch vụ soạn |
+| `dxos-agent` | Agent của người dùng đăng nhập bằng PKCE, người dùng đồng ý trước; token chỉ gọi được dịch vụ `authoring` |
+| `dxos-agent-records` | Dịch vụ `authoring` đổi token của Agent để đọc hồ sơ thay người dùng; mang vai mô hình và đơn vị của người đó, không mang `ADMIN` |
 | `dxos-m-<mô hình>` | Chỉ để chứa vai của mô hình, không cho ai đăng nhập |
 | `dxos-app-<tên>` | Một ứng dụng ngoài gọi API bằng token máy; tài khoản dịch vụ giữ đúng một vai của một mô hình |
 
@@ -177,7 +178,7 @@ Trạng thái của hồ sơ chỉ đổi qua quy trình.
 
 ## 10. Toàn vẹn và phục hồi
 
-- **Lịch sử chống sửa:** các dòng `engine.record_event` nối thành một chuỗi hash, trong đó dòng mới chỉ băm hành động, đối tượng, trạng thái, thời điểm và mã người thực hiện, còn tên, ghi chú và chi tiết nằm ngoài chuỗi; mỗi giờ backend ghi một điểm neo vào kho đối tượng, ngoài Postgres.
+- **Lịch sử chống sửa:** các dòng `engine.record_event` nối thành một chuỗi hash, trong đó dòng mới chỉ băm hành động, đối tượng, trạng thái, thời điểm, mã người thực hiện và dấu Agent soạn sẵn, còn tên, ghi chú và chi tiết nằm ngoài chuỗi; mỗi giờ backend ghi một điểm neo vào kho đối tượng, ngoài Postgres.
   `dxos history verify` hay `GET /api/v1/history/verify` (ADMIN) tính lại chuỗi và so với các điểm neo.
   Chuỗi phát hiện chứ không ngăn việc sửa; bên nhận webhook giữ `hash` của tin đã nhận thì có thêm một điểm neo ngoài máy chủ (`examples/history-witness`).
 - **Hồ dữ liệu:** `dxos archive` xuất hồ sơ đã tới trạng thái cuối và lịch sử của chúng ra Parquet kèm `manifest.json` ghi số dòng và sha256, vào một thư mục hoặc (`--store`) vào bucket riêng của SeaweedFS.
@@ -194,7 +195,7 @@ Trạng thái của hồ sơ chỉ đổi qua quy trình.
 |---|---|
 | `engine` | Phiên bản mô hình, lịch sử áp dụng, dòng lịch sử của bản ghi, bảng của Flowable |
 | `m_<mô hình>` | Bảng nghiệp vụ sinh từ mô hình |
-| `public` (bảng `audit_log`) | Nhật ký truy cập và thao tác quản trị |
+| `public` (bảng `audit_log`) | Nhật ký truy cập, thao tác quản trị và lượt đọc của Agent |
 | `monitor` | Dữ liệu của màn hình giám sát |
 | `keycloak` (cơ sở dữ liệu riêng) | Tài khoản, vai, phiên |
 
@@ -206,7 +207,7 @@ Flowable đặt `search_path` của kết nối nó dùng về `engine` và khô
   - `GET /api/v1/data/{model}/{entity}/stats`: số liệu tổng quan.
   - `.../report`: nhóm theo một trường và tính đếm, tổng, trung bình, nhỏ nhất, lớn nhất trên trường số; tên trường và phép tính được kiểm theo mô hình nên không phần nào của yêu cầu thành SQL.
   - `.../quality` (ADMIN, chỉ nhận số đếm): độ điền, thiếu theo điều kiện, kiểm lại ràng buộc, độ mới.
-- **Phả hệ:** `GET /api/v1/models/{model}/data-lineage` dựng từ tệp mô hình, với mỗi trường: nơi giá trị đi vào, các quy tắc đọc nó và nơi nó đi ra.
+- **Phả hệ:** `GET /api/v1/models/{model}/data-lineage` dựng từ tệp mô hình, với mỗi trường: nơi giá trị đi vào, mọi chỗ trong mô hình dùng nó và nơi nó đi ra.
   Lõi giữ nguyên giá trị đã nhập nên phả hệ không có bước biến đổi nào.
 
 ## 12. Triển khai
@@ -223,8 +224,10 @@ Flowable đặt `search_path` của kết nối nó dùng về `engine` và khô
   Core kiểm quyền cùng `modelVersion` và `version` trong giao dịch ghi.
 - Dịch vụ [`authoring/`](./authoring/README.md) soạn tệp mô hình bằng AI, qua MCP cho Agent của người dùng hoặc qua ô hội thoại của Console: đổi token của quản trị viên rồi gọi các API soạn của lõi, không giữ dữ liệu và không áp dụng được.
 - Dịch vụ AI của ô hội thoại và của lượt rà bản nháp do người triển khai cấu hình; chỉ dịch vụ soạn gọi ra đó, lõi không gọi mô hình nào mà chỉ lưu cảnh báo kèm hash của nội dung đã rà.
-- Agent của quản trị viên nối vào dịch vụ này qua MCP ở `/mcp` và đăng nhập tại Keycloak; token của Agent chỉ gọi được dịch vụ soạn.
-  Phiên của Agent do Keycloak giữ; quản trị viên xem và thu hồi qua API của lõi, và dịch vụ soạn từ chối phiên đã thu hồi ngay ở yêu cầu kế tiếp.
+- Agent của người dùng nối vào dịch vụ này qua MCP ở `/mcp` và đăng nhập tại Keycloak; token của Agent chỉ gọi được dịch vụ này.
+  Ai cũng có công cụ đọc hồ sơ, thêm công cụ soạn sẵn việc khi đã đồng ý quyền đó lúc đăng nhập; chỉ quản trị viên có thêm công cụ soạn mô hình.
+  Mỗi nhóm công cụ đổi token qua một client riêng, và lõi chặn theo client: nhóm soạn không đọc được hồ sơ, nhóm hồ sơ không ghi hồ sơ, và chỉ đọc, soạn sẵn ở những loại mà mô hình mở bằng `ai.agents`.
+  Phiên của Agent do Keycloak giữ; mỗi người xem và thu hồi phiên của mình, quản trị viên của mọi người, qua API của lõi, và dịch vụ từ chối phiên đã thu hồi ngay ở yêu cầu kế tiếp.
   Nó ở network riêng, tới được lõi, Keycloak và cổng vào, và có đường ra ngoài stack.
 - Chi tiết vận hành ở [`docs/04_operate/OPERATIONS.md`](./docs/04_operate/OPERATIONS.md), log và audit ở [`docs/04_operate/MONITORING.md`](./docs/04_operate/MONITORING.md), webhook và lịch sử chống sửa ở [`docs/03_integrate/INTEGRATIONS.md`](./docs/03_integrate/INTEGRATIONS.md).
 
@@ -332,3 +335,12 @@ Lý do chọn từng công cụ ở [trang thành phần](https://khuongspring.g
   Dịch vụ AI do người triển khai chọn và không đi kèm sản phẩm.
   Ai đưa terminal hoặc mật khẩu quản trị cho Agent thì Agent đi vòng được ranh giới này.
   [Dịch vụ soạn mô hình](./authoring/README.md)
+
+### QĐ-11: Agent luôn có người chủ, không ghi hồ sơ
+
+- **Bối cảnh:** nhân viên muốn hỏi Agent của mình về hồ sơ đang xử lý và nhờ nó soạn trước, nhưng nội dung hồ sơ do người khác viết có thể chứa lời dụ Agent.
+- **Phương án:** Agent là một tài khoản riêng mang vai; Agent ghi thay người bằng tài khoản của họ; Agent của từng người đọc và soạn sẵn, người bấm.
+- **Quyết định:** Agent dùng quyền của người chủ để đọc và soạn sẵn; bản soạn sẵn nằm riêng, và chỉ vào hồ sơ khi người chủ tự bấm.
+  Loại hồ sơ mặc định đóng, mở bằng `ai.agents` trong tệp mô hình, và lõi là nơi chặn.
+- **Hệ quả:** mọi lần đọc và soạn có người chịu trách nhiệm trong nhật ký; lịch sử hồ sơ ghi người bấm, kèm dấu Agent soạn sẵn.
+  Nội dung đã đọc nằm ở dịch vụ AI mà người chủ dùng, ngoài tầm kiểm soát của DX-OS.

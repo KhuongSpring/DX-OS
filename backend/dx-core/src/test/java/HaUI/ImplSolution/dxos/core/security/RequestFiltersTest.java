@@ -114,6 +114,7 @@ class RequestFiltersTest {
     UserRateLimitFilter filter =
         new UserRateLimitFilter(
             List.of(new RateLimitRule("POST", "/api/v1/data/**", 1)),
+            Set.of("helper"),
             new UserRateLimiter(),
             new ObjectMapper());
     signIn("web", "BUYER");
@@ -130,6 +131,12 @@ class RequestFiltersTest {
     assertThat(second.getHeader("Retry-After")).isNotBlank();
     assertThat(second.getContentAsString()).contains("ERR_TOO_MANY_REQUESTS");
     assertThat(read.getStatus()).isEqualTo(200);
+
+    // A program that works for the person is counted apart.
+    signIn("helper", "BUYER");
+    MockHttpServletResponse helper = new MockHttpServletResponse();
+    filter.doFilter(request("POST", "/api/v1/data/a"), helper, new MockFilterChain());
+    assertThat(helper.getStatus()).isEqualTo(200);
   }
 
   private static Object metricsCaller(String password, String path, String header)

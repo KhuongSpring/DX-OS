@@ -8,11 +8,11 @@
   "then": { "required": ["format", "roles", "entities"] },
   "additionalProperties": false,
   "properties": {
-    "extends": { "type": "string", "minLength": 1 },
-    "format": { "const": 1 },
-    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
-    "label": { "type": "string", "minLength": 1 },
-    "webhook": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+    "extends": { "type": "string", "minLength": 1, "x-refers": "none" },
+    "format": { "const": 1, "x-refers": "none" },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "x-refers": "none" },
+    "label": { "type": "string", "minLength": 1, "x-refers": "none" },
+    "webhook": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "x-refers": "none" },
     "roles": {
       "type": "array",
       "minItems": 1,
@@ -21,9 +21,9 @@
         "required": ["name"],
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,39}$" },
-          "description": { "type": "string" },
-          "staff": { "type": "boolean" }
+          "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,39}$", "x-refers": "none" },
+          "description": { "type": "string", "x-refers": "none" },
+          "staff": { "type": "boolean", "x-refers": "none" }
         }
       }
     },
@@ -35,8 +35,8 @@
         "required": ["name"],
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,39}$" },
-          "label": { "type": "string" }
+          "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,39}$", "x-refers": "none" },
+          "label": { "type": "string", "x-refers": "none" }
         }
       }
     },
@@ -53,21 +53,25 @@
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": { "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }
+            "items": { "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] },
+            "x-refers": "none"
           },
           "hours": {
             "type": "array",
             "minItems": 1,
-            "items": { "type": "string", "pattern": "^[0-9]{2}:[0-9]{2}-[0-9]{2}:[0-9]{2}$" }
+            "items": { "type": "string", "pattern": "^[0-9]{2}:[0-9]{2}-[0-9]{2}:[0-9]{2}$" },
+            "x-refers": "none"
           },
           "holidays": {
             "type": "array",
             "maxItems": 1000,
             "uniqueItems": true,
-            "items": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+            "items": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+            "x-refers": "none"
           }
         }
-      }
+      },
+      "x-refers-keys": "none"
     },
     "entities": {
       "type": "object",
@@ -78,9 +82,9 @@
         "required": ["fields", "access"],
         "additionalProperties": false,
         "properties": {
-          "label": { "type": "string" },
-          "owner_via": { "type": "string" },
-          "after_close": { "const": "add" },
+          "label": { "type": "string", "x-refers": "none" },
+          "owner_via": { "type": "string", "x-refers": "field" },
+          "after_close": { "const": "add", "x-refers": "none" },
           "unique": {
             "type": "array",
             "maxItems": 10,
@@ -89,15 +93,15 @@
               "minItems": 2,
               "maxItems": 5,
               "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }
-            }
+            },
+            "x-refers": "field"
           },
           "ai": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "tasks"
-            ],
+            "minProperties": 1,
             "properties": {
+              "agents": { "enum": ["read", "prepare"], "x-refers": "none" },
               "tasks": {
                 "type": "object",
                 "minProperties": 1,
@@ -116,12 +120,14 @@
                   "properties": {
                     "classifier": {
                       "type": "string",
-                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                      "x-refers": "none"
                     },
                     "label": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 200
+                      "maxLength": 200,
+                      "x-refers": "none"
                     },
                     "input_fields": {
                       "type": "array",
@@ -131,14 +137,17 @@
                       "items": {
                         "type": "string",
                         "pattern": "^[a-z][a-z0-9_]{0,39}$"
-                      }
+                      },
+                      "x-refers": "field"
                     },
                     "output_field": {
                       "type": "string",
-                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                      "x-refers": "field"
                     }
                   }
-                }
+                },
+                "x-refers-keys": "none"
               }
             }
           },
@@ -151,15 +160,16 @@
               "required": ["body"],
               "additionalProperties": false,
               "properties": {
-                "label": { "type": "string", "maxLength": 2000 },
-                "file": { "type": "string", "maxLength": 80 },
+                "label": { "type": "string", "maxLength": 2000, "x-refers": "none" },
+                "file": { "type": "string", "maxLength": 80, "x-refers": "field" },
                 "when": {
                   "oneOf": [
                     { "type": "string", "minLength": 1 },
                     { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
-                  ]
+                  ],
+                  "x-refers": "state"
                 },
-                "title": { "type": "string", "maxLength": 2000 },
+                "title": { "type": "string", "maxLength": 2000, "x-refers": "field" },
                 "body": {
                   "type": "array",
                   "minItems": 1,
@@ -170,52 +180,55 @@
                     "maxProperties": 1,
                     "additionalProperties": false,
                     "properties": {
-                      "heading": { "type": "string", "maxLength": 2000 },
-                      "text": { "type": "string", "maxLength": 2000 },
-                      "fields": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                      "heading": { "type": "string", "maxLength": 2000, "x-refers": "field" },
+                      "text": { "type": "string", "maxLength": 2000, "x-refers": "field" },
+                      "fields": { "type": "array", "minItems": 1, "items": { "type": "string" }, "x-refers": "field" },
                       "lines": {
                         "type": "object",
                         "required": ["entity", "fields"],
                         "additionalProperties": false,
                         "properties": {
-                          "entity": { "type": "string" },
-                          "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string" } },
-                          "total": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                          "entity": { "type": "string", "x-refers": "entity" },
+                          "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string" }, "x-refers": "field" },
+                          "total": { "type": "array", "minItems": 1, "items": { "type": "string" }, "x-refers": "field" }
                         }
                       },
                       "signatures": {
                         "type": "array",
                         "minItems": 1,
                         "maxItems": 4,
-                        "items": { "type": "string", "maxLength": 2000 }
+                        "items": { "type": "string", "maxLength": 2000 },
+                        "x-refers": "field"
                       }
                     }
                   }
                 }
               }
-            }
+            },
+            "x-refers-keys": "none"
           },
           "ui": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
               "icon": {
-                "enum": ["description", "folder", "inbox", "person", "group", "school", "assignment", "event", "room", "computer", "build", "inventory", "payments", "support", "shield", "settings", "list", "calendar", "chat", "local_shipping"]
+                "enum": ["description", "folder", "inbox", "person", "group", "school", "assignment", "event", "room", "computer", "build", "inventory", "payments", "support", "shield", "settings", "list", "calendar", "chat", "local_shipping"],
+                "x-refers": "none"
               },
               "menu": {
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "group": { "type": "string", "minLength": 1, "maxLength": 40 },
-                  "order": { "type": "integer", "minimum": 0, "maximum": 9999 }
+                  "group": { "type": "string", "minLength": 1, "maxLength": 40, "x-refers": "none" },
+                  "order": { "type": "integer", "minimum": 0, "maximum": 9999, "x-refers": "none" }
                 }
               },
               "list": {
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "columns": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
-                  "sort": { "type": "string" }
+                  "columns": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" }, "x-refers": "field" },
+                  "sort": { "type": "string", "x-refers": "field" }
                 }
               },
               "form": {
@@ -231,8 +244,8 @@
                       "required": ["label", "fields"],
                       "additionalProperties": false,
                       "properties": {
-                        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
-                        "fields": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                        "label": { "type": "string", "minLength": 1, "maxLength": 60, "x-refers": "none" },
+                        "fields": { "type": "array", "minItems": 1, "items": { "type": "string" }, "x-refers": "field" }
                       }
                     }
                   }
@@ -240,7 +253,8 @@
               },
               "hints": {
                 "type": "object",
-                "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 200 }
+                "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "x-refers": "none", "x-refers-keys": "field"
               }
             }
           },
@@ -254,50 +268,55 @@
               "additionalProperties": false,
               "properties": {
                 "type": {
-                  "enum": ["text", "number", "datetime", "date", "boolean", "choice", "reference", "user", "unit", "file", "code"]
+                  "enum": ["text", "number", "datetime", "date", "boolean", "choice", "reference", "user", "unit", "file", "code"],
+                  "x-refers": "none"
                 },
-                "label": { "type": "string" },
-                "required": { "type": "boolean" },
-                "unique": { "type": "boolean" },
-                "options": { "type": "array", "minItems": 1, "items": {"type": "string"} },
-                "to": { "type": "string" },
-                "renamed_from": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
-                "default": { "type": ["string", "number", "boolean", "array"], "items": { "type": "string" }, "minItems": 1 },
-                "multiple": { "type": "boolean" },
-                "from_my_units": { "type": "boolean" },
-                "format": { "type": "string", "minLength": 1, "maxLength": 120 },
-                "min": { "type": ["number", "string"] },
-                "max": { "type": ["number", "string"] },
-                "pattern": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "required_when": { "type": "string" },
-                "valid_when": { "type": "string" },
-                "formula": { "type": "string", "maxLength": 200 },
-                "rollup": { "type": "string", "maxLength": 100 },
-                "copy": { "type": "string", "maxLength": 100 },
+                "label": { "type": "string", "x-refers": "none" },
+                "required": { "type": "boolean", "x-refers": "none" },
+                "unique": { "type": "boolean", "x-refers": "none" },
+                "options": { "type": "array", "minItems": 1, "items": {"type": "string"}, "x-refers": "none" },
+                "to": { "type": "string", "x-refers": "entity" },
+                "renamed_from": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "x-refers": "none" },
+                "default": { "type": ["string", "number", "boolean", "array"], "items": { "type": "string" }, "minItems": 1, "x-refers": "none" },
+                "multiple": { "type": "boolean", "x-refers": "none" },
+                "from_my_units": { "type": "boolean", "x-refers": "none" },
+                "format": { "type": "string", "minLength": 1, "maxLength": 120, "x-refers": "none" },
+                "min": { "type": ["number", "string"], "x-refers": "none" },
+                "max": { "type": ["number", "string"], "x-refers": "none" },
+                "pattern": { "type": "string", "minLength": 1, "maxLength": 200, "x-refers": "none" },
+                "required_when": { "type": "string", "x-refers": "field" },
+                "valid_when": { "type": "string", "x-refers": "field" },
+                "formula": { "type": "string", "maxLength": 200, "x-refers": "field" },
+                "rollup": { "type": "string", "maxLength": 100, "x-refers": ["entity", "field"] },
+                "copy": { "type": "string", "maxLength": 100, "x-refers": "field" },
                 "filled_by": {
                   "oneOf": [
                     { "type": "string" },
                     { "type": "array", "minItems": 1, "items": { "type": "string" } }
-                  ]
+                  ],
+                  "x-refers": "role"
                 }
               }
-            }
+            },
+            "x-refers-keys": "none"
           },
           "access": {
             "type": "object",
             "minProperties": 1,
-            "additionalProperties": { "enum": ["all", "own", "read", "unit", "assigned"] }
+            "additionalProperties": { "enum": ["all", "own", "read", "unit", "assigned"] },
+            "x-refers": "none", "x-refers-keys": "role"
           },
           "process": {
             "type": "object",
             "required": ["handler"],
             "additionalProperties": false,
             "properties": {
-              "family": { "enum": ["approval", "work_item", "reservation"] },
+              "family": { "enum": ["approval", "work_item", "reservation"], "x-refers": "none" },
               "handler": {
-                "anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}]
+                "anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}],
+                "x-refers": "role"
               },
-              "initial": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+              "initial": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "x-refers": "state" },
               "states": {
                 "type": "object",
                 "minProperties": 1,
@@ -305,8 +324,9 @@
                 "additionalProperties": {
                   "type": ["object", "null"],
                   "additionalProperties": false,
-                  "properties": { "label": {"type": "string"}, "terminal": {"type": "boolean"} }
-                }
+                  "properties": { "label": {"type": "string", "x-refers": "none"}, "terminal": {"type": "boolean", "x-refers": "none"} }
+                },
+                "x-refers-keys": "none"
               },
               "actions": {
                 "type": "object",
@@ -316,7 +336,7 @@
                   "type": ["object", "null"],
                   "additionalProperties": false,
                   "properties": {
-                    "label": { "type": "string" },
+                    "label": { "type": "string", "x-refers": "none" },
                     "from": {
                       "anyOf": [
                         { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
@@ -325,51 +345,61 @@
                           "minItems": 1,
                           "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }
                         }
-                      ]
+                      ],
+                      "x-refers": "state"
                     },
-                    "to": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
-                    "by": { "enum": ["handler", "owner"] },
+                    "to": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "x-refers": "state" },
+                    "by": { "enum": ["handler", "owner"], "x-refers": "none" },
                     "role": {
                       "anyOf": [
                         { "type": "string" },
                         { "type": "array", "minItems": 1, "items": {"type": "string"} }
-                      ]
+                      ],
+                      "x-refers": "role"
                     },
-                    "needs_note": { "type": "boolean" },
+                    "needs_note": { "type": "boolean", "x-refers": "none" },
                     "require": {
                       "anyOf": [
                         { "type": "string" },
                         { "type": "array", "minItems": 1, "items": {"type": "string"} }
-                      ]
+                      ],
+                      "x-refers": "field"
                     },
                     "when": {
                       "type": ["string", "null"],
-                      "pattern": "^\\s*(\\(|not\\s|[a-z][a-z0-9_]*\\s*(==|!=|<=|>=|<|>)\\s*\\S).*$"
+                      "pattern": "^\\s*(\\(|not\\s|[a-z][a-z0-9_]*\\s*(==|!=|<=|>=|<|>)\\s*\\S).*$",
+                      "x-refers": "field"
                     },
                     "check": {
                       "type": ["string", "null"],
-                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                      "x-refers": "none"
                     },
                     "by_field": {
                       "type": ["string", "null"],
-                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                      "x-refers": "field"
                     },
                     "approvals": {
                       "type": ["array", "null"],
                       "minItems": 2,
-                      "items": {"type": "string"}
+                      "items": {"type": "string"},
+                      "x-refers": ["role", "field"]
                     }
                   }
-                }
+                },
+                "x-refers-keys": "none"
               },
-              "allow_self_decision": { "type": "boolean" },
+              "allow_self_decision": { "type": "boolean", "x-refers": "none" },
               "editable_in": {
                 "anyOf": [
                   { "type": "string" },
                   { "type": "array", "minItems": 1, "items": { "type": "string" } }
-                ]
+                ],
+                "x-refers": "state"
               },
               "deadline": {
+                "x-refers": "none",
                 "anyOf": [
                   { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
                   {
@@ -377,13 +407,14 @@
                     "required": ["by", "values", "otherwise"],
                     "additionalProperties": false,
                     "properties": {
-                      "by": { "type": "string" },
+                      "by": { "type": "string", "x-refers": "field" },
                       "values": {
                         "type": "object",
                         "minProperties": 1,
-                        "additionalProperties": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" }
+                        "additionalProperties": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
+                        "x-refers": "none", "x-refers-keys": "none"
                       },
-                      "otherwise": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" }
+                      "otherwise": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$", "x-refers": "none" }
                     }
                   }
                 ]
@@ -391,9 +422,10 @@
               "due_at": {
                 "type": "object",
                 "minProperties": 1,
-                "additionalProperties": { "type": "string" }
+                "additionalProperties": { "type": "string" },
+                "x-refers": "field", "x-refers-keys": "state"
               },
-              "calendar": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+              "calendar": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "x-refers": "calendar" },
               "escalate": {
                 "type": "array",
                 "minItems": 1,
@@ -403,26 +435,28 @@
                   "required": ["after", "to"],
                   "additionalProperties": false,
                   "properties": {
-                    "after": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
+                    "after": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$", "x-refers": "none" },
                     "to": {
                       "anyOf": [
                         { "type": "string" },
                         { "type": "array", "minItems": 1, "items": { "type": "string" } }
-                      ]
+                      ],
+                      "x-refers": "role"
                     },
                     "repeat": {
                       "type": "object",
                       "required": ["every", "times"],
                       "additionalProperties": false,
                       "properties": {
-                        "every": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
-                        "times": { "type": "integer", "minimum": 1, "maximum": 20 }
+                        "every": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$", "x-refers": "none" },
+                        "times": { "type": "integer", "minimum": 1, "maximum": 20, "x-refers": "none" }
                       }
                     }
                   }
                 }
               },
               "auto_close": {
+                "x-refers": "none",
                 "anyOf": [
                   { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
                   {
@@ -430,8 +464,8 @@
                     "required": ["after", "action"],
                     "additionalProperties": false,
                     "properties": {
-                      "after": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$" },
-                      "action": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }
+                      "after": { "type": "string", "pattern": "^[0-9]{1,6}[mhd]$", "x-refers": "none" },
+                      "action": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "x-refers": "action" }
                     }
                   }
                 ]
@@ -441,10 +475,10 @@
                 "required": ["resource", "starts", "ends"],
                 "additionalProperties": false,
                 "properties": {
-                  "resource": { "type": "string" },
-                  "starts": { "type": "string" },
-                  "ends": { "type": "string" },
-                  "capacity": { "type": "integer", "minimum": 1 }
+                  "resource": { "type": "string", "x-refers": "field" },
+                  "starts": { "type": "string", "x-refers": "field" },
+                  "ends": { "type": "string", "x-refers": "field" },
+                  "capacity": { "type": "integer", "minimum": 1, "x-refers": "none" }
                 }
               },
               "after": {
@@ -456,18 +490,20 @@
                     "required": ["do", "user"],
                     "additionalProperties": false,
                     "properties": {
-                      "do": { "enum": ["add_to_group", "remove_from_group"] },
-                      "user": { "type": "string" },
-                      "group": { "type": "string" },
-                      "group_from": { "type": "string" }
+                      "do": { "enum": ["add_to_group", "remove_from_group"], "x-refers": "none" },
+                      "user": { "type": "string", "x-refers": "field" },
+                      "group": { "type": "string", "x-refers": "none" },
+                      "group_from": { "type": "string", "x-refers": "field" }
                     }
                   }
-                }
+                },
+                "x-refers-keys": "state"
               }
             }
           }
         }
-      }
+      },
+      "x-refers-keys": "none"
     }
   }
 }

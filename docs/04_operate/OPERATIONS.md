@@ -365,7 +365,7 @@ Tệp đang soạn mà chưa thuộc nháp nào thì **Lưu bản nháp** tạo 
 Quản trị viên nối Agent của mình vào địa chỉ MCP `<GATEWAY_PUBLIC_URL>/mcp` để soạn mô hình.
 Agent đọc đặc tả, mô hình và mẫu, kiểm tệp rồi lưu bản nháp; áp dụng và bỏ bản nháp do người làm.
 Bản nháp lưu qua Agent kèm đường dẫn màn xem lại trên bảng điều khiển; ở chế độ lõi, kèm lệnh `dxos model draft show <số>`.
-Trang **Tích hợp** → **Agent (MCP)** của bảng điều khiển ghi sẵn lệnh nối cho bản cài đang chạy, cùng địa chỉ MCP, mã client và địa chỉ callback để sao chép.
+Trang **Agent của tôi** trên web ghi sẵn lệnh nối cho bản cài đang chạy, cùng địa chỉ MCP, mã client và địa chỉ callback để sao chép.
 Với Claude Code:
 
 ```bash
@@ -416,14 +416,14 @@ và thêm vào `mcp_config.json` của Antigravity, thay địa chỉ bằng đ�
 
 Mã đăng nhập được gửi tới địa chỉ khai thêm, nên chỉ khai địa chỉ của Agent mà đơn vị tin dùng.
 
-Cùng trang đó liệt kê phiên Agent để quản trị viên cắt, của mình hoặc của người khác:
+Mỗi người cắt phiên Agent của mình ở trang **Agent của tôi**; quản trị viên cắt phiên của người khác ở **Tích hợp** → **Agent (MCP)**:
 
 - **Thu hồi** cắt một phiên.
   Phiên là một lần đăng nhập của trình duyệt đã nối Agent, và các Agent nối trong cùng lần đăng nhập đó chung phiên.
   Trình duyệt đó còn đăng nhập trên phiên thì cũng bị đăng xuất, và hộp xác nhận nói trước.
 - **Ngắt mọi Agent** cắt mọi phiên Agent của một người mà không đăng xuất trình duyệt nào; lần nối sau DX-OS hỏi cấp quyền lại.
 - Agent bị cắt bị từ chối ngay ở yêu cầu kế tiếp và phải đăng nhập lại.
-- Đăng xuất bảng điều khiển không cắt Agent.
+- Đăng xuất web không cắt Agent.
 
 Ở chế độ lõi, xem và thu hồi bằng `/api/v1/agent-sessions` ([`docs/03_integrate/API.md`](../03_integrate/API.md)).
 
@@ -432,13 +432,39 @@ Cùng trang đó liệt kê phiên Agent để quản trị viên cắt, của m
 | `AUTHORING_AGENT_CALLBACK_PORT` | Cổng trên máy người dùng mà trình duyệt trả về sau đăng nhập, mặc định 18792 |
 | `AUTHORING_AGENT_REDIRECT_URIS` | Địa chỉ callback thêm cho Agent khác, cách nhau bằng dấu phẩy: `https`, hoặc `http` của `localhost`; không nhận ký tự đại diện |
 | `AUTHORING_AGENT_IDLE_DAYS` | Số ngày không dùng thì phiên của Agent hết hạn, mặc định 7; tối đa theo offline session của realm (mặc định 30 ngày) |
+| `AUTHORING_AGENT_MINUTE_LIMIT` | Số lượt mỗi phút các Agent của một người gọi được, mặc định 120 |
 | `AUTHORING_CLIENT_ID` | Tên client Keycloak của dịch vụ soạn, mặc định `dxos-authoring` |
+| `AGENT_RECORDS_CLIENT_ID` | Tên client Keycloak để đọc hồ sơ thay người dùng, mặc định `dxos-agent-records`; hai tên này phải khác nhau và khác `dxos-agent` |
 
-Đổi biến thì chạy lại `dxos start` hoặc `docker compose up -d`; `authoring-sso` cập nhật hai client lúc khởi động và không đổi client, người dùng hay vai khác.
-`dxos start` và `dxos update` chờ `authoring-sso` xong; chạy `docker compose up -d` thì chờ vài giây trước khi đăng nhập Agent.
+Đổi biến thì chạy lại `dxos start` hoặc `docker compose up -d`; `authoring-sso` cập nhật các client của Agent lúc khởi động và không đổi client, người dùng hay vai khác.
+`dxos start` và `dxos update` chờ `authoring-sso` xong; chạy `docker compose up -d` thì chờ `docker compose ps -a authoring-sso` báo đã thoát, khoảng một phút, trước khi đăng nhập Agent.
 Nếu mật khẩu quản trị Keycloak trong `deploy/.env` không còn đúng, `authoring-sso` chỉ ghi cảnh báo; xem `docker compose logs authoring-sso`.
-Token của Agent chỉ gọi được dịch vụ soạn, không gọi thẳng lõi.
+Token của Agent chỉ gọi được dịch vụ `authoring`, không gọi thẳng lõi.
 Ranh giới này không giữ được nếu người dùng đưa cho Agent mật khẩu quản trị hoặc terminal của máy chủ.
+
+### Cho nhân viên dùng Agent đọc hồ sơ
+
+Ai có tài khoản cũng nối được Agent của mình, bằng cùng địa chỉ MCP và cùng lệnh nối ở trên.
+Agent của người không phải quản trị viên chỉ có công cụ đọc hồ sơ, và công cụ soạn sẵn việc khi người đó đã đồng ý lúc đăng nhập.
+
+1. Mở loại hồ sơ cho Agent bằng khóa `ai.agents` trong tệp mô hình: `read` để đọc, `prepare` để đọc và soạn sẵn ([cách khai](../02_build/MODEL.md#cho-agent-đọc-hồ-sơ)); mặc định mọi loại đều đóng.
+2. Bật HTTPS nếu Agent nằm ở máy khác máy chủ ([Triển khai lên máy chủ](./DEPLOY.md)).
+3. Chỉ nhân viên tới trang **Agent của tôi** và hướng dẫn [Dùng Agent của bạn](https://khuongspring.github.io/DX-OS/docs/huong-dan/agent-cua-ban).
+
+- Agent đã nối từ trước bản có tính năng này bị báo `invalid_scope`: người dùng đăng nhập lại và đồng ý thêm quyền đọc hồ sơ và soạn sẵn việc.
+- Bản cài dùng chứng chỉ nội bộ thì khai chứng chỉ gốc cho Agent; với Claude Code:
+
+```bash
+export NODE_EXTRA_CA_CERTS=/duong-dan/chung-chi-goc.crt
+```
+
+- Bản Agent soạn sẵn mà không ai đổi trong 30 ngày thì bị xóa; đổi số ngày bằng `AGENT_PREPARATION_DAYS`.
+- Muốn ngừng ngay với mọi người: bỏ `ai.agents` rồi áp dụng lại mô hình, có hiệu lực từ lần đọc kế tiếp; chỉ ngừng việc soạn sẵn thì đổi `prepare` thành `read`.
+- Tra Agent của ai đã đọc hồ sơ nào bằng các dòng `AGENT_READ`, và đã soạn gì bằng `AGENT_PREPARE`, của nhật ký quản trị ([Giám sát và nhật ký](./MONITORING.md)).
+
+> [!WARNING]
+> Nội dung hồ sơ mà Agent đọc được gửi tới dịch vụ AI của từng người, ngoài tầm kiểm soát của DX-OS.
+> Quy định trước nhân viên được dùng Agent nào.
 
 ### Soạn bằng hội thoại trong Console
 
@@ -475,7 +501,7 @@ Mô hình nhỏ đủ chạy trên CPU thường gọi được công cụ nhưn
 
 Đổi biến thì chạy lại `docker compose up -d`.
 Lời người soạn, tệp mô hình, mẫu và bản nháp mà AI đọc được gửi tới địa chỉ đã cấu hình; ô hội thoại và màn xem lại ghi rõ địa chỉ đó, và hồ sơ cùng tài khoản không được gửi đi.
-Dịch vụ soạn không lưu hội thoại: rời trang là mất, bản nháp thì còn.
+Dịch vụ soạn không lưu hội thoại: sang trang khác của web rồi quay lại thì còn, tải lại trang, đóng tab hoặc đăng xuất thì mất, bản nháp thì vẫn còn.
 Mỗi người chạy một lượt một lúc, và một lượt phải xong trong thời hạn phiên đăng nhập (khoảng 5 phút).
 Một lượt soạn thường gọi mô hình vài lần đến hơn mười lần, nên hạn mức theo phút và theo ngày của dịch vụ cần đủ cho mức đó; gói miễn phí thường rất thấp.
 Dịch vụ ngoài có điều khoản riêng về việc giữ và dùng nội dung gửi tới; đọc điều khoản trước khi đưa mô hình thật vào.

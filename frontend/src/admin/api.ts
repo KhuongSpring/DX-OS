@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { json, queryString, request, requestFile } from "../shell/api";
-import type { AttachmentItem, Designation, EntityMeta, InboxItem, ModelMeta, Page, Person, PrintableDocument, RecordEvent, Waiting } from "./types";
+import type { AttachmentItem, Designation, EntityMeta, InboxItem, ModelMeta, Page, Person, Preparation, PrintableDocument, RecordEvent, Waiting } from "./types";
 
 export const listModels = () => request<ModelMeta[]>("/meta/models");
 // Sent after the console changes what runs, so the menu and the screens read the models again.
@@ -71,8 +71,24 @@ const seenBody = ({ version, modelVersion }: Seen) => ({
   ...(typeof modelVersion === "number" ? { modelVersion } : {}),
 });
 
-export const takeAction = (model: string, entity: string, id: number | string, action: string, note: string | undefined, seen: Seen) =>
-  request<Record<string, unknown>>(`${recordPath(model, entity, id)}/actions/${action}`, json("POST", { note, ...seenBody(seen) }));
+// The write of a person that comes from what their agent prepared names it, so it is used once and the history says so.
+export const fromPreparation = (init: RequestInit, preparation: number | undefined): RequestInit =>
+  preparation === undefined ? init : { ...init, headers: { ...(init.headers as Record<string, string> | undefined), "Dxos-Preparation": String(preparation) } };
+
+export interface PreparationTarget {
+  model: string;
+  entity: string;
+  recordId: number;
+}
+// Sent once a preparation was submitted or discarded, or turned out to be, so what shows it is read again.
+export const PREPARATION_SETTLED = "dxos:preparation-settled";
+export const preparationSettled = () => window.dispatchEvent(new Event(PREPARATION_SETTLED));
+export const listPreparations = (target?: PreparationTarget) => request<Preparation[]>(`/preparations${queryString({ ...target })}`);
+export const getPreparation = (id: string) => request<Preparation>(`/preparations/${encodeURIComponent(id)}`);
+export const discardPreparation = (id: number) => request<null>(`/preparations/${id}`, { method: "DELETE" });
+
+export const takeAction = (model: string, entity: string, id: number | string, action: string, note: string | undefined, seen: Seen, preparation?: number) =>
+  request<Record<string, unknown>>(`${recordPath(model, entity, id)}/actions/${action}`, fromPreparation(json("POST", { note, ...seenBody(seen) }), preparation));
 
 export const assignRecord = (model: string, entity: string, id: number | string, assignee: string | null, seen: Seen) =>
   request<Record<string, unknown>>(`${recordPath(model, entity, id)}/assign`, json("POST", { assignee, ...seenBody(seen) }));

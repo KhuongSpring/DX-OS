@@ -38,6 +38,7 @@ This is a real message when a new order is created:
   "toStatus": "submitted",
   "actor": "673a753f-b8d7-4811-be58-4e67124d2c65",
   "actorName": "service-account-dxos-app-order_approval-requester",
+  "prepared": null,
   "at": "2026-12-14T07:52:09.430771Z",
   "webUrl": "http://localhost:9080/order_approval-order_request/8/show",
   "schemaVersion": 1,

@@ -24,7 +24,7 @@ Mức hoàn thiện của từng tính năng và bài kiểm của nó ở [`web
 | Điều kiện phát hành của bộ phân loại | `python3 tools/classifier/evaluate.py --task <task> --input tools/classifier/eval/acceptance/<task>.csv --check`; `python3 -m unittest discover -s tools/classifier/tests` | `Test the assistant` của `Assistant` |
 | Kiểu của web | `cd frontend && npx tsc --noEmit` | Workflow `Frontend` |
 | Phân tích tĩnh của web | `cd frontend && npm run lint` | Workflow `Frontend` |
-| Test đơn vị của web (Vitest, 333 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, ghép tệp `extends` với mẫu và ghi lại phần khác mẫu, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
+| Test đơn vị của web (Vitest, 344 test: nhà cung cấp dữ liệu (`body()` và từng lời gọi), dòng nhập kèm hồ sơ và tổng tạm của chúng, điều kiện, thứ tự cột của danh sách, xuất CSV, định dạng số và thời gian, đường dẫn của mọi lời gọi API, sơ đồ quy trình, thông báo lỗi, điều hướng của bộ dựng mô hình, ghép tệp `extends` với mẫu và ghi lại phần khác mẫu, nơi dùng và đổi tên của trường và vai trò, hàng của quy trình, luồng sự kiện thay đổi trực tiếp, ngôn ngữ giao diện, phiên đăng nhập và vai trò, ghi đè tệp YAML giữ nguyên chú thích, chuỗi mô tả lịch sử hồ sơ (gồm nhãn cho mọi dòng hệ thống tự ghi) và kế hoạch áp dụng) | `cd frontend && npm test`; kèm độ phủ: `npm run coverage` | Workflow `Frontend` |
 | Độ phủ | `python3 .github/scripts/check_coverage.py backend` sau `./mvnw verify`; `cd frontend && npm run coverage` | `Backend` (bảng ở tóm tắt của lượt chạy) và `Frontend` |
 | Giấy phép và header | `python3 .github/scripts/check_licenses.py`; `python3 .github/scripts/check_license_inventory.py check` (thêm `--maven` cho gói Maven, cần JDK 21); `pipx run --spec reuse==6.3.0 reuse lint` | `Check licenses` của `Compliance`; Maven ở `Scan backend SBOM` của `Dependencies` |
 | Văn bản giấy phép trong gói đi vào sản phẩm | `python3 .github/scripts/check_license_texts.py` (cần mạng) | `Check licenses` của `Compliance` |
@@ -134,7 +134,7 @@ Mỗi script phụ thuộc các script đứng trước trong cùng nhóm, nên 
 ```bash
 (
   set -e
-  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent chat docs conformance cli browser; do
+  for c in api recovery case change process booking documents codes demo guards users authoring drafts agent agent_records agent_preparations chat docs conformance cli browser; do
     python3 e2e/api/check_$c.py
   done
 )
@@ -162,7 +162,9 @@ python3 e2e/api/check_bootstrap.py
 | `check_users.py` | Quản trị người dùng: gán và gỡ vai và đơn vị, tạo, khóa, đặt lại mật khẩu, audit; quản trị viên dự án chỉ thấy và gán vai trong dự án của mình, 403 ngoài phạm vi, người ở hai dự án, mô hình chưa có dự án |
 | `check_authoring.py` | Token của dịch vụ soạn mô hình (đổi từ token của `ADMIN`): chỉ đọc và kiểm được tệp mô hình, mọi đường khác của Core 403 và vào audit, trợ lý cũng từ chối; token web và dòng lệnh không đổi |
 | `check_drafts.py` | Bản nháp mô hình: lưu, xem, xem lại (mục bị bỏ, kế hoạch, dữ kiện), áp dụng bằng API và bằng `dxos model draft`, lưu cảnh báo của lượt rà và báo đã cũ khi nháp hoặc bản đang chạy đổi; từ chối tệp lỗi theo dòng và cột, nháp cũ, lần sửa đã khác, nháp đã đóng và người không phải `ADMIN` |
-| `check_agent.py` | Agent nối qua MCP: tìm nơi đăng nhập từ lời từ chối, đăng nhập PKCE bằng client `dxos-agent` kèm màn hình đồng ý, giữ phiên offline, lưu bản nháp kèm đường dẫn màn xem lại, ở chế độ lõi kèm lệnh xem; token của Agent bị lõi và API tài khoản từ chối, token đổi không gọi được API tài khoản; client khác, trang khác nguồn, người không phải `ADMIN` và đăng nhập bằng mật khẩu bị từ chối; liệt kê và thu hồi phiên Agent của mình và của người khác, phiên chung trình duyệt, Agent bị thu hồi nhận 401 và không làm mới được token, ghi audit |
+| `check_agent.py` | Agent nối qua MCP: tìm nơi đăng nhập từ lời từ chối, đăng nhập PKCE bằng client `dxos-agent` kèm màn hình đồng ý, giữ phiên offline, lưu bản nháp kèm đường dẫn màn xem lại, ở chế độ lõi kèm lệnh xem; token của Agent bị lõi và API tài khoản từ chối, token đổi không gọi được API tài khoản; client khác, trang khác nguồn và đăng nhập bằng mật khẩu bị từ chối, người không phải `ADMIN` không có công cụ soạn; liệt kê và thu hồi phiên Agent của mình và của người khác, phiên chung trình duyệt, Agent bị thu hồi nhận 401 và không làm mới được token, ghi audit |
+| `check_agent_records.py` | Agent của một người đọc hồ sơ: mọi đường của lõi ngoài danh sách đọc và các đường của bản soạn sẵn trả 403, chỉ thấy loại hồ sơ đã mở và đúng những hồ sơ người chủ thấy theo vai và đơn vị, `ADMIN` không vai thì không đọc được; bảy công cụ chạy trên hai mô hình, gồm mô hình áp dụng sau khi đã nối; `AGENT_READ` vào nhật ký không kèm nội dung; giới hạn lượt theo người, và người dùng tự ngắt |
+| `check_agent_preparations.py` | Agent của một người soạn sẵn hồ sơ mới, việc sửa và một bước: xét như lần ghi thật (400, 403, 404, 409), nêu trường còn thiếu, không đổi hồ sơ, lịch sử hay số thứ tự; người khác và `ADMIN` nhận 404; bản thành cũ khi hồ sơ hoặc mô hình đổi, bị ẩn khi mô hình thôi mở, bị xóa khi gỡ mô hình; `AGENT_PREPARE` vào nhật ký không kèm nội dung |
 | `check_chat.py` | Ô hội thoại của Console: token web mang audience của dịch vụ soạn và vẫn gọi được lõi; hội thoại và lượt rà bản nháp chỉ chạy khi đã cấu hình dịch vụ AI, khóa không lộ, người không phải `ADMIN` bị từ chối; không gọi mô hình nào |
 | `check_rules.py` | Đổi quy trình khi còn hồ sơ mở: hồ sơ cũ chạy nốt theo luật cũ, hồ sơ mới theo luật mới, bản ghi và metadata nêu phiên bản, bỏ quy trình bị từ chối |
 | `check_trial.py` | Chạy thử bản nháp và kịch bản kiểm: kịch bản đạt và hỏng đúng như viết, kịch bản của mọi mẫu có sẵn đạt, tệp dùng `extends` được kiểm, chạy, lưu và chạy thử như tệp đầy đủ, bản nháp đã đổi so với bản đã đọc không được chạy, bản tạm không để lại dấu vết và không ghi vào lịch sử thật, mỗi vai chỉ có quyền của vai, giới hạn ba bản mở, tài khoản khác không dùng được |
@@ -191,7 +193,8 @@ Mỗi kiểm in một dòng `PASS` hoặc `FAIL` kèm nhãn, cuối script in `N
 Bài Playwright của bảng điều khiển nằm ở `e2e/web/`; cách chạy, biến cấu hình và nơi có ảnh chụp ở [`e2e/README.md`](../../e2e/README.md).
 Bài `phone.spec.ts` chạy ở cỡ điện thoại 390 px và kiểm bảng điều khiển cùng hộp việc không rộng hơn màn hình.
 Bài `reporting.spec.ts` kiểm bảng theo trạng thái (cột, tổng số, mười thẻ mỗi cột, "Xem cả N hồ sơ", giữ chế độ bảng sau khi tải lại) và thẻ thời gian trung bình ở từng trạng thái của trang Thống kê.
-Bài `console-draft.spec.ts` kiểm bảng điều khiển hỏi trước khi bản đang soạn có thay đổi chưa áp dụng bị thay bằng một mẫu: Hủy giữ bản nháp, Thay thế mở mẫu.
+Bài `console-draft.spec.ts` kiểm bảng điều khiển hỏi trước khi bản đang soạn có thay đổi chưa áp dụng bị thay bằng một mẫu: Hủy giữ bản nháp, Thay thế mở mẫu; sang Hộp việc rồi quay lại thì bản đang soạn còn nguyên, tải lại trang thì trình duyệt hỏi trước.
+Bài `session-over.spec.ts` kiểm hết phiên đăng nhập không làm mất phần đang soạn: đăng nhập lại ở cửa sổ riêng xong thì làm tiếp được.
 CI chạy bài này ở job `Test in a browser` của workflow `Platform`.
 
 ## 6. Kiểm tay trước khi phát hành
@@ -277,7 +280,7 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Thẻ ở trang Mô hình ghi các loại hồ sơ theo thứ tự trong tệp, số vai và số đơn vị; rê chuột vào một loại hồ sơ hiện họ quy trình, "Tự khai báo" khi tệp tự khai quy trình, "Không có quy trình" khi không khai.
     Đổi nhãn một loại hồ sơ rồi áp dụng: thẻ và ô tìm nhận nhãn mới mà không tải lại trang.
     Mở trang Mô hình thì tab Network của trình duyệt có đúng một lần `GET /api/v1/models?summary=true` và không đọc tệp của mô hình nào; bấm Sửa mô hình mới đọc tệp của mô hình đó.
-22. **Chế độ Điền form:** cây bên trái gồm Thông tin chung, Vai trò, Đơn vị và từng loại hồ sơ với Thông tin chung, Trường dữ liệu, Quyền truy cập, Quy trình (Tổng quan, Trạng thái, Hành động, Thời hạn, Tự động hóa), Giao diện, Mẫu in và Trợ lý nghiệp vụ; đường dẫn phía trên nêu chỗ đang sửa.
+22. **Chế độ Điền form:** cây bên trái gồm Thông tin chung, Vai trò, Đơn vị và từng loại hồ sơ với Thông tin chung, Trường dữ liệu, Quyền truy cập, Quy trình (Tổng quan, Trạng thái, Hành động, Thời hạn, Tự động hóa), Giao diện, Mẫu in, Trợ lý và Agent; đường dẫn phía trên nêu chỗ đang sửa.
     Trang Giao diện sửa biểu tượng, nhóm và thứ tự menu, cột và cách sắp xếp của danh sách, nhóm trường trên form và gợi ý của trường; ô chọn trường của một nhóm chỉ còn trường chưa nằm trong nhóm khác, và nhóm chưa có trường thì báo đỏ.
     Trang Mẫu in sửa tên mẫu, nhãn, tên tệp, tiêu đề, trạng thái được in và các khối nội dung, đổi thứ tự được; dòng ký nhận tối đa bốn tiêu đề, và thêm mẫu thứ 11 bị chặn.
     Một khối để trống làm Core từ chối tệp, và lỗi hiện ở đúng trang Giao diện hoặc Mẫu in.
@@ -298,6 +301,8 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Thêm vai trò xử lý chưa có quyền xem hồ sơ thì cây và trang hiện cảnh báo màu cam; cho quyền thì hết.
     Tệp có lỗi kèm dòng và cột thì cây đánh dấu đỏ đúng mục, và bấm lỗi trong danh sách đầu form thì đi tới mục đó.
     Sửa một trường ở trình soạn rồi dùng một mẫu ở trang Mẫu có sẵn (hoặc mở một mô hình ở trang Mô hình): hộp thoại "Thay bản đang soạn?" hiện ra; Hủy giữ nguyên bản đang soạn, Thay thế mở mẫu, "Lưu bản nháp rồi mở" giữ bản đang soạn thành bản nháp; chưa sửa gì thì mở ngay, không hỏi.
+    Đang soạn dở mà sang Hộp việc rồi về Mô hình: bấm **Soạn tiếp** thì bản đang soạn còn nguyên; tải lại, đóng tab, đổi ngôn ngữ hoặc đăng xuất thì được hỏi trước.
+    Bấm "Lưu bản nháp" rồi sang Hộp việc ngay: vẫn ở Hộp việc, và về Mô hình thì không còn thông báo chưa áp dụng.
     "Lưu bản nháp" ở tệp mới tạo một bản nháp; mở bản nháp trong trình soạn thì nút là "Lưu vào bản nháp".
     Nút "Quay lại" về đúng trang vừa đứng, kể cả sau khi tải lại trang; tìm kiếm, sắp xếp và bộ lọc ở trang Mô hình và Bản nháp còn nguyên khi quay lại.
     Sửa một chữ thì cạnh tên tệp hiện "Có thay đổi chưa áp dụng"; áp dụng xong mở lại thì hiện "Chưa sửa gì".
@@ -342,6 +347,8 @@ Mỗi mục nêu điều phải thấy; lệnh và biến cấu hình chi tiết
     Đầu trang có cảnh báo cho loại hồ sơ có vấn đề chất lượng, nút "Xem chất lượng" mở đúng mục; không có vấn đề thì báo chưa thấy vấn đề.
     Mỗi đích dữ liệu có một câu giải thích; "Lưu trữ dài hạn" chỉ hiện khi mô hình có quy trình.
     Bảng trường có cột "Giá trị đến từ" và "Dùng vào việc gì", hiện đúng `default`, `reference`, `required_when`, `require`, `when`.
+    Với mẫu Đề nghị mua sắm, trường **Thành tiền** của dòng hàng ghi được cộng vào trường **Tổng dự kiến** của phiếu.
+    Với mẫu Sổ tài sản, trường **Mã tài sản** ghi là một cột của danh sách, nằm trong nhóm Nhận dạng của biểu mẫu và có gợi ý khi nhập; với mẫu Một cửa sinh viên, trường **Lý do** ghi in trong mẫu Kết quả xử lý hồ sơ.
     Mục chất lượng: số đo kèm thời điểm; độ điền, thiếu theo điều kiện và vi phạm ràng buộc khác 0 được tô nổi bật; độ mới theo ô "Không cập nhật quá (ngày)" (30, 90, 180, 365; mặc định 90).
     Bỏ một dòng khỏi điều kiện bằng SQL (`update <bảng> set <trường> = null`) thì "thiếu theo điều kiện" tăng 1; đặt `updated_at` lùi 120 ngày thì số bản ghi chưa đổi tăng 1 với `staleDays=90` và về lại với `staleDays=200`.
     `data-catalog` và `data-lineage` bằng vai không phải ADMIN trả 403; `quality` bằng ADMIN có `sampleSize` bằng số dòng của bảng, bằng vai chỉ thấy dòng của mình thì bằng số dòng của họ, `staleDays=0` thì 400.
@@ -384,7 +391,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
 
 ### Lệnh `dxos` ngoài stack kiểm
 
-40. **`dxos history verify`** với chuỗi gồm hash phiên bản 1 và 2: sửa phần bất biến, xóa hoặc chèn một dòng `record_event` bằng SQL thì chỉ ra dòng đầu tiên bị đổi; đổi tên người thực hiện, ghi chú hoặc chi tiết của dòng phiên bản 2 không làm đổi hash hay điểm neo, còn đổi mã người thực hiện thì chuỗi vỡ ở dòng đó; trả phần bất biến về giá trị cũ thì chuỗi nguyên vẹn.
+40. **`dxos history verify`** với chuỗi gồm hash phiên bản 1, 2 và 3: sửa phần bất biến, xóa hoặc chèn một dòng `record_event` bằng SQL thì chỉ ra dòng đầu tiên bị đổi; đổi tên người thực hiện, ghi chú hoặc chi tiết của dòng phiên bản 2 trở đi không làm đổi hash hay điểm neo, còn đổi mã người thực hiện thì chuỗi vỡ ở dòng đó; trả phần bất biến về giá trị cũ thì chuỗi nguyên vẹn.
 41. **`dxos reconcile`:** xóa container `backend` thì chạy lại; sau `dxos stop` thì không bật lại; mọi service có chính sách restart `unless-stopped`.
 42. **`dxos demo`** (stack có `dxos-cli`): tạo bốn tài khoản `judge_*` và 40 hồ sơ; `judge_student` thấy hồ sơ của mình, mỗi cán bộ chỉ thấy đơn vị mình, `judge_supervisor` thấy mọi hồ sơ và không có nút Tạo mới; chạy lại không nộp thêm hồ sơ và in mật khẩu mới; `dxos demo remove` gỡ bốn tài khoản.
 43. **`dxos client add`, `list`, `role`, `rotate`, `remove`:** secret chỉ in ở `add` và `rotate`; `role` đổi vai mà secret cũ vẫn lấy được token và token mới mang vai mới; `rotate` làm secret cũ bị từ chối; `remove` làm client không lấy được token.
@@ -415,6 +422,7 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - `own` sang `assigned`, hoặc `read` sang `own`, ra `CHANGE_ACCESS`.
     - `GRANT_ACCESS` và `WIDEN_ACCESS` ở mức `MIGRATION` kèm câu hỏi `role BORROWER gets wider access to ...`: `dxos apply` không có `--accept MIGRATION` thoát mã 1 và không đổi gì, khung Kế hoạch đòi tick "mở rộng quyền của vai", và `dxos gitops` ở chế độ `auto` để kế hoạch đó chờ duyệt.
     - `NARROW_ACCESS`, `REVOKE_ACCESS` và `CHANGE_ACCESS` ở mức `SAFE`, `dxos apply` không cần `--accept`; chỉ đổi nhãn thì không có dòng quyền nào, và tệp giống mô hình đang chạy thì `dxos plan --check` thoát mã 0.
+    - Thêm `ai: {agents: read}` vào một loại hồ sơ có dòng con ra `OPEN_AGENTS` cho cả loại đó và dòng con, mức `MIGRATION`, kèm câu hỏi nêu nơi nội dung sẽ tới; bỏ đi ra `CLOSE_AGENTS` ở mức `SAFE`.
     - Khung Kế hoạch ghi nhãn đúng ở tiếng Việt và tiếng Anh, dòng `vai: cũ → mới` hiện dưới nhãn.
 50. **Lịch làm việc:** áp dụng một mô hình có `calendars` (ngày làm thứ Hai đến thứ Sáu, giờ `['08:00-12:00', '13:00-17:00']`) và hai loại hồ sơ có quy trình, một có `calendar: office` và `deadline: 4h`, một có `deadline: 1d` cùng lịch, một không có lịch:
     - Hồ sơ tạo 15:00 thứ Hai ở loại hồ sơ `4h` có `handle_by` 10:00 thứ Ba; loại hồ sơ `1d` có `handle_by` 15:00 thứ Ba; hồ sơ tạo chiều thứ Sáu hoặc ngày nghỉ tính từ lần mở cửa kế tiếp; loại hồ sơ không có lịch có `handle_by` đúng bằng lúc tạo cộng hạn.
@@ -587,7 +595,7 @@ grep -rIlw -i -E 'farm|lab|farmer|DXOS_APP|dx-host|app-farm|app-lab|dx-core-api'
 | Flyway báo "more than one migration with version 1" khi test | Chạy `./mvnw clean verify` |
 | Keycloak không có vai `keycloak_app` | Thư mục dữ liệu Postgres đã có từ trước; dựng lại bằng `./reset.sh` để `deploy/postgres/init` chạy |
 | `check_api.py` lỗi ở bước đầu | Cơ sở dữ liệu đã có mô hình; dựng lại stack rỗng |
-| Gateway trả 429 giữa chừng khi chạy nhiều script | Giới hạn tốc độ của gateway; chờ một phút hoặc chạy cách nhau |
+| Script in `waiting: too many requests in this minute` | Giới hạn tốc độ của gateway; script tự chờ hết phút rồi gọi lại |
 | Áp dụng mô hình trả 502 `ERR_ACCOUNT_SERVICE_DENIED` | Tài khoản dịch vụ `dxos-backend-admin` thiếu quyền hoặc scope `kc-admin-api`; xem [`sso/README.md`](../../sso/README.md) |
 | Kết quả không khớp mã vừa sửa | Image `dxos-backend:local` cũ hơn mã; chạy `docker compose build` rồi tạo lại service |
 | Cổng 9080 hoặc 5432 bị chương trình ngoài stack chiếm (`dxos doctor` báo `FAIL`) | Đổi `APISIX_HOST_PORT`, `POSTGRES_HOST_PORT` trong `deploy/.env` hoặc dừng chương trình đó; cổng do container của stack giữ thì không phải lỗi |

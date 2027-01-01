@@ -4,6 +4,7 @@ package HaUI.ImplSolution.dxos.engine.files;
 
 import HaUI.ImplSolution.dxos.core.api.dto.ApiResponse;
 import HaUI.ImplSolution.dxos.core.api.exception.ResourceNotFoundException;
+import HaUI.ImplSolution.dxos.engine.agents.AgentCaller;
 import HaUI.ImplSolution.dxos.engine.registry.ModelRegistry;
 import HaUI.ImplSolution.dxos.model.Model;
 import HaUI.ImplSolution.dxos.model.Model.Entity;
@@ -28,10 +29,12 @@ public class FileController {
 
   private final ModelRegistry registry;
   private final AttachmentService attachments;
+  private final AgentCaller agents;
 
-  public FileController(ModelRegistry registry, AttachmentService attachments) {
+  public FileController(ModelRegistry registry, AttachmentService attachments, AgentCaller agents) {
     this.registry = registry;
     this.attachments = attachments;
+    this.agents = agents;
   }
 
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -57,7 +60,9 @@ public class FileController {
   public ApiResponse<List<Map<String, Object>>> list(
       @PathVariable String model, @PathVariable String entity, @PathVariable long id) {
     Model m = registry.require(model);
-    return ApiResponse.success(attachments.list(m, entity(m, entity), id));
+    List<Map<String, Object>> files = attachments.list(m, entity(m, entity), id);
+    agents.read(m, entity(m, entity), id, "files");
+    return ApiResponse.success(files);
   }
 
   @GetMapping("/{fileId}/link")

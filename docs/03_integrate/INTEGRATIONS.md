@@ -54,6 +54,7 @@ Backend gửi `POST` JSON với các trường:
 | `action` | Hành động, ví dụ `created`, `updated`, `deleted`, `assigned`, `due_soon`, `overdue`, `file_added`, `lines_changed`, `completion_skipped`, `auto_closed`, hoặc tên hành động của quy trình |
 | `fromStatus`, `toStatus` | Trạng thái trước và sau |
 | `actor`, `actorName` | Mã người dùng và tên người làm, gửi ra ngoài hệ thống; với dòng hệ thống tự ghi thì `actor` là `system`, `actorName` là `System`: `due_soon`, `overdue`, `escalated`, `auto_closed`, và `completion_skipped` của hồ sơ tự đóng |
+| `prepared` | `agent` khi Agent của người làm soạn sẵn và người đó bấm nguyên như vậy, `edited` khi người đó sửa trước khi bấm, `null` khi không có Agent soạn sẵn ([xem](./DATA.md#bấm-từ-bản-agent-soạn-sẵn)) |
 | `at` | Thời điểm, giờ UTC |
 | `schemaVersion` | Phiên bản của dạng thông điệp, hiện là 1 |
 | `hash` | Hash của dòng trong chuỗi lịch sử (xem "Lịch sử chống sửa"); bên nhận giữ lại thì có điểm neo ngoài cơ sở dữ liệu |
@@ -199,10 +200,24 @@ Các thay đổi này gửi thông điệp chủ đề `admin.event` với `even
 ### Cách hoạt động
 
 - Mỗi dòng `engine.record_event` có `hash = sha256(prev_hash || nội dung chuẩn hóa của dòng)`; các dòng được nối thành một chuỗi duy nhất, ghi dưới một khóa advisory.
-- Phiên bản hash 1 vẫn xác minh các dòng đã phát hành mà không tính lại hash hay làm mất hiệu lực điểm neo cũ.
-- Sự kiện mới dùng phiên bản 2: hash tính từ hành động, đối tượng, trạng thái, thời điểm và mã người thực hiện (`actor`); `actor_name`, `note` và `detail` vẫn phục vụ hiển thị nhưng không nằm trong hash.
+- Phiên bản hash 1 và 2 vẫn xác minh các dòng đã phát hành mà không tính lại hash hay làm mất hiệu lực điểm neo cũ.
+- Sự kiện mới dùng phiên bản 3: hash tính từ hành động, đối tượng, trạng thái, thời điểm, mã người thực hiện (`actor`) và dấu Agent soạn sẵn (`prepared`); `actor_name`, `note` và `detail` vẫn phục vụ hiển thị nhưng không nằm trong hash.
 - Mỗi giờ backend ghi một điểm neo (id, hash, thời điểm) vào đối tượng `history/anchors.jsonl` của kho đối tượng, nằm ngoài Postgres và có trong bản sao lưu của kho; `dxos history anchor` ghi một điểm neo ngay.
 - Webhook sự kiện mang `hash` của từng dòng, nên bên nhận có thêm một điểm neo ngoài máy chủ.
+
+### Công thức hash
+
+Ứng dụng tự kiểm được chuỗi từ các trường của [luồng sự kiện](#lấy-lại-thông-điệp-đã-lỡ):
+
+```text
+hash = sha256_hex(prev_hash + json)
+json = [3, eventId, model, entity, recordId, action, actor, at, fromStatus, toStatus, prepared]
+```
+
+- `prev_hash` là `hash` của dòng ngay trước trong cả hệ thống, chuỗi rỗng với dòng đầu tiên.
+- `json` là văn bản UTF-8 với một dấu cách sau mỗi dấu phẩy; trường trống là `null`, chữ có dấu giữ nguyên.
+- `at` giữ nguyên như luồng sự kiện trả về: giờ UTC, đủ sáu chữ số phần lẻ.
+- Dòng phiên bản 2 bắt đầu bằng `2` và không có `prepared`; luồng không ghi phiên bản, nên thử 3 rồi 2.
 
 ### Kiểm tra
 
@@ -222,7 +237,7 @@ Kết quả có:
 
 | Phát hiện được | Không phát hiện được |
 |---|---|
-| Sửa phần bất biến của một dòng | Sửa tên người thực hiện và nội dung tự do của sự kiện phiên bản 2: chúng nằm ngoài cam kết toàn vẹn (mã người thực hiện vẫn nằm trong hash) |
+| Sửa phần bất biến của một dòng | Sửa tên người thực hiện và nội dung tự do của sự kiện phiên bản 2 trở đi: chúng nằm ngoài cam kết toàn vẹn (mã người thực hiện vẫn nằm trong hash) |
 | Xóa hay chèn một dòng bằng SQL | Người sửa lại cả chuỗi và cả đối tượng điểm neo trên máy chủ |
 | Cắt bớt đuôi lịch sử sau một điểm neo | |
 

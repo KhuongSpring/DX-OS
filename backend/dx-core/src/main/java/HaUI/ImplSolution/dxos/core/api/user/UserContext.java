@@ -12,6 +12,9 @@ public interface UserContext {
 
   String currentFullName();
 
+  // The Keycloak client the token was issued to (the "azp" claim), null when the token has none.
+  String clientId();
+
   // Realm roles of the signed-in user, without the ROLE_ prefix.
   Set<String> roles();
 

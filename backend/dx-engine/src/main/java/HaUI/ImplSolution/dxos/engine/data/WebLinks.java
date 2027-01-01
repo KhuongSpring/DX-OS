@@ -26,4 +26,19 @@ public class WebLinks {
   public String record(String model, String entity, long id) {
     return base.isEmpty() ? null : base + "/" + model + "-" + entity + "/" + id + "/show";
   }
+
+  // The page where its owner looks at a preparation and submits it: the form of a new record, or
+  // the record it is for. Null as above.
+  public String preparation(long preparation, String model, String entity, Long id) {
+    return base.isEmpty()
+        ? null
+        : base
+            + "/"
+            + model
+            + "-"
+            + entity
+            + (id == null ? "/create" : "/" + id + "/show")
+            + "?preparation="
+            + preparation;
+  }
 }

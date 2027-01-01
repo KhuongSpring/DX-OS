@@ -26,6 +26,7 @@ import {
 import { useStore } from "react-admin";
 import HistoryIcon from "@mui/icons-material/History";
 import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import { formatDateTime, timeAgo } from "../shell/format";
 import {
   abandonModel,
@@ -52,7 +53,7 @@ import {
 import { FAMILY_LABEL, RUN_STATUS, STEP_KIND, label } from "./labels";
 import PlanPanel from "./PlanPanel";
 import { ALL, ProjectFilter, ProjectSelect, inFilter } from "./ProjectFilter";
-import { useAddress, useAddressSearch } from "../shell/back";
+import { useAddress, useAddressSearch, useShown } from "../shell/back";
 import { modelTitles } from "../admin/types";
 import { t } from "../shell/t";
 
@@ -122,9 +123,11 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
     }
   };
 
+  const here = useShown();
   const open = async (model: AppliedModel) => {
     try {
       const version = await getVersion(model.model, model.version);
+      if (!here.current) return;
       onOpen(model.model, version.content, model.version);
     } catch (e) {
       setError(message(e));
@@ -289,8 +292,8 @@ export default function ModelsTab({ refresh, onBrowse, onOpen, onChanged }: Prop
                 <>
                   <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
                     {summary.entities.map((entity) => (
-                      <Tooltip key={entity.name} title={label(FAMILY_LABEL, entity.family ?? "none")}>
-                        <Chip size="small" variant="outlined" label={entity.label} />
+                      <Tooltip key={entity.name} title={[label(FAMILY_LABEL, entity.family ?? "none"), ...(entity.agents === "none" ? [] : [entity.agents === "prepare" ? t("Agent của người dùng đọc và soạn sẵn được") : t("Agent của người dùng đọc được")])].join(" · ")}>
+                        <Chip size="small" variant="outlined" label={entity.label} icon={entity.agents === "none" ? undefined : <SmartToyOutlinedIcon />} />
                       </Tooltip>
                     ))}
                   </Box>

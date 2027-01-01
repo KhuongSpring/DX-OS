@@ -1,24 +1,27 @@
 // SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 // SPDX-License-Identifier: Apache-2.0
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { PREPARE_SCOPE } from '../clients.js';
 import { ApiError } from '../errors.js';
 
-// source names where a draft saved for this caller comes from; expiresAt is when the token stops working, in seconds.
-export type Caller = { subject: string; client: string; source: 'console' | 'agent'; token: string; expiresAt: number };
+// admin tells whether the account holds the ADMIN role; prepares whether the person agreed that this agent prepares work for
+// them; source names where a draft saved for this caller comes from; expiresAt is when the token stops working, in seconds.
+export type Caller = { subject: string; client: string; source: 'console' | 'agent'; admin: boolean; prepares: boolean; token: string; expiresAt: number };
 
 export type IdentityConfig = {
   issuer: string; audience: string; jwksUrl: URL; consoleClient: string; agentClient: string;
 };
 
-// Accepts a token that is meant for this service, was issued to the web app or to the agent client, and belongs to an
-// administrator. The core checks the role again on every call.
+// Accepts a token that is meant for this service and was issued to the web app or to the agent client. Only an agent may
+// belong to someone who is not an administrator, and only where the caller asks for it with anyAgent. The core checks
+// the roles again on every call.
 export function identityVerifier(config: IdentityConfig) {
   const jwks = createRemoteJWKSet(config.jwksUrl, { timeoutDuration: 5000 });
-  return async (authorization: string | undefined): Promise<Caller> => {
+  return async (authorization: string | undefined, anyAgent = false): Promise<Caller> => {
     if (!authorization?.startsWith('Bearer ') || authorization.length > 16384)
       throw new ApiError(401, 'ERR_UNAUTHORIZED', 'Authentication required');
     const token = authorization.slice(7);
-    let subject: string, client: unknown, roles: unknown, expiresAt: number;
+    let subject: string, client: unknown, roles: unknown, scope: unknown, expiresAt: number;
     try {
       const { payload } = await jwtVerify(token, jwks, { issuer: config.issuer, audience: config.audience,
         algorithms: ['RS256'], requiredClaims: ['sub', 'exp', 'iat', 'azp'] });
@@ -26,14 +29,18 @@ export function identityVerifier(config: IdentityConfig) {
       subject = payload.sub;
       client = payload.azp;
       expiresAt = payload.exp!;
+      scope = payload.scope;
       roles = (payload.realm_access as { roles?: unknown } | undefined)?.roles;
     } catch {
       throw new ApiError(401, 'ERR_UNAUTHORIZED', 'The session is invalid or expired');
     }
     if (client !== config.consoleClient && client !== config.agentClient)
       throw new ApiError(403, 'ERR_FORBIDDEN', 'This client may not use model authoring');
-    if (!Array.isArray(roles) || !roles.includes('ADMIN'))
+    const admin = Array.isArray(roles) && roles.includes('ADMIN');
+    const source = client === config.consoleClient ? 'console' : 'agent';
+    if (!admin && !(anyAgent && source === 'agent'))
       throw new ApiError(403, 'ERR_FORBIDDEN', 'Model authoring needs the ADMIN role');
-    return { subject, client, source: client === config.consoleClient ? 'console' : 'agent', token, expiresAt };
+    const prepares = source === 'agent' && typeof scope === 'string' && scope.split(' ').includes(PREPARE_SCOPE);
+    return { subject, client, source, admin, prepares, token, expiresAt };
   };
 }

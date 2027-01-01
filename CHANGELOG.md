@@ -7,6 +7,56 @@ Mỗi phiên bản có một mục tóm tắt các điểm cốt lõi; mục Ch�
 
 ## [Unreleased]
 
+Mỗi người nối được Agent AI của mình để đọc những hồ sơ họ xem được và soạn sẵn việc, ở loại hồ sơ mà mô hình mở; việc Agent soạn chỉ vào hồ sơ khi chính người đó xem và bấm.
+Nâng cấp từ `2.4.2` giữ nguyên dữ liệu; migration `V21` và `V22` chạy khi backend khởi động, không cần biến cấu hình mới.
+Ba hành vi đổi khi nâng cấp:
+
+- Agent đã nối để soạn mô hình bị báo `invalid_scope` và phải đăng nhập lại một lần (`claude mcp login dxos`), vì quyền xin đã rộng hơn.
+- Dòng lịch sử mới băm theo phiên bản 3, có thêm dấu Agent soạn sẵn; ứng dụng tự kiểm chuỗi thì thêm [công thức này](./docs/03_integrate/INTEGRATIONS.md#công-thức-hash).
+- Lệnh nối Agent chuyển từ **Tích hợp** → **Agent (MCP)** sang trang **Agent của tôi**; trang cũ giữ phần cắt phiên của người khác.
+
+### Tính năng
+
+- Khóa `ai.agents: read` trong tệp mô hình mở một loại hồ sơ, kèm các dòng con, cho Agent của những người xem được nó; mặc định mọi loại đều đóng.
+  Kế hoạch áp dụng nêu loại nào được mở và nội dung sẽ tới đâu, và cần xác nhận khi mở loại đang dùng.
+- Khóa `ai.agents: prepare` cho Agent soạn sẵn một hồ sơ mới, việc sửa hoặc một bước của quy trình, kèm căn cứ và chỗ nó chưa chắc; bản soạn sẵn nằm riêng, không đổi hồ sơ, và chỉ người chủ thấy.
+- Hộp việc và trang hồ sơ hiện việc Agent đã soạn: mở ra là form hoặc ghi chú đã điền, người dùng xem, sửa rồi tự bấm.
+  Lịch sử hồ sơ, API và webhook có dấu `prepared`, phân biệt bấm nguyên bản với đã sửa trước khi bấm.
+- API `/api/v1/preparations`, header `Dxos-Preparation` khi tạo, sửa và làm một bước, và năm công cụ MCP soạn sẵn.
+  Bản không ai đổi trong 30 ngày tự xóa; đổi số ngày bằng `AGENT_PREPARATION_DAYS`.
+- Trang **Agent của tôi** cho mọi người đăng nhập: lệnh nối, loại hồ sơ Agent đọc và soạn sẵn được, phiên đang mở và nút ngắt.
+- Bảy công cụ MCP đọc hồ sơ, dùng chung cho mọi mô hình: việc đang chờ, tìm hồ sơ, đọc một hồ sơ và chỗ còn thiếu, lịch sử, tổng hợp.
+- `GET /api/v1/data/{model}/{entity}/{id}/actions` trả từng bước của trạng thái hiện tại: người gọi (với Agent là người chủ của nó) làm được không, vì sao không, còn thiếu trường nào.
+- Nhật ký quản trị có dòng `AGENT_READ` khi Agent đọc hồ sơ, các bước của nó, thông tin tệp đính kèm, danh sách, số liệu, lịch sử hoặc Hộp việc, không kèm nội dung, và dòng `AGENT_PREPARE` khi Agent soạn, đổi hoặc bỏ một bản soạn sẵn; `GET /api/v1/audit-logs` nhận `exceptAction` để bỏ một loại hành động.
+- Lượt gọi của Agent đếm riêng theo người, nên một người gọi quá nhiều không chặn web của chính họ hay Agent của người khác.
+  Gateway còn một ngưỡng chung chống dồn dập cho mỗi địa chỉ mạng: 3000 lượt mỗi phút cho mọi Agent ở sau địa chỉ đó.
+- Thêm mẫu Xin nghỉ phép để người lao động nộp đơn và trưởng đơn vị duyệt, trả lại để bổ sung hoặc từ chối.
+- Phả hệ trường nêu mọi chỗ trong mô hình gọi tên trường: thêm tổng hợp và chép giá trị, khóa không trùng, đặt chỗ, hạn xử lý, hành động hoàn tất, trợ lý, danh sách, form và mẫu in, kể cả chỗ nằm ở loại hồ sơ khác.
+
+### Sửa lỗi
+
+- Câu trả lời đến muộn của lựa chọn trước không còn ghi đè lựa chọn đang chọn ở Danh mục dữ liệu, Thống kê, Người dùng, Thành viên dự án và Hàng đợi sự kiện.
+- Đổi bộ lọc ở Hàng đợi sự kiện hay từ tìm ở Người dùng, bảng không còn hiện dòng của lựa chọn trước khi đang tải hoặc khi tải hỏng.
+- Trạng thái tên `constructor` không còn làm trắng Hộp việc, danh sách và trang hồ sơ.
+- Thực thể dòng con tên `constructor` không còn làm hỏng form của hồ sơ cha.
+- Nhãn trùng tên thuộc tính của JavaScript, như `constructor`, không còn làm trang trắng ở giao diện tiếng Anh.
+- Tệp mô hình đang soạn và cuộc hội thoại sinh mô hình còn nguyên khi người soạn sang trang khác rồi quay lại; tải lại, đóng tab hoặc đăng xuất khi còn phần chưa lưu thì được hỏi trước.
+- Lưu bản nháp, áp dụng mô hình hoặc lưu hồ sơ xong khi người dùng đã sang trang khác thì họ vẫn ở trang đó; phần viết thêm vào tệp mô hình trong lúc chờ được giữ là chưa lưu.
+- Kế hoạch xem trước không còn hiện cho nội dung đã sửa trong lúc chờ kế hoạch, nên không áp dụng nhầm phần chưa xem.
+- Phiên đăng nhập hết hạn khi đang nhập dở thì trang giữ nguyên và mời đăng nhập lại ở cửa sổ riêng; đăng nhập xong thì thao tác vừa bấm chạy tiếp.
+  Đăng nhập bằng tài khoản khác thì trang tải lại và bỏ thao tác đó.
+- Mất mạng một lúc, hoặc chính người đó đăng nhập lại ở thẻ khác, không còn làm trang tự tải lại và mất phần đang nhập.
+- Bảng điều khiển mở đúng lúc mất kết nối có nút **Thử lại**, nên không phải tải lại trang và mất bản đang soạn.
+- Keycloak chưa sẵn sàng lúc mở web thì trang báo lỗi kèm nút **Thử lại**, thay cho trang trắng.
+- Lưu hồ sơ bị từ chối thì form hiện câu giải thích, không còn hiện mã lỗi dưới trường khi mô hình có trường tên `reason`.
+- Script mô phỏng IT/OT chờ rồi gửi lại khi gateway từ chối vì quá nhiều yêu cầu trong một phút.
+
+### Phụ thuộc
+
+- Backend: AWS SDK 2.61.2.
+- Trang tài liệu: `js-yaml` 4.3.3, `ws` 7.5.16 và 8.23.4, các bản đã vá lỗ hổng mức HIGH.
+
+
 ## [2.4.2] - 2026-12-28
 
 Quyết định gửi từ web chỉ được nhận khi người duyệt đã xem nội dung mới nhất của hồ sơ, kể cả khi chỉ dòng của hồ sơ đổi; tệp mô hình mở rộng từ mẫu (`extends`) dùng được ở sơ đồ, Điền form, bản nháp, chạy thử và kịch bản kiểm; bản chạy thử tạo được hồ sơ kèm dòng và trả mã từ chối như API thật; có thêm mẫu Đề nghị mua sắm, và bản tiếng Anh của hướng dẫn đóng góp, chính sách bảo mật và quy tắc ứng xử.
@@ -53,6 +103,7 @@ Bốn hành vi đổi khi nâng cấp:
 - `CONTRIBUTING_EN.md` là bản tiếng Anh của `CONTRIBUTING.md`; `README_EN.md` trỏ tới bản này và `check_translations.py` kiểm hai bản khớp nhau.
 - `SECURITY_EN.md` và `CODE_OF_CONDUCT_EN.md` là bản tiếng Anh của `SECURITY.md` và `CODE_OF_CONDUCT.md`; các trang tiếng Anh trỏ tới hai bản này và `check_translations.py` kiểm từng cặp khớp nhau.
 - `CONTRIBUTING.md` và `CONTRIBUTING_EN.md` hướng dẫn người đóng góp từng bước, từ chọn việc tới khi pull request được gộp, kèm những chỗ hay sót và phần nhóm lo.
+- `README.md` và `README_EN.md` có mục cảm ơn người đóng góp và người gắn sao.
 
 ### Phát hành
 

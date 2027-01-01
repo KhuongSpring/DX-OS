@@ -29,6 +29,21 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 - `POST /api/v1/models/plan`, `/merge`, `/diagram`.
 - The draft APIs `/api/v1/model-drafts`, except applying and discarding, running the scenario of a draft included; still according to the roles of the user.
 
+## The token of an agent that reads records
+
+When the agent of a person reads records, the token that reaches the core belongs to the client `dxos-agent-records` and may call only the paths below; every other path answers 403.
+
+Reading, with `GET` only:
+
+- `/api/v1/inbox`, `/inbox/mine`, `/people`.
+- `/api/v1/meta/models`, `/meta/models/{model}/entities/{entity}`.
+- `/api/v1/data/{model}/{entity}`, with `/stats`, `/report`, `/{id}`, `/{id}/actions`, `/{id}/approvals`, `/{id}/events`, `/{id}/files`.
+
+Preparing: the five paths of [preparations](#preparations-of-an-agent), which write to no record.
+
+These paths answer by the roles and units of that person, and only for the entities the model opens with [`ai.agents`](../02_build/MODEL_EN.md#letting-agents-read-records).
+The token never carries the `ADMIN` role, even when the person is an administrator.
+
 ## Models
 
 | Path | What it does | Who |
@@ -72,7 +87,17 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 
 - Built at call time from the model itself, with the running version.
 - `origins`: the roles that may write, the default, the referenced entity, the unit, the file, the code generated when the record is created, the old name.
-- `uses`: the rules that read the field (`required_when`, `valid_when`, `formula`, `require` and `when` of an action, the owner, the unit scope).
+- `uses`: every place of the model that names the field, and the unit scope the field decides.
+
+| Group | `kind` |
+|---|---|
+| Other fields | `required_when`, `valid_when`, `formula`, `rollup`, `copy` |
+| Record type | `owner`, `unique`, `unit_scope` |
+| Process | `require`, `when`, `by_field`, `approvals`, `booking`, `deadline`, `due_at`, `after` |
+| Assistant, interface, print templates | `ai_task`, `list_column`, `list_sort`, `form_group`, `hint`, `document` |
+
+- `name` says where the field is named: the field, action, state, form group, assistant task or print template that names it, the fields of a unique key, the booking part, or else the record type itself; one of another record type is written `record_type.name`.
+  `owner` carries the record type the field points to instead, and `unit_scope` the role.
 - `destinations`: history, event stream, webhook, archive.
 - There is no transformation step because the core keeps the value as it is.
 
@@ -95,7 +120,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `GET /api/v1/model-drafts/{id}/review` | What to look at before applying | ADMIN |
 | `PUT /api/v1/model-drafts/{id}/ai-review` | Keep the warnings an AI model gave on an open draft | ADMIN |
 | `POST /api/v1/model-drafts/{id}/apply` | Apply a draft as `/models/apply` does | ADMIN |
-| `GET /api/v1/agent-sessions` | The model authoring sessions of the agents of the caller | A signed-in person; `all=true` needs ADMIN |
+| `GET /api/v1/agent-sessions` | The sessions of the agents of the caller | A signed-in person; `all=true` needs ADMIN |
 | `DELETE /api/v1/agent-sessions/{id}`, `DELETE /api/v1/agent-sessions` | End one agent session, or every agent session of a user | A signed-in person; another user's needs ADMIN |
 
 **Listing and saving**
@@ -141,6 +166,41 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 - Ending one `sharesBrowser` session signs that browser out too; ending every session does not, and the next connection asks for the grant again.
 - 404 when the user has no such agent session.
 
+## Preparations of an agent
+
+The agent of a person prepares work for that person to submit, on the record types the model opens with [`ai.agents: prepare`](../02_build/MODEL_EN.md#letting-agents-read-records).
+
+| Path | What it does | Who |
+|---|---|---|
+| `GET /api/v1/preparations` | What waits for the caller, newest first; narrowed by `model`, `entity`, `recordId` | A signed-in person, their own only |
+| `GET /api/v1/preparations/{id}` | One preparation | Its owner |
+| `POST /api/v1/preparations` | Save one | Agents only |
+| `PUT /api/v1/preparations/{id}` | Replace the content of a waiting one | Agents only |
+| `DELETE /api/v1/preparations/{id}` | Discard a waiting one | Its owner, or their agent |
+
+**Saving one**
+
+| `kind` | Goes with |
+|---|---|
+| `create` | `fields`, optionally with `_lines.<line entity>.create` |
+| `change` | `recordId`, `fields` |
+| `action` | `recordId`, `action`, and `note` when the step needs one |
+
+- Each needs `model`, `entity` and `grounds`; `unsure` (what the agent could not settle) is optional; each text is at most 2000 characters.
+- The core judges it like the real write, by the roles and units of that person: 400 names the problem of each field, 403 and 409 carry `data.reason`.
+- A required field that is still empty is not refused but listed in `missing`.
+- Judged only when the person submits: totals of the lines, unique values, the outside service a step asks, and a condition on a field copied from a record type agents do not read.
+- `version`, when given, must be the version of the record; otherwise 409 `ERR_CONCURRENT_MODIFICATION`.
+
+**Life cycle**
+
+- `webUrl` is the page where that person looks at it and submits it; absent with `dxos start --core`.
+- `outdated` is true once the record or the model changed after it was prepared.
+- One is hidden when that person no longer reaches the record, or the model no longer opens `prepare`; reading it directly answers 404.
+- Anyone else, an `ADMIN` included, gets 404.
+- A person has at most 50 waiting; beyond that 409 `TOO_MANY_PREPARATIONS`.
+- One that nobody changes for 30 days is deleted; `AGENT_PREPARATION_DAYS` sets the number of days.
+
 ## Model metadata and OpenAPI
 
 | Path | What it does | Who |
@@ -152,6 +212,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 **Metadata**
 
 - With `modelVersion` and the `aiTasks` of an entity when declared.
+- Each entity has `agents`: `read` when the agents of its readers can read it, `prepare` when they can also prepare work for it, `none` when it is not open.
 - A held model shows with `held`, `modelVersion=null` and no entities.
 - Each field also has `multiple`, `min`, `max`, `pattern`, `requiredWhen` and `validWhen` (`{field, op, value}`, with `value` as `{field}` when it compares with another field; a condition joined by `and` or `or` is `{op, conditions}`), `formula`, `rollup` and `copy` (the declared text) when the model file declares them; a field with `formula`, `rollup` or `copy` is read-only.
 - Each field has `defaultValue`: the value of its `default` in the type of the field, or `today`, `now` or `me`; `null` when none is declared.
@@ -187,6 +248,7 @@ A token issued to the client of the model authoring service (`dxos-authoring`) m
 | `POST /api/v1/data/{model}/{entity}/{id}/actions/{action}` | An action of the workflow | By role |
 | `POST .../{id}/assign`, `GET .../{id}/handlers` | Assign work; the list of people it can be assigned to | By role |
 | `GET .../{id}/approvals` | The parties an action of the current state still waits for, and which have agreed (an agreement given before someone else changed the record no longer counts); `awaitsCaller` is `false` when the action would refuse an agreement of the caller, and `true` leaves the condition and the required fields of the action unchecked and is also the answer when Keycloak has to be asked and cannot be | By role |
+| `GET .../{id}/actions` | For each action of the current state, whether the caller (for an agent, its owner) could take it, why not, and which fields are still missing | By role |
 | `GET .../{id}/designation` | For each action of the current state with `by_field`, whether the caller fits the `by_field` condition (the role and other conditions of the action still apply) | By role |
 | `GET .../{id}/events` | The history stream of the record | By role |
 | `.../{id}/files` | Upload, list, get a download link with an expiry (`/{fileId}/link`) and remove attachments | By role |
@@ -208,6 +270,15 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
   A record that was overdue and then finished in time at a new deadline still counts as having been overdue.
 - For an entity with a `unit` field also `byUnit`.
 - The query is cut after 10 seconds.
+
+**What can be done and what is missing (`actions`)**
+
+- Each action has `name`, `label`, `to` (the state it leads to) and `by` (the party that takes it).
+- `allowed` is what the caller would meet on taking it now; `reason` and `message` say why it would be refused.
+- `missing` holds the fields the action needs that have no value yet.
+- `needsNote` is true when the action takes a note.
+- `checkedOutside` is true when an outside service is asked as the action is taken; it is not asked here, so it may still refuse.
+- Empty for an entity without a process and for a record in a final state.
 
 **Report (`report`)**
 
@@ -363,6 +434,7 @@ The error codes are in [Error codes and rate limits](./ERRORS_EN.md).
 **The log (`audit-logs`)**
 
 - Filter by `actor`, `action`, `targetType`, `targetId`, `outcome`, `from`, `to`.
+- `exceptAction` leaves one action out of the result, such as `AGENT_READ`.
 
 ## The assistant
 

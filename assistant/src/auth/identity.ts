@@ -6,8 +6,8 @@ import type { Owner } from '../storage/store.js';
 
 export type Identity = Owner & { admin: boolean };
 
-// refusedClient is the Keycloak client whose tokens may call only the authoring APIs of the core.
-export function identityVerifier(issuer: string, audience: string, jwksUrl: URL, refusedClient?: string) {
+// refusedClients are the Keycloak clients whose tokens may call only a few APIs of the core.
+export function identityVerifier(issuer: string, audience: string, jwksUrl: URL, refusedClients: string[] = []) {
   const jwks = createRemoteJWKSet(jwksUrl, { timeoutDuration: 5000 });
   return async (authorization: string | undefined): Promise<Identity> => {
     if (!authorization?.startsWith('Bearer ') || authorization.length > 16384)
@@ -26,7 +26,7 @@ export function identityVerifier(issuer: string, audience: string, jwksUrl: URL,
     } catch {
       throw new ApiError(401, 'ERR_UNAUTHORIZED', 'The session is invalid or expired');
     }
-    if (refusedClient && client === refusedClient)
+    if (typeof client === 'string' && refusedClients.includes(client))
       throw new ApiError(403, 'ERR_FORBIDDEN', 'This client may not make this request');
     return identity;
   };
