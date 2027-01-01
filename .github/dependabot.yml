@@ -42,10 +42,13 @@ updates:
     # Spring Boot, Flowable and the other libraries change their API between majors.
     # A new Spring Boot minor changes defaults and the libraries it manages, so it is moved by hand with the checks of
     # docs/04_operate/TESTING.md; its patch updates come from the bot.
+    # A springdoc minor is built for one Spring Boot minor (the matrix of springdoc.org), so it moves with it.
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "org.springdoc:*"
         update-types: ["version-update:semver-minor"]
     groups:
       spring-boot:

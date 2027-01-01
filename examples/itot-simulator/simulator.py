@@ -56,9 +56,22 @@ def http(method, url, body=None, headers=None):
         return status, payload
 
 
+def patiently(send):
+    """The answer of send. The gateway counts the requests and the sign-ins of an address per minute; a refused
+    request has changed nothing, so it is sent again until the minute is over."""
+    for turn in range(14):
+        status, body = send()
+        if status != 429:
+            break
+        if turn == 0:
+            print("waiting: too many requests in this minute", file=sys.stderr, flush=True)
+        time.sleep(5)
+    return status, body
+
+
 def form(url, fields):
-    return http("POST", url, urllib.parse.urlencode(fields),
-                {"Content-Type": "application/x-www-form-urlencoded"})
+    return patiently(lambda: http("POST", url, urllib.parse.urlencode(fields),
+                                  {"Content-Type": "application/x-www-form-urlencoded"}))
 
 
 def state_path(model):
@@ -160,7 +173,8 @@ class Api:
         return {"Authorization": f"Bearer {self.token}"}
 
     def call(self, method, path="", body=None):
-        return http(method, f"{BASE}{self.path}{path}", body, self.headers())
+        # The headers are read for each try: the token may run out while waiting.
+        return patiently(lambda: http(method, f"{BASE}{self.path}{path}", body, self.headers()))
 
     def records(self, **filters):
         query = urllib.parse.urlencode({f"filter.{k}": v for k, v in filters.items()} | {"size": 200})
