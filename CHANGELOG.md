@@ -17,6 +17,8 @@ Ba hành vi đổi khi nâng cấp:
 
 ### Tính năng
 
+- Kế hoạch đổi mô hình nêu ai và cái gì bị đụng khi sửa quy trình: chỗ phải xem lại, chỗ chỉ cần biết và chỗ lõi không nhìn thấy (`affected`, `unseen`); `dxos plan` in cùng kế hoạch.
+  Chỉ để tham khảo, không đổi mức rủi ro hay điều kiện áp dụng; bỏ một vai hay đơn vị khỏi mô hình hiện thành `DROP_ROLE`, `DROP_UNIT`.
 - Khóa `ai.agents: read` trong tệp mô hình mở một loại hồ sơ, kèm các dòng con, cho Agent của những người xem được nó; mặc định mọi loại đều đóng.
   Kế hoạch áp dụng nêu loại nào được mở và nội dung sẽ tới đâu, và cần xác nhận khi mở loại đang dùng.
 - Khóa `ai.agents: prepare` cho Agent soạn sẵn một hồ sơ mới, việc sửa hoặc một bước của quy trình, kèm căn cứ và chỗ nó chưa chắc; bản soạn sẵn nằm riêng, không đổi hồ sơ, và chỉ người chủ thấy.

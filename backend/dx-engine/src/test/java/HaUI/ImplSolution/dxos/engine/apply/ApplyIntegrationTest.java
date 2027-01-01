@@ -460,6 +460,17 @@ class ApplyIntegrationTest {
   }
 
   @Test
+  void aPlanKeepsItsEffectsWhenApplicationsCannotBeListed() {
+    applyFirst();
+    when(keycloak.appClients()).thenThrow(new IllegalStateException("down"));
+
+    ApplyService.Plan plan = service.plan(LONGER_DEADLINE);
+
+    assertTrue(plan.affected().stream().anyMatch(a -> "CLERK".equals(a.name())));
+    assertTrue(plan.unseen().stream().anyMatch(u -> "apps".equals(u.kind())));
+  }
+
+  @Test
   void aRuleOnAValueTheSameChangeWorksOutWaitsForASecondApply() {
     applyFirst();
     order(null);

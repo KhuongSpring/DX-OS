@@ -100,6 +100,9 @@ public final class ModelDiff {
         .filter(role -> !roles.contains(role.name()))
         .forEach(
             role -> diff.changes.add(new Change(Level.SAFE, "ADD_ROLE", null, null, role.name())));
+    if (running != null) {
+      diff.dropNames(running, target);
+    }
     if (running != null && !Objects.equals(running.label(), target.label())) {
       diff.changes.add(new Change(Level.SAFE, "CHANGE_LABEL", null, null, target.label()));
     }
@@ -151,6 +154,18 @@ public final class ModelDiff {
     diff.compareCalendars(before.values(), target.entities().values());
     diff.compareAgents(running, target);
     return diff;
+  }
+
+  // A role or a unit the model no longer declares. Keycloak keeps both and who holds them.
+  private void dropNames(Model running, Model target) {
+    Set<String> roles = target.roles().stream().map(Model.Role::name).collect(Collectors.toSet());
+    running.roles().stream()
+        .filter(role -> !roles.contains(role.name()))
+        .forEach(role -> changes.add(new Change(Level.SAFE, "DROP_ROLE", null, null, role.name())));
+    Set<String> units = target.units().stream().map(Model.Unit::name).collect(Collectors.toSet());
+    running.units().stream()
+        .filter(unit -> !units.contains(unit.name()))
+        .forEach(unit -> changes.add(new Change(Level.SAFE, "DROP_UNIT", null, null, unit.name())));
   }
 
   // What agents may do moves for the lines of a record too. Opening an entity that has records

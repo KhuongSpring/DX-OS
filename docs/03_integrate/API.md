@@ -68,6 +68,13 @@ Token không mang vai `ADMIN`, kể cả khi người đó là quản trị viê
 - Kế hoạch bị từ chối không có `statements`.
 - Có mục `impacts`: mỗi hành động mới đòi thêm trường bằng `require` kèm số hồ sơ đang ở trạng thái nguồn còn thiếu trường đó.
 - `CHANGE_ACTIONS` nêu hành động đã đổi.
+- `affected` nêu chỗ mà thay đổi kéo tới theo [bảng luật lan](../dynamic-core/mang-tri-thuc/BANG_LUAT_LAN.md); `level` là `REVIEW` (vẫn chạy nhưng quyết định hoặc quyền đã khác), `NOTICE` (chỉ cần biết) hoặc `UNRATED` (loại thay đổi chưa có luật).
+  `target` là loại chỗ (`field`, `action`, `role`, `unit`, `screen`, `document`, `assistant`, `deadline`, `booking`, `completion`, `process`, `submitter`, `lines`, `unique`, `owner`, `change`), kèm `entity`, `name`; `change`, `source` và `via` cho biết vì sao.
+- `unseen` nêu chỗ lõi không nhìn thấy: `webhook`, dịch vụ `check`, ứng dụng ngoài `app`, đơn vị dùng chung `unit` và việc làm ngoài DX-OS `outside`.
+  `apps` nghĩa là không đọc được danh sách ứng dụng ngoài; `affected` vẫn đủ.
+  `failed` nghĩa là không tính được ảnh hưởng; kế hoạch vẫn dùng được.
+- `affected` và `unseen` chỉ để tham khảo, không đổi mức, câu hỏi hay điều kiện áp dụng; mô hình mới, hoặc kế hoạch có `action` là `unchanged`, thì cả hai rỗng.
+  Hồ sơ phải sửa không lặp lại ở đây: chúng nằm ở `violations` và `impacts`.
 
 **Danh sách mô hình (`GET /api/v1/models`)**
 

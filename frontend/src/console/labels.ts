@@ -14,6 +14,8 @@ export const FAMILY_LABEL: Record<string, string> = {
 
 export const CHANGE_KIND: Record<string, string> = {
   ADD_ROLE: t("Thêm vai"),
+  DROP_ROLE: t("Bỏ vai"),
+  DROP_UNIT: t("Bỏ đơn vị"),
   ADD_UNIT: t("Thêm đơn vị"),
   SHARE_UNIT: t("Dùng chung đơn vị đã có ở mô hình khác"),
   UNIT_LABEL_KEPT: t("Giữ nhãn đơn vị đã có"),

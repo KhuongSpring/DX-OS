@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
+# SPDX-License-Identifier: Apache-2.0
+# A refund with two branches on the amount, used by cases.yaml.
+format: 1
+name: refund
+label: Hoàn tiền
+roles:
+  - {name: CUSTOMER}
+  - {name: LEAD, staff: true}
+  - {name: DIRECTOR, staff: true}
+  - {name: AUDITOR, staff: true}
+entities:
+  request:
+    label: Phiếu hoàn tiền
+    fields:
+      amount: {type: number, label: Số tiền, required: true, min: 0}
+      fee: {type: number, label: Phí, min: 0, filled_by: [LEAD]}
+      net: {type: number, label: Thực hoàn, formula: "amount - fee"}
+      cause: {type: choice, label: Lỗi do, required: true, options: [Hãng, Khách]}
+      note: {type: text, label: Ghi chú}
+    access: {CUSTOMER: own, LEAD: all, DIRECTOR: all}
+    ui:
+      list: {columns: [amount, net, cause]}
+    process:
+      family: approval
+      handler: LEAD
+      editable_in: [returned]
+      states:
+        lead_approved: {label: Chờ giám đốc}
+      actions:
+        approve: {from: lead_approved, to: approved, role: DIRECTOR, when: "net > 0"}
+        lead_approve: {from: submitted, to: approved, role: LEAD, when: "amount <= 5000000"}
+        lead_forward: {from: submitted, to: lead_approved, role: LEAD, when: "amount > 5000000"}
+        goodwill: {from: submitted, to: approved, role: DIRECTOR, when: "cause == Khách"}
+        decline: {from: lead_approved, to: rejected, role: DIRECTOR, needs_note: true}

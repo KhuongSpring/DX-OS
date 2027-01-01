@@ -1,8 +1,8 @@
 # Bảng luật lan
 
 > [!NOTE]
-> Đã duyệt, dùng cho việc 2 của [Báo trước khi sửa quy trình](./BAO_TRUOC_KHI_SUA.md).
-> Bảng xếp 68 loại thay đổi mà kế hoạch áp dụng đang nêu và hai loại việc 2 thêm; chưa có mã nào viết theo bảng này.
+> Đã duyệt; phần Ảnh hưởng của [Báo trước khi sửa quy trình](./BAO_TRUOC_KHI_SUA.md) làm theo bảng này (`ModelEffects`).
+> Bảng xếp 70 loại thay đổi mà kế hoạch áp dụng nêu.
 
 ## 1. Ba mức
 
@@ -17,13 +17,13 @@ Vì vậy "phải sửa" chỉ nói về hồ sơ, còn xóa hay đổi tên ở
 
 ## 2. Tám luật
 
-- **Chỗ quyết định:** điều kiện của hành động, hạn xử lý, người được làm lấy theo một trường, đặt chỗ, việc chạy khi tới một bước.
+- **Chỗ quyết định:** điều kiện của hành động, điều kiện bắt buộc và điều kiện hợp lệ của trường, hạn xử lý, người được làm lấy theo một trường, đặt chỗ, việc chạy khi tới một bước.
 - **Chỗ chỉ hiện:** danh sách, form, gợi ý, mẫu in, trợ lý.
 
 | Luật | Đi tới đâu | Mức | Dừng ở |
 |---|---|---|---|
 | Giá trị | Mọi chỗ đọc trường, đi tiếp qua công thức, tổng tự cộng và giá trị chép | Chỗ quyết định: phải xem lại. Chỗ chỉ hiện: chỉ cần biết | Chỗ quyết định hoặc chỗ chỉ hiện |
-| Ô trống | Chỗ quyết định đọc trường | Phải xem lại | Chỗ đó |
+| Ô trống | Chỗ quyết định đọc trường, kể cả qua giá trị tính từ nó | Phải xem lại; trường tính trên đường đi: chỉ cần biết | Chỗ đó |
 | Ai được làm | Vai được thêm hoặc bớt | Chỉ cần biết. Mở thêm người vào chỗ đang quyết định: phải xem lại | Vai |
 | Đường đi | Vai làm hành động đã đổi, và hành động khác cùng trạng thái cùng đọc trường đó | Vai: chỉ cần biết. Hành động cùng trạng thái: phải xem lại | Trạng thái đến |
 | Quyền và báo tin | Vai hay người được nêu | Chỉ cần biết | Vai |
@@ -91,7 +91,7 @@ Cột "Hồ sơ đang mở": **ngay** là áp cho cả hồ sơ đang mở, **lu
 | Đổi trạng thái hoặc hành động | `CHANGE_FLOW` | Đường đi | Vai làm hành động đổi, hành động cùng trạng thái | Luật cũ |
 | Đổi phần áp ngay của hành động | `CHANGE_ACTIONS` | Tùy phần đổi, theo năm hàng dưới | | Ngay |
 | ↳ nhãn | | Không lan | Không ai | Ngay |
-| ↳ vai, người duyệt | | Ai được làm | Vai được thêm hoặc bớt | Ngay |
+| ↳ vai, người duyệt | | Ai được làm | Vai được thêm hoặc bớt; đổi bên phải đồng ý, đổi hay bỏ người làm theo trường thì phải xem lại | Ngay |
 | ↳ thêm trường bắt buộc | | Nhập liệu | Vai làm hành động, hồ sơ đang chờ mà thiếu | Ngay |
 | ↳ bỏ trường bắt buộc | | Ô trống | Chỗ quyết định đọc trường | Ngay |
 | ↳ ghi chú bắt buộc, kiểm với ứng dụng ngoài | | Nhập liệu | Vai làm hành động | Ngay |
@@ -112,7 +112,7 @@ Cột "Hồ sơ đang mở": **ngay** là áp cho cả hồ sơ đang mở, **lu
 | Thay đổi | Mã | Luật | Bị đụng | Hồ sơ đang mở |
 |---|---|---|---|---|
 | Thêm vai, đơn vị, dùng chung đơn vị | `ADD_ROLE`, `ADD_UNIT`, `SHARE_UNIT` | Không lan | Không ai | Không có |
-| Bỏ vai, bỏ đơn vị (việc 2 thêm) | `DROP_ROLE`, `DROP_UNIT` | Quyền và báo tin | Người giữ vai, người trong đơn vị | Ngay |
+| Bỏ vai, bỏ đơn vị | `DROP_ROLE`, `DROP_UNIT` | Quyền và báo tin | Người giữ vai, người trong đơn vị | Ngay |
 | Giữ nhãn đơn vị đã có | `UNIT_LABEL_KEPT` | Quyền và báo tin | Người sửa, vì nhãn trong tệp không được dùng | Không có |
 | Khôi phục phần hạ tầng bị thiếu | `REPAIR_SCHEMA`, `REPAIR_CLIENT`, `REPAIR_ROLE`, `REPAIR_UNIT` | Không lan | Không ai | Không có |
 

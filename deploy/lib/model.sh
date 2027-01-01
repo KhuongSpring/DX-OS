@@ -33,6 +33,8 @@ plan_text() {
       WIDEN_ACCESS: "Widen access", NARROW_ACCESS: "Narrow access", CHANGE_ACCESS: "Change access",
       CHANGE_OWNER_VIA: "Change the owner taken from the parent record",
       CHANGE_AFTER_CLOSE: "Change whether records are added after the parent is closed",
+      DROP_ROLE: "Drop role", DROP_UNIT: "Drop unit",
+      SHARE_UNIT: "Use a unit shared with another model", UNIT_LABEL_KEPT: "Keep the label the unit already has",
       ADD_PROCESS: "Add process", DROP_PROCESS: "Drop process", CHANGE_HANDLER: "Change the handler role",
       CHANGE_EDITABLE_IN: "Change the states in which the submitter edits a record",
       CHANGE_FLOW: "Change states or actions", CHANGE_ACTIONS: "Change the label, role or required fields of an action",
@@ -57,6 +59,22 @@ plan_text() {
       "  " + ((.level + "         ")[0:9]) + " " + (kinds[.kind] // .kind)
       + (if target != "" then ": " + target + (if (.detail // "") != "" then " (" + .detail + ")" else "" end)
          elif (.detail // "") != "" then ": " + .detail else "" end);
+    def places: {
+      field: "field", action: "action", role: "role", unit: "unit", screen: "screens of", document: "printed document",
+      assistant: "assistant task", deadline: "deadline of", booking: "booking of", completion: "group change at",
+      process: "process of", submitter: "submitter of", lines: "lines of", unique: "unique rule of",
+      owner: "access taken from the parent of", change: "change of"
+    };
+    def effect: "  " + (places[.target] // .target) + " " + ([.entity, .name] | map(select(. != null)) | join("."))
+      + " <- " + (kinds[.change] // .change) + (if (.source // "") != "" then ": " + .source else "" end);
+    def reached($level; $title): [(.affected // [])[] | select(.level == $level)]
+      | if length > 0 then "", $title, (.[] | effect) else empty end;
+    def outside: {
+      webhook: "the webhook target ", check: "the check target ", app: "the application ",
+      apps: "the applications, which could not be listed",
+      unit: "another model that shares the unit ", outside: "work done outside DX-OS",
+      failed: "anything, because the effects could not be worked out"
+    };
     def broken: "  " + target + ": " + (rules[.rule] // .rule) + ", \(.rows) rows"
       + (if (.sample | length) > 0 then ", ids " + (.sample | map(tostring) | join(", ")) else "" end);
     if (.data | type) == "array" then (.message // "The model file has problems:"), (.data[] | "  " + tostring)
@@ -72,6 +90,10 @@ plan_text() {
       (if ($p.openRecords | length) > 0 then "", "Records in progress: " + ($p.openRecords | to_entries | map("\(.key) \(.value)") | join(", ")) else empty end),
       (if ($p.impacts | length) > 0 then "", "Actions that will refuse waiting records until they are filled in:",
          ($p.impacts[] | "  \(.entity).\(.action) needs \(.fields | join(", ")): \(.rows) records in \(.states | join(", ")) lack it") else empty end),
+      ($p | reached("REVIEW"; "To read again, a decision or a right is different:")),
+      ($p | reached("NOTICE"; "Good to know:")),
+      ($p | reached("UNRATED"; "Not ranked yet:")),
+      (if (($p.unseen // []) | length) > 0 then "", "Not seen: " + ([$p.unseen[] | (outside[.kind] // .kind) + (.name // "")] | join("; ")) else empty end),
       (if ($p.violations | length) > 0 then "", "Existing data that breaks a rule of the model:", ($p.violations[] | broken) else empty end),
       (if ($p.closedRows | length) > 0 then "", "Closed records that do not meet a rule of the model and keep their values:", ($p.closedRows[] | broken) else empty end),
       (if ($p.rejections | length) > 0 then "", "Refused:", ($p.rejections[] | "  " + .) else empty end),

@@ -335,6 +335,8 @@ export const console: Record<string, string> = {
   "Tự khai báo": "Self-declared",
   "Không có quy trình": "No process",
   "Thêm vai": "Add a role",
+  "Bỏ vai": "Remove a role",
+  "Bỏ đơn vị": "Remove a unit",
   "Thêm đơn vị": "Add a unit",
   "Dùng chung đơn vị đã có ở mô hình khác": "Share a unit another model already has",
   "Giữ nhãn đơn vị đã có": "Keep the label the unit already has",

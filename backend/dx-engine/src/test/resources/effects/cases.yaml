@@ -1,0 +1,167 @@
+# SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
+# SPDX-License-Identifier: Apache-2.0
+# What one edit of a model must reach, written from the approved rule table.
+# review is the whole list: nothing missing and nothing extra. notice lists what must be there,
+# absent what must not.
+# base edits apply to both versions of the model.
+- case: lower the threshold of one of two branches
+  model: refund
+  edit: [["amount <= 5000000", "amount <= 3000000"]]
+  review: [action request.lead_forward]
+  notice: [role LEAD]
+- case: change a formula that a condition reads
+  model: refund
+  edit: [["amount - fee\"", "amount - fee - fee\""]]
+  review: [action request.approve]
+  notice: [screen request]
+- case: let a field that conditions read stay empty
+  model: refund
+  edit: [["Số tiền, required: true, min: 0", "Số tiền, min: 0"]]
+  review: [action request.lead_approve, action request.lead_forward, action request.approve]
+  notice: [field request.net]
+- case: add an option that a condition compares
+  model: refund
+  edit: [["options: [Hãng, Khách]", "options: [Hãng, Khách, Vận chuyển]"]]
+  review: [action request.goodwill]
+  notice: [screen request]
+- case: a plain rename changes no meaning
+  model: refund
+  edit:
+    - ["amount: {type: number, label: Số tiền,", "total: {type: number, renamed_from: amount, label: Số tiền,"]
+    - ["amount - fee", "total - fee"]
+    - ["amount <= 5000000", "total <= 5000000"]
+    - ["amount > 5000000", "total > 5000000"]
+    - ["columns: [amount,", "columns: [total,"]
+  review: []
+  notice: [field request.net, action request.lead_approve, action request.lead_forward, screen request]
+- case: one more role may take an action
+  model: refund
+  edit: [["role: LEAD, when: \"amount <= 5000000\"", "role: [LEAD, DIRECTOR], when: \"amount <= 5000000\""]]
+  review: [action request.lead_approve]
+  notice: [role DIRECTOR]
+- case: an action asks for one more field
+  model: refund
+  edit: [["when: \"net > 0\"", "when: \"net > 0\", require: [note]"]]
+  review: []
+  notice: [role DIRECTOR]
+- case: the submitter may edit while the director decides
+  model: refund
+  edit: [["editable_in: [returned]", "editable_in: [returned, lead_approved]"]]
+  review: [action request.approve, action request.decline]
+  notice: [submitter request]
+- case: one more role fills a value a decision comes from
+  model: refund
+  edit: [["filled_by: [LEAD]", "filled_by: [LEAD, CUSTOMER]"]]
+  review: [action request.approve]
+  notice: [role CUSTOMER]
+- case: people may decide on their own records
+  model: refund
+  edit: [["handler: LEAD", "handler: LEAD\n      allow_self_decision: true"]]
+  review: [process request]
+  notice: [role LEAD, role DIRECTOR]
+- case: a tighter bound only stops what is typed
+  model: refund
+  edit: [["Số tiền, required: true, min: 0", "Số tiền, required: true, min: 1000"]]
+  review: []
+  notice: [role CUSTOMER]
+- case: wider access reaches the role alone
+  model: refund
+  edit: [["CUSTOMER: own", "CUSTOMER: all"]]
+  review: []
+  notice: [role CUSTOMER]
+- case: a role leaves the model
+  model: refund
+  edit: [["  - {name: AUDITOR, staff: true}\n", ""]]
+  review: []
+  notice: [role AUDITOR]
+- case: a label reaches nothing
+  model: refund
+  edit: [["label: Số tiền", "label: Số tiền hoàn"]]
+  review: []
+  notice: []
+- case: a formula of a line moves the total of its record
+  model: purchase_request
+  edit: [["quantity * estimated_unit_price", "quantity * estimated_unit_price * 2"]]
+  review: []
+  notice: [field request.estimated_total]
+- case: a calculated value typed by hand
+  model: purchase_request
+  edit: [[", formula: \"quantity * estimated_unit_price\"", ""]]
+  review: []
+  notice: [field request.estimated_total]
+- case: the submitter may edit while the head decides
+  model: leave_request
+  edit: [["editable_in: [returned]", "editable_in: [returned, submitted]"]]
+  review: [action request.approve, action request.reject, action request.return]
+  notice: [submitter request]
+- case: a new option that a required condition does not cover
+  model: asset_register
+  edit: [["options: [Thiết bị, Đồ nội thất, Phần mềm]", "options: [Thiết bị, Đồ nội thất, Phần mềm, Xe]"]]
+  review: [field asset.note]
+  notice: [screen asset]
+- case: the capacity of a booking
+  model: room_booking
+  edit: [["capacity: 1", "capacity: 2"]]
+  review: [booking booking]
+  notice: []
+- case: a new option that an action after a step reads
+  model: itaccess
+  edit: [["[GIT_USERS, VPN_USERS, WIKI_EDITORS]", "[GIT_USERS, VPN_USERS, WIKI_EDITORS, DB_READERS]"]]
+  review: [completion access_request.approved]
+  notice: []
+- case: a longer deadline
+  model: itaccess
+  edit: [["deadline: 24h", "deadline: 48h"]]
+  review: []
+  notice: [role IT_ADMIN]
+- case: let a second role handle the process
+  model: refund
+  edit: [["handler: LEAD\n", "handler: [LEAD, DIRECTOR]\n"]]
+  review: [action request.reject, action request.return]
+  notice: [role DIRECTOR]
+- case: change a role's access in a way that loses choices in a form
+  model: purchase_request
+  edit:
+    - ["to: request, required: true}", "to: request, required: true}\n      copy_of: {type: reference, label: Phiếu gốc, to: request}"]
+    - ["rollup: sum(request_line.line_total)}\n    access: {REQUESTER: own,", "rollup: sum(request_line.line_total)}\n    access: {REQUESTER: read,"]
+  review: []
+  notice: [role REQUESTER, field request_line.request]
+- case: rename a field that a required condition reads
+  model: asset_register
+  edit:
+    - ["kind: {type: choice,", "category: {type: choice, renamed_from: kind,"]
+    - ["required_when: \"kind == Phần mềm\"", "required_when: \"category == Phần mềm\""]
+    - ["columns: [code, kind,", "columns: [code, category,"]
+    - ["fields: [code, kind]}", "fields: [code, category]}"]
+  review: []
+  notice: [screen asset, field asset.note]
+  absent: [role CUSTODIAN]
+
+- case: the submitter takes over a decision
+  model: refund
+  edit: [["role: LEAD, when: \"amount <= 5000000\"", "by: owner"]]
+  review: [action request.lead_approve, action request.lead_forward]
+  notice: [role LEAD, submitter request]
+
+- case: another handler while every step names its role
+  model: refund
+  base: [["needs_note: true}", "needs_note: true}\n        reject: {from: submitted, to: rejected, role: LEAD, needs_note: true}\n        return: {from: submitted, to: returned, role: LEAD, needs_note: true}"]]
+  edit: [["handler: LEAD", "handler: DIRECTOR"]]
+  review: []
+  notice: [role LEAD, role DIRECTOR]
+
+- case: a unique key over fields that different roles type
+  model: refund
+  edit: [["    access: {CUSTOMER: own", "    unique: [[fee, note]]\n    access: {CUSTOMER: own"]]
+  review: []
+  notice: [role CUSTOMER, role LEAD, role DIRECTOR]
+
+- case: a unit field takes any unit again
+  model: refund
+  base:
+    - ["roles:", "units:\n  - {name: SALES, label: Kinh doanh}\nroles:"]
+    - ["      note: {type: text, label: Ghi chú}", "      note: {type: text, label: Ghi chú}\n      dept: {type: unit, label: Đơn vị, from_my_units: true, filled_by: [CUSTOMER]}"]
+    - ["DIRECTOR: all}", "DIRECTOR: unit}"]
+  edit: [["from_my_units: true, ", ""]]
+  review: [field request.dept]
+  notice: [role CUSTOMER, role DIRECTOR]

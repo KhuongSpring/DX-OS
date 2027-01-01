@@ -1002,6 +1002,8 @@ Create and change requests take lines in `_lines`:
 | Add a key that is unique across several fields | The plan is at level `MIGRATION`; refused when rows already repeat, with the number of rows |
 | Rename a field that has `min`, `max` or `pattern` | The data stays and its constraints are renamed too |
 
+The plan also names the actions, roles, screens and printed documents that a change reaches, to read before applying ([`API`](../03_integrate/API_EN.md), `affected`).
+
 Preview, apply, rollback and the related commands are in [Install and operations](../../04_operate/OPERATIONS.md#cài-đặt-và-lệnh-dxos) (Vietnamese) and [API](../03_integrate/API_EN.md).
 
 ## Retiring and removing a model

@@ -316,7 +316,7 @@ Thử bằng tệp EICAR (chuỗi kiểm thử chuẩn của ngành diệt virus
 ### Đổi mô hình bằng dòng lệnh
 
 `dxos plan <tệp>` in kế hoạch của tệp mô hình mà không đổi gì; mã thoát 1 khi kế hoạch bị từ chối.
-Kế hoạch in bằng chữ tiếng Anh: mô hình và phiên bản, mức rủi ro, mỗi thay đổi một dòng, hồ sơ đang xử lý, tác động lên hành động, dòng vi phạm, hồ sơ đã đóng được giữ nguyên, lý do từ chối và lệnh `dxos apply` kèm `--accept` cần dùng.
+Kế hoạch in bằng chữ tiếng Anh: mô hình và phiên bản, mức rủi ro, mỗi thay đổi một dòng, hồ sơ đang xử lý, tác động lên hành động, chỗ bị đụng, dòng vi phạm, hồ sơ đã đóng được giữ nguyên, lý do từ chối và lệnh `dxos apply` kèm `--accept` cần dùng.
 `dxos plan --json <tệp>` in JSON đầy đủ, gồm cả các câu lệnh SQL; không có `jq` thì lệnh luôn in JSON.
 Thay đổi hành động của quy trình hiện từng hành động và từng thuộc tính đổi (nhãn, vai, người thực hiện `by_field` và `approvals`, `needs_note`, điều kiện kiểm, `require` thêm hoặc bỏ).
 Hành động nhận thêm `require`:
@@ -325,6 +325,14 @@ Hành động nhận thêm `require`:
 - Mỗi hành động nêu số hồ sơ đang chờ ở trạng thái nguồn mà còn thiếu trường mới; trống hoặc chỉ có khoảng trắng cũng là thiếu.
 - Hành động từ chối những hồ sơ đó cho đến khi bổ sung.
 Chế độ `auto` của GitOps vẫn tự áp dụng kế hoạch SAFE, nên `impacts` chỉ là cảnh báo cho người đọc kế hoạch, không chặn lần áp dụng.
+Kế hoạch còn nêu chỗ mà thay đổi kéo tới, để người sửa đọc trước khi áp dụng, và không chặn lần áp dụng:
+
+| Mục | Nghĩa | Ví dụ khi hạ ngưỡng của một nhánh duyệt |
+|---|---|---|
+| `To read again` | Vẫn chạy nhưng quyết định hoặc quyền đã khác | Hành động của nhánh còn lại |
+| `Good to know` | Có người thấy khác đi, quyết định không đổi | Vai làm hành động vừa đổi |
+| `Not seen` | Chỗ lõi không nhìn thấy | Ứng dụng ngoài, nơi nhận webhook, việc làm ngoài DX-OS |
+
 `dxos plan --check <tệp>` thoát với mã 0 khi mô hình đang chạy giống tệp, 2 khi kế hoạch có thay đổi và 1 khi bị từ chối, để dùng trong pipeline.
 `dxos apply <tệp> [--accept SAFE|MIGRATION|LOSS] [--json]` lấy kế hoạch rồi áp dụng với phiên bản của kế hoạch làm `base`.
 Khi áp dụng thành công, lệnh in tên mô hình, phiên bản và các bước đã chạy bằng chữ tiếng Anh, còn `--json` in phản hồi JSON cho công cụ đọc.

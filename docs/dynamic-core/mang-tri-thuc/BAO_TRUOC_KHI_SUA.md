@@ -17,9 +17,8 @@ Kế toán hạ mức hoàn tiền phải duyệt từ 5 triệu xuống 3 tri�
 ## Lõi đang thiếu gì
 
 - **Web còn một danh sách riêng:** cảnh báo xóa thấy 20 trên 24 kiểu chỗ nhắc tên một trường ([bảng cuối trang](#24-kiểu-chỗ-nhắc-tên-một-trường)), trong khi lõi thấy đủ.
-- **Thay đổi hợp lệ nhưng đổi nghĩa thì đi qua im lặng:** nhắc một tên không còn tồn tại thì tệp bị từ chối, còn đổi công thức thì kế hoạch không nêu chỗ nào đang đọc nó.
 
-Có sẵn để dựa vào: web, `dxos`, GitOps và Agent đều sửa mô hình qua cùng một kế hoạch, và kế hoạch đã phân loại thay đổi thành 68 loại.
+Có sẵn để dựa vào: web, `dxos`, GitOps và Agent đều sửa mô hình qua cùng một kế hoạch, và kế hoạch phân loại thay đổi thành 70 loại.
 
 ## Kiến trúc: một danh sách, một bảng luật, một chỗ trả lời
 
@@ -69,17 +68,13 @@ Làm theo thứ tự; mỗi việc gộp riêng được.
 - Lược đồ tệp mô hình đánh dấu từng khóa nhắc tên gì (`x-refers`, `x-refers-keys`); khóa thiếu dấu, hoặc có dấu mà không ra đường nối, thì bản dựng hỏng.
 - Phả hệ trường đọc từ danh sách này, nên thấy đủ 24 kiểu.
 
-### Việc 2. Phần "Ảnh hưởng" trong kế hoạch
+### Việc 2. Phần "Ảnh hưởng" trong kế hoạch (đã làm)
 
-- **Vấn đề:** thay đổi hợp lệ nhưng đổi nghĩa đi qua mà không ai được báo.
-- **Làm:**
-  - So hai bản mô hình để biết hành động nào, thuộc tính nào đã đổi, vì `CHANGE_FLOW` gộp mọi thay đổi của đường đi vào một dòng.
-  - Xếp từng loại thay đổi của `ModelDiff` theo bảng luật lan, và thêm hai loại cho việc bỏ vai, bỏ đơn vị.
-  - Kế hoạch trả thêm danh sách chỗ bị ảnh hưởng: mức, chỗ nào, vì đường nối nào.
-  - Kèm phần "chưa nhìn thấy": ứng dụng ngoài và đích webhook của mô hình mà lõi đã biết tên, nhưng chưa biết họ dựa vào gì.
-  - Đặt tên khác với `impacts` đang có trong kế hoạch; mục đó chỉ đếm hồ sơ sẽ bị một hành động từ chối.
-  - `dxos plan` in phần này; Agent soạn mô hình nhận được vì lệnh kiểm mô hình trả nguyên kế hoạch.
-- **Xong khi:** tám luật đều có ca kiểm, loại thay đổi chưa có luật hiện "chưa xét", phần "chưa nhìn thấy" luôn có mặt, và kế hoạch cũ không đổi kết quả.
+- `ModelEffects` trong `dx-engine` so hai bản tới từng hành động, từng thuộc tính, và xếp mọi loại thay đổi theo bảng luật lan.
+- Kế hoạch trả `affected` (mức, chỗ nào, vì đường nối nào) và `unseen` (chỗ lõi không nhìn thấy); `dxos plan` in hai phần này, Agent soạn mô hình nhận được cùng kế hoạch.
+- Không đếm thêm hồ sơ: số hồ sơ đang mở là số kế hoạch đã có.
+- Bỏ vai, bỏ đơn vị là hai loại thay đổi `DROP_ROLE`, `DROP_UNIT`.
+- Các ca mong đợi nằm ở `backend/dx-engine/src/test/resources/effects/cases.yaml`, viết trước mã; chỗ phải xem lại đúng nguyên danh sách.
 
 ### Việc 3. Ảnh hưởng trên web
 
@@ -106,8 +101,6 @@ Cột cuối là hướng đang nghiêng về, chưa phải quyết định.
 | # | Câu hỏi | Nghiêng về |
 |---|---|---|
 | A2 | Cảnh báo xóa trên web chạy ngay trong trình duyệt, trên tệp chưa lưu; dùng danh sách của lõi thì phải hỏi máy chủ | Hỏi lúc bấm xóa; máy chủ lỗi thì vẫn cho xóa, vì lõi còn chặn lúc áp dụng |
-| A4 | Có đếm số hồ sơ bị ảnh hưởng không? | Chỉ đếm hồ sơ đang mở, và chỉ với thay đổi áp dụng ngay |
-| A5 | Thế nào là phần này đạt? | Người viết danh sách chỗ bị đụng trước khi xem kết quả máy; đạt khi không sót chỗ "phải sửa" và "phải xem lại" nào; bộ thử gồm bốn mô hình của đợt mô phỏng, bản đầu so với bản cuối, thêm vài lần đổi ngưỡng, công thức và vai |
 
 ## 24 kiểu chỗ nhắc tên một trường
 

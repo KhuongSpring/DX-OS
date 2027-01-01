@@ -63,6 +63,7 @@ Mô hình đi qua một đường duy nhất, từ hệ thống rỗng hay từ 
   Đổi `ui:` hay `documents:` là `SAFE` và không bị chặn khi còn hồ sơ đang xử lý.
 - Số hồ sơ đang xử lý của các quy trình bị ảnh hưởng, và các câu lệnh pgschema sẽ chạy.
 - Với mỗi hành động mới đòi thêm trường bằng `require`: `CHANGE_ACTIONS` nêu hành động và trường (cùng đổi nhãn, vai, `needs_note`), và `impacts` đếm hồ sơ đang ở trạng thái nguồn mà còn thiếu trường; mức vẫn `SAFE`, hành động từ chối các hồ sơ đó đến khi trường được bổ sung.
+- Chỗ mà thay đổi kéo tới theo [bảng luật lan](./docs/dynamic-core/mang-tri-thuc/BANG_LUAT_LAN.md): `affected` nêu chỗ phải xem lại và chỗ chỉ cần biết, `unseen` nêu chỗ lõi không nhìn thấy; chỉ để tham khảo, không chặn áp dụng.
 
 ### Áp dụng
 

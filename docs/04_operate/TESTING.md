@@ -52,13 +52,14 @@ Test chậm gắn `@Tag("slow")`, bỏ qua bằng `-DexcludedGroups=slow`.
 
 ### Test của backend
 
-`./mvnw verify` chạy 618 test, khoảng một đến hai phút ở máy dev.
+`./mvnw verify` chạy 661 test, khoảng một đến hai phút ở máy dev.
 Test không cần Docker:
 
 | Nhóm | Kiểm gì |
 |---|---|
 | Bộ đọc mô hình (`dx-model`) | `ModelParser` theo từng khối: vai, quyền, tham chiếu, quy trình, hạn, báo quá hạn, hành động hoàn tất, đặt chỗ, trợ lý, mẫu in, giao diện, thuộc tính của trường; mỗi lỗi nêu đúng dòng; `ConditionText` (thứ tự `and`, `or`, `not`, ngoặc, trích dẫn); `CodeFormat`; `ModelExtends`; `ModelLint` |
 | Kế hoạch đổi mô hình (`ModelDiffTest`) | Từng loại thay đổi và mức rủi ro của nó: thêm, bỏ, đổi tên và đổi kiểu trường, ràng buộc chặt hơn hay lỏng hơn, quyền rộng ra hay hẹp lại, đổi quy trình, các câu hỏi, từ chối và dòng kiểm tra dữ liệu cũ |
+| Chỗ bị đụng khi đổi mô hình (`ModelEffectsTest`) | Từng luật của bảng luật lan trên mẫu có sẵn và một mô hình hoàn tiền: chỗ phải xem lại đúng nguyên danh sách, chỗ cần biết có mặt, loại thay đổi chưa có luật hiện là chưa xét |
 | Hạn theo lịch (`BusinessCalendarTest`, `DeadlinesTest`) | Hạn rơi vào nghỉ trưa, cuối tuần, ngày lễ, ngoài giờ, qua nửa đêm; hạn tính theo giờ và theo ngày làm |
 | Sinh mã, SQL và BPMN | Mã hồ sơ từ bộ đếm và năm của ngày làm việc, hết số; tên đi vào SQL; bảng và ràng buộc sinh từ mô hình; BPMN của từng họ quy trình |
 | Mẫu đóng gói sẵn (`BundledTemplatesTest`) | Mỗi mẫu đọc được, sinh đủ bảng, so với chính nó không đổi gì |
@@ -571,6 +572,10 @@ Kiểm bằng đúng các lệnh và thao tác trong tài liệu.
     - Một dòng chọn `item` có `unit_price` 7: `price` của dòng là 7; đổi `unit_price` của `item` thành 9 thì `price` của dòng vẫn là 7.
     - Form tạo `claim` có bảng nhập dòng; trang `claim` liệt kê dòng, mục lịch sử có `lines_changed` nêu dòng thêm, đổi và xóa.
     - Xuất CSV danh sách `claim`, chọn kèm `claim_line`: mỗi dòng con một hàng, cột của `claim` lặp lại.
+61. **Chỗ bị đụng khi sửa quy trình:** áp dụng `backend/dx-engine/src/test/resources/effects/refund.yaml`, sửa bản sao của tệp rồi chạy `dxos plan <tệp>`.
+    - Đổi `amount <= 5000000` thành `amount <= 3000000`: `To read again` chỉ có `action request.lead_forward`, `Good to know` có `role LEAD`, `Not seen` có việc làm ngoài DX-OS; mức `SAFE`.
+    - Bỏ vai `AUDITOR`: kế hoạch có dòng `Drop role: AUDITOR`, khung Kế hoạch trên web ghi **Bỏ vai**.
+    - `dxos plan --json <tệp>` có `affected` và `unseen`; chỉ đổi nhãn thì `affected` rỗng.
 
 
 
