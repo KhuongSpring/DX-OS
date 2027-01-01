@@ -93,7 +93,7 @@ Where a term appears in the Vietnamese documents or interface, the Vietnamese wo
 | `Idempotency-Key` | A header for a request that creates a record or runs an action: sending the same key with the same content again does the work only once | [Writing extensions](../03_integrate/EXTENSIONS_EN.md#3-call-the-data-and-the-workflow) |
 | Data lake (hồ dữ liệu) | A Parquet store in SeaweedFS that holds closed records and their history, with a manifest and hashes; read with DuckDB | [Architecture](../ARCHITECTURE_EN.md#10-integrity-and-recovery) |
 | Data catalog (danh mục dữ liệu) | A page that tells where the data of each model lives, who may see it, where it comes from and goes to, and how good it is | [Architecture](../ARCHITECTURE_EN.md#11-data) |
-| Lineage (phả hệ) | For each field: where the value comes from, which rules read it and where it goes | [Architecture](../ARCHITECTURE_EN.md#11-data) |
+| Lineage (phả hệ) | For each field: where the value comes from, what in the model uses it and where it goes | [Architecture](../ARCHITECTURE_EN.md#11-data) |
 | `report_ro` | A read-only PostgreSQL role for reporting tools; it sees every row and applies no row-level permission | [Connecting a reporting tool](../03_integrate/REPORTING_EN.md) |
 | Per-model OpenAPI | API documentation generated at the moment of the call from the running model, so it always matches the model file | [API](../03_integrate/API_EN.md) |
 

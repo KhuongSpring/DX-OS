@@ -87,7 +87,17 @@ Token không mang vai `ADMIN`, kể cả khi người đó là quản trị viê
 
 - Dựng lúc gọi từ chính mô hình, kèm phiên bản đang chạy.
 - `origins`: vai được ghi, mặc định, thực thể tham chiếu, đơn vị, tệp, mã sinh khi tạo hồ sơ, tên cũ.
-- `uses`: quy tắc đọc trường (`required_when`, `valid_when`, `formula`, `require` và `when` của hành động, chủ sở hữu, phạm vi đơn vị).
+- `uses`: mọi chỗ trong mô hình gọi tên trường, và phạm vi đơn vị mà trường quyết định.
+
+| Nhóm | `kind` |
+|---|---|
+| Trường khác | `required_when`, `valid_when`, `formula`, `rollup`, `copy` |
+| Loại hồ sơ | `owner`, `unique`, `unit_scope` |
+| Quy trình | `require`, `when`, `by_field`, `approvals`, `booking`, `deadline`, `due_at`, `after` |
+| Trợ lý, giao diện, mẫu in | `ai_task`, `list_column`, `list_sort`, `form_group`, `hint`, `document` |
+
+- `name` cho biết trường được gọi tên ở đâu: trường, hành động, trạng thái, nhóm trên form, nhiệm vụ trợ lý hay mẫu in gọi nó, các trường của khóa không trùng, phần của đặt chỗ, còn lại là chính loại hồ sơ; thuộc loại hồ sơ khác thì viết `loại_hồ_sơ.tên`.
+  Riêng `owner` ghi loại hồ sơ mà trường trỏ tới và `unit_scope` ghi vai.
 - `destinations`: lịch sử, dòng sự kiện, webhook, lưu trữ.
 - Không có bước biến đổi vì lõi giữ nguyên giá trị.
 

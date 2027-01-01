@@ -45,6 +45,14 @@ describe("prepareWrite", () => {
   it("leaves a list that was not read alone", () => {
     expect(prepareWrite(parent, [line], { title: "t" }, {})._write).toEqual({ lines: {}, files: [], rows: {} });
   });
+
+  it("writes the lines of an entity named like a property of every object", () => {
+    const child = { ...line, name: "constructor" } as EntityMeta;
+    const written = prepareWrite(parent, [child], { title: "t", _lines_constructor: [{ name: "added" }] }, {});
+    expect(written._write).toMatchObject({ rows: { constructor: { create: [0] } } });
+    const total = [{ name: "total", type: "number", rollup: "count(constructor)" }] as unknown as FieldMeta[];
+    expect(lineTotals(total, [child], { _lines_constructor: [{}] }, {}, undefined)).toMatchObject({ total: 1 });
+  });
 });
 
 describe("inMenu", () => {

@@ -14,7 +14,7 @@ import { onLiveChange } from "../shell/liveChanges";
 import { t, ta } from "../shell/t";
 import { discardPreparation, getPreparation, listPreparations, PREPARATION_SETTLED, preparationSettled, type PreparationTarget } from "./api";
 import { lineSource } from "./lines";
-import { resourceName, type EntityMeta, type ModelMeta, type Preparation } from "./types";
+import { resourceName, type EntityMeta, type ModelMeta, type Preparation, own } from "./types";
 
 type Row = Record<string, unknown>;
 
@@ -104,7 +104,7 @@ export function preparedLines(fields: Row | null | undefined, held: Record<strin
   const entries = Object.entries(lines).map(([entity, change]) => {
     const updates = new Map((change.update ?? []).map((row) => [String(row.id), row]));
     const removed = new Set((change.delete ?? []).map(String));
-    const kept = (held[entity] ?? []).filter((row) => !removed.has(String(row.id)))
+    const kept = (own(held, entity) ?? []).filter((row) => !removed.has(String(row.id)))
       .map((row) => ({ ...row, ...updates.get(String(row.id)), version: row.version }));
     const rows: Row[] = [...kept, ...(change.create ?? []).map((row) => ({ ...fresh(entity), ...row }))];
     return [lineSource(entity), rows] as const;

@@ -36,7 +36,7 @@ import { useNames } from "./people";
 import { useServerClock } from "./serverClock";
 import { MAX_UPLOAD_BYTES, assignRecord, fileLink, listApprovals, listDesignation, listEvents, listFiles, listHandlers, preparationSettled, removeFile, takeAction, uploadFile } from "./api";
 import type { EscalationLevel } from "../console/api";
-import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, opensAt, type Person, type Preparation, type ProcessAction, processOf, type RecordEvent } from "./types";
+import { type AttachmentItem, type EntityMeta, type Waiting, type FieldMeta, isClosed, isEditLocked, opensAt, own, type Person, type Preparation, type ProcessAction, processOf, type RecordEvent } from "./types";
 import { t, ta } from "../shell/t";
 
 interface Props {
@@ -211,7 +211,7 @@ export function useSteps(model: string, entity: EntityMeta, approvals: Loaded<Wa
     if (!process.allowSelfDecision && record.created_by === me) return false;
     // The person named in a field of the record takes the action; while it is empty, or the person no
     // longer holds the role, anyone with the role does, as the server answers.
-    if (action.byField && !(designation[action.name] ?? (!record[action.byField] || record[action.byField] === me))) return false;
+    if (action.byField && !(own(designation, action.name) ?? (!record[action.byField] || record[action.byField] === me))) return false;
     if ((action.approvals?.length ?? 0) > 0) return awaited(action);
     return !record.assignee || record.assignee === me;
   });
@@ -425,7 +425,8 @@ export function AssignPanel({ model, entity }: Props) {
 }
 
 // A label for each line the platform writes itself; the names are HISTORY_NAMES of ProcessSyntax.java.
-export const EVENT_LABELS: Record<string, string> = {
+// Read by the action names of a model, so nothing is inherited: an action may be named "constructor".
+export const EVENT_LABELS: Record<string, string> = Object.assign(Object.create(null), {
   created: t("Tạo hồ sơ"),
   updated: t("Sửa thông tin"),
   deleted: t("Xóa"),
@@ -442,7 +443,7 @@ export const EVENT_LABELS: Record<string, string> = {
   check_denied: t("Dịch vụ kiểm tra từ chối"),
   check_unavailable: t("Không hỏi được dịch vụ kiểm tra"),
   check_skipped: t("Đi tiếp không qua dịch vụ kiểm tra"),
-};
+} satisfies Record<string, string>);
 
 const OPERATION_LABEL: Record<string, string> = {
   add_to_group: t("Thêm vào nhóm"),

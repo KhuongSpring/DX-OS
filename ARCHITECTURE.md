@@ -207,7 +207,7 @@ Flowable đặt `search_path` của kết nối nó dùng về `engine` và khô
   - `GET /api/v1/data/{model}/{entity}/stats`: số liệu tổng quan.
   - `.../report`: nhóm theo một trường và tính đếm, tổng, trung bình, nhỏ nhất, lớn nhất trên trường số; tên trường và phép tính được kiểm theo mô hình nên không phần nào của yêu cầu thành SQL.
   - `.../quality` (ADMIN, chỉ nhận số đếm): độ điền, thiếu theo điều kiện, kiểm lại ràng buộc, độ mới.
-- **Phả hệ:** `GET /api/v1/models/{model}/data-lineage` dựng từ tệp mô hình, với mỗi trường: nơi giá trị đi vào, các quy tắc đọc nó và nơi nó đi ra.
+- **Phả hệ:** `GET /api/v1/models/{model}/data-lineage` dựng từ tệp mô hình, với mỗi trường: nơi giá trị đi vào, mọi chỗ trong mô hình dùng nó và nơi nó đi ra.
   Lõi giữ nguyên giá trị đã nhập nên phả hệ không có bước biến đổi nào.
 
 ## 12. Triển khai

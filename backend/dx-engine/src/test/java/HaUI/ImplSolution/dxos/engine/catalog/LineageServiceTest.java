@@ -8,6 +8,9 @@ import HaUI.ImplSolution.dxos.engine.catalog.LineageService.Edge;
 import HaUI.ImplSolution.dxos.engine.catalog.LineageService.FieldLineage;
 import HaUI.ImplSolution.dxos.engine.catalog.LineageService.Lineage;
 import HaUI.ImplSolution.dxos.model.ModelParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -90,6 +93,75 @@ class LineageServiceTest {
     assertThat(has(field("ticket", "fix").uses(), "require", "resolve")).isTrue();
     assertThat(has(field("comment", "ticket").uses(), "owner", "ticket")).isTrue();
     assertThat(has(field("ticket", "site").uses(), "unit_scope", "AGENT")).isTrue();
+  }
+
+  // links.yaml of dx-model uses every key that names a field, so each way of using one shows.
+  @Test
+  void everyPlaceThatNamesAFieldIsAmongItsUses() throws IOException {
+    Lineage all =
+        LineageService.lineage(
+            ModelParser.parse(
+                Files.readString(Path.of("../dx-model/src/test/resources/links.yaml"))),
+            1);
+
+    // Each use of each field, written out: a kind alone would not show a use lost on one of them.
+    assertThat(
+            all.fields().stream()
+                .flatMap(
+                    f ->
+                        f.uses().stream()
+                            .map(
+                                u ->
+                                    f.entity()
+                                        + "."
+                                        + f.field()
+                                        + " "
+                                        + u.kind()
+                                        + " "
+                                        + u.name())))
+        .containsExactlyInAnyOrder(
+            "slot.room booking resource",
+            "slot.starts_at booking starts",
+            "slot.ends_at booking ends",
+            "room.seats copy request.seats",
+            "request.room copy seats",
+            "request.number document print",
+            "request.title unique title, team",
+            "request.title ai_task sort_out",
+            "request.title list_column request",
+            "request.title form_group Main",
+            "request.title document print",
+            "request.team unique title, team",
+            "request.team ai_task sort_out",
+            "request.team form_group Main",
+            "request.team deadline request",
+            "request.team document print",
+            "request.helper approvals approve",
+            "request.helper by_field pay",
+            "request.helper after paid",
+            "request.helper document print",
+            "request.crew after paid",
+            "request.total formula double",
+            "request.total required_when note",
+            "request.total when approve",
+            "request.total list_sort request",
+            "request.total document print",
+            "request.begin_on valid_when end_on",
+            "request.end_on valid_when end_on",
+            "request.needed_at due_at submitted",
+            "request.summary require approve",
+            "request.summary hint request",
+            "request.summary document print",
+            "line.request owner request",
+            "line.item document request.print",
+            "line.price rollup request.total",
+            "line.price document request.print");
+    // A use in another record type says which one.
+    assertThat(all.fields().stream().filter(f -> f.field().equals("price")).findFirst())
+        .hasValueSatisfying(
+            price ->
+                assertThat(price.uses())
+                    .contains(new Edge("rollup", "request.total", "sum(line.price)")));
   }
 
   @Test

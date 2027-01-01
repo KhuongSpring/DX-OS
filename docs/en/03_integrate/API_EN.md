@@ -87,7 +87,17 @@ The token never carries the `ADMIN` role, even when the person is an administrat
 
 - Built at call time from the model itself, with the running version.
 - `origins`: the roles that may write, the default, the referenced entity, the unit, the file, the code generated when the record is created, the old name.
-- `uses`: the rules that read the field (`required_when`, `valid_when`, `formula`, `require` and `when` of an action, the owner, the unit scope).
+- `uses`: every place of the model that names the field, and the unit scope the field decides.
+
+| Group | `kind` |
+|---|---|
+| Other fields | `required_when`, `valid_when`, `formula`, `rollup`, `copy` |
+| Record type | `owner`, `unique`, `unit_scope` |
+| Process | `require`, `when`, `by_field`, `approvals`, `booking`, `deadline`, `due_at`, `after` |
+| Assistant, interface, print templates | `ai_task`, `list_column`, `list_sort`, `form_group`, `hint`, `document` |
+
+- `name` says where the field is named: the field, action, state, form group, assistant task or print template that names it, the fields of a unique key, the booking part, or else the record type itself; one of another record type is written `record_type.name`.
+  `owner` carries the record type the field points to instead, and `unit_scope` the role.
 - `destinations`: history, event stream, webhook, archive.
 - There is no transformation step because the core keeps the value as it is.
 

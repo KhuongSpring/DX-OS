@@ -92,7 +92,7 @@ Mỗi từ được giải thích trong một hoặc hai dòng, kèm tài liệu
 | `Idempotency-Key` | Header cho yêu cầu tạo hồ sơ hay hành động: gửi lại cùng khóa và cùng nội dung chỉ làm một lần | [`EXTENSIONS.md`](../03_integrate/EXTENSIONS.md#3-gọi-dữ-liệu-và-quy-trình) |
 | Hồ dữ liệu | Kho Parquet trong SeaweedFS chứa hồ sơ đã đóng và lịch sử của chúng, kèm manifest và hash; đọc bằng DuckDB | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#10-toàn-vẹn-và-phục-hồi) |
 | Danh mục dữ liệu | Trang cho biết dữ liệu của mỗi mô hình nằm ở đâu, ai được xem, đi vào và đi ra đâu, và chất lượng ra sao | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#11-dữ-liệu) |
-| Phả hệ | Với mỗi trường: nơi giá trị đi vào, các quy tắc đọc nó và nơi nó đi ra | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#11-dữ-liệu) |
+| Phả hệ | Với mỗi trường: nơi giá trị đi vào, những chỗ trong mô hình dùng nó và nơi nó đi ra | [`ARCHITECTURE.md`](../../ARCHITECTURE.md#11-dữ-liệu) |
 | `report_ro` | Vai PostgreSQL chỉ đọc cho công cụ báo cáo; thấy mọi dòng, không áp quyền theo dòng | [`REPORTING.md`](../03_integrate/REPORTING.md) |
 | OpenAPI theo mô hình | Tài liệu API sinh ngay lúc gọi từ mô hình đang chạy, nên luôn khớp tệp mô hình | [`API.md`](../03_integrate/API.md) |
 

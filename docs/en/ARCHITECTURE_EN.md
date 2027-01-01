@@ -207,7 +207,7 @@ Flowable sets the `search_path` of the connection it uses to `engine` and does n
   - `GET /api/v1/data/{model}/{entity}/stats`: overview figures.
   - `.../report`: group by a field and compute count, sum, average, minimum and maximum over a numeric field; the field names and the computations are checked against the model so no part of the request becomes SQL.
   - `.../quality` (ADMIN, accepts only counts): how completely fields are filled, missing by condition, a re-check of constraints, freshness.
-- **Lineage:** `GET /api/v1/models/{model}/data-lineage` is built from the model file and gives, for each field: where the value comes in, the rules that read it and where it goes out.
+- **Lineage:** `GET /api/v1/models/{model}/data-lineage` is built from the model file and gives, for each field: where the value comes in, every place of the model that uses it and where it goes out.
   The core keeps the entered value as it is, so the lineage has no transformation step.
 
 ## 12. Deployment

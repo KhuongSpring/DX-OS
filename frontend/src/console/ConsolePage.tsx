@@ -107,7 +107,7 @@ function ScopedConsole({ projects }: { projects: ProjectScope["projects"] }) {
               ))}
             </TextField>
           )}
-          <ProjectMembersPanel project={project} global={false} />
+          <ProjectMembersPanel key={project} project={project} global={false} />
         </Box>
       )}
     </Box>

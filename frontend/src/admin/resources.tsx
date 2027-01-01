@@ -77,7 +77,7 @@ import { useModelColumns } from "./listColumns";
 import { PersonField, PersonInput, PersonName } from "./people";
 import { filledByAgent, PreparationCard, PreparationMissing, PreparationsFailed, preparedLines, useAskedPreparation, usePreparations, type Asked } from "./preparations";
 import { StatusChip } from "./StatusChip";
-import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type Preparation, type ProcessCondition, type Waiting } from "./types";
+import { allStates, hasDeadline, isCalculated, isClosed, isEditLocked, optionLabel, own, resourceName, unitLabels, type EntityMeta, type FieldMeta, type ModelMeta, type Preparation, type ProcessCondition, type Waiting } from "./types";
 import PageHeader, { BackLink } from "../shell/PageHeader";
 import { useLeave } from "../shell/back";
 import { t } from "../shell/t";
@@ -750,7 +750,7 @@ function FormPreparation({ asked, entity, next, onDiscarded }: { asked: Asked; e
 
 // The lines of the form, with a word on those the agent filled.
 const markedLines = (lines: EntityMeta[], preparation: Preparation | undefined) =>
-  lines.map((child) => (preparation?.fields?._lines && child.name in (preparation.fields._lines as object) ? { ...child, label: t("{label} (Agent điền)", { label: child.label }) } : child));
+  lines.map((child) => (own(preparation?.fields?._lines as Record<string, unknown> | undefined, child.name) !== undefined ? { ...child, label: t("{label} (Agent điền)", { label: child.label }) } : child));
 
 // The form of a new record, shown once the signed-in person is known, as a default may be them.
 function CreateForm({ entity, catalog, lines, asked }: { entity: EntityMeta; catalog: Catalog; lines: EntityMeta[]; asked: Asked }) {
