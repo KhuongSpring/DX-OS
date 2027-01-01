@@ -726,7 +726,9 @@ public final class ModelDiff {
               "CHANGE_EDITABLE_IN",
               entity.name(),
               null,
-              after.editableIn().isEmpty() ? "none" : String.join(", ", after.editableIn())));
+              after.editableIn().isEmpty()
+                  ? "every open state"
+                  : String.join(", ", after.editableIn())));
     }
     compareFlow(entity, before, after);
     if (before.allowSelfDecision() != after.allowSelfDecision()) {

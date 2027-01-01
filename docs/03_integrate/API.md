@@ -73,7 +73,7 @@ Token không mang vai `ADMIN`, kể cả khi người đó là quản trị viê
 - `unseen` nêu chỗ lõi không nhìn thấy: `webhook`, dịch vụ `check`, ứng dụng ngoài `app`, đơn vị dùng chung `unit` và việc làm ngoài DX-OS `outside`.
   `apps` nghĩa là không đọc được danh sách ứng dụng ngoài; `affected` vẫn đủ.
   `failed` nghĩa là không tính được ảnh hưởng; kế hoạch vẫn dùng được.
-- `affected` và `unseen` chỉ để tham khảo, không đổi mức, câu hỏi hay điều kiện áp dụng; mô hình mới, hoặc kế hoạch có `action` là `unchanged`, thì cả hai rỗng.
+- `affected` và `unseen` chỉ để tham khảo, không đổi mức, câu hỏi hay điều kiện áp dụng; mô hình mới, hoặc kế hoạch có `action` là `unchanged`, thì `affected` rỗng còn `unseen` vẫn có.
   Hồ sơ phải sửa không lặp lại ở đây: chúng nằm ở `violations` và `impacts`.
 
 **Danh sách mô hình (`GET /api/v1/models`)**

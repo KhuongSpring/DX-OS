@@ -73,7 +73,7 @@ The token never carries the `ADMIN` role, even when the person is an administrat
 - `unseen` names what the core cannot see: `webhook`, a `check` service, an outside application `app`, a shared unit `unit` and work done outside DX-OS `outside`.
   `apps` means the list of outside applications could not be read; `affected` is still complete.
   `failed` means the effects could not be worked out; the plan can still be used.
-- `affected` and `unseen` are advice: they change no level, question or condition to apply, and both are empty for a new model and for a plan whose `action` is `unchanged`.
+- `affected` and `unseen` are advice: they change no level, question or condition to apply, and for a new model and for a plan whose `action` is `unchanged`, `affected` is empty while `unseen` is still given.
   Records that must be corrected are not repeated here: they are in `violations` and `impacts`.
 
 **The list of models (`GET /api/v1/models`)**

@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 HaUI-ImplSolution
 # SPDX-License-Identifier: Apache-2.0
 # What one edit of a model must reach, written from the approved rule table.
-# review is the whole list: nothing missing and nothing extra. notice lists what must be there,
-# absent what must not.
+# review is the whole list: nothing missing and nothing extra. notice lists what must be there
+# and, when empty, that nothing is; absent lists what must not be there.
 # base edits apply to both versions of the model.
 - case: lower the threshold of one of two branches
   model: refund
@@ -103,7 +103,7 @@
   model: room_booking
   edit: [["capacity: 1", "capacity: 2"]]
   review: [booking booking]
-  notice: []
+  notice: [role GUEST, role MANAGER]
 - case: a new option that an action after a step reads
   model: itaccess
   edit: [["[GIT_USERS, VPN_USERS, WIKI_EDITORS]", "[GIT_USERS, VPN_USERS, WIKI_EDITORS, DB_READERS]"]]
@@ -165,3 +165,51 @@
   edit: [["from_my_units: true, ", ""]]
   review: [field request.dept]
   notice: [role CUSTOMER, role DIRECTOR]
+
+- case: lifting the list of editable states opens every open one
+  model: refund
+  edit: [["      editable_in: [returned]\n", ""]]
+  review: [action request.approve, action request.decline, action request.goodwill, action request.lead_approve,
+    action request.lead_forward, action request.reject, action request.return]
+  notice: [submitter request, role LEAD, role DIRECTOR]
+
+- case: a first list of editable states opens nothing
+  model: refund
+  base: [["      editable_in: [returned]\n", ""]]
+  edit: [["handler: LEAD\n", "handler: LEAD\n      editable_in: [lead_approved]\n"]]
+  review: []
+  notice: [submitter request]
+
+- case: a sum moves to another field while another record type renames the same name
+  model: refund
+  base:
+    - ["      note: {type: text, label: Ghi chú}", "      note: {type: text, label: Ghi chú}\n      total: {type: number, label: Tổng, rollup: sum(line.price)}"]
+    - ["when: \"cause == Khách\"", "when: \"total > 0\""]
+    - ["entities:\n", "entities:\n  line:\n    label: Dòng\n    fields:\n      request: {type: reference, label: Phiếu, to: request, required: true}\n      price: {type: number, label: Giá}\n      other: {type: number, label: Khác}\n    owner_via: request\n    access: {CUSTOMER: own, LEAD: all}\n  audit:\n    label: Kiểm\n    fields:\n      price: {type: number, label: Giá}\n    access: {AUDITOR: all}\n"]
+  edit:
+    - ["sum(line.price)", "sum(line.other)"]
+    - ["    fields:\n      price: {type: number, label: Giá}\n    access: {AUDITOR", "    fields:\n      other: {type: number, renamed_from: price, label: Giá}\n    access: {AUDITOR"]
+  review: [action request.goodwill]
+  notice: []
+
+- case: a text value spelled like a renamed field is not the field
+  model: refund
+  base:
+    - ["      note: {type: text, label: Ghi chú}", "      note: {type: text, label: Ghi chú}\n      proof: {type: text, label: Chứng từ, required_when: \"note == amount\"}"]
+    - ["when: \"cause == Khách\"", "when: \"note == amount\""]
+  edit:
+    - ["amount: {type: number, label: Số tiền,", "total: {type: number, renamed_from: amount, label: Số tiền,"]
+    - ["amount - fee", "total - fee"]
+    - ["amount <= 5000000", "total <= 5000000"]
+    - ["amount > 5000000", "total > 5000000"]
+    - ["columns: [amount,", "columns: [total,"]
+    - ["required_when: \"note == amount\"", "required_when: \"note == total\""]
+    - ["role: DIRECTOR, when: \"note == amount\"", "role: DIRECTOR, when: \"note == total\""]
+  review: []
+  notice: [action request.goodwill, role CUSTOMER]
+
+- case: where one of two branches leads
+  model: refund
+  edit: [["to: approved, role: LEAD", "to: rejected, role: LEAD"]]
+  review: [action request.lead_forward]
+  notice: [role LEAD, action request.lead_approve]

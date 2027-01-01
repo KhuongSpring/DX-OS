@@ -62,9 +62,11 @@ class ModelEffectsTest {
         new TreeSet<>((List<String>) expected.get("review")),
         targets(affected, Weight.REVIEW),
         affected.toString());
+    List<String> notice = (List<String>) expected.get("notice");
+    Set<String> noticed = targets(affected, Weight.NOTICE);
+    // An empty list means that nothing is noticed.
     assertTrue(
-        targets(affected, Weight.NOTICE).containsAll((List<String>) expected.get("notice")),
-        affected.toString());
+        notice.isEmpty() ? noticed.isEmpty() : noticed.containsAll(notice), affected.toString());
     assertTrue(targets(affected, Weight.UNRATED).isEmpty(), affected.toString());
     for (String target : (List<String>) expected.getOrDefault("absent", List.of())) {
       assertTrue(!targets(affected, Weight.NOTICE).contains(target), affected.toString());

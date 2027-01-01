@@ -11,6 +11,10 @@ import HaUI.ImplSolution.dxos.model.ModelLinks;
 import HaUI.ImplSolution.dxos.model.ModelLinks.Link;
 import HaUI.ImplSolution.dxos.model.ProcessFamily;
 import HaUI.ImplSolution.dxos.model.ProcessFamily.Action;
+import HaUI.ImplSolution.dxos.model.ProcessFamily.Comparison;
+import HaUI.ImplSolution.dxos.model.ProcessFamily.Condition;
+import HaUI.ImplSolution.dxos.model.ProcessFamily.FieldRef;
+import HaUI.ImplSolution.dxos.model.ProcessFamily.Group;
 import HaUI.ImplSolution.dxos.model.Scope;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -52,8 +57,6 @@ public final class ModelEffects {
   public record Unseen(String kind, String name) {}
 
   public record Report(List<Affected> affected, List<Unseen> unseen) {
-
-    static final Report NOTHING = new Report(List.of(), List.of());
 
     // The plan still stands when its effects cannot be worked out, and says so.
     static final Report FAILED = new Report(List.of(), List.of(new Unseen("failed", null)));
@@ -96,6 +99,9 @@ public final class ModelEffects {
           "process.after.user",
           "process.after.group_from",
           "owner_via");
+
+  // A name in a formula, which its functions are not.
+  private static final Pattern FORMULA_NAME = Pattern.compile("\\b[a-z][a-z0-9_]*+(?! *\\()");
 
   private final Model before;
   private final Model after;
@@ -310,10 +316,10 @@ public final class ModelEffects {
     Field old = former.fields().get(formerName(entity.name(), name));
     Field field = entity.fields().get(name);
     boolean required = "CHANGE_REQUIRED_WHEN".equals(change.kind());
-    ProcessFamily.Condition was = required ? old.requiredWhen() : old.validWhen();
-    ProcessFamily.Condition now = required ? field.requiredWhen() : field.validWhen();
+    Condition was = required ? old.requiredWhen() : old.validWhen();
+    Condition now = required ? field.requiredWhen() : field.validWhen();
     // Renaming a field the condition reads changes its words and nothing else.
-    if (was != null && renamed(was.text(), entity.name()).equals(now.text())) {
+    if (was != null && renamed(was, entity.name()).equals(now)) {
       return;
     }
     writers(entity, name);
@@ -415,7 +421,8 @@ public final class ModelEffects {
         Action one = old == null ? action : old;
         takers(old == null ? entity : former, one);
         add(Weight.NOTICE, "action", entity.name(), name, null);
-        siblings(entity, one.from(), name, conditionFields(entity.name(), one));
+        Condition reads = old == null ? action.when() : renamed(old.when(), entity.name());
+        siblings(entity, one.from(), name, fields(reads));
       } else {
         compare(former, entity, old, action);
       }
@@ -436,13 +443,12 @@ public final class ModelEffects {
     String name = action.name();
     List<String> wasRoles = rolesOf(former.process(), old);
     List<String> roles = rolesOf(entity.process(), action);
-    String wasWhen = old.when() == null ? null : renamed(old.when().text(), on);
-    String when = action.when() == null ? null : action.when().text();
+    Condition wasWhen = renamed(old.when(), on);
     boolean moved =
         !old.from().equals(action.from())
             || !old.to().equals(action.to())
             || old.by() != action.by()
-            || !Objects.equals(wasWhen, when);
+            || !Objects.equals(wasWhen, action.when());
     boolean otherwise =
         old.needsNote() != action.needsNote()
             || !Objects.equals(old.check(), action.check())
@@ -451,9 +457,10 @@ public final class ModelEffects {
       takers(entity, action);
       add(Weight.NOTICE, "action", on, name, null);
     }
-    if (!Objects.equals(wasWhen, when) || !old.from().equals(action.from())) {
-      Set<String> read = conditionFields(on, old);
-      read.addAll(conditionFields(on, action));
+    // A change to one branch is a reason to read the others.
+    if (moved) {
+      Set<String> read = fields(wasWhen);
+      read.addAll(fields(action.when()));
       List<String> from = new ArrayList<>(old.from());
       from.addAll(action.from());
       siblings(entity, from, name, read);
@@ -469,7 +476,7 @@ public final class ModelEffects {
         .filter(field -> entity.fields().containsKey(field))
         .forEach(field -> emptied(on, field));
     // Who decides: naming a field narrows it, any other move lets somebody new in.
-    String wasBy = old.byField() == null ? null : renamed(old.byField(), on);
+    String wasBy = newName(old.byField(), on);
     if (!Objects.equals(wasBy, action.byField())) {
       roles.forEach(r -> role(Weight.NOTICE, r));
       add(wasBy == null ? Weight.NOTICE : Weight.REVIEW, "action", on, name, null);
@@ -529,12 +536,8 @@ public final class ModelEffects {
                     "entities.process.actions.when"));
   }
 
-  private Set<String> conditionFields(String entity, Action action) {
-    Set<String> fields = new LinkedHashSet<>();
-    if (action.when() != null) {
-      action.when().fields().forEach(field -> fields.add(renamed(field, entity)));
-    }
-    return fields;
+  private static Set<String> fields(Condition condition) {
+    return condition == null ? new LinkedHashSet<>() : new LinkedHashSet<>(condition.fields());
   }
 
   private void takers(Entity entity, Action action) {
@@ -555,8 +558,9 @@ public final class ModelEffects {
   // A submitter who may edit a record that somebody is deciding on changes what is decided.
   private void editableIn(Entity former, Entity entity) {
     add(Weight.NOTICE, "submitter", entity.name(), null, null);
-    for (String state : entity.process().editableIn()) {
-      if (former.process().editableIn().contains(state)) {
+    Set<String> was = editable(former);
+    for (String state : editable(entity)) {
+      if (was.contains(state)) {
         continue;
       }
       entity.process().definition().actions().stream()
@@ -573,6 +577,18 @@ public final class ModelEffects {
                     "entities.process.editable_in");
               });
     }
+  }
+
+  // Without a list the submitter edits a record in every state that is not final.
+  private static Set<String> editable(Entity entity) {
+    List<String> listed = entity.process().editableIn();
+    Stream<String> states =
+        listed.isEmpty()
+            ? entity.process().definition().states().stream()
+                .filter(state -> !state.terminal())
+                .map(ProcessFamily.State::name)
+            : listed.stream();
+    return states.collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   // Joining a group gives access, so a new step that adds to one is read again.
@@ -603,9 +619,9 @@ public final class ModelEffects {
   private Completion renamed(Completion step, String entity) {
     return new Completion(
         step.operation(),
-        step.user() == null ? null : renamed(step.user(), entity),
+        newName(step.user(), entity),
         step.group(),
-        step.groupField() == null ? null : renamed(step.groupField(), entity));
+        newName(step.groupField(), entity));
   }
 
   private void handlers(Entity entity) {
@@ -632,45 +648,65 @@ public final class ModelEffects {
     }
   }
 
+  // Whether the formula, sum or copy is the same once the names it reads are the new ones. A sum
+  // and a copy read another record type, whose renames alone apply to what they read there.
   private boolean sameSource(Entity former, Entity entity, String name) {
     Field was = former.fields().get(formerName(entity.name(), name));
     Field now = entity.fields().get(name);
-    return Objects.equals(source(was, entity.name()), source(now, null));
-  }
-
-  // The formula, sum or copy of a field as text; renaming them to the new names when asked.
-  private String source(Field field, String renameIn) {
-    String text =
-        field.formula() != null
-            ? field.formula().text()
-            : field.rollup() != null
-                ? field.rollup().text()
-                : field.copy() != null ? field.copy().text() : null;
-    if (text == null || renameIn == null) {
-      return text;
+    if (was.formula() != null) {
+      return now.formula() != null
+          && renamed(was.formula().text(), entity.name()).equals(now.formula().text());
     }
-    // A sum and a copy name fields of another record type too.
-    for (String entity : renames.keySet()) {
-      if (field.formula() == null || entity.equals(renameIn)) {
-        text = renamed(text, entity);
-      }
+    if (was.rollup() != null) {
+      Field.Rollup sum = was.rollup();
+      return new Field.Rollup(sum.function(), sum.entity(), newName(sum.field(), sum.entity()))
+          .equals(now.rollup());
     }
-    return text;
+    if (was.copy() != null) {
+      Field.Copy copy = was.copy();
+      String source = former.fields().get(copy.reference()).to();
+      return new Field.Copy(newName(copy.reference(), entity.name()), newName(copy.field(), source))
+          .equals(now.copy());
+    }
+    return false;
   }
 
   private String formerName(String entity, String field) {
     return renames.getOrDefault(entity, Map.of()).getOrDefault(field, field);
   }
 
-  private String renamed(String text, String entity) {
-    for (Map.Entry<String, String> rename : renames.getOrDefault(entity, Map.of()).entrySet()) {
-      text = text.replaceAll("\\b" + rename.getValue() + "\\b", rename.getKey());
-    }
-    return text;
+  // The name a field of the record type carries now.
+  private String newName(String old, String entity) {
+    return renames.getOrDefault(entity, Map.of()).entrySet().stream()
+        .filter(rename -> rename.getValue().equals(old))
+        .map(Map.Entry::getKey)
+        .findFirst()
+        .orElse(old);
+  }
+
+  private String renamed(String formula, String entity) {
+    return FORMULA_NAME.matcher(formula).replaceAll(found -> newName(found.group(), entity));
+  }
+
+  // A value that is not a FieldRef stays as it is, also when it is spelled like a field.
+  private Condition renamed(Condition condition, String entity) {
+    return switch (condition) {
+      case null -> null;
+      case Comparison one ->
+          new Comparison(
+              newName(one.field(), entity),
+              one.op(),
+              one.value() instanceof FieldRef other
+                  ? new FieldRef(newName(other.field(), entity))
+                  : one.value());
+      case Group group ->
+          new Group(
+              group.op(), group.conditions().stream().map(part -> renamed(part, entity)).toList());
+    };
   }
 
   private List<String> renamedAll(List<String> names, String entity) {
-    return names.stream().map(name -> renamed(name, entity)).toList();
+    return names.stream().map(name -> newName(name, entity)).toList();
   }
 
   private void role(Weight level, String role) {

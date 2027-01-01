@@ -309,6 +309,7 @@ const VI: Rule[] = [
   pattern("The schema tool failed: (.*)", "Bước đổi cấu trúc dữ liệu báo lỗi: $1"),
   fixed("An entity cannot be renamed; its table, rows and attached files are removed", "Loại hồ sơ không đổi mã được; mọi dữ liệu và tệp đính kèm của nó sẽ bị xóa"),
   pattern("Renamed from (.+); rows are kept, callers of the old name break", "Đổi tên từ $1; dữ liệu được giữ, nơi nào còn gọi tên cũ sẽ lỗi"),
+  fixed("every open state", "mọi trạng thái chưa kết thúc"),
   fixed("Existing records receive a code", "Hồ sơ hiện có được cấp mã"),
   fixed("The column and its values are removed", "Trường này và mọi giá trị đã nhập sẽ bị xóa"),
   pattern("Is (.+) a rename of (.+)\\? Then declare renamed_from: (.+) to keep the values", "Có phải $1 là tên mới của $2? Nếu đúng, hãy khai báo renamed_from: $3 để giữ các giá trị"),

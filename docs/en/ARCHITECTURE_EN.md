@@ -63,7 +63,7 @@ A model goes through a single path, from an empty system or from the running ver
   Changing `ui:` or `documents:` is `SAFE` and is not blocked while records are still being handled.
 - The number of records being handled in the affected workflows, and the pgschema statements that will run.
 - For each new action that requires an added field with `require`: `CHANGE_ACTIONS` names the action and the field (together with a change of label, role or `needs_note`), and `impacts` counts the records in the source status that still lack the field; the level stays `SAFE`, and the action refuses those records until the field is filled in.
-- What the changes reach, by the [rule table](../dynamic-core/mang-tri-thuc/BANG_LUAT_LAN.md) (Vietnamese): `affected` names what to read again and what is good to know, `unseen` what the core cannot see; it is advice and stops nothing.
+- `affected` names what the changes reach, split into what to read again and what is good to know, by the [rule table](../dynamic-core/mang-tri-thuc/BANG_LUAT_LAN.md) (Vietnamese); `unseen` names what the core cannot see; both are advice and stop nothing.
 
 ### Apply
 

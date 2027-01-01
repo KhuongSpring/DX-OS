@@ -66,7 +66,8 @@ plan_text() {
       owner: "access taken from the parent of", change: "change of"
     };
     def effect: "  " + (places[.target] // .target) + " " + ([.entity, .name] | map(select(. != null)) | join("."))
-      + " <- " + (kinds[.change] // .change) + (if (.source // "") != "" then ": " + .source else "" end);
+      + " <- " + (kinds[.change] // .change) + (if (.source // "") != "" then ": " + .source else "" end)
+      + (if (.via // "") != "" then " via " + (.via | ltrimstr("entities.")) else "" end);
     def reached($level; $title): [(.affected // [])[] | select(.level == $level)]
       | if length > 0 then "", $title, (.[] | effect) else empty end;
     def outside: {

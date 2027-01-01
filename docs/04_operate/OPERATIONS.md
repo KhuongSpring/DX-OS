@@ -325,7 +325,7 @@ Hành động nhận thêm `require`:
 - Mỗi hành động nêu số hồ sơ đang chờ ở trạng thái nguồn mà còn thiếu trường mới; trống hoặc chỉ có khoảng trắng cũng là thiếu.
 - Hành động từ chối những hồ sơ đó cho đến khi bổ sung.
 Chế độ `auto` của GitOps vẫn tự áp dụng kế hoạch SAFE, nên `impacts` chỉ là cảnh báo cho người đọc kế hoạch, không chặn lần áp dụng.
-Kế hoạch còn nêu chỗ mà thay đổi kéo tới, để người sửa đọc trước khi áp dụng, và không chặn lần áp dụng:
+Kế hoạch còn nêu chỗ mà thay đổi kéo tới và chỗ lõi không nhìn thấy, để người sửa đọc trước khi áp dụng; cả hai không chặn lần áp dụng:
 
 | Mục | Nghĩa | Ví dụ khi hạ ngưỡng của một nhánh duyệt |
 |---|---|---|
