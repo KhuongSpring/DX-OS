@@ -73,6 +73,9 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Monaco 0.58 brings @vscode/diff, which ships a WebAssembly file whose source is not published.
+      - dependency-name: "monaco-editor"
+        versions: ["0.58.x"]
     groups:
       react-admin:
         patterns: ["react-admin", "ra-*"]

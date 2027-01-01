@@ -50,11 +50,14 @@ Ba hành vi đổi khi nâng cấp:
 - Keycloak chưa sẵn sàng lúc mở web thì trang báo lỗi kèm nút **Thử lại**, thay cho trang trắng.
 - Lưu hồ sơ bị từ chối thì form hiện câu giải thích, không còn hiện mã lỗi dưới trường khi mô hình có trường tên `reason`.
 - Script mô phỏng IT/OT chờ rồi gửi lại khi gateway từ chối vì quá nhiều yêu cầu trong một phút.
+- Khung soạn tệp mô hình hiện đủ khung chú thích và gợi ý, kể cả ở các dòng đầu.
+- Bản web phát hành đúng DOMPurify ghi trong lockfile và SBOM, kể cả phần trình soạn thảo Monaco dùng.
 
 ### Phụ thuộc
 
 - Backend: AWS SDK 2.61.2.
 - Trang tài liệu: `js-yaml` 4.3.3, `ws` 7.5.16 và 8.23.4, các bản đã vá lỗ hổng mức HIGH.
+- Giao diện web: Vite 8.4.2, `@dagrejs/dagre` 3.1.5, Biome 2.6.11 và `@vitejs/plugin-react` 6.3.1.
 
 
 ## [2.4.2] - 2026-12-28

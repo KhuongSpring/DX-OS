@@ -25,6 +25,8 @@ export default function YamlEditor({ value, onChange, height = 520, readOnly = f
     editor.current = monaco.editor.create(host.current, {
       model,
       automaticLayout: true,
+      // The frame clips what is inside, so hover and suggestion boxes are placed against the window.
+      fixedOverflowWidgets: true,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       tabSize: 2,
